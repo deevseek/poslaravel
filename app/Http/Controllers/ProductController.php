@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Category;
+use App\Models\Finance;
 use App\Models\Product;
+use App\Models\StockMovement;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -209,7 +212,25 @@ class ProductController extends Controller
             if (!empty($payload['sku'])) {
                 $product = Product::where('sku', $payload['sku'])->first();
                 if ($product) {
+                    $oldPrice = $product->cost_price;
+                    $oldStock = $product->stock;
                     $product->update($payload);
+                    // Sinkronkan aset jika harga berubah
+                    if ((float)$oldPrice !== (float)$payload['cost_price']) {
+                        try {
+                            $this->syncProductAsset($product);
+                        } catch (\Exception $e) {
+                            \Log::error("Asset sync failed for product {$product->id}: " . $e->getMessage());
+                        }
+                    }
+                    // Sinkronkan pergerakan stok jika stok berubah
+                    if ((int)$oldStock !== (int)$payload['stock']) {
+                        try {
+                            $this->syncStockMovement($product, $oldStock, $payload['stock']);
+                        } catch (\Exception $e) {
+                            \Log::error("Stock movement sync failed for product {$product->id}: " . $e->getMessage());
+                        }
+                    }
                     $updated++;
                     continue;
                 }
@@ -220,10 +241,21 @@ class ProductController extends Controller
             }
 
             try {
-                Product::create($payload);
+                $product = Product::create($payload);
+                // Sinkronkan aset untuk produk baru
+                $this->syncProductAsset($product);
+                // Sinkronkan pergerakan stok untuk produk baru
+                if ($product->stock > 0) {
+                    try {
+                        $this->syncStockMovement($product, 0, $product->stock);
+                    } catch (\Exception $e) {
+                        \Log::error("Stock movement sync failed for product {$product->id}: " . $e->getMessage());
+                    }
+                }
                 $created++;
-            } catch (QueryException) {
+            } catch (QueryException $e) {
                 $errors[] = "Baris {$rowNumber}: Gagal menyimpan produk.";
+                \Log::error("Product creation failed on row {$rowNumber}: " . $e->getMessage());
             }
         }
 
@@ -314,5 +346,82 @@ class ProductController extends Controller
             if ($v !== null && $v !== '') return false;
         }
         return true;
+    }
+
+    /**
+     * Sinkronkan aset produk ke tabel finances
+     * Membuat atau update entri aset keuangan berdasarkan stok dan harga produk
+     *
+     * @param Product $product
+     * @return void
+     */
+    private function syncProductAsset(Product $product): void
+    {
+        if ($product->stock <= 0 || $product->cost_price <= 0) {
+            return;
+        }
+
+        // Hitung nilai aset total
+        $assetValue = (float)$product->stock * (float)$product->cost_price;
+
+        // Cari atau buat finance record untuk aset produk ini
+        $finance = Finance::where('reference_type', 'Product')
+            ->where('reference_id', $product->id)
+            ->where('category', 'Aset Produk - ' . $product->category->name)
+            ->first();
+
+        if ($finance) {
+            // Update nominal jika sudah ada
+            $finance->update([
+                'nominal' => $assetValue,
+                'note' => "Aset produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
+                'recorded_at' => now()->toDateString(),
+            ]);
+        } else {
+            // Buat record baru jika belum ada
+            Finance::create([
+                'type' => 'income',
+                'category' => 'Aset Produk - ' . $product->category->name,
+                'nominal' => $assetValue,
+                'note' => "Aset produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
+                'reference_id' => $product->id,
+                'reference_type' => 'Product',
+                'source' => 'csv_import',
+                'recorded_at' => now()->toDateString(),
+                'created_by' => auth()->id(),
+            ]);
+        }
+    }
+
+    /**
+     * Sinkronkan pergerakan stok produk
+     * Membuat entry di tabel stock_movements ketika stok berubah
+     *
+     * @param Product $product
+     * @param int $oldStock Stok sebelumnya
+     * @param int $newStock Stok sekarang
+     * @return void
+     */
+    private function syncStockMovement(Product $product, int $oldStock, int $newStock): void
+    {
+        $difference = $newStock - $oldStock;
+
+        if ($difference === 0) {
+            return;
+        }
+
+        $type = $difference > 0 ? StockMovement::TYPE_IN : StockMovement::TYPE_OUT;
+        $quantity = abs($difference);
+
+        $sign = $type === StockMovement::TYPE_IN ? '+' : '-';
+        
+        StockMovement::create([
+            'product_id' => $product->id,
+            'type' => $type,
+            'source' => 'csv_import',
+            'reference' => null,
+            'quantity' => $quantity,
+            'note' => "Import CSV: {$product->name} ({$sign}{$quantity} unit)",
+        ]);
     }
 }

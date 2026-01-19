@@ -82,11 +82,12 @@ class FinanceController extends Controller
 
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
-        $productAssetValue = Product::query()
-            ->selectRaw(
-                'COALESCE(SUM(COALESCE(products.stock, 0) * COALESCE(products.avg_cost, 0)), 0) as total_asset_value'
-            )
-            ->value('total_asset_value');
+        
+        // Hitung nilai aset produk dari Finance records (Aset Produk)
+        $productAssetValue = Finance::where('reference_type', 'Product')
+            ->where('type', 'income')
+            ->where('category', 'like', 'Aset Produk%')
+            ->sum('nominal');
 
         return view('finances.index', [
             'finances' => $finances,
