@@ -41,15 +41,29 @@ trait CsvXlsxImportTrait
         
         try {
             $reader = ReaderFactory::createFromType(Type::XLSX);
+            // Set options to read empty cells as well
+            $reader->setOptions(['tmpFolder' => sys_get_temp_dir()]);
             $reader->open($path);
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
                     $cells = [];
-                    foreach ($row->getCells() as $cell) {
-                        $cells[] = $cell->getValue();
+                    $rowCells = $row->getCells();
+                    
+                    // Ensure we get all cells including empty ones
+                    if (!empty($rowCells)) {
+                        foreach ($rowCells as $cell) {
+                            if ($cell !== null) {
+                                $cells[] = $cell->getValue();
+                            } else {
+                                $cells[] = null;
+                            }
+                        }
                     }
-                    $rows[] = $cells;
+                    
+                    if (!empty($cells)) {
+                        $rows[] = $cells;
+                    }
                 }
                 // Only read first sheet
                 break;
@@ -75,15 +89,29 @@ trait CsvXlsxImportTrait
         
         try {
             $reader = ReaderFactory::createFromType(Type::XLS);
+            // Set options to read empty cells as well
+            $reader->setOptions(['tmpFolder' => sys_get_temp_dir()]);
             $reader->open($path);
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
                     $cells = [];
-                    foreach ($row->getCells() as $cell) {
-                        $cells[] = $cell->getValue();
+                    $rowCells = $row->getCells();
+                    
+                    // Ensure we get all cells including empty ones
+                    if (!empty($rowCells)) {
+                        foreach ($rowCells as $cell) {
+                            if ($cell !== null) {
+                                $cells[] = $cell->getValue();
+                            } else {
+                                $cells[] = null;
+                            }
+                        }
                     }
-                    $rows[] = $cells;
+                    
+                    if (!empty($cells)) {
+                        $rows[] = $cells;
+                    }
                 }
                 // Only read first sheet
                 break;

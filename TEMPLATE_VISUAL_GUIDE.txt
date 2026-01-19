@@ -1,0 +1,201 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                         PANDUAN CEPAT TEMPLATE IMPORT                        ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+📦 FILE YANG TERSEDIA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ Template_Kategori.csv / .xlsx    → Template untuk Kategori
+✓ Template_Produk.csv / .xlsx      → Template untuk Produk  
+✓ Template_Customer.csv / .xlsx    → Template untuk Customer
+✓ PANDUAN_TEMPLATE_IMPORT.md       → Panduan lengkap (baca ini!)
+✓ TEMPLATE_QUICK_REFERENCE.md      → Ringkasan cepat
+
+
+🚀 CARA CEPAT (5 LANGKAH)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1️⃣  PILIH TEMPLATE
+      → Template_Kategori.csv, Template_Produk.csv, atau Template_Customer.csv
+      → Atau gunakan .xlsx jika lebih mudah di Excel
+
+  2️⃣  BUKA DI SPREADSHEET
+      → Microsoft Excel / Google Sheets / LibreOffice Calc
+      → Edit data sesuai kebutuhan
+      → Jangan ubah nama kolom (header)!
+
+  3️⃣  SIMPAN FILE
+      → Pastikan format tetap CSV atau XLSX
+      → Encoding: UTF-8 (penting untuk huruf Indonesia!)
+
+  4️⃣  UPLOAD KE SISTEM
+      → Halaman Kategori/Produk/Customer
+      → Klik "Upload CSV/XLSX"
+      → Pilih file yang sudah siap
+      → Klik "Upload"
+
+  5️⃣  CEK HASIL
+      → Jika sukses: lihat pesan "berhasil ditambahkan"
+      → Jika error: baca pesan detail baris mana yang salah
+
+
+📋 KOLOM YANG DIPERLUKAN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌─ KATEGORI ──────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│  WAJIB        OPSIONAL                                                       │
+│  ─────────    ───────────────                                              │
+│  name         description                                                    │
+│                                                                              │
+│  CONTOH:                                                                     │
+│  name,description                                                            │
+│  Elektronik,Kategori untuk barang elektronik                               │
+│  Furniture,Kategori untuk furnitur rumah                                   │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌─ PRODUK ────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│  WAJIB                    OPSIONAL                                           │
+│  ────────────────────    ────────────────────────────────────────           │
+│  name                    sku                                                 │
+│  category *              pricing_mode (manual/persentase)                   │
+│  stock (angka)           price (untuk mode manual)                          │
+│                          cost_price (untuk mode persentase)                │
+│                          margin_percentage (untuk mode persentase)         │
+│                          warranty_days (hari garansi)                      │
+│                          description                                        │
+│                                                                              │
+│  * Nama kategori harus SAMA PERSIS dengan yang ada di database!           │
+│                                                                              │
+│  CONTOH MODE MANUAL:                                                        │
+│  name,category,stock,pricing_mode,price                                    │
+│  Kaos Polos,Pakaian,50,manual,45000                                        │
+│                                                                              │
+│  CONTOH MODE PERSENTASE:                                                    │
+│  name,category,stock,pricing_mode,cost_price,margin_percentage             │
+│  Samsung TV,Elektronik,5,persentase,3000000,25                             │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌─ CUSTOMER ──────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│  WAJIB     OPSIONAL                                                          │
+│  ────     ──────────────────────                                            │
+│  name     email                                                              │
+│           phone (atau telepon, telp, no_hp)                                │
+│           address (atau alamat)                                             │
+│                                                                              │
+│  CONTOH:                                                                     │
+│  name,email,phone,address                                                   │
+│  Budi Santoso,budi@email.com,081234567890,Jl. Merdeka 123                  │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+
+⚡ TIPS PENTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ Kolom WAJIB harus diisi, tidak boleh kosong
+✓ Format angka: 1000000 (BUKAN 1.000.000)
+✓ Kolom kosong: biarkan kosong, jangan isi "0" atau "-"
+✓ Kategori produk: HARUS ADA di database sebelumnya
+✓ Nama kategori: HARUS SAMA PERSIS (case-sensitive)
+✓ Encoding: UTF-8 (penting untuk karakter Indonesia!)
+✓ Format file: CSV atau XLSX saja
+✓ Excel jangan save sebagai "Microsoft Excel 97-2000" gunakan versi baru!
+
+
+❌ ERROR UMUM & SOLUSI
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❌ "Kolom 'name' wajib ada"
+   → Pastikan ada kolom "name" atau "nama" di baris pertama
+   → Periksa ejaan dan spasi
+
+❌ "File kosong atau tidak memiliki data"
+   → File harus punya minimal 2 baris: header + 1 data
+   → Jangan tambah baris kosong di atas header
+
+❌ "Header tidak ditemukan"
+   → Jangan hapus atau ubah baris pertama (header)
+   → Pastikan baris pertama adalah nama kolom
+
+❌ "Kolom wajib: category" (untuk produk)
+   → File produk harus ada kolom: name, category, stock
+   → Jangan lupa kategori!
+
+❌ "500 Internal Server Error" (XLSX)
+   → Coba gunakan format CSV dulu
+   → Atau refresh page browser dan coba lagi
+   → Sekarang sudah diperbaiki, harusnya bisa!
+
+❌ "Email sudah terdaftar" (Customer)
+   → Customer dengan email sama sudah ada
+   → Ubah email atau hapus yang lama
+   → Atau gunakan update (tidak perlu buat baru)
+
+❌ Karakter Indonesia jadi aneh (èé àù)
+   → Save file dengan encoding UTF-8
+   → Di Excel: File > Save As > Format: CSV UTF-8
+   → Di Calc: File > Save As > Character set: UTF-8
+
+
+💾 CONTOH DATA LENGKAP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📄 KATEGORI (Template_Kategori.csv):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+name,description
+Elektronik,Barang elektronik dan perangkat
+Furniture,Furnitur dan perabotan rumah
+Pakaian,Pakaian dan aksesori
+Makanan,Makanan dan minuman
+Peralatan Rumah Tangga,Peralatan dapur dan rumah tangga
+
+
+📄 PRODUK (Template_Produk.csv):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+name,category,stock,pricing_mode,cost_price,price,margin_percentage,sku,warranty_days,description
+Samsung 55" Smart TV,Elektronik,5,persentase,3000000,,25,,365,TV LED Smart 55 inch 4K
+Sofa Kulit 3 Seater,Furniture,3,manual,,4500000,,SKU-SOFA-001,,Sofa kulit asli hitam
+Kaos Polos Putih,Pakaian,50,manual,,45000,,SKU-SHIRT-001,,Kaos 100% katun
+Kulkas Samsung 2 Pintu,Elektronik,8,persentase,1500000,,20,,730,Kapasitas 500L freezer
+Meja Makan Kayu Jati,Furniture,2,persentase,800000,,30,,,"Meja 6 kursi kayu jati"
+
+
+📄 CUSTOMER (Template_Customer.csv):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+name,email,phone,address
+Budi Santoso,budi@email.com,081234567890,Jl. Merdeka No. 123 Jakarta
+Siti Nurhaliza,siti@email.com,082345678901,Jl. Sudirman No. 456 Bandung
+Ahmad Wijaya,ahmad@email.com,083456789012,Jl. Ahmad Yani No. 789 Surabaya
+Dewi Lestari,dewi@email.com,084567890123,Jl. Gatot Subroto No. 321 Medan
+Rino Hermawan,rino@email.com,085678901234,Jl. Jenderal Sudirman No. 654 Yogyakarta
+
+
+🎯 CHECKLIST SEBELUM UPLOAD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  □ File template sudah didownload
+  □ Data sudah diedit sesuai kebutuhan
+  □ Kolom WAJIB semua terisi
+  □ Format angka benar (no separator)
+  □ Kategori produk sudah ada (untuk produk)
+  □ Nama kategori SAMA PERSIS
+  □ Tidak ada spasi di awal/akhir data
+  □ File sudah disimpan (CSV atau XLSX)
+  □ Encoding UTF-8 (jika perlu save)
+  □ Siap untuk upload!
+
+
+📞 BUTUH BANTUAN?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Baca file panduan lengkap:
+→ PANDUAN_TEMPLATE_IMPORT.md (lengkap dengan contoh dan FAQ)
+→ TEMPLATE_QUICK_REFERENCE.md (ringkasan cepat)
+
+
+✨ Semoga import data berjalan lancar! ✨
