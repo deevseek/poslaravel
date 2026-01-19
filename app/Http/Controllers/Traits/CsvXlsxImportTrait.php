@@ -45,7 +45,11 @@ trait CsvXlsxImportTrait
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
-                    $rows[] = $row->getCells();
+                    $cells = [];
+                    foreach ($row->getCells() as $cell) {
+                        $cells[] = $cell->getValue();
+                    }
+                    $rows[] = $cells;
                 }
                 // Only read first sheet
                 break;
@@ -75,7 +79,11 @@ trait CsvXlsxImportTrait
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
-                    $rows[] = $row->getCells();
+                    $cells = [];
+                    foreach ($row->getCells() as $cell) {
+                        $cells[] = $cell->getValue();
+                    }
+                    $rows[] = $cells;
                 }
                 // Only read first sheet
                 break;
@@ -113,7 +121,9 @@ trait CsvXlsxImportTrait
     }
 
     /**
-     * Convert Cell objects to string values
+     * Convert Cell objects to string values (for backwards compatibility)
+     * Since we now convert cells to values in the read methods,
+     * this just ensures string values are returned as-is
      *
      * @param array $row
      * @return array
@@ -121,9 +131,11 @@ trait CsvXlsxImportTrait
     protected function convertCellsToValues(array $row): array
     {
         return array_map(function ($cell) {
+            // If it's already a value from CSV or converted from XLSX/XLS
             if (is_object($cell) && method_exists($cell, 'getValue')) {
                 return $cell->getValue();
             }
+            // Return as-is if already converted or is primitive value
             return $cell;
         }, $row);
     }
