@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Customer;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +13,8 @@ use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    use CsvXlsxImportTrait;
+
     public function index(): View
     {
         $customers = Customer::orderBy('name')->paginate(10);
@@ -83,29 +86,30 @@ class CustomerController extends Controller
     public function importCsv(Request $request): RedirectResponse
     {
         $request->validate([
-            'csv' => ['required', 'file', 'mimes:csv,txt'],
+            'csv' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
         ]);
 
-        $handle = fopen($request->file('csv')->getRealPath(), 'r');
-
-        if (! $handle) {
-            return redirect()->route('customers.index')->with('csv_errors', ['Gagal membaca file CSV.']);
+        try {
+            $allRows = $this->readSpreadsheetFile($request->file('csv'));
+        } catch (\Exception $e) {
+            return redirect()->route('customers.index')->with('csv_errors', ["Gagal membaca file: {$e->getMessage()}"]);
         }
 
-        $headerRow = fgetcsv($handle);
+        if (empty($allRows)) {
+            return redirect()->route('customers.index')->with('csv_errors', ['File kosong atau tidak memiliki data.']);
+        }
+
+        // Convert first row (header) to ensure it's strings
+        $headerRow = $this->convertCellsToValues($allRows[0]);
 
         if (! $headerRow) {
-            fclose($handle);
-
-            return redirect()->route('customers.index')->with('csv_errors', ['Header CSV tidak ditemukan.']);
+            return redirect()->route('customers.index')->with('csv_errors', ['Header tidak ditemukan.']);
         }
 
         $headerMap = $this->mapCsvHeaders($headerRow);
 
         if (! in_array('name', $headerMap, true)) {
-            fclose($handle);
-
-            return redirect()->route('customers.index')->with('csv_errors', ['Kolom "name" wajib ada pada CSV.']);
+            return redirect()->route('customers.index')->with('csv_errors', ['Kolom "name" wajib ada.']);
         }
 
         $errors = [];
@@ -113,8 +117,10 @@ class CustomerController extends Controller
         $updated = 0;
         $rowNumber = 1;
 
-        while (($row = fgetcsv($handle)) !== false) {
+        // Process data rows (skip header)
+        foreach (array_slice($allRows, 1) as $excelRow) {
             $rowNumber++;
+            $row = $this->convertCellsToValues($excelRow);
             $data = $this->extractCsvRow($headerMap, $row);
 
             if ($this->isEmptyRow($data)) {
@@ -160,8 +166,6 @@ class CustomerController extends Controller
                 $created++;
             }
         }
-
-        fclose($handle);
 
         $redirect = redirect()->route('customers.index');
 

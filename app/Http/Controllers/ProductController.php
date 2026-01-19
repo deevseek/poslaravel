@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\QueryException;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    use CsvXlsxImportTrait;
+
     public function index(): View
     {
         $search = request('search');
@@ -156,21 +159,24 @@ class ProductController extends Controller
     public function importCsv(Request $request): RedirectResponse
     {
         $request->validate([
-            'csv' => ['required', 'file', 'mimes:csv,txt'],
+            'csv' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
         ]);
 
-        $handle = fopen($request->file('csv')->getRealPath(), 'r');
-
-        if (! $handle) {
-            return redirect()->route('products.index')->with('csv_errors', ['Gagal membaca file CSV.']);
+        try {
+            $allRows = $this->readSpreadsheetFile($request->file('csv'));
+        } catch (\Exception $e) {
+            return redirect()->route('products.index')->with('csv_errors', ["Gagal membaca file: {$e->getMessage()}"]);
         }
 
-        $headerRow = fgetcsv($handle);
+        if (empty($allRows)) {
+            return redirect()->route('products.index')->with('csv_errors', ['File kosong atau tidak memiliki data.']);
+        }
+
+        // Convert first row (header) to ensure it's strings
+        $headerRow = $this->convertCellsToValues($allRows[0]);
 
         if (! $headerRow) {
-            fclose($handle);
-
-            return redirect()->route('products.index')->with('csv_errors', ['Header CSV tidak ditemukan.']);
+            return redirect()->route('products.index')->with('csv_errors', ['Header tidak ditemukan.']);
         }
 
         $headerMap = $this->mapCsvHeaders($headerRow);
@@ -178,10 +184,9 @@ class ProductController extends Controller
         $missingHeaders = array_diff($requiredHeaders, $headerMap);
 
         if (! empty($missingHeaders)) {
-            fclose($handle);
             $missingList = implode(', ', $missingHeaders);
 
-            return redirect()->route('products.index')->with('csv_errors', ["Kolom CSV wajib: {$missingList}."]);
+            return redirect()->route('products.index')->with('csv_errors', ["Kolom wajib: {$missingList}."]);
         }
 
         $errors = [];
@@ -189,8 +194,10 @@ class ProductController extends Controller
         $updated = 0;
         $rowNumber = 1;
 
-        while (($row = fgetcsv($handle)) !== false) {
+        // Process data rows (skip header)
+        foreach (array_slice($allRows, 1) as $excelRow) {
             $rowNumber++;
+            $row = $this->convertCellsToValues($excelRow);
             $data = $this->extractCsvRow($headerMap, $row);
 
             if ($this->isEmptyRow($data)) {

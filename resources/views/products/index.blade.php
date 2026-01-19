@@ -37,7 +37,7 @@
 
     @can('inventory.create')
         <div class="mb-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            <h2 class="text-sm font-semibold text-gray-900">Upload CSV Produk</h2>
+            <h2 class="text-sm font-semibold text-gray-900">Upload CSV/XLSX Produk</h2>
             <p class="mt-1 text-xs text-gray-500">
                 Format kolom: <span class="font-semibold">name</span>, <span class="font-semibold">category</span>, <span class="font-semibold">stock</span>,
                 <span class="font-semibold">pricing_mode</span>, <span class="font-semibold">price</span>, <span class="font-semibold">cost_price</span>,
@@ -45,8 +45,8 @@
             </p>
             <form action="{{ route('products.import') }}" method="POST" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
                 @csrf
-                <input type="file" name="csv" accept=".csv,text/csv" required class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-gray-200" />
-                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Upload CSV</button>
+                <input type="file" name="csv" accept=".csv,.xlsx,.xls,text/csv" required class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-gray-200" />
+                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Upload File</button>
             </form>
         </div>
     @endcan
