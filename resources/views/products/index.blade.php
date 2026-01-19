@@ -37,12 +37,24 @@
 
     @can('inventory.create')
         <div class="mb-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            <h2 class="text-sm font-semibold text-gray-900">Upload CSV/XLSX Produk</h2>
-            <p class="mt-1 text-xs text-gray-500">
-                Format kolom: <span class="font-semibold">name</span>, <span class="font-semibold">category</span>, <span class="font-semibold">stock</span>,
-                <span class="font-semibold">pricing_mode</span>, <span class="font-semibold">price</span>, <span class="font-semibold">cost_price</span>,
-                <span class="font-semibold">margin_percentage</span>, <span class="font-semibold">sku</span>, <span class="font-semibold">warranty_days</span>, <span class="font-semibold">description</span>.
-            </p>
+            <div class="mb-3 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-900">Upload CSV/XLSX Produk</h2>
+                    <p class="mt-1 text-xs text-gray-500">
+                        Format kolom: <span class="font-semibold">name</span>, <span class="font-semibold">category</span>, <span class="font-semibold">stock</span>,
+                        <span class="font-semibold">pricing_mode</span>, <span class="font-semibold">price</span>, <span class="font-semibold">cost_price</span>,
+                        <span class="font-semibold">margin_percentage</span>, <span class="font-semibold">sku</span>, <span class="font-semibold">warranty_days</span>, <span class="font-semibold">description</span>.
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{{ asset('Template_Produk.csv') }}" download class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
+                        📥 CSV
+                    </a>
+                    <a href="{{ asset('Template_Produk.xlsx') }}" download class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
+                        📥 XLSX
+                    </a>
+                </div>
+            </div>
             <form action="{{ route('products.import') }}" method="POST" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
                 @csrf
                 <input type="file" name="csv" accept=".csv,.xlsx,.xls,text/csv" required class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-gray-200" />

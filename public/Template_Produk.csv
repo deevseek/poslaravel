@@ -1,0 +1,6 @@
+name,category,stock,pricing_mode,cost_price,price,margin_percentage,sku,warranty_days,description
+Samsung 55" Smart TV,Elektronik,5,persentase,3000000,,25,,365,TV LED Smart 55 inch dengan resolusi 4K
+Sofa Kulit 3 Seater,Furniture,3,manual,,4500000,,SKU-SOFA-001,,Sofa kulit asli warna hitam kapasitas 3 orang
+Kaos Polos Putih,Pakaian,50,manual,,45000,,SKU-SHIRT-001,,Kaos polos 100% katun
+Kulkas Samsung 2 Pintu,Elektronik,8,persentase,1500000,,20,,730,Kapasitas 500L dengan freezer
+Meja Makan Kayu Jati,Furniture,2,persentase,800000,,30,,,"Meja makan 6 kursi dari kayu jati solid"
