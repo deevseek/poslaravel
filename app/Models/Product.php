@@ -51,6 +51,25 @@ class Product extends Model
         return $this->hasMany(TransactionItem::class);
     }
 
+    public function finances()
+    {
+        return $this->hasMany(Finance::class, 'reference_id')
+            ->where('reference_type', 'Product');
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Product $product) {
+            // Hapus semua stock movements terkait
+            StockMovement::where('product_id', $product->id)->delete();
+
+            // Hapus semua finance records terkait
+            Finance::where('reference_type', 'Product')
+                ->where('reference_id', $product->id)
+                ->delete();
+        });
+    }
+
     public static function calculateSellingPrice(float $costPrice, float $marginPercentage): float
     {
         return round($costPrice + ($costPrice * $marginPercentage / 100), 2);

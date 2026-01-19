@@ -108,10 +108,39 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        $product->delete();
-        return redirect()
-            ->route('products.index')
-            ->with('success', 'Produk berhasil dihapus.');
+        try {
+            $productName = $product->name;
+            
+            // Hitung jumlah data yang akan dihapus
+            $stockMovementCount = StockMovement::where('product_id', $product->id)->count();
+            $financeCount = Finance::where('reference_type', 'Product')
+                ->where('reference_id', $product->id)
+                ->count();
+            
+            // Hapus produk (cascade delete akan terjadi otomatis via model event)
+            $product->delete();
+            
+            $message = "Produk '{$productName}' berhasil dihapus.";
+            if ($stockMovementCount > 0 || $financeCount > 0) {
+                $deleted = [];
+                if ($stockMovementCount > 0) {
+                    $deleted[] = "{$stockMovementCount} pergerakan stok";
+                }
+                if ($financeCount > 0) {
+                    $deleted[] = "{$financeCount} data keuangan";
+                }
+                $message .= " Data terkait yang dihapus: " . implode(', ', $deleted) . '.';
+            }
+            
+            return redirect()
+                ->route('products.index')
+                ->with('success', $message);
+        } catch (\Exception $e) {
+            Log::error('Product deletion failed: ' . $e->getMessage());
+            return redirect()
+                ->route('products.index')
+                ->with('error', 'Gagal menghapus produk. Silakan coba lagi.');
+        }
     }
 
     /**
