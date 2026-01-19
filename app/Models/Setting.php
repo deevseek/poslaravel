@@ -12,6 +12,7 @@ class Setting extends Model
     public const STORE_NAME = 'store_name';
     public const STORE_ADDRESS = 'store_address';
     public const STORE_PHONE = 'store_phone';
+    public const STORE_EMAIL = 'store_email';
     public const STORE_HOURS = 'store_hours';
     public const TRANSACTION_PREFIX = 'transaction_prefix';
     public const TRANSACTION_PADDING = 'transaction_padding';

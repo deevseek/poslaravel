@@ -117,6 +117,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('finances/cash/open', 'openCash')->name('finances.cash.open')->middleware(['feature:finance', 'can:finance.create_income']);
         Route::post('finances/cash/close', 'closeCash')->name('finances.cash.close')->middleware(['feature:finance', 'can:finance.close_cash']);
         Route::get('finances/export', 'export')->name('finances.export')->middleware(['feature:finance', 'can:finance.report']);
+        Route::get('finances/export-xlsx', 'exportXlsx')->name('finances.export.xlsx')->middleware(['feature:finance', 'can:finance.report']);
+        Route::get('finances/export-pdf', 'exportPdf')->name('finances.export.pdf')->middleware(['feature:finance', 'can:finance.report']);
     });
 
     Route::resource('employees', EmployeeController::class)

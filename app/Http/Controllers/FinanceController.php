@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\CashSession;
 use App\Models\Finance;
 use App\Models\Product;
+use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use OpenSpout\Common\Entity\Row;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class FinanceController extends Controller
 {
@@ -229,5 +233,147 @@ class FinanceController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv',
         ]);
+    }
+
+    public function exportXlsx(Request $request)
+    {
+        $month = $request->input('month', now()->format('Y-m'));
+
+        try {
+            $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+        } catch (\Exception $e) {
+            $start = now()->startOfMonth();
+        }
+
+        $end = (clone $start)->endOfMonth();
+
+        // Get financial data
+        $finances = Finance::whereBetween('recorded_at', [$start, $end])
+            ->orderBy('recorded_at')
+            ->get();
+
+        // Calculate summary
+        $incomeTotal = $finances->where('type', 'income')->sum('nominal');
+        $expenseTotal = $finances->where('type', 'expense')->sum('nominal');
+        $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
+        $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
+        $hppPos = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'pos')->sum('nominal');
+        $hppService = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'service')->sum('nominal');
+        $operationalExpense = $finances->where('type', 'expense')->whereNotIn('category', ['HPP'])->sum('nominal');
+        $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
+        $netProfit = $grossProfit - $operationalExpense;
+
+        // Create writer
+        $writer = new XlsxWriter();
+        $filename = 'laporan-keuangan-' . $start->format('Y-m-d_His') . '.xlsx';
+        $filePath = storage_path('app/temp/' . $filename);
+
+        // Ensure directory exists
+        if (!is_dir(dirname($filePath))) {
+            mkdir(dirname($filePath), 0755, true);
+        }
+
+        $writer->openToFile($filePath);
+
+        // Helper function to create row with simple values
+        $createRow = function($data) {
+            return Row::fromValues($data);
+        };
+
+        // Header section
+        $writer->addRow($createRow(['LAPORAN KEUANGAN', '', '', '', '']));
+        $writer->addRow($createRow(['Periode: ' . $start->translatedFormat('F Y'), '', '', '', '']));
+        $writer->addRow($createRow(['', '', '', '', ''])); // Empty row
+
+        // Summary section
+        $writer->addRow($createRow(['RINGKASAN KEUANGAN', '', '', '', '']));
+        $writer->addRow($createRow(['Keterangan', 'Nominal', '', '', '']));
+
+        $writer->addRow($createRow(['Omset POS', number_format($omsetPos, 2, '.', '')]));
+        $writer->addRow($createRow(['Omset Service', number_format($omsetService, 2, '.', '')]));
+        $writer->addRow($createRow(['Total Pemasukan', number_format($incomeTotal, 2, '.', '')]));
+        $writer->addRow($createRow(['', '']));
+
+        $writer->addRow($createRow(['HPP POS', number_format($hppPos, 2, '.', '')]));
+        $writer->addRow($createRow(['HPP Service', number_format($hppService, 2, '.', '')]));
+        $writer->addRow($createRow(['Biaya Operasional', number_format($operationalExpense, 2, '.', '')]));
+        $writer->addRow($createRow(['Total Pengeluaran', number_format($expenseTotal, 2, '.', '')]));
+        $writer->addRow($createRow(['', '']));
+
+        $writer->addRow($createRow(['Laba Kotor', number_format($grossProfit, 2, '.', '')]));
+        $writer->addRow($createRow(['Laba Bersih', number_format($netProfit, 2, '.', '')]));
+
+        $writer->addRow($createRow(['', ''])); // Empty row
+        $writer->addRow($createRow(['', ''])); // Empty row
+
+        // Detail transactions section
+        $writer->addRow($createRow(['DETAIL TRANSAKSI', '', '', '', '']));
+        $writer->addRow($createRow(['Tanggal', 'Jenis', 'Kategori', 'Nominal', 'Catatan']));
+
+        foreach ($finances as $finance) {
+            $writer->addRow($createRow([
+                $finance->recorded_at->format('d-m-Y'),
+                ucfirst($finance->type),
+                $finance->category,
+                number_format($finance->nominal, 2, '.', ''),
+                $finance->note ?? '-'
+            ]));
+        }
+
+        $writer->close();
+
+        return response()->download($filePath)->deleteFileAfterSend(true);
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $month = $request->input('month', now()->format('Y-m'));
+
+        try {
+            $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+        } catch (\Exception $e) {
+            $start = now()->startOfMonth();
+        }
+
+        $end = (clone $start)->endOfMonth();
+
+        // Get financial data
+        $finances = Finance::whereBetween('recorded_at', [$start, $end])
+            ->orderBy('recorded_at')
+            ->get();
+
+        // Calculate summary
+        $incomeTotal = $finances->where('type', 'income')->sum('nominal');
+        $expenseTotal = $finances->where('type', 'expense')->sum('nominal');
+        $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
+        $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
+        $hppPos = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'pos')->sum('nominal');
+        $hppService = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'service')->sum('nominal');
+        $operationalExpense = $finances->where('type', 'expense')->whereNotIn('category', ['HPP'])->sum('nominal');
+        $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
+        $netProfit = $grossProfit - $operationalExpense;
+
+        $data = [
+            'start' => $start,
+            'end' => $end,
+            'finances' => $finances,
+            'incomeTotal' => $incomeTotal,
+            'expenseTotal' => $expenseTotal,
+            'omsetPos' => $omsetPos,
+            'omsetService' => $omsetService,
+            'hppPos' => $hppPos,
+            'hppService' => $hppService,
+            'operationalExpense' => $operationalExpense,
+            'grossProfit' => $grossProfit,
+            'netProfit' => $netProfit,
+            // Setting data
+            'storeName' => Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER'),
+            'storeDescription' => 'Sistem Informasi Penjualan & Layanan',
+            'storePhone' => Setting::getValue(Setting::STORE_PHONE, '(0274) 123-456'),
+            'storeEmail' => Setting::getValue(Setting::STORE_EMAIL, 'info@poskomputer.com'),
+        ];
+
+        $pdf = Pdf::loadView('finances.report-pdf', $data);
+        return $pdf->download('laporan-keuangan-' . $start->format('Y-m') . '.pdf');
     }
 }

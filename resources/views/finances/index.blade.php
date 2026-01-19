@@ -11,8 +11,14 @@
                     class="rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                 <button type="submit"
                     class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Filter</button>
-                <a href="{{ route('finances.export', ['month' => $month]) }}"
-                    class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50">Ekspor CSV</a>
+                <div class="flex gap-2">
+                    <a href="{{ route('finances.export', ['month' => $month]) }}"
+                        class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50">📄 CSV</a>
+                    <a href="{{ route('finances.export.xlsx', ['month' => $month]) }}"
+                        class="rounded-lg border border-green-600 px-4 py-2 text-sm font-semibold text-green-600 hover:bg-green-50">📊 XLSX</a>
+                    <a href="{{ route('finances.export.pdf', ['month' => $month]) }}"
+                        class="rounded-lg border border-red-600 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">📋 PDF</a>
+                </div>
             </form>
         </div>
 
