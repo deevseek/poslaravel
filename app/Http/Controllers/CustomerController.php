@@ -18,7 +18,6 @@ class CustomerController extends Controller
     public function index(): View
     {
         $customers = Customer::orderBy('name')->paginate(10);
-
         return view('customers.index', compact('customers'));
     }
 
@@ -38,7 +37,9 @@ class CustomerController extends Controller
 
         Customer::create($validated);
 
-        return redirect()->route('customers.index')->with('success', 'Customer berhasil ditambahkan.');
+        return redirect()
+            ->route('customers.index')
+            ->with('success', 'Customer berhasil ditambahkan.');
     }
 
     public function show(Customer $customer): View
@@ -73,16 +74,23 @@ class CustomerController extends Controller
 
         $customer->update($validated);
 
-        return redirect()->route('customers.index')->with('success', 'Customer berhasil diperbarui.');
+        return redirect()
+            ->route('customers.index')
+            ->with('success', 'Customer berhasil diperbarui.');
     }
 
     public function destroy(Customer $customer): RedirectResponse
     {
         $customer->delete();
 
-        return redirect()->route('customers.index')->with('success', 'Customer berhasil dihapus.');
+        return redirect()
+            ->route('customers.index')
+            ->with('success', 'Customer berhasil dihapus.');
     }
 
+    /**
+     * IMPORT CSV / XLSX / XLS
+     */
     public function importCsv(Request $request): RedirectResponse
     {
         $request->validate([
@@ -90,37 +98,49 @@ class CustomerController extends Controller
         ]);
 
         try {
-            $allRows = $this->readSpreadsheetFile($request->file('csv'));
-        } catch (\Exception $e) {
-            return redirect()->route('customers.index')->with('csv_errors', ["Gagal membaca file: {$e->getMessage()}"]);
+            $rows = $this->readSpreadsheetFile($request->file('csv'));
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('customers.index')
+                ->with('csv_errors', ['Gagal membaca file: ' . $e->getMessage()]);
         }
 
-        if (empty($allRows)) {
-            return redirect()->route('customers.index')->with('csv_errors', ['File kosong atau tidak memiliki data.']);
+        if (empty($rows)) {
+            return redirect()
+                ->route('customers.index')
+                ->with('csv_errors', ['File kosong atau tidak memiliki data.']);
         }
 
-        // Convert first row (header) to ensure it's strings
-        $headerRow = $this->convertCellsToValues($allRows[0]);
+        /** ================= HEADER ================= */
+        $headerRow = $rows[0] ?? null;
 
-        if (! $headerRow) {
-            return redirect()->route('customers.index')->with('csv_errors', ['Header tidak ditemukan.']);
+        if (!is_array($headerRow)) {
+            return redirect()
+                ->route('customers.index')
+                ->with('csv_errors', ['Header tidak ditemukan atau format tidak valid.']);
         }
 
         $headerMap = $this->mapCsvHeaders($headerRow);
 
-        if (! in_array('name', $headerMap, true)) {
-            return redirect()->route('customers.index')->with('csv_errors', ['Kolom "name" wajib ada.']);
+        if (!in_array('name', $headerMap, true)) {
+            return redirect()
+                ->route('customers.index')
+                ->with('csv_errors', ['Kolom "name" wajib ada.']);
         }
 
+        /** ================= DATA ================= */
         $errors = [];
         $created = 0;
         $updated = 0;
         $rowNumber = 1;
 
-        // Process data rows (skip header)
-        foreach (array_slice($allRows, 1) as $excelRow) {
+        foreach (array_slice($rows, 1) as $row) {
             $rowNumber++;
-            $row = $this->convertCellsToValues($excelRow);
+
+            if (!is_array($row)) {
+                continue;
+            }
+
             $data = $this->extractCsvRow($headerMap, $row);
 
             if ($this->isEmptyRow($data)) {
@@ -141,7 +161,7 @@ class CustomerController extends Controller
 
             $validated = $validator->validated();
 
-            if (! empty($validated['email'])) {
+            if (!empty($validated['email'])) {
                 $customer = Customer::updateOrCreate(
                     ['email' => $validated['email']],
                     [
@@ -151,11 +171,7 @@ class CustomerController extends Controller
                     ]
                 );
 
-                if ($customer->wasRecentlyCreated) {
-                    $created++;
-                } else {
-                    $updated++;
-                }
+                $customer->wasRecentlyCreated ? $created++ : $updated++;
             } else {
                 Customer::create([
                     'name' => $validated['name'],
@@ -169,31 +185,27 @@ class CustomerController extends Controller
 
         $redirect = redirect()->route('customers.index');
 
-        if ($created > 0 || $updated > 0) {
+        if ($created || $updated) {
             $messages = [];
+            if ($created) $messages[] = "{$created} customer ditambahkan";
+            if ($updated) $messages[] = "{$updated} customer diperbarui";
 
-            if ($created > 0) {
-                $messages[] = "{$created} customer ditambahkan";
-            }
-
-            if ($updated > 0) {
-                $messages[] = "{$updated} customer diperbarui";
-            }
-
-            $redirect = $redirect->with('csv_success', implode(', ', $messages) . '.');
+            $redirect->with('csv_success', implode(', ', $messages) . '.');
         }
 
-        if (! empty($errors)) {
-            $redirect = $redirect->with('csv_errors', $errors);
+        if (!empty($errors)) {
+            $redirect->with('csv_errors', $errors);
         }
 
         return $redirect;
     }
 
+    /** ================= HELPERS ================= */
+
     private function mapCsvHeaders(array $headers): array
     {
-        return array_map(function (?string $header) {
-            $normalized = $this->normalizeCsvHeader($header ?? '');
+        return array_map(function ($header) {
+            $normalized = $this->normalizeCsvHeader((string)$header);
 
             return match ($normalized) {
                 'nama' => 'name',
@@ -219,9 +231,7 @@ class CustomerController extends Controller
         $data = [];
 
         foreach ($headerMap as $index => $key) {
-            if ($key === '') {
-                continue;
-            }
+            if ($key === '') continue;
 
             $value = $row[$index] ?? null;
             $value = is_string($value) ? trim($value) : $value;
@@ -238,7 +248,6 @@ class CustomerController extends Controller
                 return false;
             }
         }
-
         return true;
     }
 }

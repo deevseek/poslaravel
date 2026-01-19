@@ -17,7 +17,6 @@ class CategoryController extends Controller
     public function index(): View
     {
         $categories = Category::orderBy('name')->paginate(10);
-
         return view('categories.index', compact('categories'));
     }
 
@@ -35,13 +34,14 @@ class CategoryController extends Controller
 
         Category::create($validated);
 
-        return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
+        return redirect()
+            ->route('categories.index')
+            ->with('success', 'Kategori berhasil ditambahkan.');
     }
 
     public function show(Category $category): View
     {
         $category->loadCount('products');
-
         return view('categories.show', compact('category'));
     }
 
@@ -59,16 +59,23 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
-        return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
+        return redirect()
+            ->route('categories.index')
+            ->with('success', 'Kategori berhasil diperbarui.');
     }
 
     public function destroy(Category $category): RedirectResponse
     {
         $category->delete();
 
-        return redirect()->route('categories.index')->with('success', 'Kategori berhasil dihapus.');
+        return redirect()
+            ->route('categories.index')
+            ->with('success', 'Kategori berhasil dihapus.');
     }
 
+    /**
+     * ================= IMPORT CSV / XLSX / XLS =================
+     */
     public function importCsv(Request $request): RedirectResponse
     {
         $request->validate([
@@ -76,37 +83,49 @@ class CategoryController extends Controller
         ]);
 
         try {
-            $allRows = $this->readSpreadsheetFile($request->file('csv'));
-        } catch (\Exception $e) {
-            return redirect()->route('categories.index')->with('csv_errors', ["Gagal membaca file: {$e->getMessage()}"]);
+            $rows = $this->readSpreadsheetFile($request->file('csv'));
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('categories.index')
+                ->with('csv_errors', ['Gagal membaca file: ' . $e->getMessage()]);
         }
 
-        if (empty($allRows)) {
-            return redirect()->route('categories.index')->with('csv_errors', ['File kosong atau tidak memiliki data.']);
+        if (empty($rows)) {
+            return redirect()
+                ->route('categories.index')
+                ->with('csv_errors', ['File kosong atau tidak memiliki data.']);
         }
 
-        // Convert first row (header) to ensure it's strings
-        $headerRow = $this->convertCellsToValues($allRows[0]);
+        /** ================= HEADER ================= */
+        $headerRow = $rows[0] ?? null;
 
-        if (! $headerRow) {
-            return redirect()->route('categories.index')->with('csv_errors', ['Header tidak ditemukan.']);
+        if (!is_array($headerRow)) {
+            return redirect()
+                ->route('categories.index')
+                ->with('csv_errors', ['Header tidak ditemukan atau format tidak valid.']);
         }
 
         $headerMap = $this->mapCsvHeaders($headerRow);
 
-        if (! in_array('name', $headerMap, true)) {
-            return redirect()->route('categories.index')->with('csv_errors', ['Kolom "name" wajib ada.']);
+        if (!in_array('name', $headerMap, true)) {
+            return redirect()
+                ->route('categories.index')
+                ->with('csv_errors', ['Kolom "name" wajib ada.']);
         }
 
+        /** ================= DATA ================= */
         $errors = [];
         $created = 0;
         $updated = 0;
         $rowNumber = 1;
 
-        // Process data rows (skip header)
-        foreach (array_slice($allRows, 1) as $excelRow) {
+        foreach (array_slice($rows, 1) as $row) {
             $rowNumber++;
-            $row = $this->convertCellsToValues($excelRow);
+
+            if (!is_array($row)) {
+                continue;
+            }
+
             $data = $this->extractCsvRow($headerMap, $row);
 
             if ($this->isEmptyRow($data)) {
@@ -139,36 +158,30 @@ class CategoryController extends Controller
 
         $redirect = redirect()->route('categories.index');
 
-        if ($created > 0 || $updated > 0) {
+        if ($created || $updated) {
             $messages = [];
-
-            if ($created > 0) {
-                $messages[] = "{$created} kategori ditambahkan";
-            }
-
-            if ($updated > 0) {
-                $messages[] = "{$updated} kategori diperbarui";
-            }
+            if ($created) $messages[] = "{$created} kategori ditambahkan";
+            if ($updated) $messages[] = "{$updated} kategori diperbarui";
 
             $redirect = $redirect->with('csv_success', implode(', ', $messages) . '.');
         }
 
-        if (! empty($errors)) {
+        if (!empty($errors)) {
             $redirect = $redirect->with('csv_errors', $errors);
         }
 
         return $redirect;
     }
 
+    /** ================= HELPERS ================= */
+
     private function mapCsvHeaders(array $headers): array
     {
-        return array_map(function (?string $header) {
-            $normalized = $this->normalizeCsvHeader($header ?? '');
-
-            return match ($normalized) {
+        return array_map(function ($header) {
+            return match ($this->normalizeCsvHeader((string)$header)) {
                 'nama' => 'name',
                 'deskripsi' => 'description',
-                default => $normalized,
+                default => $this->normalizeCsvHeader((string)$header),
             };
         }, $headers);
     }
@@ -188,13 +201,10 @@ class CategoryController extends Controller
         $data = [];
 
         foreach ($headerMap as $index => $key) {
-            if ($key === '') {
-                continue;
-            }
+            if ($key === '') continue;
 
             $value = $row[$index] ?? null;
-            $value = is_string($value) ? trim($value) : $value;
-            $data[$key] = $value === '' ? null : $value;
+            $data[$key] = is_string($value) ? trim($value) : $value;
         }
 
         return $data;
@@ -207,7 +217,6 @@ class CategoryController extends Controller
                 return false;
             }
         }
-
         return true;
     }
 }
