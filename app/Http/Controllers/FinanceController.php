@@ -91,10 +91,10 @@ class FinanceController extends Controller
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
         
-        // Hitung nilai aset produk dari Finance records (Aset Produk)
-        $productAssetValue = Finance::where('reference_type', 'Product')
-            ->where('category', 'like', 'Persediaan Produk%')
-            ->sum('nominal');
+        // Hitung nilai persediaan berdasarkan stok & HPP produk saat ini
+        $productAssetValue = (float) Product::query()
+            ->selectRaw('SUM(stock * cost_price) as total')
+            ->value('total');
 
         return view('finances.index', [
             'finances' => $finances,
