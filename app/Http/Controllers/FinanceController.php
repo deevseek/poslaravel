@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\CashSession;
 use App\Models\Finance;
+use App\Models\Product;
 use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
@@ -90,10 +92,10 @@ class FinanceController extends Controller
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
         
-        // Hitung nilai persediaan berdasarkan catatan keuangan persediaan
-        $inventoryAssetValue = Finance::where('category', 'LIKE', 'Persediaan%')
-            ->whereIn('type', ['inventory', 'asset'])
-            ->sum('nominal');
+        // Hitung nilai persediaan berdasarkan stok terkini dan harga pokok produk
+        $inventoryAssetValue = (float) Product::where('stock', '>', 0)
+            ->where('cost_price', '>', 0)
+            ->sum(DB::raw('stock * cost_price'));
 
         return view('finances.index', [
             'finances' => $finances,
