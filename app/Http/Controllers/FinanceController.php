@@ -100,7 +100,7 @@ class FinanceController extends Controller
         $purchaseInventoryValue = (float) Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'inventory')
             ->where('source', 'purchase')
-            ->sum('nominal');
+            ->sum(DB::raw('ABS(nominal)'));
 
         $inventoryAssetValue = $productInventoryValue + $purchaseInventoryValue;
 
