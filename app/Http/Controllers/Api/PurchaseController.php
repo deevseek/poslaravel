@@ -178,6 +178,30 @@ class PurchaseController extends Controller
         return response()->json(['data' => $purchase]);
     }
 
+    // DELETE /api/v1/purchases/{id}
+    public function destroy(Purchase $purchase): JsonResponse
+    {
+        DB::transaction(function () use ($purchase) {
+            $purchase->load('items');
+
+            StockMovement::where('source', 'purchase')
+                ->where('reference', $purchase->id)
+                ->get()
+                ->each
+                ->delete();
+
+            Finance::where('source', 'purchase')
+                ->where('reference_id', $purchase->id)
+                ->where('reference_type', 'purchase')
+                ->delete();
+
+            $purchase->items()->delete();
+            $purchase->delete();
+        });
+
+        return response()->json(['message' => 'Pembelian berhasil dihapus.']);
+    }
+
     protected function generateInvoiceNumber(): string
     {
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'PB');

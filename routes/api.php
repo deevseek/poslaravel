@@ -43,7 +43,7 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('payrolls', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('permissions', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('products', ProductController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('purchases', PurchaseController::class)->only(['index', 'store', 'show', 'update']);
+            Route::apiResource('purchases', PurchaseController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('purchase-items', PurchaseItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('roles', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('services', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
