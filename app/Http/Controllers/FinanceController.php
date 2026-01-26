@@ -92,7 +92,7 @@ class FinanceController extends Controller
         
         // Hitung nilai persediaan berdasarkan catatan keuangan persediaan
         $inventoryAssetValue = Finance::where('category', 'LIKE', 'Persediaan%')
-            ->where('type', 'asset')
+            ->whereIn('type', ['inventory', 'asset'])
             ->sum('nominal');
 
         return view('finances.index', [
