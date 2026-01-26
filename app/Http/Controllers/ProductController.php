@@ -445,13 +445,15 @@ class ProductController extends Controller
 
         $sign = $type === StockMovement::TYPE_IN ? '+' : '-';
         
-        StockMovement::create([
-            'product_id' => $product->id,
-            'type' => $type,
-            'source' => 'csv_import',
-            'reference' => null,
-            'quantity' => $quantity,
-            'note' => "Import CSV: {$product->name} ({$sign}{$quantity} unit)",
-        ]);
+        StockMovement::withoutEvents(function () use ($product, $type, $quantity, $sign) {
+            StockMovement::create([
+                'product_id' => $product->id,
+                'type' => $type,
+                'source' => 'csv_import',
+                'reference' => null,
+                'quantity' => $quantity,
+                'note' => "Import CSV: {$product->name} ({$sign}{$quantity} unit)",
+            ]);
+        });
     }
 }
