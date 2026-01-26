@@ -117,7 +117,7 @@ class PurchaseController extends Controller
                 'cash_session_id' => $session?->id,
                 'type' => 'inventory',
                 'category' => 'Persediaan Pembelian',
-                'nominal' => $purchase->total_amount,
+                'nominal' => abs($purchase->total_amount),
                 'note' => 'Pembelian Supplier - ' . $purchase->invoice_number . ' (' . $statusLabel . ')',
                 'recorded_at' => $purchase->purchase_date,
                 'source' => 'purchase',
