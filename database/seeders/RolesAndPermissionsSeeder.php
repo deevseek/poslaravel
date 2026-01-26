@@ -29,6 +29,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Lihat Pembelian', 'slug' => 'purchase.view'],
             ['name' => 'Buat Pembelian', 'slug' => 'purchase.create'],
             ['name' => 'Setujui Pembelian', 'slug' => 'purchase.approve'],
+            ['name' => 'Hapus Pembelian', 'slug' => 'purchase.delete'],
             ['name' => 'Kelola Customer', 'slug' => 'customer.manage'],
             ['name' => 'Kelola Supplier', 'slug' => 'supplier.manage'],
             ['name' => 'Lihat Garansi', 'slug' => 'warranty.view'],

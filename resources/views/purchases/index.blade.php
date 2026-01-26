@@ -36,6 +36,7 @@
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Total</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Item</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 bg-white">
@@ -57,10 +58,20 @@
                                     @endforeach
                                 </ul>
                             </td>
+                            <td class="px-6 py-4 text-sm text-gray-700">
+                                @permission('purchase.delete')
+                                    <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
+                                        onsubmit="return confirm('Yakin ingin menghapus pembelian ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
+                                    </form>
+                                @endpermission
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data.</td>
+                            <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data.</td>
                         </tr>
                     @endforelse
                 </tbody>
