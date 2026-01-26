@@ -92,10 +92,17 @@ class FinanceController extends Controller
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
         
-        // Hitung nilai persediaan berdasarkan stok terkini dan harga pokok produk
-        $inventoryAssetValue = (float) Product::where('stock', '>', 0)
+        // Hitung nilai persediaan dari inventori produk dan pembelian
+        $productInventoryValue = (float) Product::where('stock', '>', 0)
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
+
+        $purchaseInventoryValue = (float) Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'inventory')
+            ->where('source', 'purchase')
+            ->sum('nominal');
+
+        $inventoryAssetValue = $productInventoryValue + $purchaseInventoryValue;
 
         return view('finances.index', [
             'finances' => $finances,
