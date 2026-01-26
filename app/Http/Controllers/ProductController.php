@@ -396,23 +396,24 @@ class ProductController extends Controller
         // Cari atau buat finance record untuk aset produk ini
         $finance = Finance::where('reference_type', 'Product')
             ->where('reference_id', $product->id)
-            ->where('category', 'Aset Produk - ' . $product->category->name)
+            ->where('category', 'Persediaan Produk - ' . $product->category->name)
             ->first();
 
         if ($finance) {
             // Update nominal jika sudah ada
             $finance->update([
+                'type' => 'inventory',
                 'nominal' => $assetValue,
-                'note' => "Aset produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
+                'note' => "Persediaan produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
                 'recorded_at' => now()->toDateString(),
             ]);
         } else {
             // Buat record baru jika belum ada
             Finance::create([
-                'type' => 'income',
-                'category' => 'Aset Produk - ' . $product->category->name,
+                'type' => 'inventory',
+                'category' => 'Persediaan Produk - ' . $product->category->name,
                 'nominal' => $assetValue,
-                'note' => "Aset produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
+                'note' => "Persediaan produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
                 'reference_id' => $product->id,
                 'reference_type' => 'Product',
                 'source' => 'csv_import',

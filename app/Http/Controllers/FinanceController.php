@@ -93,7 +93,7 @@ class FinanceController extends Controller
         
         // Hitung nilai aset produk dari Finance records (Aset Produk)
         $productAssetValue = Finance::where('reference_type', 'Product')
-            ->where('category', 'like', 'Aset Produk%')
+            ->where('category', 'like', 'Persediaan Produk%')
             ->sum('nominal');
 
         return view('finances.index', [
