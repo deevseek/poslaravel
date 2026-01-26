@@ -113,6 +113,7 @@ class PurchaseController extends Controller
                     ? (($currentStock * $existingAvgCost) + ($purchaseItem->quantity * $purchaseItem->price)) / $newStockTotal
                     : $purchaseItem->price;
 
+                $product->stock = $newStockTotal;
                 $product->avg_cost = round($newAvgCost, 2);
                 $product->cost_price = $product->avg_cost;
 
