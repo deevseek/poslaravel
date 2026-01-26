@@ -214,7 +214,7 @@
                             <p class="text-xl font-semibold text-gray-900">Rp {{ number_format($serviceIncome, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
-                            <p class="text-sm text-gray-600">Persediaan</p>
+                            <p class="text-sm text-gray-600">Nilai Persediaan Saat Ini</p>
                             <p class="text-xl font-semibold text-gray-900">Rp {{ number_format($inventoryAssetValue, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
@@ -260,7 +260,7 @@
                                             @elseif ($finance->type === 'expense')
                                                 <span class="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">Pengeluaran</span>
                                             @else
-                                                <span class="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">Persediaan</span>
+                                                <span class="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">Lainnya</span>
                                             @endif
                                         </td>
                                         <td class="px-4 py-3 text-sm font-semibold text-gray-900">

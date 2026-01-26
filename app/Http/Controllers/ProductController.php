@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Category;
-use App\Models\Finance;
 use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Database\QueryException;
@@ -256,14 +255,6 @@ class ProductController extends Controller
                     $oldPrice = $product->cost_price;
                     $oldStock = $product->stock;
                     $product->update($payload);
-                    // Sinkronkan aset jika harga berubah
-                    if ((float)$oldPrice !== (float)$payload['cost_price']) {
-                        try {
-                            $this->syncProductAsset($product);
-                        } catch (\Exception $e) {
-                            \Log::error("Asset sync failed for product {$product->id}: " . $e->getMessage());
-                        }
-                    }
                     // Sinkronkan pergerakan stok jika stok berubah
                     if ((int)$oldStock !== (int)$payload['stock']) {
                         try {
@@ -283,8 +274,6 @@ class ProductController extends Controller
 
             try {
                 $product = Product::create($payload);
-                // Sinkronkan aset untuk produk baru
-                $this->syncProductAsset($product);
                 // Sinkronkan pergerakan stok untuk produk baru
                 if ($product->stock > 0) {
                     try {
@@ -387,52 +376,6 @@ class ProductController extends Controller
             if ($v !== null && $v !== '') return false;
         }
         return true;
-    }
-
-    /**
-     * Sinkronkan aset produk ke tabel finances
-     * Membuat atau update entri aset keuangan berdasarkan stok dan harga produk
-     *
-     * @param Product $product
-     * @return void
-     */
-    private function syncProductAsset(Product $product): void
-    {
-        if ($product->stock <= 0 || $product->cost_price <= 0) {
-            return;
-        }
-
-        // Hitung nilai aset total
-        $assetValue = (float)$product->stock * (float)$product->cost_price;
-
-        // Cari atau buat finance record untuk aset produk ini
-        $finance = Finance::where('reference_type', 'Product')
-            ->where('reference_id', $product->id)
-            ->where('category', 'Persediaan Produk - ' . $product->category->name)
-            ->first();
-
-        if ($finance) {
-            // Update nominal jika sudah ada
-            $finance->update([
-                'type' => 'inventory',
-                'nominal' => $assetValue,
-                'note' => "Persediaan produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
-                'recorded_at' => now()->toDateString(),
-            ]);
-        } else {
-            // Buat record baru jika belum ada
-            Finance::create([
-                'type' => 'inventory',
-                'category' => 'Persediaan Produk - ' . $product->category->name,
-                'nominal' => $assetValue,
-                'note' => "Persediaan produk: {$product->name} (Stok: {$product->stock} x Rp" . number_format($product->cost_price, 0, ',', '.') . ")",
-                'reference_id' => $product->id,
-                'reference_type' => 'Product',
-                'source' => 'csv_import',
-                'recorded_at' => now()->toDateString(),
-                'created_by' => auth()->id(),
-            ]);
-        }
     }
 
     /**

@@ -33,6 +33,13 @@ class FinanceController extends Controller
 
         $finances = Finance::with('cashSession')
             ->whereBetween('recorded_at', [$start, $end])
+            ->where(function ($query) {
+                $query->whereNotIn('type', ['inventory', 'Persediaan'])
+                    ->where(function ($builder) {
+                        $builder->whereNull('category')
+                            ->orWhere('category', 'not like', '%Persediaan%');
+                    });
+            })
             ->orderByDesc('recorded_at')
             ->latest()
             ->paginate(15);
@@ -92,17 +99,12 @@ class FinanceController extends Controller
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
         
-        // Hitung nilai persediaan dari inventori produk dan pembelian
+        // Hitung nilai persediaan dari inventori produk
         $productInventoryValue = (float) Product::where('stock', '>', 0)
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
 
-        $purchaseInventoryValue = (float) Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'inventory')
-            ->where('source', 'purchase')
-            ->sum(DB::raw('ABS(nominal)'));
-
-        $inventoryAssetValue = $productInventoryValue + $purchaseInventoryValue;
+        $inventoryAssetValue = $productInventoryValue;
 
         return view('finances.index', [
             'finances' => $finances,
@@ -143,7 +145,16 @@ class FinanceController extends Controller
     protected function storeTransaction(Request $request, string $type): RedirectResponse
     {
         $validated = $request->validate([
-            'category' => ['required', 'string', 'max:100'],
+            'category' => [
+                'required',
+                'string',
+                'max:100',
+                function (string $attribute, string $value, callable $fail): void {
+                    if (stripos($value, 'persediaan') !== false) {
+                        $fail('Kategori tidak boleh berisi Persediaan.');
+                    }
+                },
+            ],
             'nominal' => ['required', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
             'recorded_at' => ['required', 'date'],
