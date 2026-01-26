@@ -67,16 +67,20 @@ class PurchaseController extends Controller
             ]);
 
             $items->each(function ($item) use ($purchase) {
-                $product = Product::lockForUpdate()->findOrFail($item['product_id']);
-
                 $purchaseItem = PurchaseItem::create([
                     'purchase_id' => $purchase->id,
                     'product_id' => $item['product_id'],
                     'quantity' => $item['quantity'],
                     'price' => $item['price'],
                     'subtotal' => $item['subtotal'],
+                    'applied_to_stock' => false,
                 ]);
 
+                if ($purchaseItem->applied_to_stock) {
+                    return;
+                }
+
+                $product = Product::lockForUpdate()->findOrFail($item['product_id']);
                 $currentStock = (int) $product->stock;
                 $currentCostPrice = (float) ($product->cost_price ?? 0);
                 $newStockTotal = $currentStock + $purchaseItem->quantity;
@@ -84,7 +88,6 @@ class PurchaseController extends Controller
                     ? (($currentStock * $currentCostPrice) + ($purchaseItem->quantity * $purchaseItem->price)) / $newStockTotal
                     : $purchaseItem->price;
 
-                $product->stock = $newStockTotal;
                 $product->cost_price = round($newCostPrice, 2);
                 $product->avg_cost = $product->cost_price;
 
@@ -108,6 +111,8 @@ class PurchaseController extends Controller
                     'quantity' => $purchaseItem->quantity,
                     'note' => 'Pembelian Supplier - ' . $purchase->invoice_number,
                 ]);
+
+                $purchaseItem->forceFill(['applied_to_stock' => true])->save();
             });
 
             if ($purchase->payment_status === Purchase::STATUS_PAID) {
@@ -136,7 +141,9 @@ class PurchaseController extends Controller
         DB::transaction(function () use ($purchase) {
             $purchase->load('items');
 
-            $purchase->items
+            $appliedItems = $purchase->items->where('applied_to_stock', true);
+
+            $appliedItems
                 ->groupBy('product_id')
                 ->each(function ($groupedItems, $productId): void {
                     $product = Product::lockForUpdate()->findOrFail($productId);
@@ -153,7 +160,6 @@ class PurchaseController extends Controller
                         ? (($currentStock * $currentCostPrice) - $totalCost) / $newStockTotal
                         : 0;
 
-                    $product->stock = max(0, $newStockTotal);
                     $product->cost_price = round(max(0, $newCostPrice), 2);
                     $product->avg_cost = $product->cost_price;
 
@@ -170,11 +176,13 @@ class PurchaseController extends Controller
                     $product->save();
                 });
 
-            StockMovement::where('source', 'purchase')
-                ->where('reference', $purchase->id)
-                ->get()
-                ->each
-                ->delete();
+            if ($appliedItems->isNotEmpty()) {
+                StockMovement::where('source', 'purchase')
+                    ->where('reference', $purchase->id)
+                    ->get()
+                    ->each
+                    ->delete();
+            }
 
             Finance::where('source', 'purchase')
                 ->where('reference_id', $purchase->id)
