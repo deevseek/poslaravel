@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\Finance;
+use App\Models\CashSession;
 use App\Models\Setting;
 use App\Models\StockMovement;
 use Illuminate\Http\JsonResponse;
@@ -135,6 +137,22 @@ class PurchaseController extends Controller
                     'note' => 'Pembelian Supplier - ' . $purchase->invoice_number,
                 ]);
             });
+
+            $session = CashSession::active()->latest('opened_at')->first();
+            $statusLabel = $purchase->payment_status === Purchase::STATUS_PAID ? 'Lunas' : 'Hutang';
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'inventory',
+                'category' => 'Persediaan Pembelian',
+                'nominal' => $purchase->total_amount,
+                'note' => 'Pembelian Supplier - ' . $purchase->invoice_number . ' (' . $statusLabel . ')',
+                'recorded_at' => $purchase->purchase_date,
+                'source' => 'purchase',
+                'reference_id' => $purchase->id,
+                'reference_type' => 'purchase',
+                'created_by' => auth()->id(),
+            ]);
 
             return $purchase;
         });
