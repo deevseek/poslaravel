@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashSession;
 use App\Models\Finance;
+use App\Models\Product;
 use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -90,10 +91,10 @@ class FinanceController extends Controller
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
         
-        // Hitung nilai persediaan berdasarkan transaksi persediaan pada periode berjalan
-        $productAssetValue = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'inventory')
-            ->sum('nominal');
+        // Hitung nilai persediaan berdasarkan stok produk terkini
+        $productAssetValue = Product::where('stock', '>', 0)
+            ->selectRaw('COALESCE(SUM(stock * COALESCE(cost_price, 0)), 0) as total')
+            ->value('total');
 
         return view('finances.index', [
             'finances' => $finances,
