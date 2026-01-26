@@ -15,12 +15,14 @@ class PurchaseItem extends Model
         'quantity',
         'price',
         'subtotal',
+        'applied_to_stock',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
         'price' => 'decimal:2',
         'subtotal' => 'decimal:2',
+        'applied_to_stock' => 'boolean',
     ];
 
     public function purchase()
