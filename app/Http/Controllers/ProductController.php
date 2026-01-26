@@ -81,6 +81,18 @@ class ProductController extends Controller
         return view('products.edit', compact('product', 'categories'));
     }
 
+    public function show(Product $product): View
+    {
+        $product->load([
+            'category',
+            'stockMovements' => function ($query) {
+                $query->latest()->take(5);
+            },
+        ]);
+
+        return view('products.show', compact('product'));
+    }
+
     public function update(Request $request, Product $product): RedirectResponse
     {
         $validated = $request->validate([
