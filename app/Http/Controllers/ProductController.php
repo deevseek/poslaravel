@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Category;
+use App\Models\Finance;
 use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Database\QueryException;
