@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\CashSession;
 use App\Models\Finance;
-use App\Models\Product;
 use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -91,10 +90,10 @@ class FinanceController extends Controller
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
         
-        // Hitung nilai persediaan berdasarkan stok produk terkini
-        $productAssetValue = Product::where('stock', '>', 0)
-            ->selectRaw('COALESCE(SUM(stock * COALESCE(cost_price, 0)), 0) as total')
-            ->value('total');
+        // Hitung nilai persediaan berdasarkan catatan keuangan persediaan
+        $inventoryAssetValue = Finance::where('category', 'LIKE', 'Persediaan%')
+            ->where('type', 'asset')
+            ->sum('nominal');
 
         return view('finances.index', [
             'finances' => $finances,
@@ -115,7 +114,7 @@ class FinanceController extends Controller
             'net_profit' => $netProfit,
             'todayIncome' => $todayIncome,
             'todayExpense' => $todayExpense,
-            'productAssetValue' => $productAssetValue,
+            'inventoryAssetValue' => $inventoryAssetValue,
             'month' => $month,
             'activeSession' => $activeSession,
             'recentSessions' => $recentSessions,
