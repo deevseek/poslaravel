@@ -25,7 +25,7 @@ return [
         'service' => ['service.access', 'service.create', 'service.update_status', 'service.add_sparepart'],
         'warranty' => ['warranty.view', 'warranty.claim', 'warranty.approve'],
         'product' => ['inventory.view', 'inventory.create', 'inventory.update'],
-        'purchase' => ['purchase.view', 'purchase.create', 'purchase.approve'],
+        'purchase' => ['purchase.view', 'purchase.create', 'purchase.approve', 'purchase.delete'],
         'stock' => ['inventory.adjust_stock'],
         'finance' => ['finance.view', 'finance.create_income', 'finance.create_expense', 'finance.close_cash', 'finance.report'],
         'hrd' => ['hrd.manage'],

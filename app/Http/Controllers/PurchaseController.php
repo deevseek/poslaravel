@@ -129,6 +129,29 @@ class PurchaseController extends Controller
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dicatat dan stok telah diperbarui.');
     }
 
+    public function destroy(Purchase $purchase): RedirectResponse
+    {
+        DB::transaction(function () use ($purchase) {
+            $purchase->load('items');
+
+            StockMovement::where('source', 'purchase')
+                ->where('reference', $purchase->id)
+                ->get()
+                ->each
+                ->delete();
+
+            Finance::where('source', 'purchase')
+                ->where('reference_id', $purchase->id)
+                ->where('reference_type', 'purchase')
+                ->delete();
+
+            $purchase->items()->delete();
+            $purchase->delete();
+        });
+
+        return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dihapus.');
+    }
+
     protected function generateInvoiceNumber(): string
     {
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'PB');
