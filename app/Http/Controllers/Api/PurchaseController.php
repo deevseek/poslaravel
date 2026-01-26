@@ -139,21 +139,22 @@ class PurchaseController extends Controller
                 ]);
             });
 
-            $session = CashSession::active()->latest('opened_at')->first();
-            $statusLabel = $purchase->payment_status === Purchase::STATUS_PAID ? 'Lunas' : 'Hutang';
+            if ($purchase->payment_status === Purchase::STATUS_PAID) {
+                $session = CashSession::active()->latest('opened_at')->first();
 
-            Finance::create([
-                'cash_session_id' => $session?->id,
-                'type' => 'inventory',
-                'category' => 'Persediaan Pembelian',
-                'nominal' => abs($purchase->total_amount),
-                'note' => 'Pembelian Supplier - ' . $purchase->invoice_number . ' (' . $statusLabel . ')',
-                'recorded_at' => $purchase->purchase_date,
-                'source' => 'purchase',
-                'reference_id' => $purchase->id,
-                'reference_type' => 'purchase',
-                'created_by' => auth()->id(),
-            ]);
+                Finance::create([
+                    'cash_session_id' => $session?->id,
+                    'type' => 'expense',
+                    'category' => 'Pembelian',
+                    'nominal' => abs($purchase->total_amount),
+                    'note' => 'Pembelian Supplier - ' . $purchase->invoice_number . ' (Lunas)',
+                    'recorded_at' => $purchase->purchase_date,
+                    'source' => 'purchase',
+                    'reference_id' => $purchase->id,
+                    'reference_type' => 'purchase',
+                    'created_by' => auth()->id(),
+                ]);
+            }
 
             return $purchase;
         });

@@ -11,6 +11,22 @@ class Finance extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::creating(function (self $finance): void {
+            $category = (string) ($finance->category ?? '');
+            $type = (string) ($finance->type ?? '');
+
+            if (
+                stripos($category, 'persediaan') !== false
+                || strcasecmp($type, 'inventory') === 0
+                || strcasecmp($type, 'persediaan') === 0
+            ) {
+                throw new \InvalidArgumentException('Transaksi persediaan tidak boleh disimpan ke tabel keuangan.');
+            }
+        });
+    }
+
     protected $fillable = [
         'cash_session_id',
         'type',
