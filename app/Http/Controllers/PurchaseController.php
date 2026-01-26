@@ -78,15 +78,15 @@ class PurchaseController extends Controller
                 ]);
 
                 $currentStock = (int) $product->stock;
-                $existingAvgCost = (float) ($product->avg_cost ?? 0);
+                $currentCostPrice = (float) ($product->cost_price ?? 0);
                 $newStockTotal = $currentStock + $purchaseItem->quantity;
-                $newAvgCost = $newStockTotal > 0
-                    ? (($currentStock * $existingAvgCost) + ($purchaseItem->quantity * $purchaseItem->price)) / $newStockTotal
+                $newCostPrice = $newStockTotal > 0
+                    ? (($currentStock * $currentCostPrice) + ($purchaseItem->quantity * $purchaseItem->price)) / $newStockTotal
                     : $purchaseItem->price;
 
                 $product->stock = $newStockTotal;
-                $product->avg_cost = round($newAvgCost, 2);
-                $product->cost_price = $product->avg_cost;
+                $product->cost_price = round($newCostPrice, 2);
+                $product->avg_cost = $product->cost_price;
 
                 if (
                     $product->pricing_mode === Product::PRICING_MODE_PERCENTAGE &&
@@ -135,6 +135,40 @@ class PurchaseController extends Controller
     {
         DB::transaction(function () use ($purchase) {
             $purchase->load('items');
+
+            $purchase->items
+                ->groupBy('product_id')
+                ->each(function ($groupedItems, $productId): void {
+                    $product = Product::lockForUpdate()->findOrFail($productId);
+
+                    $currentStock = (int) $product->stock;
+                    $currentCostPrice = (float) ($product->cost_price ?? 0);
+                    $totalQty = $groupedItems->sum('quantity');
+                    $totalCost = $groupedItems->sum(function ($item) {
+                        return $item->quantity * $item->price;
+                    });
+
+                    $newStockTotal = $currentStock - $totalQty;
+                    $newCostPrice = $newStockTotal > 0
+                        ? (($currentStock * $currentCostPrice) - $totalCost) / $newStockTotal
+                        : 0;
+
+                    $product->stock = max(0, $newStockTotal);
+                    $product->cost_price = round(max(0, $newCostPrice), 2);
+                    $product->avg_cost = $product->cost_price;
+
+                    if (
+                        $product->pricing_mode === Product::PRICING_MODE_PERCENTAGE &&
+                        !is_null($product->margin_percentage)
+                    ) {
+                        $product->price = Product::calculateSellingPrice(
+                            (float) $product->cost_price,
+                            (float) $product->margin_percentage
+                        );
+                    }
+
+                    $product->save();
+                });
 
             StockMovement::where('source', 'purchase')
                 ->where('reference', $purchase->id)
