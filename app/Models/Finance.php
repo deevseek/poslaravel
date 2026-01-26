@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Builder;
 
 class Finance extends Model
 {
@@ -27,6 +28,14 @@ class Finance extends Model
         'nominal' => 'decimal:2',
         'recorded_at' => 'date',
     ];
+
+    public function scopeWithoutProductAssets(Builder $query): Builder
+    {
+        return $query->where(function (Builder $builder) {
+            $builder->whereNull('reference_type')
+                ->orWhere('reference_type', '!=', 'Product');
+        });
+    }
 
     public function cashSession(): BelongsTo
     {
