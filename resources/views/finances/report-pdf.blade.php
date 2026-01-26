@@ -198,6 +198,11 @@
             font-weight: bold;
         }
 
+        .type-inventory {
+            color: #1d4ed8;
+            font-weight: bold;
+        }
+
         /* =====================
            FOOTER (FIXED)
         ====================== */
@@ -314,10 +319,18 @@
             </thead>
             <tbody>
             @forelse($finances as $finance)
+                @php
+                    $typeLabel = $finance->type === 'income'
+                        ? 'PEMASUKAN'
+                        : ($finance->type === 'expense' ? 'PENGELUARAN' : 'PERSEDIAAN');
+                    $typeClass = $finance->type === 'income'
+                        ? 'type-income'
+                        : ($finance->type === 'expense' ? 'type-expense' : 'type-inventory');
+                @endphp
                 <tr>
                     <td>{{ $finance->recorded_at->format('d/m/Y') }}</td>
-                    <td class="{{ $finance->type === 'income' ? 'type-income' : 'type-expense' }}">
-                        {{ strtoupper($finance->type) }}
+                    <td class="{{ $typeClass }}">
+                        {{ $typeLabel }}
                     </td>
                     <td>{{ $finance->category }}</td>
                     <td class="text-right">Rp {{ number_format($finance->nominal,0,',','.') }}</td>

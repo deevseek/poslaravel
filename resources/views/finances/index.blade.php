@@ -255,9 +255,13 @@
                                     <tr>
                                         <td class="px-4 py-3 text-sm text-gray-700">{{ $finance->recorded_at->format('d M Y') }}</td>
                                         <td class="px-4 py-3 text-sm">
-                                            <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $finance->type === 'income' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
-                                                {{ $finance->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }}
-                                            </span>
+                                            @if ($finance->type === 'income')
+                                                <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">Pemasukan</span>
+                                            @elseif ($finance->type === 'expense')
+                                                <span class="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">Pengeluaran</span>
+                                            @else
+                                                <span class="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">Persediaan</span>
+                                            @endif
                                         </td>
                                         <td class="px-4 py-3 text-sm font-semibold text-gray-900">
                                             <div class="flex items-center gap-2">
