@@ -36,7 +36,8 @@ class FinanceController extends Controller
             ->latest()
             ->paginate(15);
 
-        $incomeTotal = Finance::whereBetween('recorded_at', [$start, $end])
+        $incomeTotal = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->sum('nominal');
 
@@ -81,7 +82,10 @@ class FinanceController extends Controller
         $netProfit = $grossProfit - $operationalExpense;
 
         $today = now()->toDateString();
-        $todayIncome = Finance::whereDate('recorded_at', $today)->where('type', 'income')->sum('nominal');
+        $todayIncome = Finance::withoutProductAssets()
+            ->whereDate('recorded_at', $today)
+            ->where('type', 'income')
+            ->sum('nominal');
         $todayExpense = Finance::whereDate('recorded_at', $today)->where('type', 'expense')->sum('nominal');
 
         $activeSession = CashSession::active()->latest('opened_at')->first();
@@ -89,7 +93,6 @@ class FinanceController extends Controller
         
         // Hitung nilai aset produk dari Finance records (Aset Produk)
         $productAssetValue = Finance::where('reference_type', 'Product')
-            ->where('type', 'income')
             ->where('category', 'like', 'Aset Produk%')
             ->sum('nominal');
 
@@ -184,7 +187,10 @@ class FinanceController extends Controller
             return redirect()->route('finances.index')->with('error', 'Tidak ada kas yang sedang dibuka.');
         }
 
-        $income = $session->finances()->where('type', 'income')->sum('nominal');
+        $income = $session->finances()
+            ->withoutProductAssets()
+            ->where('type', 'income')
+            ->sum('nominal');
         $expense = $session->finances()->where('type', 'expense')->sum('nominal');
         $closing = $session->opening_balance + $income - $expense;
 
@@ -253,7 +259,10 @@ class FinanceController extends Controller
             ->get();
 
         // Calculate summary
-        $incomeTotal = $finances->where('type', 'income')->sum('nominal');
+        $incomeTotal = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->sum('nominal');
         $expenseTotal = $finances->where('type', 'expense')->sum('nominal');
         $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
         $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
@@ -343,7 +352,10 @@ class FinanceController extends Controller
             ->get();
 
         // Calculate summary
-        $incomeTotal = $finances->where('type', 'income')->sum('nominal');
+        $incomeTotal = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->sum('nominal');
         $expenseTotal = $finances->where('type', 'expense')->sum('nominal');
         $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
         $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');

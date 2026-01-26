@@ -38,7 +38,7 @@ class DashboardController extends Controller
         $financeEnd = now()->endOfDay();
 
         $financeSummary = Finance::selectRaw('DATE(recorded_at) as date')
-            ->selectRaw("SUM(CASE WHEN type = 'income' THEN nominal ELSE 0 END) as income")
+            ->selectRaw("SUM(CASE WHEN type = 'income' AND (reference_type IS NULL OR reference_type != 'Product') THEN nominal ELSE 0 END) as income")
             ->selectRaw("SUM(CASE WHEN type = 'expense' THEN nominal ELSE 0 END) as expense")
             ->whereBetween('recorded_at', [$financeStart, $financeEnd])
             ->groupBy('date')
