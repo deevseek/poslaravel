@@ -198,6 +198,7 @@ class ServiceController extends Controller
                     'quantity' => $validated['quantity'],
                     'price' => $product->price,
                     'total' => $lineTotal,
+                    'hpp' => $product->cost_price ?? 0,
                 ]);
 
                 StockMovement::create([
@@ -274,7 +275,7 @@ class ServiceController extends Controller
             ]);
 
             foreach ($items as $item) {
-                $hpp = $item->product?->cost_price ?? 0;
+                $hpp = $item->hpp ?? $item->product?->cost_price ?? 0;
                 $subtotalHpp = $hpp * $item->quantity;
                 $totalHpp += $subtotalHpp;
 
