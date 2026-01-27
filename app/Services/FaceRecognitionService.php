@@ -75,7 +75,7 @@ class FaceRecognitionService
 
         return $this->postImage($url, $base64Image, [
             'user_id' => (string) $employeeId,
-        ]);
+        ], true);
     }
 
     public function identifyFace(string $base64Image): array
