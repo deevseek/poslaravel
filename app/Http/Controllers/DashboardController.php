@@ -22,6 +22,19 @@ class DashboardController extends Controller
             ->whereMonth('created_at', $today->month)
             ->sum('total');
         $transactionsToday = Transaction::whereDate('created_at', $today)->count();
+        $averageTransactionToday = $transactionsToday > 0
+            ? $todaySales / $transactionsToday
+            : 0;
+
+        $monthlyIncome = Finance::whereYear('recorded_at', $today->year)
+            ->whereMonth('recorded_at', $today->month)
+            ->where('type', 'income')
+            ->sum('nominal');
+        $monthlyExpense = Finance::whereYear('recorded_at', $today->year)
+            ->whereMonth('recorded_at', $today->month)
+            ->where('type', 'expense')
+            ->sum('nominal');
+        $monthlyNetIncome = $monthlyIncome - $monthlyExpense;
 
         $customersCount = Customer::count();
         $productsCount = Product::count();
@@ -59,10 +72,12 @@ class DashboardController extends Controller
             'todaySales' => $todaySales,
             'monthlySales' => $monthlySales,
             'transactionsToday' => $transactionsToday,
+            'averageTransactionToday' => $averageTransactionToday,
             'customersCount' => $customersCount,
             'productsCount' => $productsCount,
             'activeServicesCount' => $activeServicesCount,
             'outstandingPurchases' => $outstandingPurchases,
+            'monthlyNetIncome' => $monthlyNetIncome,
             'recentTransactions' => $recentTransactions,
             'recentServices' => $recentServices,
             'financeChartLabels' => $financeChartLabels,
