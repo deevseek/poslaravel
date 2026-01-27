@@ -253,8 +253,10 @@
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
                     },
+                    credentials: 'same-origin',
                     body: JSON.stringify({
                         face_recognition_snapshot: snapshot,
                         attendance_date: document.getElementById('attendance_date').value,
@@ -265,6 +267,10 @@
 
                 if (!response.ok) {
                     resetDetectedEmployee();
+                    if ([401, 403, 419].includes(response.status)) {
+                        detectedStatusElement.textContent = 'Sesi login telah berakhir. Silakan muat ulang halaman.';
+                        return;
+                    }
                     switch (data.error) {
                         case 'no_face_detected':
                             detectedStatusElement.textContent = 'Wajah tidak terdeteksi. Pastikan pencahayaan cukup, lalu coba lagi.';
@@ -283,6 +289,12 @@
                             detectedStatusElement.textContent = data.message || 'Wajah belum terdaftar atau tidak dikenali.';
                             break;
                     }
+                    return;
+                }
+
+                if (!data.employee) {
+                    resetDetectedEmployee();
+                    detectedStatusElement.textContent = 'Gagal memproses hasil scan. Silakan coba lagi.';
                     return;
                 }
 
