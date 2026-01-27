@@ -7,6 +7,7 @@ use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Services\TenantProvisioningService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -21,8 +22,12 @@ use Throwable;
 
 class TenantRegistrationController extends Controller
 {
-    public function landing(): View|RedirectResponse
+    public function landing(Request $request, TenantManager $tenantManager): View|RedirectResponse
     {
+        if (! $tenantManager->isCentralHost($request->getHost())) {
+            return redirect()->route('login');
+        }
+
         if (auth()->check()) {
             return redirect()->route('dashboard');
         }
