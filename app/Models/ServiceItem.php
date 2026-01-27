@@ -16,12 +16,14 @@ class ServiceItem extends Model
         'quantity',
         'price',
         'total',
+        'hpp',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
         'price' => 'decimal:2',
         'total' => 'decimal:2',
+        'hpp' => 'decimal:2',
     ];
 
     public function service(): BelongsTo
