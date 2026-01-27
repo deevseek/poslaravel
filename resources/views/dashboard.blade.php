@@ -16,7 +16,7 @@
     </div>
 
     {{-- ================= KPI ================= --}}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <div class="rounded-xl bg-white p-5 shadow border">
             <p class="text-xs uppercase text-gray-500">Penjualan Hari Ini</p>
             <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -42,6 +42,20 @@
             <p class="text-xs uppercase text-gray-500">Pelanggan Aktif</p>
             <p class="mt-2 text-2xl font-semibold text-gray-900">
                 {{ $customersCount }}
+            </p>
+        </div>
+
+        <div class="rounded-xl bg-white p-5 shadow border">
+            <p class="text-xs uppercase text-gray-500">Rata-rata Transaksi Hari Ini</p>
+            <p class="mt-2 text-2xl font-semibold text-gray-900">
+                {{ $formatCurrency($averageTransactionToday) }}
+            </p>
+        </div>
+
+        <div class="rounded-xl bg-white p-5 shadow border">
+            <p class="text-xs uppercase text-gray-500">Laba Bersih Bulan Ini</p>
+            <p class="mt-2 text-2xl font-semibold text-gray-900">
+                {{ $formatCurrency($monthlyNetIncome) }}
             </p>
         </div>
     </div>
