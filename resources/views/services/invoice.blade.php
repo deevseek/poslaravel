@@ -1,4 +1,14 @@
 <x-app-layout :title="'Invoice Service ' . $service->service_number">
+
+{{-- ================= PHP UNTUK URL LOGO ================= --}}
+@php
+$logoUrl = $store['logo']
+    ? (\Illuminate\Support\Str::startsWith($store['logo'], ['http://','https://'])
+        ? $store['logo']
+        : asset($store['logo']))
+    : null;
+@endphp
+
 <style>
 /* =================================================
     RESET & PRINT SETUP
@@ -6,7 +16,7 @@
 @media print {
     @page {
         size: A4; 
-        margin: 0; /* Menghapus margin default browser */
+        margin: 0; /* Margin browser NOL */
     }
     
     body {
@@ -15,10 +25,8 @@
         background: #fff;
     }
 
-    /* Sembunyikan elemen UI */
     body * { visibility: hidden; }
     
-    /* Paksa posisi container ke titik nol */
     .invoice-container, .invoice-container * {
         visibility: visible;
     }
@@ -28,7 +36,7 @@
         left: 0;
         top: 0 !important; /* Paksa nempel ke atas */
         width: 100%;
-        padding: 5mm 10mm; /* Padding internal agar tidak terpotong printer */
+        padding: 5mm 8mm; /* Padding aman agar tidak terpotong */
         box-sizing: border-box;
     }
 
@@ -36,25 +44,18 @@
 }
 
 /* =================================================
-    DESAIN INVOICE (Nota Style)
+    DESAIN INVOICE
 ================================================== */
 .invoice-container {
     font-family: 'Courier New', Courier, monospace;
     font-size: 10pt;
     color: #000;
-    line-height: 1.1; /* Dipersempit agar lebih rapat */
+    line-height: 1.15;
     width: 100%;
 }
 
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-td {
-    vertical-align: top;
-    padding: 1px 0; /* Rapatkan padding antar baris */
-}
+table { width: 100%; border-collapse: collapse; }
+td { vertical-align: top; padding: 1px 0; }
 
 /* Utilities */
 .text-bold { font-weight: bold; }
@@ -62,9 +63,17 @@ td {
 .text-right { text-align: right; }
 .uppercase { text-transform: uppercase; }
 
-/* Garis-garis lebih tegas */
+/* Garis & Logo */
 .line-dashed { border-bottom: 1.5pt dashed #000; margin: 4px 0; }
 .line-double { border-bottom: 3px double #000; margin: 4px 0; }
+
+.header-logo {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    float: left; /* Agar teks di sebelahnya */
+    margin-right: 10px;
+}
 
 /* Tabel Item */
 .item-table th {
@@ -73,41 +82,41 @@ td {
     padding: 4px 2px;
     text-align: left;
 }
-
-.item-table td {
-    padding: 3px 2px;
-}
+.item-table td { padding: 3px 2px; }
 </style>
 
-{{-- NOTIFIKASI SETTING (Hanya tampil di layar) --}}
-<div class="no-print p-4 bg-yellow-100 border-b border-yellow-300 text-sm text-yellow-800">
-    <strong>💡 Tips Print:</strong> Pada pengaturan print, pastikan <b>Margins: None</b> dan <b>Headers & Footers: Unchecked (Jangan dicentang)</b> agar nota tidak turun ke bawah.
+{{-- Notifikasi Setting Print --}}
+<div class="no-print p-4 bg-yellow-50 border-b border-yellow-200 text-sm text-yellow-800 mb-4">
+    <strong>💡 PENTING SAAT PRINT:</strong> Pastikan <b>Margins: None</b> dan uncheck/jangan centang <b>"Headers & Footers"</b> agar posisi pas di atas dan tidak ada tulisan link URL.
 </div>
 
-<div class="no-print mb-4 flex gap-2 p-4">
+<div class="no-print mb-4 flex gap-2 px-4">
     <button onclick="window.print()" class="bg-black text-white px-5 py-2 font-bold shadow-lg rounded">
         🖨️ CETAK INVOICE
     </button>
 </div>
 
 <div class="invoice-container">
-    <div class="watermark">{{ strtoupper($storeName) }}</div>
-
-    {{-- Header dibuat lebih ringkas --}}
+    {{-- Header dengan Logo dan Judul Kompak --}}
     <table style="margin-bottom: 5px;">
         <tr>
-            <td width="60%">
-                <div class="text-bold uppercase" style="font-size: 12pt">{{ $storeName }}</div>
-                <div style="font-size: 8.5pt;">
+            <td width="65%">
+                {{-- LOGO DITAMBAHKAN KEMBALI --}}
+                @if($logoUrl)
+                    <img src="{{ $logoUrl }}" class="header-logo">
+                @endif
+                
+                <div class="text-bold uppercase" style="font-size: 12pt; margin-top: 2px;">{{ $storeName }}</div>
+                <div style="font-size: 9pt;">
                     Nota Transaksi Jasa & Suku Cadang<br>
-                    Metode Bayar: {{ strtoupper(str_replace('-', ' ', $transaction->payment_method)) }}
+                    Bayar: {{ strtoupper(str_replace('-', ' ', $transaction->payment_method)) }}
                 </div>
             </td>
-            <td width="40%" class="text-right">
+            <td width="35%" class="text-right">
                 <div class="text-bold" style="font-size: 14pt;">INVOICE SERVICE</div>
                 <table style="font-size: 9pt; width: 100%;">
                     <tr>
-                        <td class="text-right">No. Inv:</td>
+                        <td class="text-right">No:</td>
                         <td class="text-bold" style="padding-left: 5px;">{{ $transaction->invoice_number }}</td>
                     </tr>
                     <tr>
@@ -152,17 +161,17 @@ td {
 
     <div class="line-dashed"></div>
 
-    {{-- Footer/Total --}}
+    {{-- Footer Total & Garansi --}}
     <table style="margin-top: 2px;">
         <tr>
-            <td width="55%" style="font-size: 8pt; padding-right: 20px;">
+            <td width="55%" style="font-size: 8.5pt; padding-right: 15px;">
                 @if ($service->warranty_days > 0)
-                    <div class="text-bold" style="border: 1.5pt dashed #000; padding: 3px 6px; display: inline-block; margin-bottom: 5px;">
+                    <div class="text-bold" style="border: 1.5pt dashed #000; padding: 4px 8px; display: inline-block; margin-bottom: 5px;">
                         GARANSI: {{ $service->warranty_days }} HARI
                     </div>
                 @endif
-                <p>
-                    * Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.<br>
+                <p style="margin: 5px 0 0 0;">
+                    * Barang dibeli tidak dapat ditukar/dikembalikan.<br>
                     * Klaim garansi wajib menyertakan invoice ini.
                 </p>
             </td>
@@ -180,7 +189,7 @@ td {
                     @endif
                     <tr>
                         <td class="text-right text-bold">GRAND TOTAL:</td>
-                        <td class="text-right text-bold">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                        <td class="text-right text-bold" style="font-size: 11pt;">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                     </tr>
                     <tr><td colspan="2"><div class="line-dashed"></div></td></tr>
                     <tr>
@@ -196,18 +205,18 @@ td {
         </tr>
     </table>
 
-    {{-- Tanda Tangan dibuat lebih mepet --}}
+    {{-- Tanda Tangan (Mepet) --}}
     <table style="margin-top: 15px;">
         <tr>
             <td width="33%" class="text-center">
                 Hormat Kami,
-                <div style="margin-top: 30px; border-bottom: 1px solid #000; width: 70%; margin-left: auto; margin-right: auto;"></div>
+                <div style="margin-top: 35px; border-bottom: 1px solid #000; width: 70%; margin-left: auto; margin-right: auto;"></div>
                 ( Admin )
             </td>
             <td width="34%"></td>
             <td width="33%" class="text-center">
                 Customer,
-                <div style="margin-top: 30px; border-bottom: 1px solid #000; width: 70%; margin-left: auto; margin-right: auto;"></div>
+                <div style="margin-top: 35px; border-bottom: 1px solid #000; width: 70%; margin-left: auto; margin-right: auto;"></div>
                 ( {{ $service->customer->name }} )
             </td>
         </tr>
