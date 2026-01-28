@@ -7,10 +7,10 @@
 @media print {
     @page {
         size: A4;
-        margin: 0; /* Menghilangkan margin fisik kertas */
+        margin: 0; 
     }
 
-    /* Menghilangkan padding wrapper dari template sistem */
+    /* Menghilangkan padding wrapper dari template agar nempel ke atas */
     html, body, main, div[class*="py-"], div[class*="max-w-"] { 
         margin: 0 !important; 
         padding: 0 !important; 
@@ -25,10 +25,10 @@
     .receipt-layout {
         position: absolute;
         left: 0;
-        top: 0 !important; /* Paksa nempel ke ujung atas kertas */
+        top: 0 !important; 
         width: 100% !important;
         border: none !important;
-        /* Padding kecil hanya untuk jarak aman printer agar tidak terpotong */
+        /* Jarak aman 5mm agar tidak terpotong fisik printer */
         padding: 5mm 10mm 0 10mm !important; 
         box-sizing: border-box;
     }
@@ -59,21 +59,29 @@
 .text-center { text-align: center; }
 
 .logo-img { height: 45px; width: auto; margin-right: 12px; }
+
+/* Gaya Tombol Cetak agar Mencolok */
+.btn-print {
+    display: block;
+    width: 100%;
+    background-color: #1e40af; /* Blue-800 */
+    color: white;
+    padding: 15px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.25rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    cursor: pointer;
+    transition: background 0.3s;
+    border: none;
+}
+.btn-print:hover { background-color: #1e3a8a; }
 </style>
 
 <div class="max-w-4xl mx-auto p-4 no-print">
-    {{-- Pengingat Penting --}}
-    <div class="bg-red-600 text-white p-4 rounded mb-4 shadow">
-        <strong class="block text-lg">⚠️ PERHATIAN AGAR TIDAK TURUN KE BAWAH:</strong>
-        <p>Di jendela print yang muncul nanti, Anda <b>WAJIB</b> melakukan ini:</p>
-        <ul class="list-disc ml-6 mt-1">
-            <li><b>Margins:</b> Pilih "None"</li>
-            <li><b>Headers and footers:</b> Hapus Centang (Uncheck)</li>
-        </ul>
-    </div>
-    
-    <button onclick="window.print()" class="w-full bg-blue-700 text-white py-3 font-bold text-xl rounded shadow-lg">
-        🖨️ PROSES CETAK SEKARANG
+    <button onclick="window.print()" class="btn-print">
+        🖨️ CETAK STRUK SEKARANG
     </button>
 </div>
 
@@ -140,7 +148,7 @@
         <tr>
             <td width="55%" style="font-size: 8pt; vertical-align: top;">
                 * Barang yang sudah dibeli tidak dapat ditukar.<br>
-                * Simpan struk ini sebagai bukti pembayaran.
+                * Simpan struk ini sebagai bukti pembayaran sah.
             </td>
             <td width="45%">
                 <table width="100%" style="font-size: 10pt;">
