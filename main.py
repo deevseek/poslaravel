@@ -219,6 +219,31 @@ def _error(
         },
     )
 
+
+def _verify_error(
+    code: str,
+    faces_detected: Optional[int],
+    detail: str,
+    confidence: float = 0.0,
+):
+    logger.info(
+        "verify_error_response code=%s faces_detected=%s confidence=%.3f detail=%s",
+        code,
+        faces_detected,
+        confidence,
+        detail,
+    )
+    return JSONResponse(
+        status_code=200,
+        content={
+            "matched": False,
+            "faces_detected": faces_detected,
+            "confidence": confidence,
+            "error": code,
+            "detail": detail,
+        },
+    )
+
 # ======================================================
 # ENDPOINTS
 # ======================================================
@@ -290,7 +315,7 @@ def verify_face(
     logger.info("verify-face called lookup_id=%s", lookup_id)
 
     if upload is None:
-        return _error("invalid_request", None, "image wajib dikirim")
+        return _verify_error("invalid_request", None, "image wajib dikirim")
 
     try:
         image_rgb = _read_image(upload)
@@ -299,13 +324,13 @@ def verify_face(
         logger.info("verify-face faces_detected=%s", count)
 
         if count == 0:
-            return _error(
+            return _verify_error(
                 "no_face_detected",
                 0,
                 "Pastikan wajah terlihat jelas dan tidak blur",
             )
         if count > 1:
-            return _error(
+            return _verify_error(
                 "multiple_faces_detected",
                 count,
                 "Hanya satu wajah yang diizinkan",
@@ -341,6 +366,9 @@ def verify_face(
             "faces_detected": 1,
             "confidence": confidence,
         }
+    except ValueError as exc:
+        logger.warning("verify-face invalid input: %s", exc)
+        return _verify_error("invalid_image", None, str(exc))
     except Exception as exc:
         logger.exception("verify-face failed")
         return _error("internal_error", None, str(exc), status=500)
