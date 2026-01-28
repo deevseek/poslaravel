@@ -86,18 +86,14 @@ class AttendanceController
         ]);
 
         $image = $validated['image'];
-        if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image)) {
-            throw ValidationException::withMessages([
-                'image' => ['Format gambar tidak valid.'],
-            ]);
-        }
+        $hasDataPrefix = preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image) === 1;
+        $encodedImage = $hasDataPrefix ? substr($image, strpos($image, ',') + 1) : $image;
 
-        $encodedImage = substr($image, strpos($image, ',') + 1);
         $decodedImage = base64_decode($encodedImage, true);
 
         if ($decodedImage === false) {
             throw ValidationException::withMessages([
-                'image' => ['Data gambar tidak valid.'],
+                'image' => ['Format gambar tidak valid.'],
             ]);
         }
 
@@ -108,6 +104,10 @@ class AttendanceController
             ]);
         }
 
-        return $image;
+        if ($hasDataPrefix) {
+            return $image;
+        }
+
+        return 'data:image/jpeg;base64,' . $encodedImage;
     }
 }
