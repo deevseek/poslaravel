@@ -37,10 +37,25 @@ class PosController extends Controller
             'cartItems' => $cartItems,
             'subtotal' => $subtotal,
             'customers' => Customer::orderBy('name')->get(),
-            'recentTransactions' => Transaction::with('customer')
+            'transactions' => Transaction::with('customer')
+                ->when($request->filled('transaction_search'), function ($query) use ($request) {
+                    $search = $request->input('transaction_search');
+                    $query->where(function ($searchQuery) use ($search) {
+                        $searchQuery->where('invoice_number', 'like', "%{$search}%")
+                            ->orWhereHas('customer', function ($customerQuery) use ($search) {
+                                $customerQuery->where('name', 'like', "%{$search}%");
+                            });
+                    });
+                })
+                ->when($request->filled('transaction_from'), function ($query) use ($request) {
+                    $query->whereDate('created_at', '>=', $request->input('transaction_from'));
+                })
+                ->when($request->filled('transaction_to'), function ($query) use ($request) {
+                    $query->whereDate('created_at', '<=', $request->input('transaction_to'));
+                })
                 ->latest()
-                ->limit(10)
-                ->get(),
+                ->paginate(10)
+                ->withQueryString(),
             'paymentMethods' => [
                 'cash' => 'Tunai',
                 'transfer' => 'Transfer',
