@@ -66,7 +66,9 @@ class FaceRecognitionService
             'employee_id' => $employeeId !== null ? (string) $employeeId : null,
         ], static fn ($value) => $value !== null);
 
-        return $this->postImage($url, $base64Image, $fields, true);
+        $payload = $this->postImage($url, $base64Image, $fields, true);
+
+        return $this->normalizePayload($payload);
     }
 
     public function registerFace(int|string $employeeId, string $base64Image): array
@@ -82,7 +84,9 @@ class FaceRecognitionService
     {
         $url = $this->buildEndpointUrl('/identify-face');
 
-        return $this->postImage($url, $base64Image, [], true);
+        $payload = $this->postImage($url, $base64Image, [], true);
+
+        return $this->normalizePayload($payload);
     }
 
     private function postImage(string $url, string $base64Image, array $fields, bool $allowErrorPayload = false): array
@@ -132,6 +136,44 @@ class FaceRecognitionService
         }
 
         return $payload;
+    }
+
+    private function normalizePayload(array $payload): array
+    {
+        $normalized = $payload;
+        if (isset($payload['data']) && is_array($payload['data'])) {
+            $normalized = array_merge($payload, $payload['data']);
+        }
+
+        if (! array_key_exists('matched', $normalized)) {
+            $normalized['matched'] = $normalized['is_match']
+                ?? $normalized['verified']
+                ?? $normalized['match']
+                ?? null;
+        }
+
+        if (! array_key_exists('confidence', $normalized)) {
+            $normalized['confidence'] = $normalized['score']
+                ?? $normalized['similarity']
+                ?? $normalized['probability']
+                ?? $normalized['confidence_score']
+                ?? null;
+        }
+
+        if (! array_key_exists('user_id', $normalized)) {
+            $normalized['user_id'] = $normalized['employee_id']
+                ?? $normalized['userId']
+                ?? $normalized['id']
+                ?? null;
+        }
+
+        if (! array_key_exists('faces_detected', $normalized)) {
+            $normalized['faces_detected'] = $normalized['facesDetected']
+                ?? $normalized['face_count']
+                ?? null;
+        }
+
+        return $normalized;
     }
 
     private function decodeBase64Image(string $base64Image): array
