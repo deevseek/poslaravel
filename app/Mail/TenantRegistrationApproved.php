@@ -13,7 +13,11 @@ class TenantRegistrationApproved extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public TenantRegistration $registration)
+    public function __construct(
+        public TenantRegistration $registration,
+        public string $loginUrl,
+        public string $loginPassword,
+    )
     {
     }
 

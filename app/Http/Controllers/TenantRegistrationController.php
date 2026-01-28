@@ -142,7 +142,15 @@ class TenantRegistrationController extends Controller
             'approved_at' => now(),
         ]);
 
-        Mail::to($tenantRegistration->email)->send(new TenantRegistrationApproved($tenantRegistration));
+        $domain = config('app.domain', parse_url(config('app.url'), PHP_URL_HOST) ?? 'contoh.com');
+        $loginUrl = 'https://' . $tenantRegistration->subdomain . '.' . $domain;
+        $loginPassword = $payload['password'] ?? '';
+
+        Mail::to($tenantRegistration->email)->send(new TenantRegistrationApproved(
+            $tenantRegistration,
+            $loginUrl,
+            $loginPassword,
+        ));
 
         return back()->with('success', 'Tenant berhasil diaktifkan dan notifikasi email telah dikirim.');
     }
