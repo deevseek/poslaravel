@@ -2,158 +2,124 @@
 
 <style>
 /* =====================================================
-   GLOBAL
-===================================================== */
-.receipt-layout {
-    margin: 0 auto;
-    background: #fff;
-    color: #111827;
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
-    position: relative;
-    box-sizing: border-box;
-}
-
-.receipt-standard,
-.receipt-thermal-80,
-.receipt-thermal-58 {
-    display: none;
-    position: relative;
-    z-index: 1;
-}
-
-/* =====================================================
-   MODE SWITCH
-===================================================== */
-.receipt-layout[data-format="standard"] .receipt-standard {
-    display: block;
-}
-.receipt-layout[data-format="thermal80"] .receipt-thermal-80 {
-    display: block;
-}
-.receipt-layout[data-format="thermal58"] .receipt-thermal-58 {
-    display: block;
-}
-
-/* =====================================================
-   PRINT (FINAL & AMAN)
+   GLOBAL & PRINT RESET
 ===================================================== */
 @media print {
     @page {
         size: A4;
-        margin: 10mm; /* KIRI-KANAN SAMA */
+        margin: 4mm; /* Mepet seperti permintaan sebelumnya */
     }
 
     body {
-        margin: 0 !important;
-        padding: 0 !important;
+        margin: 0;
+        padding: 0;
         background: #fff !important;
     }
 
-    .receipt-actions {
-        display: none !important;
+    /* Sembunyikan elemen UI */
+    body * { visibility: hidden; }
+    
+    /* Hanya tampilkan area struk yang dipilih */
+    .receipt-layout, .receipt-layout * {
+        visibility: visible;
     }
 
-    /* PRINTER BIASA */
-    .receipt-layout[data-format="standard"] {
+    .receipt-layout {
+        position: absolute;
+        left: 0;
+        top: 0;
         width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-shadow: none !important;
         border: none !important;
+        padding: 0 !important;
     }
 
-    /* THERMAL */
-    .receipt-layout[data-format="thermal80"] {
-        width: 72mm;
-        margin: 0;
-    }
-
-    .receipt-layout[data-format="thermal58"] {
-        width: 48mm;
-        margin: 0;
-    }
+    .receipt-actions, .no-print { display: none !important; }
 }
 
 /* =====================================================
-   WATERMARK
+   CORE LAYOUT
 ===================================================== */
-.receipt-watermark {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 64px;
-    font-weight: 700;
+.receipt-layout {
+    margin: 0 auto;
+    background: #fff;
     color: #000;
-    opacity: 0.06;
-    transform: rotate(-20deg);
-    pointer-events: none;
-    white-space: nowrap;
-    z-index: 0;
+    font-family: 'Courier New', Courier, monospace; /* Gaya Dot-Matrix */
+    position: relative;
+    width: 100%;
 }
+
+/* Toggle Visibility berdasarkan format */
+.receipt-standard, .receipt-thermal-80, .receipt-thermal-58 { display: none; }
+.receipt-layout[data-format="standard"] .receipt-standard { display: block; }
+.receipt-layout[data-format="thermal80"] .receipt-thermal-80 { display: block; }
+.receipt-layout[data-format="thermal58"] .receipt-thermal-58 { display: block; }
+
+/* Utilities */
+.line-dashed { border-bottom: 1.5pt dashed #000; margin: 5px 0; }
+.line-double { border-bottom: 3px double #000; margin: 5px 0; }
+.text-bold { font-weight: bold; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
 
 /* =====================================================
-   STANDARD RECEIPT
+   STANDARD RECEIPT (A4/A5 Style)
 ===================================================== */
-.receipt-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 20px;
+.receipt-standard .header-table {
+    width: 100%;
+    margin-bottom: 10px;
 }
 
-.receipt-table {
+.receipt-standard .item-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    margin: 10px 0;
 }
 
-.receipt-table th,
-.receipt-table td {
-    padding: 6px;
-    border-bottom: 1px solid #e5e7eb;
+.receipt-standard .item-table th {
+    border-top: 1.5pt dashed #000;
+    border-bottom: 1.5pt dashed #000;
+    padding: 5px;
+    text-align: left;
 }
 
-.receipt-total {
-    display: flex;
-    justify-content: space-between;
-    font-weight: 700;
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 2px solid #000;
+/* GARIS KOLOM VERTIKAL */
+.receipt-standard .item-table td {
+    padding: 4px 5px;
+    border-right: 1px dashed #000; /* Garis kolom tidak hilang */
+}
+.receipt-standard .item-table td:last-child {
+    border-right: none;
 }
 
-.receipt-note {
-    margin-top: 16px;
-    text-align: center;
-    font-size: 12px;
-    color: #6b7280;
+.receipt-standard .logo-img {
+    height: 60px;
+    width: auto;
+    object-fit: contain;
+}
+
+/* Watermark */
+.receipt-watermark {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-15deg);
+    font-size: 60pt;
+    font-weight: bold;
+    color: rgba(0, 0, 0, 0.05);
+    z-index: 0;
+    pointer-events: none;
+    white-space: nowrap;
 }
 
 /* =====================================================
-   THERMAL
+   THERMAL STYLE
 ===================================================== */
 .thermal {
     font-family: monospace;
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 10pt;
+    width: 100%;
 }
-
-.thermal hr {
-    border-top: 1px dashed #000;
-    margin: 6px 0;
-}
-
-.thermal .center {
-    text-align: center;
-}
-
-.thermal-logo {
-    display: block;
-    margin: 0 auto 4px;
-    max-width: 40mm;
-}
+.thermal hr { border-top: 1px dashed #000; }
 </style>
 
 @php
@@ -162,119 +128,149 @@ $logo = $store['logo']
     : null;
 @endphp
 
-<div class="max-w-5xl mx-auto space-y-4">
+<div class="max-w-5xl mx-auto space-y-4 p-4">
 
-    <!-- ACTIONS -->
-    <div class="receipt-actions flex flex-wrap gap-2">
-        <button data-format="standard" class="border px-3 py-2">Preview Printer</button>
-        <button data-format="thermal80" class="border px-3 py-2">Preview Thermal 80mm</button>
-        <button data-format="thermal58" class="border px-3 py-2">Preview Thermal 58mm</button>
-
-        <button data-format="standard" data-print class="bg-blue-600 text-white px-4 py-2 rounded">Cetak</button>
-        <button data-format="thermal80" data-print class="bg-green-600 text-white px-4 py-2 rounded">Cetak Thermal</button>
+    <div class="receipt-actions flex flex-wrap gap-2 no-print">
+        <button data-format="standard" class="border px-4 py-2 bg-white hover:bg-gray-100">Standard (A4/A5)</button>
+        <button data-format="thermal80" class="border px-4 py-2 bg-white hover:bg-gray-100">Thermal 80mm</button>
+        <button data-format="thermal58" class="border px-4 py-2 bg-white hover:bg-gray-100">Thermal 58mm</button>
+        <button onclick="window.print()" class="bg-black text-white px-6 py-2 font-bold shadow-lg ml-auto">🖨️ CETAK</button>
     </div>
 
-    <div class="receipt-layout border p-6" data-layout data-format="standard">
+    <div class="receipt-layout border p-4" data-layout data-format="standard">
         <div class="receipt-watermark">{{ strtoupper($store['name']) }}</div>
 
-        <!-- ================= STANDARD ================= -->
         <div class="receipt-standard">
-            <div class="receipt-header">
-                <div>
-                    <strong>{{ $store['name'] }}</strong><br>
-                    {{ $store['address'] }}<br>
-                    Telp: {{ $store['phone'] }}
-                </div>
-                @if($logo)
-                    <img src="{{ $logo }}" style="height:70px">
-                @endif
-            </div>
+            <table class="header-table">
+                <tr>
+                    <td width="15%">
+                        @if($logo)
+                            <img src="{{ $logo }}" class="logo-img">
+                        @endif
+                    </td>
+                    <td width="45%">
+                        <div class="text-bold" style="font-size: 14pt;">{{ strtoupper($store['name']) }}</div>
+                        <div style="font-size: 9pt;">
+                            {{ $store['address'] }}<br>
+                            Telp/WA: {{ $store['phone'] }}
+                        </div>
+                    </td>
+                    <td width="40%" class="text-right">
+                        <div class="text-bold" style="font-size: 12pt;">STRUK PEMBAYARAN</div>
+                        <div style="font-size: 9pt;">
+                            No: {{ $transaction->invoice_number }}<br>
+                            Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}<br>
+                            Kasir: {{ Auth::user()->name ?? '-' }}
+                        </div>
+                    </td>
+                </tr>
+            </table>
 
-            <div class="mt-3">
-                <div><strong>Invoice:</strong> {{ $transaction->invoice_number }}</div>
-                <div><strong>Tanggal:</strong> {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
-            </div>
+            <div class="line-double"></div>
 
-            <table class="receipt-table mt-4">
+            <table class="item-table">
                 <thead>
                     <tr>
-                        <th>Produk</th>
-                        <th class="text-center">Qty</th>
-                        <th class="text-right">Harga</th>
-                        <th class="text-right">Total</th>
+                        <th width="5%" class="text-center">No</th>
+                        <th width="50%">Deskripsi Produk</th>
+                        <th width="10%" class="text-center">Qty</th>
+                        <th width="15%" class="text-right">Harga</th>
+                        <th width="20%" class="text-right">Total</th>
                     </tr>
                 </thead>
                 <tbody>
-                @foreach($transaction->items as $item)
+                    @foreach($transaction->items as $index => $item)
                     <tr>
+                        <td class="text-center">{{ $index + 1 }}</td>
                         <td>{{ $item->product?->name }}</td>
-                        <td align="center">{{ $item->quantity }}</td>
-                        <td align="right">{{ number_format($item->price) }}</td>
-                        <td align="right">{{ number_format($item->total) }}</td>
+                        <td class="text-center">{{ $item->quantity }}</td>
+                        <td class="text-right">{{ number_format($item->price, 0, ',', '.') }}</td>
+                        <td class="text-right text-bold">{{ number_format($item->total, 0, ',', '.') }}</td>
                     </tr>
-                @endforeach
+                    @endforeach
                 </tbody>
             </table>
 
-            <div class="receipt-total">
-                <span>TOTAL</span>
-                <span>Rp {{ number_format($transaction->total) }}</span>
-            </div>
+            <div class="line-dashed"></div>
 
-            <div class="receipt-note">Terima kasih telah berbelanja.</div>
+            <table width="100%">
+                <tr>
+                    <td width="60%" style="font-size: 8pt; vertical-align: bottom;">
+                        * Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.<br>
+                        * Simpan struk ini sebagai bukti pembayaran yang sah.
+                    </td>
+                    <td width="40%">
+                        <table width="100%">
+                            <tr>
+                                <td class="text-right">Subtotal :</td>
+                                <td class="text-right">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
+                            </tr>
+                            @if($transaction->discount > 0)
+                            <tr>
+                                <td class="text-right">Diskon :</td>
+                                <td class="text-right">(- {{ number_format($transaction->discount, 0, ',', '.') }})</td>
+                            </tr>
+                            @endif
+                            <tr>
+                                <td class="text-right text-bold" style="font-size: 11pt;">TOTAL :</td>
+                                <td class="text-right text-bold" style="font-size: 11pt;">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                            </tr>
+                            <tr><td colspan="2"><div class="line-dashed"></div></td></tr>
+                            <tr>
+                                <td class="text-right">Bayar ({{ strtoupper($transaction->payment_method) }}) :</td>
+                                <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-right">Kembali :</td>
+                                <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+            <div class="text-center" style="margin-top: 30px; font-size: 9pt;">
+                --- Terima Kasih Atas Kunjungan Anda ---
+            </div>
         </div>
 
-        <!-- ================= THERMAL 80 ================= -->
-        <div class="receipt-thermal-80 thermal">
-            <div class="center">
-                @if($logo)<img src="{{ $logo }}" class="thermal-logo">@endif
-                <strong>{{ $store['name'] }}</strong><br>
-                {{ $store['phone'] }}
+        <div class="receipt-thermal-80 thermal text-center">
+            @if($logo)<img src="{{ $logo }}" style="width: 40mm; margin-bottom: 5px;">@endif
+            <div class="text-bold">{{ strtoupper($store['name']) }}</div>
+            <div>{{ $store['phone'] }}</div>
+            <hr>
+            <div class="text-left">
+                Inv: {{ $transaction->invoice_number }}<br>
+                Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}
             </div>
-
             <hr>
-
-            Invoice: {{ $transaction->invoice_number }}<br>
-            {{ $transaction->created_at->format('d/m/Y H:i') }}
-
-            <hr>
-
             @foreach($transaction->items as $item)
-                <div><strong>{{ $item->product?->name }}</strong></div>
-                <div style="display:flex;justify-content:space-between">
+                <div class="text-left">{{ $item->product?->name }}</div>
+                <div style="display:flex; justify-content:space-between">
                     <span>{{ $item->quantity }} x {{ number_format($item->price) }}</span>
                     <span>{{ number_format($item->total) }}</span>
                 </div>
             @endforeach
-
             <hr>
-
-            <div style="display:flex;justify-content:space-between;font-weight:bold">
+            <div style="display:flex; justify-content:space-between; font-weight:bold">
                 <span>TOTAL</span>
                 <span>{{ number_format($transaction->total) }}</span>
             </div>
+            <div style="margin-top: 10px;">TERIMA KASIH</div>
         </div>
 
-        <!-- ================= THERMAL 58 ================= -->
-        <div class="receipt-thermal-58 thermal">
-            <div class="center">
-                <strong>{{ $store['name'] }}</strong><br>
-                {{ $store['phone'] }}
-            </div>
-
+        <div class="receipt-thermal-58 thermal text-center" style="font-size: 9pt;">
+            <div class="text-bold">{{ strtoupper($store['name']) }}</div>
             <hr>
-
             @foreach($transaction->items as $item)
-                <div><strong>{{ Str::limit($item->product?->name, 22) }}</strong></div>
-                <div style="display:flex;justify-content:space-between">
-                    <span>{{ $item->quantity }} x {{ number_format($item->price) }}</span>
+                <div class="text-left">{{ Str::limit($item->product?->name, 20) }}</div>
+                <div style="display:flex; justify-content:space-between">
+                    <span>{{ $item->quantity }}x</span>
                     <span>{{ number_format($item->total) }}</span>
                 </div>
             @endforeach
-
             <hr>
-
-            <div style="display:flex;justify-content:space-between;font-weight:bold">
+            <div style="display:flex; justify-content:space-between; font-weight:bold">
                 <span>TOTAL</span>
                 <span>{{ number_format($transaction->total) }}</span>
             </div>
@@ -288,7 +284,6 @@ const layout = document.querySelector('[data-layout]');
 document.querySelectorAll('[data-format]').forEach(btn => {
     btn.onclick = () => {
         layout.dataset.format = btn.dataset.format;
-        if (btn.hasAttribute('data-print')) window.print();
     };
 });
 </script>
