@@ -168,12 +168,33 @@
                 <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-900">Transaksi Selesai</h2>
-                        <p class="text-sm text-gray-500">Cetak ulang struk jika diperlukan.</p>
+                        <p class="text-sm text-gray-500">Cari invoice lama dan cetak ulang.</p>
                     </div>
-                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{{ $recentTransactions->count() }} Transaksi</span>
+                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{{ $transactions->total() }} Transaksi</span>
+                </div>
+                <div class="border-b border-gray-100 px-4 py-3">
+                    <form method="GET" action="{{ route('pos.index') }}" class="space-y-3">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <div class="relative flex-1">
+                                <input type="text" name="transaction_search" value="{{ request('transaction_search') }}" placeholder="Cari nomor invoice atau customer..." class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">🔍</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="date" name="transaction_from" value="{{ request('transaction_from') }}" class="rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                <span class="text-xs text-gray-500">s/d</span>
+                                <input type="date" name="transaction_to" value="{{ request('transaction_to') }}" class="rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-gray-500">
+                            <span>Filter aktif akan menampilkan transaksi lama.</span>
+                            @if (request()->filled('transaction_search') || request()->filled('transaction_from') || request()->filled('transaction_to'))
+                                <a href="{{ route('pos.index') }}" class="text-blue-600 hover:text-blue-700">Reset</a>
+                            @endif
+                        </div>
+                    </form>
                 </div>
                 <div class="divide-y divide-gray-100">
-                    @forelse ($recentTransactions as $transaction)
+                    @forelse ($transactions as $transaction)
                         <div class="px-4 py-3">
                             <div class="flex items-start justify-between gap-3">
                                 <div>
@@ -195,6 +216,9 @@
                     @empty
                         <p class="px-4 py-6 text-center text-sm text-gray-500">Belum ada transaksi yang selesai.</p>
                     @endforelse
+                </div>
+                <div class="border-t border-gray-100 px-4 py-3">
+                    {{ $transactions->links() }}
                 </div>
             </div>
         </div>
