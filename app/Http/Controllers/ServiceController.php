@@ -34,9 +34,11 @@ class ServiceController extends Controller
             if (str_starts_with($normalizedSearch, 'svc/')) {
                 $segments = array_values(array_filter(explode('/', $normalizedSearch)));
                 $normalizedSearch = end($segments) ?: $normalizedSearch;
+            } elseif (preg_match('/^svc-(\\d{8})-(\\d+)$/i', $normalizedSearch, $matches)) {
+                $normalizedSearch = $matches[2];
             }
             if (is_numeric($normalizedSearch)) {
-                $serviceNumber = (int) $normalizedSearch;
+                $serviceNumber = (int) ltrim($normalizedSearch, '0');
             }
         }
 
@@ -207,7 +209,7 @@ class ServiceController extends Controller
                     'source' => 'service',
                     'reference' => $service->id,
                     'quantity' => $validated['quantity'],
-                    'note' => 'Penggunaan untuk service svc/' . $service->created_at->format('Y') . '/' . $service->id,
+                    'note' => 'Penggunaan untuk service ' . $service->service_number,
                 ]);
 
                 $service->addLog('Menambahkan sparepart: ' . $product->name . ' x ' . $validated['quantity']);

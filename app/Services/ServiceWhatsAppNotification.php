@@ -75,7 +75,7 @@ class ServiceWhatsAppNotification
 
     private function formatServiceNumber(Service $service): string
     {
-        return 'svc/' . $service->created_at->format('Y') . '/' . $service->id;
+        return $service->service_number;
     }
 
     private function formatCurrency(float $amount): string
