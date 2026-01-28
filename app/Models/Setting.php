@@ -16,6 +16,8 @@ class Setting extends Model
     public const STORE_HOURS = 'store_hours';
     public const TRANSACTION_PREFIX = 'transaction_prefix';
     public const TRANSACTION_PADDING = 'transaction_padding';
+    public const SERVICE_TRANSACTION_PREFIX = 'service_transaction_prefix';
+    public const SERVICE_TRANSACTION_PADDING = 'service_transaction_padding';
     public const STORE_LOGO_PATH = 'store_logo_path';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
