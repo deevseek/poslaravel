@@ -1,4 +1,4 @@
-<x-app-layout :title="'Invoice Service svc/' . $service->created_at->format('Y') . '/' . $service->id">
+<x-app-layout :title="'Invoice Service ' . $service->service_number">
     <style>
         @media print {
             @page {

@@ -77,4 +77,9 @@ class Service extends Model
             'user_id' => Auth::id(),
         ]);
     }
+
+    public function getServiceNumberAttribute(): string
+    {
+        return sprintf('SVC-%s-%04d', $this->created_at->format('Ymd'), $this->id);
+    }
 }

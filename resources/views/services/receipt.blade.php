@@ -222,7 +222,7 @@
 
         <div style="text-align:right">
           <strong>TANDA TERIMA SERVIS</strong><br><br>
-          No: svc/{{ $service->created_at->format('Y') }}/{{ $service->id }}<br>
+          No: {{ $service->service_number }}<br>
           Tgl: {{ $service->created_at->format('d M Y') }}<br>
           Nama: {{ $service->customer->name }}<br>
           Telp: {{ $service->customer->phone }}
@@ -298,7 +298,7 @@
 
       <div class="hr-dotted"></div>
 
-      <div>No: svc/{{ $service->created_at->format('Y') }}/{{ $service->id }}</div>
+      <div>No: {{ $service->service_number }}</div>
       <div>Nama: {{ $service->customer->name }}</div>
       <div>Barang: {{ $service->device }}</div>
       <div>Keluhan: {{ $service->complaint }}</div>
