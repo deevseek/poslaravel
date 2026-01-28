@@ -1,208 +1,190 @@
-<aside class="main-sidebar sidebar-dark-primary elevation-4">
-    <a href="{{ route('dashboard') }}" class="brand-link">
-        <x-application-logo class="brand-image img-circle elevation-3" />
-        <span class="brand-text font-weight-light">POS Dealer</span>
-    </a>
+<div x-cloak x-show="sidebarOpen" class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" @click="sidebarOpen = false"></div>
 
-    <div class="sidebar">
-        <nav class="mt-2">
-            <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+<aside class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full transform bg-slate-900 text-slate-100 transition duration-200 ease-in-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+    <div class="flex items-center justify-between border-b border-slate-800 px-6 py-5">
+        <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+            <x-application-logo class="h-10 w-10 rounded-full bg-white p-1" />
+            <div>
+                <p class="text-sm font-semibold uppercase text-slate-100">POS Dealer</p>
+                <p class="text-xs text-slate-400">Komputer & Service</p>
+            </div>
+        </a>
+        <button type="button" class="rounded-lg border border-slate-700 p-2 text-slate-300 transition hover:bg-slate-800 lg:hidden" @click="sidebarOpen = false">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <div class="h-full overflow-y-auto px-4 py-6">
+        <nav class="space-y-6">
+            <div class="space-y-1">
                 @feature('dashboard')
-                    <li class="nav-item">
-                        <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-chart-line"></i>
-                            <p>Dashboard</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('dashboard') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-chart-line text-base"></i>
+                        <span>Dashboard</span>
+                    </a>
                 @endfeature
 
                 @feature('pos')
-                    <li class="nav-item">
-                        <a href="{{ route('pos.index') }}" class="nav-link {{ request()->routeIs('pos.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-receipt"></i>
-                            <p>Point of Sales</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('pos.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('pos.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-receipt text-base"></i>
+                        <span>Point of Sales</span>
+                    </a>
                 @endfeature
 
                 @feature('service')
-                    <li class="nav-item">
-                        <a href="{{ route('services.index') }}" class="nav-link {{ request()->routeIs('services.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-tools"></i>
-                            <p>Servis</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('services.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-tools text-base"></i>
+                        <span>Servis</span>
+                    </a>
                 @endfeature
 
                 @feature('customers')
-                    <li class="nav-item">
-                        <a href="{{ route('customers.index') }}" class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-user"></i>
-                            <p>Customers</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('customers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('customers.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-user text-base"></i>
+                        <span>Customers</span>
+                    </a>
                 @endfeature
+
                 @feature('suppliers')
-                    <li class="nav-item">
-                        <a href="{{ route('suppliers.index') }}" class="nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-truck"></i>
-                            <p>Suppliers</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('suppliers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('suppliers.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-truck text-base"></i>
+                        <span>Suppliers</span>
+                    </a>
                 @endfeature
 
                 @feature('product')
-                    <li class="nav-item">
-                        <a href="{{ route('categories.index') }}" class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-tags"></i>
-                            <p>Kategori</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('products.index') }}" class="nav-link {{ request()->routeIs('products.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-boxes"></i>
-                            <p>Produk</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('categories.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('categories.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-tags text-base"></i>
+                        <span>Kategori</span>
+                    </a>
+                    <a href="{{ route('products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('products.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-boxes text-base"></i>
+                        <span>Produk</span>
+                    </a>
                 @endfeature
 
                 @feature('purchase')
-                    <li class="nav-item">
-                        <a href="{{ route('purchases.index') }}" class="nav-link {{ request()->routeIs('purchases.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-shopping-cart"></i>
-                            <p>Pembelian</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('purchases.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('purchases.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-shopping-cart text-base"></i>
+                        <span>Pembelian</span>
+                    </a>
                 @endfeature
 
                 @feature('stock')
-                    <li class="nav-item">
-                        <a href="{{ route('stock-movements.index') }}" class="nav-link {{ request()->routeIs('stock-movements.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-dolly"></i>
-                            <p>Pergerakan Stok</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('stock-movements.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('stock-movements.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-dolly text-base"></i>
+                        <span>Pergerakan Stok</span>
+                    </a>
                 @endfeature
 
                 @feature('finance')
-                    <li class="nav-item">
-                        <a href="{{ route('finances.index') }}" class="nav-link {{ request()->routeIs('finances.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-coins"></i>
-                            <p>Keuangan</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('finances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-coins text-base"></i>
+                        <span>Keuangan</span>
+                    </a>
                 @endfeature
+            </div>
 
-                @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('hrd')
-                    || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll'))
-                    <li class="nav-header">HRD</li>
-                    @feature('hrd')
-                        <li class="nav-item">
-                            <a href="{{ route('employees.index') }}" class="nav-link {{ request()->routeIs('employees.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-id-badge"></i>
-                                <p>Karyawan</p>
+            @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('hrd')
+                || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll'))
+                <div class="space-y-2">
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
+                    <div class="space-y-1">
+                        @feature('hrd')
+                            <a href="{{ route('employees.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employees.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-id-badge text-base"></i>
+                                <span>Karyawan</span>
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{ route('attendances.index') }}" class="nav-link {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-eye"></i>
-                                <p>Absensi</p>
+                            <a href="{{ route('attendances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('attendances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-eye text-base"></i>
+                                <span>Absensi</span>
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{ route('hrd-settings.index') }}" class="nav-link {{ request()->routeIs('hrd-settings.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-user-clock"></i>
-                                <p>Pengaturan HRD</p>
+                            <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-user-clock text-base"></i>
+                                <span>Pengaturan HRD</span>
                             </a>
-                        </li>
-                    @endfeature
-                    @feature('payroll')
-                        <li class="nav-item">
-                            <a href="{{ route('payrolls.index') }}" class="nav-link {{ request()->routeIs('payrolls.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-file-invoice-dollar"></i>
-                                <p>Payroll</p>
+                        @endfeature
+                        @feature('payroll')
+                            <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-file-invoice-dollar text-base"></i>
+                                <span>Payroll</span>
                             </a>
-                        </li>
-                    @endfeature
-                @endif
+                        @endfeature
+                    </div>
+                </div>
+            @endif
 
-                @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('users')
-                    || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('roles'))
-                    <li class="nav-header">Pengguna</li>
-                    @feature('users')
-                        <li class="nav-item">
-                            <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-users"></i>
-                                <p>Users</p>
+            @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('users')
+                || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('roles'))
+                <div class="space-y-2">
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Pengguna</p>
+                    <div class="space-y-1">
+                        @feature('users')
+                            <a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('users.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-users text-base"></i>
+                                <span>Users</span>
                             </a>
-                        </li>
-                    @endfeature
-                    @feature('roles')
-                        <li class="nav-item">
-                            <a href="{{ route('roles.index') }}" class="nav-link {{ request()->routeIs('roles.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-user-shield"></i>
-                                <p>Roles & Permissions</p>
+                        @endfeature
+                        @feature('roles')
+                            <a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('roles.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-user-shield text-base"></i>
+                                <span>Roles & Permissions</span>
                             </a>
-                        </li>
-                    @endfeature
-                @endif
+                        @endfeature
+                    </div>
+                </div>
+            @endif
 
+            <div class="space-y-1">
                 @feature('settings')
-                    <li class="nav-item">
-                        <a href="{{ route('settings.index') }}" class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-cog"></i>
-                            <p>Pengaturan</p>
-                        </a>
-                    </li>
+                    <a href="{{ route('settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <i class="fas fa-cog text-base"></i>
+                        <span>Pengaturan</span>
+                    </a>
                 @endfeature
+            </div>
 
-                @if($isCentralDomain)
-                    @feature('tenants')
-                        <li class="nav-header">Tenant</li>
-                        <li class="nav-item">
-                            <a href="{{ route('tenants.index') }}" class="nav-link {{ request()->routeIs('tenants.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-building"></i>
-                                <p>Daftar Tenant</p>
+            @if($isCentralDomain)
+                @feature('tenants')
+                    <div class="space-y-2">
+                        <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Tenant</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenants.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-building text-base"></i>
+                                <span>Daftar Tenant</span>
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{ route('tenant-registrations.index') }}" class="nav-link {{ request()->routeIs('tenant-registrations.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-file-signature"></i>
-                                <p>Pendaftaran Tenant</p>
+                            <a href="{{ route('tenant-registrations.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenant-registrations.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-file-signature text-base"></i>
+                                <span>Pendaftaran Tenant</span>
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{ route('subscription-plans.index') }}" class="nav-link {{ request()->routeIs('subscription-plans.*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-box"></i>
-                                <p>Manajemen Paket</p>
+                            <a href="{{ route('subscription-plans.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('subscription-plans.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-box text-base"></i>
+                                <span>Manajemen Paket</span>
                             </a>
-                        </li>
-                    @endfeature
-                @endif
-
-                @feature('warranty')
-                    <li class="nav-header">Garansi</li>
-                    <li class="nav-item">
-                        <a href="{{ route('warranties.index') }}" class="nav-link {{ request()->routeIs('warranties.index') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-shield-alt"></i>
-                            <p>Daftar Garansi</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('warranties.reminder') }}" class="nav-link {{ request()->routeIs('warranties.reminder') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-bell"></i>
-                            <p>Reminder Garansi</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('warranties.create') }}" class="nav-link {{ request()->routeIs('warranties.create') ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-clipboard-check"></i>
-                            <p>Klaim Garansi</p>
-                        </a>
-                    </li>
+                        </div>
+                    </div>
                 @endfeature
+            @endif
 
-            </ul>
+            @feature('warranty')
+                <div class="space-y-2">
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Garansi</p>
+                    <div class="space-y-1">
+                        <a href="{{ route('warranties.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.index') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-shield-alt text-base"></i>
+                            <span>Daftar Garansi</span>
+                        </a>
+                        <a href="{{ route('warranties.reminder') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.reminder') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-bell text-base"></i>
+                            <span>Reminder Garansi</span>
+                        </a>
+                        <a href="{{ route('warranties.create') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.create') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-clipboard-check text-base"></i>
+                            <span>Klaim Garansi</span>
+                        </a>
+                    </div>
+                </div>
+            @endfeature
         </nav>
     </div>
 </aside>

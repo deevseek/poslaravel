@@ -6,28 +6,24 @@
     <title>{{ config('app.name', 'Dealer Management') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
 </head>
-<body class="hold-transition login-page">
-    <div class="login-box">
-        <div class="login-logo">
-            <x-application-logo class="brand-image img-circle elevation-3" />
-            <div class="mt-2 font-weight-bold">POS Dealer</div>
-            <small class="text-muted d-block">Komputer & Service</small>
-        </div>
-        <div class="card card-outline card-primary">
-            <div class="card-header text-center">
-                <span class="h5 mb-0">{{ config('app.name', 'Dealer Management') }}</span>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+    <div class="flex min-h-screen items-center justify-center px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="mb-8 flex flex-col items-center text-center">
+                <div class="flex h-16 w-16 items-center justify-center rounded-full bg-white shadow">
+                    <x-application-logo class="h-12 w-12" />
+                </div>
+                <h1 class="mt-4 text-2xl font-semibold text-slate-900">POS Dealer</h1>
+                <p class="text-sm text-slate-500">Komputer & Service</p>
             </div>
-            <div class="card-body">
+            <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg">
+                <div class="mb-6 text-center">
+                    <span class="text-sm font-semibold uppercase tracking-[0.2em] text-blue-600">{{ config('app.name', 'Dealer Management') }}</span>
+                </div>
                 {{ $slot }}
             </div>
         </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
 </body>
 </html>
