@@ -2,12 +2,12 @@
 
 <style>
 /* =====================================================
-    CORE PRINT - MEKET KE ATAS
+    FORCE TOP ALIGNMENT
 ===================================================== */
 @media print {
     @page {
         size: A4;
-        margin: 0; /* HARUS NOL agar kontrol penuh ada di CSS */
+        margin: 0; /* Menghilangkan margin kertas bawaan */
     }
 
     body {
@@ -26,11 +26,10 @@
     .receipt-layout {
         position: absolute;
         left: 0;
-        top: 0 !important; /* Memaksa nempel ke atas kertas */
+        top: 0 !important; /* Memaksa elemen nempel ke paling atas kertas */
         width: 100% !important;
         border: none !important;
-        /* Gunakan padding untuk margin aman agar tidak terpotong printer */
-        padding: 5mm 8mm !important; 
+        padding: 5mm 10mm 0 10mm !important; /* Padding atas minimal 5mm agar tidak terpotong printer */
         box-sizing: border-box;
     }
 
@@ -38,195 +37,138 @@
 }
 
 /* =====================================================
-    CORE LAYOUT
+    CORE LAYOUT & TYPOGRAPHY
 ===================================================== */
 .receipt-layout {
     margin: 0 auto;
     background: #fff;
     color: #000;
     font-family: 'Courier New', Courier, monospace;
-    position: relative;
     width: 100%;
 }
 
-/* Toggle Visibility */
-.receipt-standard, .receipt-thermal-80, .receipt-thermal-58 { display: none; }
-.receipt-layout[data-format="standard"] .receipt-standard { display: block; }
-.receipt-layout[data-format="thermal80"] .receipt-thermal-80 { display: block; }
-.receipt-layout[data-format="thermal58"] .receipt-thermal-58 { display: block; }
-
-.line-dashed { border-bottom: 1.5pt dashed #000; margin: 4px 0; }
-.line-double { border-bottom: 3px double #000; margin: 4px 0; }
-.text-bold { font-weight: bold; }
-.text-right { text-align: right; }
-.text-center { text-align: center; }
-
-/* Header & Table */
-.header-table { width: 100%; margin-bottom: 5px; }
-.item-table { width: 100%; border-collapse: collapse; margin: 5px 0; }
-.item-table th { border-top: 1.5pt dashed #000; border-bottom: 1.5pt dashed #000; padding: 4px; text-align: left; }
-.item-table td { padding: 3px 5px; border-right: 1px dashed #000; }
-.item-table td:last-child { border-right: none; }
+/* Reset margin tabel agar tidak ada jarak tambahan */
+.header-table { 
+    width: 100%; 
+    border-spacing: 0;
+    margin-top: 0; 
+    margin-bottom: 5px; 
+}
 
 .logo-img {
-    height: 50px;
+    height: 45px; /* Sedikit diperkecil agar lebih naik */
     width: auto;
     object-fit: contain;
-    margin-right: 10px;
+    margin-right: 12px;
 }
 
-/* Watermark */
-.receipt-watermark {
-    position: absolute;
-    top: 20%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-15deg);
-    font-size: 50pt;
-    font-weight: bold;
-    color: rgba(0, 0, 0, 0.05);
-    z-index: 0;
-    pointer-events: none;
-    white-space: nowrap;
-}
+.text-bold { font-weight: bold; }
+.text-right { text-align: right; }
+.line-double { border-bottom: 3px double #000; margin: 4px 0; }
+.line-dashed { border-bottom: 1.5pt dashed #000; margin: 4px 0; }
+
+.item-table { width: 100%; border-collapse: collapse; }
+.item-table th { border-top: 1.5pt dashed #000; border-bottom: 1.5pt dashed #000; padding: 3px; text-align: left; }
+.item-table td { padding: 2px 5px; border-right: 1px dashed #000; }
+.item-table td:last-child { border-right: none; }
 </style>
 
-@php
-$logo = $store['logo']
-    ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo']))
-    : null;
-@endphp
-
-<div class="max-w-5xl mx-auto space-y-4 p-4">
-    
-    {{-- Notifikasi Setting --}}
-    <div class="no-print bg-red-50 border-l-4 border-red-500 p-4 mb-4">
-        <p class="text-sm text-red-700 font-bold">
-            ⚠️ AGAR POSISI PAS DI ATAS: Saat jendela Print muncul, pastikan:<br>
-            1. Uncheck / Hapus Centang "Headers and footers"<br>
-            2. Set "Margins" ke "None"
-        </p>
+<div class="max-w-5xl mx-auto space-y-4 p-4 no-print">
+    {{-- Instruksi Penting --}}
+    <div class="bg-yellow-100 border-l-4 border-yellow-500 p-4 text-yellow-700">
+        <p class="font-bold">⚠️ WAJIB SETTING AGAR TIDAK TURUN KE BAWAH:</p>
+        <ol class="list-decimal ml-5 text-sm">
+            <li>Klik tombol Cetak.</li>
+            <li>Di jendela print, cari <b>"More settings"</b> (Pengaturan lainnya).</li>
+            <li>Hapus centang (Uncheck) pada <b>"Headers and footers"</b>.</li>
+            <li>Ubah <b>"Margins"</b> menjadi <b>"None"</b>.</li>
+        </ol>
     </div>
 
-    <div class="receipt-actions flex flex-wrap gap-2 no-print">
-        <button data-format="standard" class="border px-4 py-2 bg-white hover:bg-gray-100">Standard (A4/A5)</button>
-        <button data-format="thermal80" class="border px-4 py-2 bg-white hover:bg-gray-100">Thermal 80mm</button>
-        <button data-format="thermal58" class="border px-4 py-2 bg-white hover:bg-gray-100">Thermal 58mm</button>
-        <button onclick="window.print()" class="bg-black text-white px-6 py-2 font-bold shadow-lg ml-auto">🖨️ CETAK</button>
-    </div>
-
-    <div class="receipt-layout border p-4" data-layout data-format="standard">
-        <div class="receipt-watermark">{{ strtoupper($store['name'] ?? 'INDOCOM') }}</div>
-
-        <div class="receipt-standard">
-            <table class="header-table">
-                <tr>
-                    <td width="60%">
-                        <div style="display: flex; align-items: center;">
-                            @if($logo)
-                                <img src="{{ $logo }}" class="logo-img">
-                            @endif
-                            <div>
-                                <div class="text-bold" style="font-size: 13pt;">{{ strtoupper($store['name'] ?? 'NAMA TOKO') }}</div>
-                                <div style="font-size: 8.5pt; line-height: 1.2;">
-                                    {{ $store['address'] ?? 'Alamat Toko' }}<br>
-                                    Telp/WA: {{ $store['phone'] ?? '-' }}
-                                </div>
-                            </div>
-                        </div>
-                    </td>
-                    <td width="40%" class="text-right">
-                        <div class="text-bold" style="font-size: 11pt;">STRUK PEMBAYARAN</div>
-                        <div style="font-size: 8.5pt;">
-                            No: {{ $transaction->invoice_number }}<br>
-                            Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}<br>
-                            Kasir: {{ Auth::user()->name ?? '-' }}
-                        </div>
-                    </td>
-                </tr>
-            </table>
-
-            <div class="line-double"></div>
-
-            <table class="item-table">
-                <thead>
-                    <tr>
-                        <th width="5%" class="text-center">No</th>
-                        <th width="50%">Deskripsi Produk</th>
-                        <th width="10%" class="text-center">Qty</th>
-                        <th width="15%" class="text-right">Harga</th>
-                        <th width="20%" class="text-right">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($transaction->items as $index => $item)
-                    <tr>
-                        <td class="text-center">{{ $index + 1 }}</td>
-                        <td>{{ $item->product?->name ?? 'Produk' }}</td>
-                        <td class="text-center">{{ $item->quantity }}</td>
-                        <td class="text-right">{{ number_format($item->price, 0, ',', '.') }}</td>
-                        <td class="text-right text-bold">{{ number_format($item->total, 0, ',', '.') }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-
-            <div class="line-dashed"></div>
-
-            <table width="100%">
-                <tr>
-                    <td width="60%" style="font-size: 8pt; vertical-align: top;">
-                        <p style="margin:0">* Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.<br>
-                        * Simpan struk ini sebagai bukti pembayaran yang sah.</p>
-                    </td>
-                    <td width="40%">
-                        <table width="100%" style="font-size: 9pt;">
-                            <tr>
-                                <td class="text-right">Subtotal :</td>
-                                <td class="text-right">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
-                            </tr>
-                            @if($transaction->discount > 0)
-                            <tr>
-                                <td class="text-right">Diskon :</td>
-                                <td class="text-right">(- {{ number_format($transaction->discount, 0, ',', '.') }})</td>
-                            </tr>
-                            @endif
-                            <tr>
-                                <td class="text-right text-bold">TOTAL :</td>
-                                <td class="text-right text-bold" style="font-size: 11pt;">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
-                            </tr>
-                            <tr><td colspan="2"><div class="line-dashed"></div></td></tr>
-                            <tr>
-                                <td class="text-right">Bayar ({{ strtoupper($transaction->payment_method) }}) :</td>
-                                <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
-                            </tr>
-                            <tr>
-                                <td class="text-right">Kembali :</td>
-                                <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-            </table>
-
-            <div class="text-center" style="margin-top: 20px; font-size: 9pt;">
-                --- Terima Kasih Atas Kunjungan Anda ---
-            </div>
-        </div>
-        
-        {{-- Bagian Thermal tetap sama seperti sebelumnya --}}
-        <div class="receipt-thermal-80 thermal text-center">...</div>
-        <div class="receipt-thermal-58 thermal text-center">...</div>
-
+    <div class="receipt-actions flex gap-2">
+        <button onclick="window.print()" class="bg-blue-600 text-white px-8 py-2 font-bold rounded shadow-lg">🖨️ CETAK SEKARANG</button>
     </div>
 </div>
 
-<script>
-const layout = document.querySelector('[data-layout]');
-document.querySelectorAll('[data-format]').forEach(btn => {
-    btn.onclick = () => {
-        layout.dataset.format = btn.dataset.format;
-    };
-});
-</script>
+<div class="receipt-layout" data-layout data-format="standard">
+    <div class="receipt-standard">
+        <table class="header-table">
+            <tr>
+                <td width="65%" style="vertical-align: middle;">
+                    <div style="display: flex; align-items: center;">
+                        @if($logo)
+                            <img src="{{ $logo }}" class="logo-img">
+                        @endif
+                        <div>
+                            <div class="text-bold" style="font-size: 13pt; line-height: 1;">{{ strtoupper($store['name']) }}</div>
+                            <div style="font-size: 8pt; line-height: 1.2; margin-top: 2px;">
+                                {{ $store['address'] }}<br>
+                                Telp: {{ $store['phone'] }}
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td width="35%" class="text-right" style="vertical-align: top;">
+                    <div class="text-bold" style="font-size: 11pt;">STRUK PEMBAYARAN</div>
+                    <div style="font-size: 8pt; margin-top: 2px;">
+                        No: {{ $transaction->invoice_number }}<br>
+                        Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="line-double"></div>
+
+        <table class="item-table">
+            <thead>
+                <tr>
+                    <th width="5%" class="text-center">No</th>
+                    <th width="50%">Deskripsi Produk</th>
+                    <th width="10%" class="text-center">Qty</th>
+                    <th width="15%" class="text-right">Harga</th>
+                    <th width="20%" class="text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($transaction->items as $index => $item)
+                <tr style="font-size: 9pt;">
+                    <td class="text-center">{{ $index + 1 }}</td>
+                    <td>{{ $item->product?->name }}</td>
+                    <td class="text-center">{{ $item->quantity }}</td>
+                    <td class="text-right">{{ number_format($item->price, 0, ',', '.') }}</td>
+                    <td class="text-right text-bold">{{ number_format($item->total, 0, ',', '.') }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        <div class="line-dashed"></div>
+
+        <table width="100%" style="font-size: 9pt;">
+            <tr>
+                <td width="60%" style="font-size: 7.5pt;">
+                    * Simpan struk ini sebagai bukti transaksi.
+                </td>
+                <td width="40%">
+                    <table width="100%">
+                        <tr>
+                            <td class="text-right">Total:</td>
+                            <td class="text-right text-bold">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-right">Bayar:</td>
+                            <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-right">Kembali:</td>
+                            <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
 
 </x-app-layout>
