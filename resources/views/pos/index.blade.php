@@ -165,7 +165,7 @@
             </form>
 
             <div class="rounded-lg border border-gray-200 bg-white shadow-sm">
-                <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+                <div class="flex flex-col items-center gap-2 border-b border-gray-200 px-4 py-3 text-center">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-900">Transaksi Selesai</h2>
                         <p class="text-sm text-gray-500">Cari invoice lama dan cetak ulang.</p>
