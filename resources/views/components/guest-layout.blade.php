@@ -10,12 +10,16 @@
 <body class="min-h-screen bg-slate-100 text-slate-900">
     <div class="flex min-h-screen items-center justify-center px-4 py-10">
         <div class="w-full max-w-md">
+            @php
+                use App\Models\Setting;
+
+                $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name', 'Dealer Management'));
+            @endphp
             <div class="mb-8 flex flex-col items-center text-center">
                 <div class="flex h-16 w-16 items-center justify-center rounded-full bg-white shadow">
                     <x-application-logo class="h-12 w-12" />
                 </div>
-                <h1 class="mt-4 text-2xl font-semibold text-slate-900">POS Dealer</h1>
-                <p class="text-sm text-slate-500">Komputer & Service</p>
+                <h1 class="mt-4 text-2xl font-semibold text-slate-900">{{ $storeName }}</h1>
             </div>
             <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg">
                 <div class="mb-6 text-center">
