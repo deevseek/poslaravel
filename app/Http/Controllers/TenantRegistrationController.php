@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\TenantRegistrationApproved;
+use App\Mail\TenantRegistrationReceived;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
@@ -69,7 +70,7 @@ class TenantRegistrationController extends Controller
                 ->store('tenant-registrations', 'public');
         }
 
-        TenantRegistration::create([
+        $registration = TenantRegistration::create([
             'name' => $validated['name'],
             'subdomain' => $subdomain,
             'admin_name' => $validated['admin_name'] ?? null,
@@ -83,6 +84,8 @@ class TenantRegistrationController extends Controller
             'payment_proof_path' => $paymentProofPath,
             'password_encrypted' => Crypt::encryptString($validated['password']),
         ]);
+
+        Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
 
         return back()->with('success', 'Pendaftaran Anda sudah kami terima. Tim kami akan memverifikasi pembayaran dan mengaktifkan tenant Anda.');
     }
