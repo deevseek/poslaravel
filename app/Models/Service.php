@@ -30,17 +30,20 @@ class Service extends Model
         'customer_id',
         'transaction_id',
         'device',
+        'model',
         'serial_number',
         'accessories',
         'complaint',
         'diagnosis',
         'notes',
+        'deposit',
         'service_fee',
         'warranty_days',
         'status',
     ];
 
     protected $casts = [
+        'deposit' => 'decimal:2',
         'service_fee' => 'decimal:2',
         'warranty_days' => 'integer',
     ];
