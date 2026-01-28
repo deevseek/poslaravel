@@ -12,8 +12,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
-use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
-use OpenSpout\Common\Entity\Row;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class FinanceController extends Controller
@@ -291,66 +294,127 @@ class FinanceController extends Controller
         $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
         $netProfit = $grossProfit - $operationalExpense;
 
-        // Create writer
-        $writer = new XlsxWriter();
-        $filename = 'laporan-keuangan-' . $start->format('Y-m-d_His') . '.xlsx';
-        $filePath = storage_path('app/temp/' . $filename);
+        $storeName = Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER');
+        $filename = 'laporan-keuangan-' . $start->format('Y-m-d_His');
 
-        // Ensure directory exists
-        if (!is_dir(dirname($filePath))) {
-            mkdir(dirname($filePath), 0755, true);
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $headerStyle = [
+            'font' => ['bold' => true],
+        ];
+        $bordered = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['argb' => '000000'],
+                ],
+            ],
+        ];
+        $currencyFormat = '"Rp "#,##0';
+
+        $sheet->mergeCells('A1:E1');
+        $sheet->setCellValue('A1', 'LAPORAN KEUANGAN');
+        $sheet->getStyle('A1')->applyFromArray($headerStyle);
+        $sheet->getStyle('A1')->getFont()->setSize(14);
+
+        $sheet->mergeCells('A2:E2');
+        $sheet->setCellValue('A2', 'PERIODE: ' . $start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
+
+        $sheet->mergeCells('A3:E3');
+        $sheet->setCellValue('A3', 'Organisasi: ' . $storeName);
+        $sheet->getStyle('A1:A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+
+        $sheet->getColumnDimension('A')->setWidth(35);
+        $sheet->getColumnDimension('B')->setWidth(20);
+        $sheet->getColumnDimension('C')->setWidth(20);
+        $sheet->getColumnDimension('D')->setWidth(20);
+        $sheet->getColumnDimension('E')->setWidth(40);
+
+        $row = 5;
+        $sheet->mergeCells('A' . $row . ':E' . $row);
+        $sheet->setCellValue('A' . $row, 'RINGKASAN KEUANGAN');
+        $sheet->getStyle('A' . $row)->applyFromArray($headerStyle);
+        $row++;
+
+        $sheet->setCellValue('A' . $row, 'KETERANGAN');
+        $sheet->setCellValue('B' . $row, 'NOMINAL');
+        $sheet->getStyle('A' . $row . ':B' . $row)->applyFromArray($headerStyle);
+        $sheet->getStyle('A' . $row . ':B' . $row)->applyFromArray($bordered);
+        $sheet->getStyle('A' . $row . ':B' . $row)->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('D0E0E3');
+        $sheet->getStyle('A' . $row . ':B' . $row)->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setVertical(Alignment::VERTICAL_CENTER);
+        $row++;
+
+        $summaryRows = [
+            ['Omset POS', $omsetPos],
+            ['Omset Service', $omsetService],
+            ['Total Pemasukan', $incomeTotal],
+            ['', null],
+            ['HPP POS', $hppPos],
+            ['HPP Service', $hppService],
+            ['Biaya Operasional', $operationalExpense],
+            ['Total Pengeluaran', $expenseTotal],
+            ['', null],
+            ['Laba Kotor', $grossProfit],
+            ['Laba Bersih', $netProfit],
+        ];
+
+        foreach ($summaryRows as [$label, $value]) {
+            $sheet->setCellValue('A' . $row, $label);
+            if ($value !== null) {
+                $sheet->setCellValue('B' . $row, $value);
+                $sheet->getStyle('B' . $row)->getNumberFormat()->setFormatCode($currencyFormat);
+                $sheet->getStyle('B' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            }
+            if ($label !== '') {
+                $sheet->getStyle('A' . $row . ':B' . $row)->applyFromArray($bordered);
+            }
+            $row++;
         }
 
-        $writer->openToFile($filePath);
+        $row++;
+        $sheet->mergeCells('A' . $row . ':E' . $row);
+        $sheet->setCellValue('A' . $row, 'DETAIL TRANSAKSI');
+        $sheet->getStyle('A' . $row)->applyFromArray($headerStyle);
+        $row++;
 
-        // Helper function to create row with simple values
-        $createRow = function($data) {
-            return Row::fromValues($data);
-        };
-
-        // Header section
-        $writer->addRow($createRow(['LAPORAN KEUANGAN', '', '', '', '']));
-        $writer->addRow($createRow(['Periode: ' . $start->translatedFormat('F Y'), '', '', '', '']));
-        $writer->addRow($createRow(['', '', '', '', ''])); // Empty row
-
-        // Summary section
-        $writer->addRow($createRow(['RINGKASAN KEUANGAN', '', '', '', '']));
-        $writer->addRow($createRow(['Keterangan', 'Nominal', '', '', '']));
-
-        $writer->addRow($createRow(['Omset POS', number_format($omsetPos, 2, '.', '')]));
-        $writer->addRow($createRow(['Omset Service', number_format($omsetService, 2, '.', '')]));
-        $writer->addRow($createRow(['Total Pemasukan', number_format($incomeTotal, 2, '.', '')]));
-        $writer->addRow($createRow(['', '']));
-
-        $writer->addRow($createRow(['HPP POS', number_format($hppPos, 2, '.', '')]));
-        $writer->addRow($createRow(['HPP Service', number_format($hppService, 2, '.', '')]));
-        $writer->addRow($createRow(['Biaya Operasional', number_format($operationalExpense, 2, '.', '')]));
-        $writer->addRow($createRow(['Total Pengeluaran', number_format($expenseTotal, 2, '.', '')]));
-        $writer->addRow($createRow(['', '']));
-
-        $writer->addRow($createRow(['Laba Kotor', number_format($grossProfit, 2, '.', '')]));
-        $writer->addRow($createRow(['Laba Bersih', number_format($netProfit, 2, '.', '')]));
-
-        $writer->addRow($createRow(['', ''])); // Empty row
-        $writer->addRow($createRow(['', ''])); // Empty row
-
-        // Detail transactions section
-        $writer->addRow($createRow(['DETAIL TRANSAKSI', '', '', '', '']));
-        $writer->addRow($createRow(['Tanggal', 'Jenis', 'Kategori', 'Nominal', 'Catatan']));
+        $sheet->setCellValue('A' . $row, 'Tanggal');
+        $sheet->setCellValue('B' . $row, 'Jenis');
+        $sheet->setCellValue('C' . $row, 'Kategori');
+        $sheet->setCellValue('D' . $row, 'Nominal');
+        $sheet->setCellValue('E' . $row, 'Catatan');
+        $sheet->getStyle('A' . $row . ':E' . $row)->applyFromArray($headerStyle);
+        $sheet->getStyle('A' . $row . ':E' . $row)->applyFromArray($bordered);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('D0E0E3');
+        $sheet->getStyle('A' . $row . ':E' . $row)->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setVertical(Alignment::VERTICAL_CENTER);
+        $row++;
 
         foreach ($finances as $finance) {
-            $writer->addRow($createRow([
-                $finance->recorded_at->format('d-m-Y'),
-                ucfirst($finance->type),
-                $finance->category,
-                number_format($finance->nominal, 2, '.', ''),
-                $finance->note ?? '-'
-            ]));
+            $sheet->setCellValue('A' . $row, $finance->recorded_at->format('d-m-Y'));
+            $sheet->setCellValue('B' . $row, ucfirst($finance->type));
+            $sheet->setCellValue('C' . $row, $finance->category);
+            $sheet->setCellValue('D' . $row, $finance->nominal);
+            $sheet->setCellValue('E' . $row, $finance->note ?? '-');
+            $sheet->getStyle('A' . $row . ':E' . $row)->applyFromArray($bordered);
+            $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode($currencyFormat);
+            $sheet->getStyle('D' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $row++;
         }
 
-        $writer->close();
-
-        return response()->download($filePath)->deleteFileAfterSend(true);
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+        }, $filename . '.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     public function exportPdf(Request $request)
