@@ -527,10 +527,21 @@ class ServiceController extends Controller
 
         $service->load(['customer', 'transaction.items.product']);
 
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
+
         return view('services.invoice', [
             'service' => $service,
             'transaction' => $service->transaction,
-            'storeName' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'storeName' => $store['name'],
+            'storeAddress' => $store['address'],
+            'storeLogo' => $store['logo'],
+            'store' => $store,
         ]);
     }
 }
