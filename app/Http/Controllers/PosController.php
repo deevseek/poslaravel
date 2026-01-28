@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Finance;
 use App\Models\Product;
+use App\Models\Service;
 use App\Models\StockMovement;
 use App\Models\Setting;
 use App\Models\Transaction;
@@ -325,7 +326,10 @@ class PosController extends Controller
     protected function generateInvoiceNumber(): string
     {
         $date = now()->format('Ymd');
-        $count = Transaction::whereDate('created_at', now()->toDateString())->count() + 1;
+        $serviceTransactionIds = Service::select('transaction_id')->whereNotNull('transaction_id');
+        $count = Transaction::whereDate('transactions.created_at', now()->toDateString())
+            ->whereNotIn('transactions.id', $serviceTransactionIds)
+            ->count() + 1;
 
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'INV');
         $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);

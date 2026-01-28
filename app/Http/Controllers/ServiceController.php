@@ -472,9 +472,11 @@ class ServiceController extends Controller
     protected function generateInvoiceNumber(): string
     {
         $date = now()->format('Ymd');
-        $count = Transaction::whereDate('created_at', now()->toDateString())->count() + 1;
-        $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'SRV');
-        $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
+        $count = Transaction::whereDate('transactions.created_at', now()->toDateString())
+            ->whereIn('transactions.id', Service::select('transaction_id')->whereNotNull('transaction_id'))
+            ->count() + 1;
+        $prefix = Setting::getValue(Setting::SERVICE_TRANSACTION_PREFIX, 'SRV');
+        $padding = (int) Setting::getValue(Setting::SERVICE_TRANSACTION_PADDING, 4);
 
         return $prefix . '-' . $date . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
     }
