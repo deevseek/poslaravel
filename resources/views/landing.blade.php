@@ -20,7 +20,7 @@
                 <div class="flex items-center gap-3">
                     <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-sm font-bold text-white shadow-lg shadow-blue-500/30">PD</div>
                     <div>
-                        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-blue-200">{{ config('app.name', profesionalservis.my.id') }}</p>
+                        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-blue-200">{{ config('app.name', 'profesionalservis.my.id') }}</p>
                         <p class="text-xs text-slate-400">POS berlangganan siap pakai untuk bisnis modern</p>
                     </div>
                 </div>
