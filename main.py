@@ -154,8 +154,15 @@ def _error_response(
     faces_detected: Optional[int],
     detail: Optional[str] = None,
     status_code: int = 422,
+    confidence: Optional[float] = None,
 ) -> JSONResponse:
-    payload = {"matched": False, "faces_detected": faces_detected, "error": error}
+    payload = {
+        "matched": False,
+        "faces_detected": faces_detected,
+        "error": error,
+    }
+    if confidence is not None:
+        payload["confidence"] = confidence
     if detail:
         payload["detail"] = detail
     return JSONResponse(status_code=status_code, content=payload)
@@ -188,11 +195,13 @@ def verify_face(
         logger.info("faces_detected=%s", faces_detected)
 
         if faces_detected == 0:
-            return _error_response("no_face_detected", 0)
+            return _error_response("no_face_detected", 0, confidence=0.0)
+        if faces_detected > 1:
+            return _error_response("multiple_faces_detected", faces_detected, confidence=0.0)
 
         face_rgb = faces[0].get("face") if faces else None
         if face_rgb is None:
-            return _error_response("no_face_detected", 0)
+            return _error_response("no_face_detected", 0, confidence=0.0)
 
         embedding = _embedding_from_face(face_rgb)
         stored_embedding = None
@@ -253,11 +262,13 @@ def register_face(
         logger.info("register-face faces_detected=%s", faces_detected)
 
         if faces_detected == 0:
-            return _error_response("no_face_detected", 0)
+            return _error_response("no_face_detected", 0, confidence=0.0)
+        if faces_detected > 1:
+            return _error_response("multiple_faces_detected", faces_detected, confidence=0.0)
 
         face_rgb = faces[0].get("face")
         if face_rgb is None:
-            return _error_response("no_face_detected", 0)
+            return _error_response("no_face_detected", 0, confidence=0.0)
 
         embedding = _embedding_from_face(face_rgb)
         os.makedirs(EMBEDDING_STORAGE_DIR, exist_ok=True)
@@ -278,11 +289,13 @@ def identify_face(image: UploadFile = File(...)):
         logger.info("identify-face faces_detected=%s", faces_detected)
 
         if faces_detected == 0:
-            return _error_response("no_face_detected", 0)
+            return _error_response("no_face_detected", 0, confidence=0.0)
+        if faces_detected > 1:
+            return _error_response("multiple_faces_detected", faces_detected, confidence=0.0)
 
         face_rgb = faces[0].get("face")
         if face_rgb is None:
-            return _error_response("no_face_detected", 0)
+            return _error_response("no_face_detected", 0, confidence=0.0)
 
         embedding = _embedding_from_face(face_rgb)
 
