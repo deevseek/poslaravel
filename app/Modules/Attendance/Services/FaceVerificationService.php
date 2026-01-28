@@ -70,17 +70,18 @@ class FaceVerificationService
             ];
         }
 
-        if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image, $matches)) {
-            throw new RuntimeException('Invalid image payload.');
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image, $matches) === 1) {
+            $extension = match ($matches[1]) {
+                'jpeg', 'jpg' => 'jpg',
+                'webp' => 'webp',
+                default => 'png',
+            };
+            $encodedImage = substr($image, strpos($image, ',') + 1);
+        } else {
+            $extension = 'jpg';
+            $encodedImage = $image;
         }
 
-        $extension = match ($matches[1]) {
-            'jpeg', 'jpg' => 'jpg',
-            'webp' => 'webp',
-            default => 'png',
-        };
-
-        $encodedImage = substr($image, strpos($image, ',') + 1);
         $decodedImage = base64_decode($encodedImage, true);
 
         if ($decodedImage === false) {
