@@ -239,16 +239,18 @@ class ServiceController extends Controller
                     return;
                 }
 
+                $previousStatus = $service->status;
                 $service->update(['status' => $validated['status']]);
                 $service->addLog('Status diubah menjadi ' . $validated['status']);
                 $statusChanged = true;
 
-                if ($validated['status'] === Service::STATUS_SELESAI) {
+                if ($validated['status'] === Service::STATUS_DIAMBIL) {
                     $this->createServiceWarranty($service);
+                    $this->createTransaction($service);
                 }
 
-                if ($validated['status'] === Service::STATUS_DIAMBIL) {
-                    $this->createTransaction($service);
+                if ($validated['status'] === Service::STATUS_BATAL) {
+                    $this->handleServiceCancellation($service, $previousStatus);
                 }
             });
         } catch (ValidationException $exception) {
@@ -259,6 +261,95 @@ class ServiceController extends Controller
         }
 
         return back()->with('success', 'Status service diperbarui.');
+    }
+
+    protected function handleServiceCancellation(Service $service, string $previousStatus): void
+    {
+        $this->restockServiceItems($service);
+        $this->removeServiceFinanceRecords($service);
+        $this->removeServiceTransaction($service);
+        $this->removeServiceWarranty($service);
+        $this->recordCancelFeeIncome($service, $previousStatus);
+    }
+
+    protected function restockServiceItems(Service $service): void
+    {
+        $items = $service->items()->with('product')->get();
+
+        foreach ($items as $item) {
+            $exists = StockMovement::where('source', 'service')
+                ->where('reference', $service->id)
+                ->where('product_id', $item->product_id)
+                ->where('type', StockMovement::TYPE_IN)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            StockMovement::create([
+                'product_id' => $item->product_id,
+                'type' => StockMovement::TYPE_IN,
+                'source' => 'service',
+                'reference' => $service->id,
+                'quantity' => $item->quantity,
+                'note' => 'Pengembalian sparepart dari service ' . $service->service_number,
+            ]);
+        }
+    }
+
+    protected function removeServiceFinanceRecords(Service $service): void
+    {
+        Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->delete();
+    }
+
+    protected function removeServiceTransaction(Service $service): void
+    {
+        if (! $service->transaction_id) {
+            return;
+        }
+
+        $transaction = $service->transaction()->first();
+
+        $service->update(['transaction_id' => null]);
+
+        if ($transaction) {
+            $transaction->delete();
+        }
+    }
+
+    protected function removeServiceWarranty(Service $service): void
+    {
+        Warranty::where('type', Warranty::TYPE_SERVICE)
+            ->where('reference_id', $service->id)
+            ->delete();
+    }
+
+    protected function recordCancelFeeIncome(Service $service, string $previousStatus): void
+    {
+        if (! in_array($previousStatus, [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
+            return;
+        }
+
+        $cancelFee = (float) $service->service_fee;
+
+        if ($cancelFee <= 0) {
+            return;
+        }
+
+        Finance::create([
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'Penjualan',
+            'nominal' => $cancelFee,
+            'note' => 'Biaya cancel service - ' . $service->service_number,
+            'recorded_at' => now()->toDateString(),
+            'source' => 'service',
+            'created_by' => auth()->id(),
+        ]);
     }
 
     protected function createTransaction(Service $service): void
