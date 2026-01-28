@@ -45,6 +45,9 @@ class FaceVerificationService
         return new FaceVerificationResult(
             $normalized['matched'],
             $normalized['confidence'],
+            $normalized['error'],
+            $normalized['detail'],
+            $normalized['faces_detected'],
         );
     }
 
@@ -108,6 +111,12 @@ class FaceVerificationService
             ?? $data['similarity']
             ?? $data['probability']
             ?? null;
+        $facesDetected = $data['faces_detected']
+            ?? $data['facesDetected']
+            ?? $data['face_count']
+            ?? null;
+        $error = $data['error'] ?? null;
+        $detail = $data['detail'] ?? null;
 
         if ($matched === null || $confidence === null) {
             throw new RuntimeException('Face API returned an invalid response.');
@@ -116,6 +125,9 @@ class FaceVerificationService
         return [
             'matched' => (bool) $matched,
             'confidence' => (float) $confidence,
+            'faces_detected' => $facesDetected !== null ? (int) $facesDetected : null,
+            'error' => is_string($error) ? $error : null,
+            'detail' => is_string($detail) ? $detail : null,
         ];
     }
 }
