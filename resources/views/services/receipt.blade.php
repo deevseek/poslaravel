@@ -43,7 +43,7 @@
     color: #000;
     line-height: 1.2;
     width: 100%;
-    border-bottom: 1px dashed #000; /* Garis potong bawah kertas */
+    border-bottom: 2px dashed #000; /* Garis potong bawah kertas */
     padding-bottom: 20px;
     position: relative;
 }
@@ -65,7 +65,7 @@ table.layout-table td {
 .uppercase { text-transform: uppercase; }
 
 /* Garis-garis Pemisah */
-.line-dashed { border-bottom: 1px dashed #000; margin: 5px 0; }
+.line-dashed { border-bottom: 2px dashed #000; margin: 5px 0; }
 .line-double { border-bottom: 3px double #000; margin: 5px 0; }
 
 /* Logo */
@@ -165,7 +165,7 @@ $logoUrl = $store['logo']
 
     <table class="layout-table">
         <tr>
-            <td width="55%" style="border-right: 1px dashed #000; padding-right: 10px;">
+            <td width="55%" style="border-right: 2px dashed #000; padding-right: 10px;">
                 <table style="width: 100%;">
                     <tr>
                         <td width="90px">Nama Barang</td><td width="10px">:</td>
