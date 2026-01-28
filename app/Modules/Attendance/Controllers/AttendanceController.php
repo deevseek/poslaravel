@@ -44,10 +44,21 @@ class AttendanceController
 
         $threshold = (float) config('attendance.confidence_threshold');
 
+        if ($verification->error) {
+            return response()->json([
+                'matched' => false,
+                'confidence' => $verification->confidence,
+                'faces_detected' => $verification->facesDetected,
+                'error' => $verification->error,
+                'message' => $verification->detail ?? 'Face verification failed.',
+            ], 422);
+        }
+
         if (! $verification->matched || $verification->confidence < $threshold) {
             return response()->json([
                 'matched' => false,
                 'confidence' => $verification->confidence,
+                'faces_detected' => $verification->facesDetected,
                 'message' => 'Face not recognized.',
             ], 422);
         }
