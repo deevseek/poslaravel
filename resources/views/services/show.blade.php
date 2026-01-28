@@ -45,6 +45,10 @@
                             <dd class="font-medium text-gray-900">{{ $service->device }}</dd>
                         </div>
                         <div>
+                            <dt class="text-gray-500">Model/Seri</dt>
+                            <dd class="font-medium text-gray-900">{{ $service->model ?? '-' }}</dd>
+                        </div>
+                        <div>
                             <dt class="text-gray-500">Serial Number</dt>
                             <dd class="font-medium text-gray-900">{{ $service->serial_number ?? '-' }}</dd>
                         </div>
@@ -55,6 +59,10 @@
                         <div>
                             <dt class="text-gray-500">Keluhan</dt>
                             <dd class="font-medium text-gray-900">{{ $service->complaint }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Uang Muka</dt>
+                            <dd class="font-medium text-gray-900">Rp {{ number_format($service->deposit ?? 0, 0, ',', '.') }}</dd>
                         </div>
                         <div>
                             <dt class="text-gray-500">Biaya Jasa</dt>
