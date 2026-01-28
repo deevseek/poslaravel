@@ -5,11 +5,12 @@ namespace App\Modules\Attendance\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class FaceVerificationService
 {
-    public function verify(UploadedFile $image, int|string|null $userId = null): FaceVerificationResult
+    public function verify(UploadedFile|string $image, int|string|null $userId = null): FaceVerificationResult
     {
         $url = $this->buildVerifyUrl();
         $timeout = (int) config('attendance.timeout');
@@ -18,10 +19,12 @@ class FaceVerificationService
             'employee_id' => $userId !== null ? (string) $userId : null,
         ], static fn ($value) => $value !== null);
 
+        [$contents, $filename] = $this->resolveImagePayload($image);
+
         try {
             $response = Http::timeout($timeout)
                 ->acceptJson()
-                ->attach('image', file_get_contents($image->getRealPath()), $image->getClientOriginalName())
+                ->attach('image', $contents, $filename)
                 ->post($url, $payload);
         } catch (ConnectionException $exception) {
             throw new RuntimeException('Face API connection failed.', 0, $exception);
@@ -33,13 +36,15 @@ class FaceVerificationService
 
         $payload = $response->json();
 
-        if (! is_array($payload) || ! array_key_exists('matched', $payload) || ! array_key_exists('confidence', $payload)) {
+        if (! is_array($payload)) {
             throw new RuntimeException('Face API returned an invalid response.');
         }
 
+        $normalized = $this->normalizeResponse($payload);
+
         return new FaceVerificationResult(
-            (bool) $payload['matched'],
-            (float) $payload['confidence'],
+            $normalized['matched'],
+            $normalized['confidence'],
         );
     }
 
@@ -54,5 +59,62 @@ class FaceVerificationService
         }
 
         return $baseUrl . '/verify-face';
+    }
+
+    private function resolveImagePayload(UploadedFile|string $image): array
+    {
+        if ($image instanceof UploadedFile) {
+            return [
+                file_get_contents($image->getRealPath()),
+                $image->getClientOriginalName() ?: 'attendance-capture.jpg',
+            ];
+        }
+
+        if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image, $matches)) {
+            throw new RuntimeException('Invalid image payload.');
+        }
+
+        $extension = match ($matches[1]) {
+            'jpeg', 'jpg' => 'jpg',
+            'webp' => 'webp',
+            default => 'png',
+        };
+
+        $encodedImage = substr($image, strpos($image, ',') + 1);
+        $decodedImage = base64_decode($encodedImage, true);
+
+        if ($decodedImage === false) {
+            throw new RuntimeException('Invalid base64 payload.');
+        }
+
+        return [$decodedImage, Str::uuid() . '.' . $extension];
+    }
+
+    private function normalizeResponse(array $payload): array
+    {
+        $data = $payload;
+        if (isset($payload['data']) && is_array($payload['data'])) {
+            $data = $payload['data'];
+        }
+
+        $matched = $data['matched']
+            ?? $data['is_match']
+            ?? $data['verified']
+            ?? $data['match']
+            ?? null;
+        $confidence = $data['confidence']
+            ?? $data['score']
+            ?? $data['similarity']
+            ?? $data['probability']
+            ?? null;
+
+        if ($matched === null || $confidence === null) {
+            throw new RuntimeException('Face API returned an invalid response.');
+        }
+
+        return [
+            'matched' => (bool) $matched,
+            'confidence' => (float) $confidence,
+        ];
     }
 }

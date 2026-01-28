@@ -6,6 +6,7 @@ use App\Modules\Attendance\Models\Attendance;
 use App\Modules\Attendance\Services\FaceVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class AttendanceController
@@ -27,13 +28,11 @@ class AttendanceController
 
     private function handleAttendance(Request $request, string $type): JsonResponse
     {
-        $validated = $request->validate([
-            'image' => ['required', 'image', 'max:5120'],
-        ]);
+        $imagePayload = $this->validateImagePayload($request);
 
         try {
             $verification = $this->faceVerificationService->verify(
-                $validated['image'],
+                $imagePayload,
                 $request->user()?->id,
             );
         } catch (Throwable $exception) {
@@ -70,5 +69,45 @@ class AttendanceController
             'type' => $attendance->type,
             'captured_at' => $attendance->captured_at?->toIso8601String(),
         ], 201);
+    }
+
+    private function validateImagePayload(Request $request): mixed
+    {
+        if ($request->hasFile('image')) {
+            $validated = $request->validate([
+                'image' => ['required', 'image', 'max:5120'],
+            ]);
+
+            return $validated['image'];
+        }
+
+        $validated = $request->validate([
+            'image' => ['required', 'string'],
+        ]);
+
+        $image = $validated['image'];
+        if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image)) {
+            throw ValidationException::withMessages([
+                'image' => ['Format gambar tidak valid.'],
+            ]);
+        }
+
+        $encodedImage = substr($image, strpos($image, ',') + 1);
+        $decodedImage = base64_decode($encodedImage, true);
+
+        if ($decodedImage === false) {
+            throw ValidationException::withMessages([
+                'image' => ['Data gambar tidak valid.'],
+            ]);
+        }
+
+        $maxSize = 5 * 1024 * 1024;
+        if (strlen($decodedImage) > $maxSize) {
+            throw ValidationException::withMessages([
+                'image' => ['Ukuran gambar melebihi 5MB.'],
+            ]);
+        }
+
+        return $image;
     }
 }
