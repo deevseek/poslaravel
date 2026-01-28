@@ -73,19 +73,23 @@ class AttendanceController
 
     private function validateImagePayload(Request $request): mixed
     {
-        if ($request->hasFile('image')) {
+        if ($request->hasFile('image') || $request->hasFile('file')) {
             $validated = $request->validate([
-                'image' => ['required', 'image', 'max:5120'],
+                'image' => ['nullable', 'image', 'max:5120'],
+                'file' => ['nullable', 'image', 'max:5120'],
             ]);
 
-            return $validated['image'];
+            return $validated['image'] ?? $validated['file'];
         }
 
-        $validated = $request->validate([
-            'image' => ['required', 'string'],
-        ]);
+        $payload = $request->input('image') ?? $request->input('file');
+        if ($payload === null) {
+            throw ValidationException::withMessages([
+                'image' => ['Gambar wajib dikirim.'],
+            ]);
+        }
 
-        $image = $validated['image'];
+        $image = $payload;
         if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image)) {
             throw ValidationException::withMessages([
                 'image' => ['Format gambar tidak valid.'],
