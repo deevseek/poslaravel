@@ -171,6 +171,29 @@ def _load_embedding(user_id: str) -> Optional[np.ndarray]:
         return None
 
 
+def _list_registered_users() -> list[str]:
+    if not os.path.exists(EMBEDDING_STORAGE_DIR):
+        logger.warning("embedding storage missing: %s", EMBEDDING_STORAGE_DIR)
+        return []
+
+    try:
+        entries = os.listdir(EMBEDDING_STORAGE_DIR)
+    except OSError as exc:
+        logger.warning("failed to list embeddings: %s", exc)
+        return []
+
+    users = []
+    for entry in entries:
+        if not entry.endswith(".npy"):
+            continue
+        user_id = os.path.splitext(entry)[0]
+        if user_id:
+            users.append(user_id)
+
+    logger.info("registered embeddings count=%s", len(users))
+    return users
+
+
 def _error(
     code: str,
     faces_detected: Optional[int],
@@ -324,3 +347,92 @@ def verify_face(
     finally:
         elapsed = (time.perf_counter() - started) * 1000
         logger.info("verify-face processing_ms=%.2f", elapsed)
+
+
+@app.post("/identify-face")
+def identify_face(
+    image: Optional[UploadFile] = File(None),
+    file: Optional[UploadFile] = File(None),
+):
+    upload = image or file
+    started = time.perf_counter()
+
+    logger.info("identify-face called")
+
+    if upload is None:
+        return _error("invalid_request", None, "image wajib dikirim")
+
+    try:
+        image_rgb = _read_image(upload)
+        faces = _detect_faces(image_rgb)
+        count = len(faces)
+        logger.info("identify-face faces_detected=%s", count)
+
+        if count == 0:
+            return _error(
+                "no_face_detected",
+                0,
+                "Pastikan wajah terlihat jelas dan tidak blur",
+            )
+        if count > 1:
+            return _error(
+                "multiple_faces_detected",
+                count,
+                "Hanya satu wajah yang diizinkan",
+            )
+
+        face_rgb = faces[0]["face"]
+        embedding = _embedding_from_face(face_rgb)
+
+        best_user_id = None
+        best_score = 0.0
+        users = _list_registered_users()
+        if not users:
+            logger.info("identify-face no registered embeddings")
+            return {
+                "matched": False,
+                "faces_detected": 1,
+                "confidence": 0.0,
+                "error": "face_not_matched",
+            }
+
+        for user_id in users:
+            stored = _load_embedding(user_id)
+            if stored is None:
+                continue
+            similarity = _cosine_similarity(embedding, stored)
+            if similarity > best_score:
+                best_score = similarity
+                best_user_id = user_id
+
+        threshold = _get_threshold()
+        matched = best_user_id is not None and best_score >= threshold
+
+        logger.info(
+            "identify-face best_user_id=%s similarity=%.4f threshold=%.2f matched=%s",
+            best_user_id,
+            best_score,
+            threshold,
+            matched,
+        )
+
+        if not matched:
+            return {
+                "matched": False,
+                "faces_detected": 1,
+                "confidence": float(np.clip(best_score, 0.0, 1.0)),
+                "error": "face_not_matched",
+            }
+
+        return {
+            "matched": True,
+            "faces_detected": 1,
+            "confidence": float(np.clip(best_score, 0.0, 1.0)),
+            "user_id": best_user_id,
+        }
+    except Exception as exc:
+        logger.exception("identify-face failed")
+        return _error("internal_error", None, str(exc), status=500)
+    finally:
+        elapsed = (time.perf_counter() - started) * 1000
+        logger.info("identify-face processing_ms=%.2f", elapsed)
