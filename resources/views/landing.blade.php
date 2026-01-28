@@ -20,7 +20,7 @@
                 <div class="flex items-center gap-3">
                     <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-sm font-bold text-white shadow-lg shadow-blue-500/30">PD</div>
                     <div>
-                        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-blue-200">{{ config('app.name', 'POS Dealer') }}</p>
+                        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-blue-200">{{ config('app.name', profesionalservis.my.id') }}</p>
                         <p class="text-xs text-slate-400">POS berlangganan siap pakai untuk bisnis modern</p>
                     </div>
                 </div>
@@ -43,7 +43,7 @@
                         <span class="inline-flex h-2 w-2 rounded-full bg-cyan-300"></span>
                         Solusi POS + servis multi-tenant
                     </p>
-                    <h1 class="text-4xl font-semibold leading-tight text-white lg:text-5xl">Landing page yang rapi untuk POS modern: tampil profesional, operasional terkendali, dan bisnis siap bertumbuh.</h1>
+                    <h1 class="text-4xl font-semibold leading-tight text-white lg:text-5xl">POS modern: tampil profesional, operasional terkendali, dan bisnis siap bertumbuh.</h1>
                     <p class="mt-5 text-lg text-slate-300">Platform POS berlangganan dengan subdomain otomatis, modul servis lengkap, serta laporan real-time. Semua sudah termasuk domain, hosting, dan maintenance.</p>
                     <div class="mt-8 flex flex-wrap gap-4">
                         <a href="#daftar" class="rounded-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-300 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-400/30 transition hover:-translate-y-0.5">Mulai Sekarang</a>
