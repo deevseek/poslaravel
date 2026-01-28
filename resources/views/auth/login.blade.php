@@ -1,52 +1,49 @@
 <x-guest-layout>
-    <p class="login-box-msg">Masuk ke akun Anda</p>
+    <div class="text-center">
+        <p class="text-xl font-semibold text-slate-900">Masuk ke akun Anda</p>
+        <p class="mt-1 text-sm text-slate-500">Kelola transaksi dan stok dengan cepat di satu tempat.</p>
+    </div>
 
-    <form method="POST" action="{{ route('login') }}">
+    <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-5">
         @csrf
 
         <x-auth-session-status class="mb-3" :status="session('status')" />
 
-        <div class="input-group mb-3">
-            <x-text-input id="email" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" placeholder="Email" />
-            <div class="input-group-append">
-                <div class="input-group-text">
+        <div>
+            <label for="email" class="text-sm font-medium text-slate-700">Email</label>
+            <div class="relative mt-2">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
                     <span class="fas fa-envelope"></span>
-                </div>
+                </span>
+                <x-text-input id="email" class="pl-11" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" placeholder="nama@email.com" />
             </div>
         </div>
         <x-input-error :messages="$errors->get('email')" class="mb-2" />
 
-        <div class="input-group mb-3">
-            <x-text-input id="password" type="password" name="password" required autocomplete="current-password" placeholder="Password" />
-            <div class="input-group-append">
-                <div class="input-group-text">
+        <div>
+            <label for="password" class="text-sm font-medium text-slate-700">Password</label>
+            <div class="relative mt-2">
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
                     <span class="fas fa-lock"></span>
-                </div>
+                </span>
+                <x-text-input id="password" class="pl-11" type="password" name="password" required autocomplete="current-password" placeholder="Masukkan password" />
             </div>
         </div>
         <x-input-error :messages="$errors->get('password')" class="mb-2" />
 
-        <div class="row align-items-center mb-3">
-            <div class="col-7">
-                <div class="form-check">
-                    <input type="checkbox" name="remember" class="form-check-input" id="remember">
-                    <label class="form-check-label" for="remember">Ingat saya</label>
-                </div>
-            </div>
-            <div class="col-5 text-right">
-                <a class="text-sm" href="{{ route('password.request') }}">Lupa password?</a>
-            </div>
+        <div class="flex items-center justify-between text-sm text-slate-600">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="remember" id="remember" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <span>Ingat saya</span>
+            </label>
+            <a class="font-medium text-blue-600 transition hover:text-blue-700" href="{{ route('password.request') }}">Lupa password?</a>
         </div>
 
-        <div class="row">
-            <div class="col-12">
-                <x-primary-button class="btn-block">Masuk</x-primary-button>
-            </div>
-        </div>
+        <x-primary-button>Masuk</x-primary-button>
 
-        <p class="mt-3 mb-0 text-center text-sm">
+        <p class="text-center text-sm text-slate-600">
             Belum punya akun?
-            <a href="{{ route('register') }}">Daftar sekarang</a>
+            <a class="font-semibold text-blue-600 transition hover:text-blue-700" href="{{ route('register') }}">Daftar sekarang</a>
         </p>
     </form>
 </x-guest-layout>

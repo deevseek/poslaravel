@@ -1,7 +1,7 @@
 @props(['messages'])
 
 @if ($messages)
-    <div {{ $attributes->merge(['class' => 'invalid-feedback d-block']) }}>
+    <div {{ $attributes->merge(['class' => 'mt-2 text-sm text-red-600']) }}>
         @foreach ((array) $messages as $message)
             <div>{{ $message }}</div>
         @endforeach
