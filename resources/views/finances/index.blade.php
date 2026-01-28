@@ -226,6 +226,10 @@
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                            <p class="text-sm text-gray-600">Belanja Purchasing</p>
+                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($purchaseExpense, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">Biaya Operasional</p>
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($total_expense, 0, ',', '.') }}</p>
                         </div>
