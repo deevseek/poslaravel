@@ -62,7 +62,7 @@ td {
 .uppercase { text-transform: uppercase; }
 
 /* Garis-garis */
-.line-dashed { border-bottom: 1px dashed #000; margin: 5px 0; }
+.line-dashed { border-bottom: 2px dashed #000; margin: 5px 0; }
 .line-double { border-bottom: 3px double #000; margin: 5px 0; }
 
 /* Logo */
@@ -76,8 +76,8 @@ td {
 
 /* Tabel Item dengan Garis Kolom */
 .item-table th {
-    border-top: 1px dashed #000;
-    border-bottom: 1px dashed #000;
+    border-top: 2px dashed #000;
+    border-bottom: 2px dashed #000;
     padding: 5px 2px;
     text-align: left;
 }
@@ -163,15 +163,15 @@ td {
         <tbody>
             @foreach ($transaction->items as $index => $item)
             <tr>
-                <td class="text-center" style="border-right: 1px dashed #000;">{{ $index + 1 }}</td>
-                <td style="border-right: 1px dashed #000; padding-left: 5px;">
+                <td class="text-center" style="border-right: 2px dashed #000;">{{ $index + 1 }}</td>
+                <td style="border-right: 2px dashed #000; padding-left: 5px;">
                     {{ $item->product?->name ?? 'Jasa Service' }}
                     @if($loop->first)
                         <br><span style="font-size: 8pt; font-style: italic;">Unit: {{ $service->device }}</span>
                     @endif
                 </td>
-                <td class="text-center" style="border-right: 1px dashed #000;">{{ $item->quantity }}</td>
-                <td class="text-right" style="border-right: 1px dashed #000; padding-right: 5px;">{{ number_format($item->price, 0, ',', '.') }}</td>
+                <td class="text-center" style="border-right: 2px dashed #000;">{{ $item->quantity }}</td>
+                <td class="text-right" style="border-right: 2px dashed #000; padding-right: 5px;">{{ number_format($item->price, 0, ',', '.') }}</td>
                 <td class="text-right" class="text-bold">{{ number_format($item->total, 0, ',', '.') }}</td>
             </tr>
             @endforeach
@@ -184,7 +184,7 @@ td {
         <tr>
             <td width="60%" style="font-size: 8pt; padding-right: 20px;">
                 @if ($service->warranty_days > 0)
-                    <div class="text-bold" style="border: 1px dashed #000; padding: 5px; display: inline-block;">
+                    <div class="text-bold" style="border: 2px dashed #000; padding: 5px; display: inline-block;">
                         GARANSI BERLAKU: {{ $service->warranty_days }} HARI
                     </div>
                 @endif
