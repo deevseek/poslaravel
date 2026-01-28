@@ -2,322 +2,257 @@
 
 <style>
 /* =================================================
-   PRINT ISOLATION (STABIL)
+   RESET & PRINT SETUP (WAJIB)
 ================================================== */
 @media print {
-  body * {
-    visibility: hidden !important;
-  }
+    @page {
+        size: A4; 
+        margin: 4mm; /* Margin kertas sangat tipis agar mepet */
+    }
+    
+    body {
+        margin: 0;
+        padding: 0;
+        background: #fff;
+    }
 
-  .print-area,
-  .print-area * {
-    visibility: visible !important;
-  }
+    /* Sembunyikan elemen layout bawaan (sidebar/navbar) */
+    body * { visibility: hidden; }
+    
+    /* Hanya tampilkan area print */
+    .print-container, .print-container * {
+        visibility: visible;
+    }
 
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
+    .print-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
 
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+    .no-print { display: none !important; }
 }
 
 /* =================================================
-   PAGE
+   DESAIN NOTA (Dot Matrix Style)
 ================================================== */
-@media print {
-  @page {
-    size: A4;
-    margin: 0;
-  }
+.print-container {
+    font-family: 'Courier New', Courier, monospace; /* Font struk */
+    font-size: 10pt; /* Ukuran standar */
+    color: #000;
+    line-height: 1.2;
+    width: 100%;
+    border-bottom: 1px dashed #000; /* Garis potong bawah kertas */
+    padding-bottom: 20px;
+    position: relative;
 }
 
-/* =================================================
-   PRINT FRAME (KUNCI UTAMA)
-================================================== */
-@media print {
-  .print-area {
-    position: relative; /* WAJIB */
-  }
-
-  .print-area[data-format="a5"] {
-    width: 210mm;
-    height: 148.5mm; /* SETENGAH A4 */
-    margin: 0;
-    box-sizing: border-box;
-  }
-
-  .print-area[data-format="thermal-80"] {
-    width: 72mm;
-  }
-
-  .print-area[data-format="thermal-58"] {
-    width: 48mm;
-  }
+/* Tabel Utama untuk Layout yang Kokoh */
+table.layout-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+table.layout-table td {
+    vertical-align: top;
+    padding: 2px 0;
 }
 
-/* =================================================
-   BASE RECEIPT
-================================================== */
-.receipt {
-  position: relative;
-  width: 100%;
-  padding: 12mm;
-  font-family: "Courier New", monospace;
-  font-size: 11px;
-  color: #000;
-  background: #fff;
+/* Utilities */
+.text-bold { font-weight: bold; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.uppercase { text-transform: uppercase; }
+
+/* Garis-garis Pemisah */
+.line-dashed { border-bottom: 1px dashed #000; margin: 5px 0; }
+.line-double { border-bottom: 3px double #000; margin: 5px 0; }
+
+/* Logo */
+.header-logo {
+    width: 50px; /* Ukuran logo */
+    height: 50px;
+    object-fit: contain;
+    float: left;
+    margin-right: 10px;
 }
 
-.print-area[data-format^="thermal"] .receipt {
-  padding: 4mm;
-  font-size: 10px;
+/* Inputan Manual (Titik-titik) */
+.dots-fill {
+    border-bottom: 1px dotted #000;
+    display: inline-block;
+    width: 100%;
+    height: 14px;
 }
 
-/* =================================================
-   LAYOUT SWITCH
-================================================== */
-.receipt-thermal { display: none; }
-
-.print-area[data-format^="thermal"] .receipt-standard {
-  display: none;
-}
-
-.print-area[data-format^="thermal"] .receipt-thermal {
-  display: block;
-}
-
-/* =================================================
-   TYPOGRAPHY
-================================================== */
-.hr {
-  border-top: 1.5px solid #000;
-  margin: 8px 0;
-}
-
-.hr-dotted {
-  border-bottom: 1.5px dotted #000;
-  margin: 8px 0;
-}
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.col {
-  width: 48%;
-}
-
-.label {
-  display: inline-block;
-  width: 130px;
-}
-
-.small {
-  font-size: 10px;
-}
-
-/* =================================================
-   WATERMARK (AMAN)
-================================================== */
+/* Watermark */
 .watermark {
-  position: absolute;
-  top: 20%;
-  left: 50%;
-  transform: translateX(-50%) rotate(-25deg);
-  font-size: 64px;
-  font-weight: bold;
-  color: rgba(0,0,0,0.15);
-  z-index: 1;
-  pointer-events: none;
-}
-
-.receipt-standard,
-.receipt-thermal {
-  position: relative;
-  z-index: 2;
-}
-
-/* =================================================
-   LOGO & QR
-================================================== */
-.logo {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-}
-
-.qr {
-  width: 90px;
-  height: 90px;
-}
-
-.print-area[data-format^="thermal"] .qr {
-  width: 60px;
-  height: 60px;
-}
-
-/* =================================================
-   SIGN
-================================================== */
-.sign {
-  margin-top: 28px;
-  text-align: center;
-}
-
-.sign-line {
-  margin-top: 22px;
-  border-top: 1.5px solid #000;
-}
-
-/* =================================================
-   NO PRINT
-================================================== */
-@media print {
-  .no-print {
-    display: none !important;
-  }
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-15deg);
+    font-size: 60pt;
+    font-weight: 900;
+    color: rgba(0, 0, 0, 0.05);
+    z-index: -1;
+    pointer-events: none;
+    white-space: nowrap;
 }
 </style>
 
 @php
-  $logoUrl = $store['logo']
+// Logika Logo
+$logoUrl = $store['logo']
     ? (\Illuminate\Support\Str::startsWith($store['logo'], ['http://','https://'])
         ? $store['logo']
         : asset($store['logo']))
     : null;
 @endphp
 
-{{-- ACTION --}}
-<div class="no-print mb-3 flex gap-2">
-  <button onclick="setFormat('a5')" class="border px-3 py-1">A5</button>
-  <button onclick="setFormat('thermal-80')" class="border px-3 py-1">Thermal 80</button>
-  <button onclick="setFormat('thermal-58')" class="border px-3 py-1">Thermal 58</button>
-  <button onclick="window.print()" class="bg-black text-white px-4 py-1">Cetak</button>
+{{-- TOMBOL (Hanya di layar) --}}
+<div class="no-print mb-4 flex gap-2">
+    <button onclick="window.print()" class="bg-black text-white px-5 py-2 font-bold shadow-lg">
+        🖨️ CETAK SEKARANG
+    </button>
 </div>
 
-<div class="print-area" data-format="a5">
-
-  <div class="receipt">
+<div class="print-container">
     <div class="watermark">{{ strtoupper($store['name']) }}</div>
 
-    {{-- ================= STANDARD ================= --}}
-    <div class="receipt-standard">
-
-      <div class="row">
-        <div>
-          @if($logoUrl)
-            <img src="{{ $logoUrl }}" class="logo">
-          @endif
-          <strong>{{ $store['name'] }}</strong><br>
-          {{ $store['address'] }}<br>
-          Telp: {{ $store['phone'] }}
+    <div style="margin-bottom: 10px;">
+        <div class="text-center text-bold" style="font-size: 14pt; margin-bottom: 10px;">
+            TANDA TERIMA SERVIS
         </div>
 
-        <div style="text-align:right">
-          <strong>TANDA TERIMA SERVIS</strong><br><br>
-          No: {{ $service->service_number }}<br>
-          Tgl: {{ $service->created_at->format('d M Y') }}<br>
-          Nama: {{ $service->customer->name }}<br>
-          Telp: {{ $service->customer->phone }}
-        </div>
-      </div>
-
-      <div class="hr"></div>
-
-      <strong>DATA BARANG SERVIS</strong>
-      <div class="hr-dotted"></div>
-
-      <div class="row">
-        <div class="col">
-          <div><span class="label">Barang</span>: {{ $service->device }}</div>
-          <div><span class="label">Model</span>: {{ $service->model ?? '-' }}</div>
-          <div><span class="label">Serial</span>: {{ $service->serial_number ?? '-' }}</div>
-          <div><span class="label">Kelengkapan</span>: {{ $service->accessories ?? '-' }}</div>
-          <div><span class="label">Keluhan</span>: {{ $service->complaint }}</div>
-          <div><span class="label">DP</span>: Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</div>
-        </div>
-        <div class="col">
-          Estimasi Biaya
-          <div class="hr-dotted"></div>
-          <div class="hr-dotted"></div>
-          Keterangan
-          <div class="hr-dotted"></div>
-          <div class="hr-dotted"></div>
-        </div>
-      </div>
-
-      <div class="hr"></div>
-
-      <div class="row text-center">
-        <div>
-          <img src="{{ $progressQrUrl }}" class="qr"><br>
-          <span class="small">Update</span>
-        </div>
-        <div>
-          <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" class="qr"><br>
-          <span class="small">Tracking</span>
-        </div>
-      </div>
-
-      <div class="hr"></div>
-
-      <div class="small">
-        * Nota dibawa saat pengambilan barang<br>
-        * Dicetak: {{ now()->format('d/m/Y H:i') }}
-      </div>
-
-      <div class="row sign">
-        <div class="col">
-          Penerima
-          <div class="sign-line"></div>
-        </div>
-        <div class="col">
-          Pemilik
-          <div class="sign-line"></div>
-        </div>
-      </div>
-
+        <table class="layout-table">
+            <tr>
+                <td width="60%">
+                    @if($logoUrl)
+                        <img src="{{ $logoUrl }}" class="header-logo">
+                    @endif
+                    <div class="text-bold uppercase" style="font-size: 11pt">{{ $store['name'] }}</div>
+                    <div style="font-size: 9pt;">
+                        {{ $store['address'] }}<br>
+                        Telp/WA: {{ $store['phone'] }}
+                    </div>
+                </td>
+                <td width="40%" class="text-right">
+                    <table style="width: 100%; font-size: 9pt;">
+                        <tr>
+                            <td width="50%" class="text-right">No. Servis</td>
+                            <td width="5%">:</td>
+                            <td class="text-bold text-right">{{ $service->service_number }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-right">Tanggal</td>
+                            <td>:</td>
+                            <td class="text-right">{{ $service->created_at->format('d/m/Y') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-right">Teknisi</td>
+                            <td>:</td>
+                            <td class="text-right">{{ Auth::user()->name ?? '-' }}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
     </div>
 
-    {{-- ================= THERMAL ================= --}}
-    <div class="receipt-thermal">
-      <div style="text-align:center;font-weight:bold">
-        {{ strtoupper($store['name']) }}
-      </div>
-      <div style="text-align:center;font-size:9px">
-        {{ $store['address'] }}<br>
-        {{ $store['phone'] }}
-      </div>
+    <div class="line-double"></div>
+    <div class="text-bold" style="margin: 4px 0;">DATA BARANG SERVIS</div>
+    <div class="line-dashed"></div>
 
-      <div class="hr-dotted"></div>
+    <table class="layout-table">
+        <tr>
+            <td width="55%" style="border-right: 1px dashed #000; padding-right: 10px;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td width="90px">Nama Barang</td><td width="10px">:</td>
+                        <td class="text-bold">{{ $service->device }}</td>
+                    </tr>
+                    <tr>
+                        <td>Model/Seri</td><td>:</td>
+                        <td>{{ $service->model ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td>No. Serial</td><td>:</td>
+                        <td>{{ $service->serial_number ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Kelengkapan</td><td>:</td>
+                        <td>{{ $service->accessories ?? '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Kerusakan</td><td>:</td>
+                        <td style="font-style: italic;">{{ $service->complaint }}</td>
+                    </tr>
+                    <tr>
+                        <td>Uang Muka</td><td>:</td>
+                        <td>Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td>
+                    </tr>
+                </table>
+            </td>
 
-      <div>No: {{ $service->service_number }}</div>
-      <div>Nama: {{ $service->customer->name }}</div>
-      <div>Barang: {{ $service->device }}</div>
-      <div>Keluhan: {{ $service->complaint }}</div>
+            <td width="45%" style="padding-left: 10px;">
+                <div>
+                    <span class="text-bold">Estimasi Biaya (Sparepart + Jasa)</span>
+                    <div class="dots-fill"></div>
+                    <div class="dots-fill"></div>
+                </div>
+                <div style="margin-top: 8px;">
+                    <span class="text-bold">Keterangan / Catatan</span>
+                    <div class="dots-fill"></div>
+                    <div class="dots-fill"></div>
+                    <div class="dots-fill"></div>
+                </div>
+            </td>
+        </tr>
+    </table>
 
-      <div class="hr-dotted"></div>
+    <div class="line-dashed" style="margin-top: 10px;"></div>
 
-      <div class="row">
-        <img src="{{ $progressQrUrl }}" class="qr">
-        <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" class="qr">
-      </div>
-    </div>
+    <table class="layout-table" style="margin-top: 10px;">
+        <tr>
+            <td width="20%" class="text-center">
+                <img src="{{ $progressQrUrl }}" style="width: 75px; height: 75px; border: 1px solid #000; padding: 2px;">
+                <div style="font-size: 8pt; margin-top: 2px;">Cek Status</div>
+            </td>
+            
+            <td width="60%" style="padding: 0 15px;">
+                <div style="font-size: 8pt; border: 1px dashed #666; padding: 5px;">
+                    <strong>SYARAT & KETENTUAN:</strong><br>
+                    1. Nota ini wajib dibawa saat pengambilan barang.<br>
+                    2. Kerusakan baru akibat pengecekan/cancel bukan tanggung jawab kami.<br>
+                    3. Barang tidak diambil > 1 bulan diluar tanggung jawab toko.
+                </div>
+            </td>
 
-  </div>
+            <td width="20%" class="text-center">
+                <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" style="width: 75px; height: 75px; border: 1px solid #000; padding: 2px;">
+                <div style="font-size: 8pt; margin-top: 2px;">Tracking</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="layout-table" style="margin-top: 25px;">
+        <tr>
+            <td width="33%" class="text-center">
+                Penerima
+                <div style="margin-top: 40px; border-bottom: 1px solid #000; width: 80%; margin-left: auto; margin-right: auto;"></div>
+                <div class="text-bold">({{ Auth::user()->name ?? 'Admin' }})</div>
+            </td>
+            <td width="34%" class="text-center" style="vertical-align: bottom; font-size: 8pt; color: #555;">
+                Dicetak: {{ now()->format('d/m/Y H:i') }}
+            </td>
+            <td width="33%" class="text-center">
+                Pemilik Barang
+                <div style="margin-top: 40px; border-bottom: 1px solid #000; width: 80%; margin-left: auto; margin-right: auto;"></div>
+                <div class="text-bold">({{ $service->customer->name }})</div>
+            </td>
+        </tr>
+    </table>
+
 </div>
-
-<script>
-function setFormat(format) {
-  document.querySelector('.print-area').dataset.format = format;
-}
-</script>
 
 </x-app-layout>
