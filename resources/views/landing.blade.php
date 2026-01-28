@@ -231,7 +231,7 @@
                             <label class="text-sm font-semibold text-slate-200">Subdomain</label>
                             <div class="mt-1 flex items-center rounded-xl border border-white/10 bg-slate-950/40">
                                 <input type="text" name="subdomain" value="{{ old('subdomain') }}" class="w-full rounded-xl bg-transparent px-3 py-2 text-sm text-white focus:outline-none" placeholder="nama-bisnis" required>
-                                <span class="px-3 text-xs text-slate-400">.posdealer</span>
+                                <span class="px-3 text-xs text-slate-400">.profesionalservis.my.id</span>
                             </div>
                             @error('subdomain')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
                         </div>
