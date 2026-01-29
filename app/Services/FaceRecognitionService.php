@@ -97,7 +97,9 @@ class FaceRecognitionService
             'user_id' => $employeeId !== null ? (string) $employeeId : null,
         ], static fn ($value) => $value !== null);
 
-        $response = $this->postMultipart($this->verifyPath, $base64Image, $payload, true);
+        $response = $this->isBase64Endpoint($this->verifyPath)
+            ? $this->postBase64Json($this->verifyPath, $base64Image, $payload, true)
+            : $this->postMultipart($this->verifyPath, $base64Image, $payload, true);
 
         return $this->normalizePayload($response, 'verify');
     }
@@ -129,6 +131,60 @@ class FaceRecognitionService
             $response = Http::timeout($this->timeout)
                 ->acceptJson()
                 ->attach('image', $contents, $filename)
+                ->post($url, $payload);
+        } catch (ConnectionException $e) {
+            Log::warning('Face API connection failed', [
+                'url' => $url,
+                'exception' => $e->getMessage(),
+            ]);
+
+            throw new FaceApiUnavailableException('Face API unavailable', $e);
+        }
+
+        $json = $response->json();
+
+        if (! $response->ok()) {
+            Log::warning('Face API bad response', [
+                'url' => $url,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+
+            if ($allowErrorPayload && is_array($json)) {
+                return $json;
+            }
+
+            throw new FaceApiBadResponseException(
+                'Face API returned bad response',
+                $response->status(),
+                $response->body()
+            );
+        }
+
+        if (! is_array($json)) {
+            throw new FaceApiBadResponseException(
+                'Face API returned invalid JSON',
+                $response->status(),
+                $response->body()
+            );
+        }
+
+        return $json;
+    }
+
+    private function postBase64Json(
+        string $path,
+        string $base64Image,
+        array $payload,
+        bool $allowErrorPayload = false,
+    ): array
+    {
+        $url = $this->resolveUrl($path);
+        $payload = array_merge($payload, ['image' => $base64Image]);
+
+        try {
+            $response = Http::timeout($this->timeout)
+                ->acceptJson()
                 ->post($url, $payload);
         } catch (ConnectionException $e) {
             Log::warning('Face API connection failed', [
@@ -270,5 +326,10 @@ class FaceRecognitionService
         }
 
         return [$decodedImage, Str::uuid() . '.' . $extension];
+    }
+
+    private function isBase64Endpoint(string $path): bool
+    {
+        return str_contains($path, 'base64');
     }
 }
