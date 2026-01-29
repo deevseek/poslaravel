@@ -11,7 +11,7 @@ import numpy as np
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from PIL import Image, ImageOps
 from deepface import DeepFace
 
@@ -131,9 +131,12 @@ def health():
 # BASE64 SCHEMA
 # ======================================================
 class FaceBase64(BaseModel):
-    image: str
+    image: str = Field(..., alias="image_base64")
     user_id: Optional[str] = None
     employee_id: Optional[str] = None
+
+    class Config:
+        allow_population_by_field_name = True
 
 # ======================================================
 # REGISTER (MULTIPART)
@@ -218,3 +221,42 @@ def verify_face_base64(p: FaceBase64):
 
     logger.info("VERIFY BASE64 id=%s sim=%.4f matched=%s", uid, sim, matched)
     return {"matched": matched, "confidence": round(sim, 4)}
+
+# ======================================================
+# IDENTIFY BASE64
+# ======================================================
+@app.post("/identify-face-base64")
+def identify_face_base64(p: FaceBase64):
+    rgb = image_from_base64(p.image)
+    face = detect_face(rgb)
+    if face is None:
+        return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
+
+    emb = embed(face)
+    best_id = None
+    best_sim = -1.0
+
+    for filename in os.listdir(EMBED_DIR):
+        if not filename.endswith(".npy"):
+            continue
+        uid = filename[:-4]
+        stored = normalize(np.load(emb_path(uid)))
+        sim = cosine(emb, stored)
+        if sim > best_sim:
+            best_sim = sim
+            best_id = uid
+
+    if best_id is None:
+        return {"matched": False, "confidence": 0, "faces_detected": 1}
+
+    matched = best_sim >= THRESHOLD
+    response = {
+        "matched": matched,
+        "confidence": round(best_sim, 4),
+        "faces_detected": 1,
+    }
+    if matched:
+        response["user_id"] = best_id
+
+    logger.info("IDENTIFY BASE64 id=%s sim=%.4f matched=%s", best_id, best_sim, matched)
+    return response

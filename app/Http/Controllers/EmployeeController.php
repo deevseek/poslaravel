@@ -50,7 +50,7 @@ class EmployeeController extends Controller
 
         if (! empty($request->input('face_recognition_snapshot'))) {
             try {
-                $this->faceRecognition->registerFace($employee->id, (string) $request->input('face_recognition_snapshot'));
+                $this->faceRecognition->registerFace((string) $request->input('face_recognition_snapshot'), $employee->id);
             } catch (FaceApiUnavailableException | FaceApiBadResponseException $exception) {
                 $employee->delete();
 
@@ -117,7 +117,7 @@ class EmployeeController extends Controller
 
         if (! empty($validated['face_recognition_snapshot'])) {
             try {
-                $this->faceRecognition->registerFace($employee->id, $validated['face_recognition_snapshot']);
+                $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
             } catch (FaceApiUnavailableException | FaceApiBadResponseException $exception) {
                 return back()
                     ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
