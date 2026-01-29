@@ -30,16 +30,36 @@ class AttendanceController
     private function handleAttendance(Request $request, string $type): JsonResponse
     {
         $imagePayload = $this->validateImagePayload($request);
+        $user = $request->user();
+        $employeeId = $user?->employee?->id ?? $user?->employee_id;
+
+        if ($employeeId === null) {
+            Log::warning('Attendance face verification skipped: employee not found.', [
+                'type' => $type,
+                'user_id' => $user?->id,
+            ]);
+
+            return response()->json([
+                'matched' => false,
+                'message' => 'Employee ID tidak ditemukan untuk pengguna ini.',
+            ], 422);
+        }
 
         try {
+            Log::info('Calling face verification endpoint.', [
+                'type' => $type,
+                'employee_id' => (string) $employeeId,
+                'user_id' => $user?->id,
+            ]);
             $verification = $this->faceVerificationService->verify(
                 $imagePayload,
-                $request->user()?->id,
+                (string) $employeeId,
             );
         } catch (Throwable $exception) {
             Log::warning('Attendance face verification failed.', [
                 'type' => $type,
-                'user_id' => $request->user()?->id,
+                'employee_id' => (string) $employeeId,
+                'user_id' => $user?->id,
                 'message' => $exception->getMessage(),
             ]);
             return response()->json([
@@ -95,7 +115,11 @@ class AttendanceController
                 'image' => ['required', 'image', 'max:5120'],
             ]);
 
-            return $validated['image'];
+            $file = $validated['image'];
+            $contents = base64_encode(file_get_contents($file->getRealPath()));
+            $mimeType = $file->getMimeType() ?: 'image/jpeg';
+
+            return sprintf('data:%s;base64,%s', $mimeType, $contents);
         }
 
         $validated = $request->validate([
