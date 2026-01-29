@@ -112,7 +112,23 @@ def detect_face(rgb) -> Optional[np.ndarray]:
         return None
     return faces[0]["face"]
 
+def ensure_uint8_rgb(face: np.ndarray) -> np.ndarray:
+    if face.dtype.kind in {"f", "c"}:
+        max_val = float(np.max(face)) if face.size else 0.0
+        if max_val <= 1.0:
+            face = face * 255.0
+        face = np.clip(face, 0, 255)
+        face = face.astype(np.uint8)
+    elif face.dtype != np.uint8:
+        face = np.clip(face, 0, 255).astype(np.uint8)
+    if face.ndim == 2:
+        face = cv2.cvtColor(face, cv2.COLOR_GRAY2RGB)
+    elif face.shape[2] == 4:
+        face = cv2.cvtColor(face, cv2.COLOR_RGBA2RGB)
+    return face
+
 def embed(face):
+    face = ensure_uint8_rgb(face)
     face = cv2.resize(face, (FACE_SIZE, FACE_SIZE))
     gray = cv2.cvtColor(face, cv2.COLOR_RGB2GRAY)
     face = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
