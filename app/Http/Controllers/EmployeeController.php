@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
+use App\Services\FaceDetectionService;
 use App\Services\FaceRecognitionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,10 @@ use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
-    public function __construct(private readonly FaceRecognitionService $faceRecognition)
+    public function __construct(
+        private readonly FaceRecognitionService $faceRecognition,
+        private readonly FaceDetectionService $faceDetection,
+    )
     {
     }
 
@@ -49,6 +53,24 @@ class EmployeeController extends Controller
         $employee = Employee::create($validated);
 
         if (! empty($request->input('face_recognition_snapshot'))) {
+            $facesDetected = $this->faceDetection->detectFaces((string) $request->input('face_recognition_snapshot'));
+
+            if ($facesDetected === 0) {
+                $employee->delete();
+
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.'])
+                    ->withInput();
+            }
+
+            if ($facesDetected !== null && $facesDetected > 1) {
+                $employee->delete();
+
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.'])
+                    ->withInput();
+            }
+
             try {
                 $registration = $this->faceRecognition->registerFace(
                     (string) $request->input('face_recognition_snapshot'),
@@ -130,6 +152,20 @@ class EmployeeController extends Controller
         }
 
         if (! empty($validated['face_recognition_snapshot'])) {
+            $facesDetected = $this->faceDetection->detectFaces($validated['face_recognition_snapshot']);
+
+            if ($facesDetected === 0) {
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.'])
+                    ->withInput();
+            }
+
+            if ($facesDetected !== null && $facesDetected > 1) {
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.'])
+                    ->withInput();
+            }
+
             try {
                 $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
 

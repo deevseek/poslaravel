@@ -82,11 +82,10 @@ class FaceRecognitionService
     {
         $payload = [
             'image' => $base64Image,
+            'employee_id' => $employeeId !== null ? (string) $employeeId : null,
         ];
 
-        if ($employeeId !== null) {
-            $payload['employee_id'] = (string) $employeeId;
-        }
+        $payload = array_filter($payload, static fn ($value) => $value !== null);
 
         $response = $this->postJson('/verify-face-base64', $payload, true);
 
