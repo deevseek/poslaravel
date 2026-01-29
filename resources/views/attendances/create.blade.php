@@ -83,6 +83,20 @@
             </div>
 
             <div>
+                <label class="block text-sm font-semibold text-gray-700">Lokasi Absensi</label>
+                <p class="mt-1 text-xs text-gray-500">Aktifkan lokasi agar absensi hanya dilakukan di area toko (radius maksimal 20 meter).</p>
+                <p id="attendance-location-status" class="mt-2 text-sm text-gray-600">Lokasi belum diambil.</p>
+                <input type="hidden" id="location_latitude" name="location_latitude" value="{{ old('location_latitude') }}">
+                <input type="hidden" id="location_longitude" name="location_longitude" value="{{ old('location_longitude') }}">
+                @error('location_latitude')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                @error('location_longitude')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
                 <label class="block text-sm font-semibold text-gray-700">Metode Absensi</label>
                 <div class="mt-1 flex items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
                     <span class="text-lg">🙂</span>
@@ -164,10 +178,16 @@
         const attendanceTypeInputs = document.querySelectorAll('input[name="attendance_type"]');
         const checkInInput = document.getElementById('check_in_time');
         const checkOutInput = document.getElementById('check_out_time');
+        const locationLatitudeInput = document.getElementById('location_latitude');
+        const locationLongitudeInput = document.getElementById('location_longitude');
+        const locationStatusElement = document.getElementById('attendance-location-status');
         const csrfToken = attendanceForm.querySelector('input[name="_token"]').value;
         let autoSubmitInProgress = false;
         let autoScanInterval = null;
         let autoScanInFlight = false;
+        let locationReady = false;
+        let locationRequestInFlight = false;
+        let locationPromise = null;
 
         const getAttendanceType = () => {
             return document.querySelector('input[name="attendance_type"]:checked')?.value || 'checkin';
@@ -195,6 +215,67 @@
 
         updateAttendanceTypeState();
 
+        const setLocationStatus = (message, tone = 'text-gray-600') => {
+            locationStatusElement.textContent = message;
+            locationStatusElement.className = `mt-2 text-sm ${tone}`;
+        };
+
+        const requestLocation = () => {
+            if (locationRequestInFlight && locationPromise) {
+                return locationPromise;
+            }
+
+            if (!navigator.geolocation) {
+                setLocationStatus('Perangkat tidak mendukung pengambilan lokasi GPS.', 'text-red-600');
+                return Promise.reject(new Error('Geolocation not supported'));
+            }
+
+            locationRequestInFlight = true;
+            setLocationStatus('Mengambil lokasi GPS...', 'text-gray-600');
+
+            locationPromise = new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const { latitude, longitude } = position.coords;
+                        locationLatitudeInput.value = latitude.toString();
+                        locationLongitudeInput.value = longitude.toString();
+                        locationReady = true;
+                        setLocationStatus('Lokasi berhasil diperoleh.', 'text-green-600');
+                        locationRequestInFlight = false;
+                        locationPromise = null;
+                        resolve(position.coords);
+                    },
+                    (error) => {
+                        locationReady = false;
+                        locationRequestInFlight = false;
+                        locationPromise = null;
+                        if (error.code === error.PERMISSION_DENIED) {
+                            setLocationStatus('Izin lokasi ditolak. Absensi membutuhkan izin lokasi perangkat.', 'text-red-600');
+                        } else {
+                            setLocationStatus('Gagal mengambil lokasi. Pastikan GPS aktif lalu coba lagi.', 'text-red-600');
+                        }
+                        reject(error);
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+                );
+            });
+
+            return locationPromise;
+        };
+
+        const ensureLocationForSubmit = async () => {
+            if (locationReady && locationLatitudeInput.value && locationLongitudeInput.value) {
+                return true;
+            }
+
+            try {
+                await requestLocation();
+                return true;
+            } catch (error) {
+                return false;
+            }
+        };
+
         if (navigator.mediaDevices?.getUserMedia) {
             navigator.mediaDevices
                 .getUserMedia({ video: { facingMode: 'user' } })
@@ -212,6 +293,8 @@
         } else {
             statusElement.textContent = 'Perangkat ini tidak mendukung akses kamera melalui browser.';
         }
+
+        requestLocation().catch(() => {});
 
         const resetDetectedEmployee = () => {
             detectedNameElement.textContent = 'Belum ada karyawan terdeteksi.';
@@ -330,7 +413,17 @@
 
                 detectedStatusElement.textContent = 'Wajah terdeteksi. Absensi akan disimpan otomatis...';
                 autoSubmitInProgress = true;
-                attendanceForm.submit();
+                const locationOk = await ensureLocationForSubmit();
+                if (!locationOk) {
+                    autoSubmitInProgress = false;
+                    detectedStatusElement.textContent = 'Absensi dibatalkan karena lokasi belum tersedia.';
+                    return;
+                }
+                if (attendanceForm.requestSubmit) {
+                    attendanceForm.requestSubmit();
+                } else {
+                    attendanceForm.submit();
+                }
             } catch (error) {
                 resetDetectedEmployee();
                 detectedStatusElement.textContent = 'Gagal memverifikasi wajah. Silakan coba lagi.';
@@ -343,6 +436,20 @@
             if (!snapshotInput.value) {
                 event.preventDefault();
                 detectedStatusElement.textContent = 'Silakan lakukan scan wajah terlebih dahulu sebelum menyimpan absensi.';
+                return;
+            }
+
+            if (!locationReady || !locationLatitudeInput.value || !locationLongitudeInput.value) {
+                event.preventDefault();
+                ensureLocationForSubmit().then((ok) => {
+                    if (ok) {
+                        if (attendanceForm.requestSubmit) {
+                            attendanceForm.requestSubmit();
+                        } else {
+                            attendanceForm.submit();
+                        }
+                    }
+                });
             }
         });
 

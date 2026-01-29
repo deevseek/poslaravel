@@ -62,6 +62,8 @@ class AttendanceController extends Controller
             ],
             'note' => ['nullable', 'string', 'max:500'],
             'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
+            'location_latitude' => ['required', 'numeric', 'between:-90,90'],
+            'location_longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
 
         try {
@@ -125,6 +127,16 @@ class AttendanceController extends Controller
 
             return back()
                 ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(null, $exception->getMessage())])
+                ->withInput();
+        }
+
+        $locationError = $this->validateAttendanceLocation(
+            (float) $validated['location_latitude'],
+            (float) $validated['location_longitude'],
+        );
+        if ($locationError) {
+            return back()
+                ->withErrors(['location_latitude' => $locationError])
                 ->withInput();
         }
 
@@ -337,5 +349,45 @@ class AttendanceController extends Controller
         }
 
         return $workStartTime->diffInMinutes($checkIn);
+    }
+
+    private function validateAttendanceLocation(float $userLatitude, float $userLongitude): ?string
+    {
+        $storeLatitude = Setting::getValue(Setting::STORE_LATITUDE);
+        $storeLongitude = Setting::getValue(Setting::STORE_LONGITUDE);
+
+        if (! is_numeric($storeLatitude) || ! is_numeric($storeLongitude)) {
+            return 'Lokasi toko belum dikonfigurasi.';
+        }
+
+        $distance = $this->haversineDistance(
+            $userLatitude,
+            $userLongitude,
+            (float) $storeLatitude,
+            (float) $storeLongitude,
+        );
+
+        if ($distance > 20) {
+            return 'Anda berada di luar radius absensi (maksimal 20 meter).';
+        }
+
+        return null;
+    }
+
+    private function haversineDistance(float $latFrom, float $lonFrom, float $latTo, float $lonTo): float
+    {
+        $earthRadius = 6371000;
+
+        $latFromRad = deg2rad($latFrom);
+        $latToRad = deg2rad($latTo);
+        $latDelta = deg2rad($latTo - $latFrom);
+        $lonDelta = deg2rad($lonTo - $lonFrom);
+
+        $angle = 2 * asin(sqrt(
+            pow(sin($latDelta / 2), 2)
+            + cos($latFromRad) * cos($latToRad) * pow(sin($lonDelta / 2), 2),
+        ));
+
+        return $angle * $earthRadius;
     }
 }
