@@ -277,6 +277,7 @@ class AttendanceController extends Controller
     private function mapFaceRecognitionError(?string $error, ?string $fallback = null): string
     {
         return match ($error) {
+            'invalid_image' => 'Format foto tidak valid. Silakan ulangi pemindaian.',
             'no_face_detected' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'face_not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
