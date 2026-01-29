@@ -9,7 +9,7 @@ from typing import Optional, Tuple
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, UploadFile, File, Form, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, root_validator
@@ -97,6 +97,33 @@ def image_from_base64(b64: str) -> np.ndarray:
     img = Image.open(io.BytesIO(data))
     img = ImageOps.exif_transpose(img).convert("RGB")
     return resize_max(np.array(img))
+
+async def parse_base64_payload(request: Request) -> Mapping:
+    data: Mapping = {}
+    content_type = request.headers.get("content-type", "")
+
+    if "application/json" in content_type:
+        try:
+            data = await request.json()
+        except Exception:
+            logger.exception("Invalid JSON payload")
+            data = {}
+    else:
+        try:
+            form = await request.form()
+            data = dict(form)
+        except Exception:
+            logger.exception("Invalid form payload")
+            data = {}
+        if not data:
+            try:
+                data = await request.json()
+            except Exception:
+                data = {}
+
+    if not isinstance(data, Mapping):
+        return {}
+    return data
 
 def detect_face(rgb) -> Optional[np.ndarray]:
     try:
@@ -222,13 +249,17 @@ def verify_face(image: UploadFile = File(...), user_id: str = Form(...)):
 # REGISTER BASE64
 # ======================================================
 @app.post("/register-face-base64")
-def register_face_base64(p: FaceBase64):
-    uid = p.user_id or p.employee_id
+async def register_face_base64(request: Request):
+    payload = await parse_base64_payload(request)
+    image_value = payload.get("image") or payload.get("image_base64")
+    uid = payload.get("user_id") or payload.get("employee_id")
     if not uid:
         return JSONResponse(422, {"error": "user_id required"})
+    if not image_value:
+        return JSONResponse(422, {"error": "image required"})
 
     try:
-        rgb = image_from_base64(p.image)
+        rgb = image_from_base64(str(image_value))
     except Exception:
         logger.exception("Invalid base64 image")
         return JSONResponse(400, {"error": "invalid_image"})
@@ -246,10 +277,14 @@ def register_face_base64(p: FaceBase64):
 # VERIFY BASE64
 # ======================================================
 @app.post("/verify-face-base64")
-def verify_face_base64(p: FaceBase64):
-    uid = p.user_id or p.employee_id
+async def verify_face_base64(request: Request):
+    payload = await parse_base64_payload(request)
+    image_value = payload.get("image") or payload.get("image_base64")
+    uid = payload.get("user_id") or payload.get("employee_id")
     if not uid:
         return JSONResponse(422, {"matched": False})
+    if not image_value:
+        return JSONResponse(422, {"matched": False, "error": "image required"})
 
     path = emb_path(uid)
     if not os.path.exists(path):
@@ -257,7 +292,7 @@ def verify_face_base64(p: FaceBase64):
 
     stored = normalize(np.load(path))
     try:
-        rgb = image_from_base64(p.image)
+        rgb = image_from_base64(str(image_value))
     except Exception:
         logger.exception("Invalid base64 image")
         return JSONResponse(400, {"matched": False, "error": "invalid_image"})
