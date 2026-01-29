@@ -173,20 +173,25 @@
             return document.querySelector('input[name="attendance_type"]:checked')?.value || 'checkin';
         };
 
-        const updateAttendanceTypeState = () => {
-            const attendanceType = getAttendanceType();
-            if (attendanceType === 'checkout') {
-                checkInInput.required = false;
-                checkInInput.disabled = true;
-                checkInInput.classList.add('bg-gray-100');
-                checkOutInput.required = true;
-            } else {
-                checkInInput.disabled = false;
-                checkInInput.required = true;
-                checkInInput.classList.remove('bg-gray-100');
-                checkOutInput.required = false;
-            }
-        };
+            const updateAttendanceTypeState = () => {
+                const attendanceType = getAttendanceType();
+                if (attendanceType === 'checkout') {
+                    checkInInput.required = false;
+                    checkInInput.disabled = true;
+                    checkInInput.classList.add('bg-gray-100');
+                    checkOutInput.required = true;
+                    checkOutInput.disabled = false;
+                    checkOutInput.classList.remove('bg-gray-100');
+                } else {
+                    checkInInput.disabled = false;
+                    checkInInput.required = true;
+                    checkInInput.classList.remove('bg-gray-100');
+                    checkOutInput.required = false;
+                    checkOutInput.disabled = true;
+                    checkOutInput.classList.add('bg-gray-100');
+                    checkOutInput.value = '';
+                }
+            };
 
         updateAttendanceTypeState();
 

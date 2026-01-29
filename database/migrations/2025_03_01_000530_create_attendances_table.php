@@ -19,6 +19,7 @@ return new class extends Migration
             $table->time('check_out_time')->nullable();
             $table->string('method')->default('face_recognition');
             $table->string('status')->default('Hadir');
+            $table->unsignedInteger('late_minutes')->default(0);
             $table->text('note')->nullable();
             $table->timestamps();
 

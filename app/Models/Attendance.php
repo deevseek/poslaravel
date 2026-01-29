@@ -17,6 +17,7 @@ class Attendance extends Model
         'check_out_time',
         'method',
         'status',
+        'late_minutes',
         'note',
     ];
 
