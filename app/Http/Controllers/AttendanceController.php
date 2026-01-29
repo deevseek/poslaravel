@@ -54,7 +54,12 @@ class AttendanceController extends Controller
             ],
             'attendance_date' => ['required', 'date'],
             'check_in_time' => ['required_if:attendance_type,checkin', 'nullable', 'date_format:H:i'],
-            'check_out_time' => ['required_if:attendance_type,checkout', 'nullable', 'date_format:H:i'],
+            'check_out_time' => [
+                'required_if:attendance_type,checkout',
+                'nullable',
+                'date_format:H:i',
+                'prohibited_if:attendance_type,checkin',
+            ],
             'note' => ['nullable', 'string', 'max:500'],
             'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
         ]);
@@ -157,6 +162,7 @@ class AttendanceController extends Controller
             $attendance->update([
                 'check_out_time' => $validated['check_out_time'],
                 'status' => $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime),
+                'late_minutes' => $attendance->late_minutes ?? $this->calculateLateMinutes($checkIn, $workStartTime),
                 'note' => $validated['note'] ?? $attendance->note,
             ]);
 
@@ -170,29 +176,17 @@ class AttendanceController extends Controller
         }
 
         $checkIn = Carbon::createFromFormat('H:i', $validated['check_in_time']);
-        $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
-        $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
-        $workStartTime = Carbon::createFromFormat('H:i', $workStart);
-        $workEndTime = Carbon::createFromFormat('H:i', $workEnd);
-        $checkOut = ! empty($validated['check_out_time'])
-            ? Carbon::createFromFormat('H:i', $validated['check_out_time'])
-            : null;
-
-        if ($checkOut && $checkOut->lessThan($checkIn)) {
-            return back()
-                ->withErrors(['check_out_time' => 'Jam check-out harus setelah jam check-in.'])
-                ->withInput();
-        }
-
-        $status = $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime);
+        $lateMinutes = $this->calculateLateMinutes($checkIn, $workStartTime);
+        $status = $lateMinutes > 0 ? 'Terlambat' : 'Hadir';
 
         Attendance::create([
             'employee_id' => $employee->id,
             'attendance_date' => $validated['attendance_date'],
             'check_in_time' => $validated['check_in_time'],
-            'check_out_time' => $validated['check_out_time'] ?? null,
+            'check_out_time' => null,
             'method' => 'face_recognition',
             'status' => $status,
+            'late_minutes' => $lateMinutes,
             'note' => $validated['note'] ?? null,
         ]);
 
@@ -334,5 +328,14 @@ class AttendanceController extends Controller
         }
 
         return 'Hadir';
+    }
+
+    private function calculateLateMinutes(Carbon $checkIn, Carbon $workStartTime): int
+    {
+        if (! $checkIn->greaterThan($workStartTime)) {
+            return 0;
+        }
+
+        return $workStartTime->diffInMinutes($checkIn);
     }
 }

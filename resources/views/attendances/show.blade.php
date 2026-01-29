@@ -33,6 +33,16 @@
                 <p class="text-xs font-semibold uppercase text-gray-500">Check-out</p>
                 <p class="mt-1 text-sm font-semibold text-gray-900">{{ $attendance->check_out_time ?? '-' }}</p>
             </div>
+            <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                <p class="text-xs font-semibold uppercase text-gray-500">Terlambat</p>
+                <p class="mt-1 text-sm font-semibold text-gray-900">
+                    @if ($attendance->late_minutes > 0)
+                        {{ $attendance->late_minutes }} menit
+                    @else
+                        -
+                    @endif
+                </p>
+            </div>
         </div>
 
         <div class="flex items-center gap-3">

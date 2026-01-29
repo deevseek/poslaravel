@@ -28,6 +28,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Check-out</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Metode</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Terlambat</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                 </tr>
             </thead>
@@ -51,13 +52,20 @@
                                 <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">{{ $attendance->status }}</span>
                             @endif
                         </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            @if ($attendance->late_minutes > 0)
+                                {{ $attendance->late_minutes }} menit
+                            @else
+                                -
+                            @endif
+                        </td>
                         <td class="px-6 py-4 text-right text-sm text-gray-600">
                             <a href="{{ route('attendances.show', $attendance) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data absensi.</td>
+                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data absensi.</td>
                     </tr>
                 @endforelse
             </tbody>
