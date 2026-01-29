@@ -77,6 +77,29 @@
                     </div>
                 </div>
 
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::STORE_LATITUDE }}">Latitude Toko</label>
+                        <input type="number" step="0.0000001" id="{{ App\Models\Setting::STORE_LATITUDE }}"
+                            name="{{ App\Models\Setting::STORE_LATITUDE }}"
+                            value="{{ old(App\Models\Setting::STORE_LATITUDE, $settings[App\Models\Setting::STORE_LATITUDE] ?? '') }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="-6.2000000">
+                        @error(App\Models\Setting::STORE_LATITUDE)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::STORE_LONGITUDE }}">Longitude Toko</label>
+                        <input type="number" step="0.0000001" id="{{ App\Models\Setting::STORE_LONGITUDE }}"
+                            name="{{ App\Models\Setting::STORE_LONGITUDE }}"
+                            value="{{ old(App\Models\Setting::STORE_LONGITUDE, $settings[App\Models\Setting::STORE_LONGITUDE] ?? '') }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="106.8000000">
+                        @error(App\Models\Setting::STORE_LONGITUDE)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::STORE_LOGO_PATH }}">Logo Toko</label>
                     <input type="file" id="{{ App\Models\Setting::STORE_LOGO_PATH }}"

@@ -19,6 +19,8 @@ class Setting extends Model
     public const SERVICE_TRANSACTION_PREFIX = 'service_transaction_prefix';
     public const SERVICE_TRANSACTION_PADDING = 'service_transaction_padding';
     public const STORE_LOGO_PATH = 'store_logo_path';
+    public const STORE_LATITUDE = 'store_latitude';
+    public const STORE_LONGITUDE = 'store_longitude';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
 
