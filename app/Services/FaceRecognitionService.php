@@ -74,6 +74,7 @@ class FaceRecognitionService
     {
         $payload = [
             'employee_id' => (string) $employeeId,
+            'user_id' => (string) $employeeId,
         ];
 
         $response = $this->postMultipart(
