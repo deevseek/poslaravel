@@ -66,7 +66,7 @@ class FaceRecognitionService
         return $this->postJson(
             '/register-face-base64',
             [
-                'image_base64' => $base64Image,
+                'image' => $base64Image,
                 'employee_id'  => (string) $employeeId,
             ],
             true
@@ -79,7 +79,7 @@ class FaceRecognitionService
     public function verifyFace(string $base64Image, ?string $employeeId = null): array
     {
         $payload = [
-            'image_base64' => $base64Image,
+            'image' => $base64Image,
         ];
 
         if ($employeeId !== null) {
@@ -99,7 +99,7 @@ class FaceRecognitionService
         $response = $this->postJson(
             '/identify-face-base64',
             [
-                'image_base64' => $base64Image,
+                'image' => $base64Image,
             ],
             true
         );
