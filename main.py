@@ -4,6 +4,7 @@ import time
 import uuid
 import base64
 import logging
+from collections.abc import Mapping
 from typing import Optional, Tuple
 
 import cv2
@@ -164,7 +165,10 @@ class FaceBase64(BaseModel):
 
     @root_validator(pre=True)
     def allow_image_field(cls, values):
+        if not isinstance(values, Mapping):
+            return values
         if "image" not in values and "image_base64" in values:
+            values = dict(values)
             values["image"] = values["image_base64"]
         return values
 
