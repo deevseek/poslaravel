@@ -3,9 +3,7 @@
 namespace App\Modules\Attendance\Services;
 
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use RuntimeException;
 
 class FaceVerificationService
@@ -17,24 +15,22 @@ class FaceVerificationService
     public function __construct()
     {
         $this->baseUrl = rtrim((string) config('attendance.face_api_url'), '/');
-        $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face');
+        $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face-base64');
         $this->timeout = (int) config('attendance.timeout');
     }
 
-    public function verify(UploadedFile|string $image, int|string|null $userId = null): FaceVerificationResult
+    public function verify(string $image, int|string|null $userId = null): FaceVerificationResult
     {
         $url = $this->buildVerifyUrl();
         $payload = array_filter([
+            'image' => $image,
             'user_id' => $userId !== null ? (string) $userId : null,
             'employee_id' => $userId !== null ? (string) $userId : null,
         ], static fn ($value) => $value !== null);
 
-        [$contents, $filename] = $this->resolveImagePayload($image);
-
         try {
             $response = Http::timeout($this->timeout)
                 ->acceptJson()
-                ->attach('image', $contents, $filename)
                 ->post($url, $payload);
         } catch (ConnectionException $exception) {
             throw new RuntimeException('Face API connection failed.', 0, $exception);
@@ -79,36 +75,6 @@ class FaceVerificationService
         }
 
         return $baseUrl . '/' . ltrim($path, '/');
-    }
-
-    private function resolveImagePayload(UploadedFile|string $image): array
-    {
-        if ($image instanceof UploadedFile) {
-            return [
-                file_get_contents($image->getRealPath()),
-                $image->getClientOriginalName() ?: 'attendance-capture.jpg',
-            ];
-        }
-
-        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image, $matches) === 1) {
-            $extension = match ($matches[1]) {
-                'jpeg', 'jpg' => 'jpg',
-                'webp' => 'webp',
-                default => 'png',
-            };
-            $encodedImage = substr($image, strpos($image, ',') + 1);
-        } else {
-            $extension = 'jpg';
-            $encodedImage = $image;
-        }
-
-        $decodedImage = base64_decode($encodedImage, true);
-
-        if ($decodedImage === false) {
-            throw new RuntimeException('Invalid base64 payload.');
-        }
-
-        return [$decodedImage, Str::uuid() . '.' . $extension];
     }
 
     private function normalizeResponse(array $payload): array
