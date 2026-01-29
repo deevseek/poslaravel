@@ -214,7 +214,7 @@ class AttendanceController extends Controller
         ]);
 
         try {
-            $identification = $this->faceRecognition->identifyFace($validated['face_recognition_snapshot']);
+            $identification = $this->faceRecognition->verifyFace($validated['face_recognition_snapshot']);
 
             $facesDetected = $identification['faces_detected'] ?? null;
 
