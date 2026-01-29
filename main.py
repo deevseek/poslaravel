@@ -11,7 +11,7 @@ import numpy as np
 from fastapi import FastAPI, UploadFile, File, Form
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, root_validator
 from PIL import Image, ImageOps
 from deepface import DeepFace
 
@@ -145,6 +145,12 @@ class FaceBase64(BaseModel):
 
     class Config:
         allow_population_by_field_name = True
+
+    @root_validator(pre=True)
+    def allow_image_field(cls, values):
+        if "image" not in values and "image_base64" in values:
+            values["image"] = values["image_base64"]
+        return values
 
 # ======================================================
 # REGISTER (MULTIPART)
