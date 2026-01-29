@@ -7,6 +7,7 @@ use App\Modules\Attendance\Services\FaceVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class AttendanceController
@@ -36,6 +37,11 @@ class AttendanceController
                 $request->user()?->id,
             );
         } catch (Throwable $exception) {
+            Log::warning('Attendance face verification failed.', [
+                'type' => $type,
+                'user_id' => $request->user()?->id,
+                'message' => $exception->getMessage(),
+            ]);
             return response()->json([
                 'matched' => false,
                 'message' => 'Face verification failed.',
