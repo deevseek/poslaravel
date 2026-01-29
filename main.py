@@ -33,14 +33,15 @@ logger = logging.getLogger("face_recognition_service")
 # ======================================================
 # CONFIG
 # ======================================================
-MODEL_NAME = "Facenet512"
-DETECTOR = "retinaface"
-THRESHOLD = 0.60
+MODEL_NAME = os.getenv("FACE_MODEL_NAME", "Facenet512")
+DETECTOR = os.getenv("FACE_DETECTOR", "retinaface")
+THRESHOLD = float(os.getenv("FACE_THRESHOLD", "0.60"))
 
-EMBED_DIR = "/www/wwwroot/poskomputer/storage/faces"
-DEBUG_DIR = "/www/wwwroot/poskomputer/storage/face_debug"
-MAX_SIDE = 1280
-FACE_SIZE = 160
+EMBED_DIR = os.getenv("FACE_EMBED_DIR", "/www/wwwroot/poskomputer/storage/faces")
+DEBUG_DIR = os.getenv("FACE_DEBUG_DIR", "/www/wwwroot/poskomputer/storage/face_debug")
+MAX_SIDE = int(os.getenv("FACE_MAX_SIDE", "1280"))
+FACE_SIZE = int(os.getenv("FACE_SIZE", "160"))
+ENABLE_DEBUG = os.getenv("FACE_DEBUG", "0") == "1"
 
 os.makedirs(EMBED_DIR, exist_ok=True)
 os.makedirs(DEBUG_DIR, exist_ok=True)
@@ -79,7 +80,8 @@ def resize_max(rgb):
     return cv2.resize(rgb, (int(w * scale), int(h * scale)))
 
 def save_debug(name, img):
-    cv2.imwrite(os.path.join(DEBUG_DIR, name), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+    if ENABLE_DEBUG:
+        cv2.imwrite(os.path.join(DEBUG_DIR, name), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
 
 def image_from_upload(upload: UploadFile) -> np.ndarray:
     raw = upload.file.read()
@@ -88,18 +90,24 @@ def image_from_upload(upload: UploadFile) -> np.ndarray:
     return resize_max(np.array(img))
 
 def image_from_base64(b64: str) -> np.ndarray:
-    data = base64.b64decode(b64.split(",", 1)[1])
+    if "," in b64:
+        b64 = b64.split(",", 1)[1]
+    data = base64.b64decode(b64)
     img = Image.open(io.BytesIO(data))
     img = ImageOps.exif_transpose(img).convert("RGB")
     return resize_max(np.array(img))
 
 def detect_face(rgb) -> Optional[np.ndarray]:
-    faces = DeepFace.extract_faces(
-        img_path=rgb,
-        detector_backend=DETECTOR,
-        enforce_detection=True,
-        align=True,
-    )
+    try:
+        faces = DeepFace.extract_faces(
+            img_path=rgb,
+            detector_backend=DETECTOR,
+            enforce_detection=True,
+            align=True,
+        )
+    except Exception:
+        logger.exception("Face detection failed")
+        return None
     if len(faces) != 1:
         return None
     return faces[0]["face"]
@@ -143,7 +151,11 @@ class FaceBase64(BaseModel):
 # ======================================================
 @app.post("/register-face")
 def register_face(image: UploadFile = File(...), user_id: str = Form(...)):
-    rgb = image_from_upload(image)
+    try:
+        rgb = image_from_upload(image)
+    except Exception:
+        logger.exception("Invalid image upload")
+        return JSONResponse(400, {"error": "invalid_image"})
     face = detect_face(rgb)
     if face is None:
         return JSONResponse(400, {"error": "no_face_detected"})
@@ -164,10 +176,14 @@ def verify_face(image: UploadFile = File(...), user_id: str = Form(...)):
         return JSONResponse(404, {"matched": False})
 
     stored = normalize(np.load(path))
-    rgb = image_from_upload(image)
+    try:
+        rgb = image_from_upload(image)
+    except Exception:
+        logger.exception("Invalid image upload")
+        return JSONResponse(400, {"matched": False, "error": "invalid_image"})
     face = detect_face(rgb)
     if face is None:
-        return JSONResponse(400, {"matched": False})
+        return JSONResponse(400, {"matched": False, "error": "no_face_detected"})
 
     emb = embed(face)
     sim = cosine(emb, stored)
@@ -185,7 +201,11 @@ def register_face_base64(p: FaceBase64):
     if not uid:
         return JSONResponse(422, {"error": "user_id required"})
 
-    rgb = image_from_base64(p.image)
+    try:
+        rgb = image_from_base64(p.image)
+    except Exception:
+        logger.exception("Invalid base64 image")
+        return JSONResponse(400, {"error": "invalid_image"})
     face = detect_face(rgb)
     if face is None:
         return JSONResponse(400, {"error": "no_face_detected"})
@@ -210,10 +230,14 @@ def verify_face_base64(p: FaceBase64):
         return JSONResponse(404, {"matched": False})
 
     stored = normalize(np.load(path))
-    rgb = image_from_base64(p.image)
+    try:
+        rgb = image_from_base64(p.image)
+    except Exception:
+        logger.exception("Invalid base64 image")
+        return JSONResponse(400, {"matched": False, "error": "invalid_image"})
     face = detect_face(rgb)
     if face is None:
-        return JSONResponse(400, {"matched": False})
+        return JSONResponse(400, {"matched": False, "error": "no_face_detected"})
 
     emb = embed(face)
     sim = cosine(emb, stored)
@@ -227,7 +251,11 @@ def verify_face_base64(p: FaceBase64):
 # ======================================================
 @app.post("/identify-face-base64")
 def identify_face_base64(p: FaceBase64):
-    rgb = image_from_base64(p.image)
+    try:
+        rgb = image_from_base64(p.image)
+    except Exception:
+        logger.exception("Invalid base64 image")
+        return JSONResponse(400, {"matched": False, "error": "invalid_image", "faces_detected": 0})
     face = detect_face(rgb)
     if face is None:
         return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})

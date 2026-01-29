@@ -50,7 +50,21 @@ class EmployeeController extends Controller
 
         if (! empty($request->input('face_recognition_snapshot'))) {
             try {
-                $this->faceRecognition->registerFace((string) $request->input('face_recognition_snapshot'), $employee->id);
+                $registration = $this->faceRecognition->registerFace(
+                    (string) $request->input('face_recognition_snapshot'),
+                    $employee->id
+                );
+
+                if (! empty($registration['error']) || ($registration['status'] ?? null) !== 'registered') {
+                    $employee->delete();
+
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
+                            $registration['error'] ?? null,
+                            'Registrasi wajah gagal diproses.',
+                        )])
+                        ->withInput();
+                }
             } catch (FaceApiUnavailableException | FaceApiBadResponseException $exception) {
                 $employee->delete();
 
@@ -117,7 +131,16 @@ class EmployeeController extends Controller
 
         if (! empty($validated['face_recognition_snapshot'])) {
             try {
-                $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
+                $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
+
+                if (! empty($registration['error']) || ($registration['status'] ?? null) !== 'registered') {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
+                            $registration['error'] ?? null,
+                            'Registrasi wajah gagal diproses.',
+                        )])
+                        ->withInput();
+                }
             } catch (FaceApiUnavailableException | FaceApiBadResponseException $exception) {
                 return back()
                     ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
@@ -149,6 +172,7 @@ class EmployeeController extends Controller
     private function mapFaceRecognitionError(?string $error, ?string $fallback = null): string
     {
         return match ($error) {
+            'invalid_image' => 'Format foto tidak valid. Silakan ulangi pemindaian.',
             'no_face_detected' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',

@@ -63,7 +63,7 @@ class FaceRecognitionService
      ===================================================== */
     public function registerFace(string $base64Image, int|string $employeeId): array
     {
-        return $this->postJson(
+        $response = $this->postJson(
             '/register-face-base64',
             [
                 'image' => $base64Image,
@@ -71,6 +71,8 @@ class FaceRecognitionService
             ],
             true
         );
+
+        return $this->normalizePayload($response);
     }
 
     /* =====================================================
