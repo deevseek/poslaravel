@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
-use App\Services\FaceDetectionService;
 use App\Services\FaceRecognitionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +14,6 @@ class EmployeeController extends Controller
 {
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
-        private readonly FaceDetectionService $faceDetection,
     )
     {
     }
@@ -53,31 +51,31 @@ class EmployeeController extends Controller
         $employee = Employee::create($validated);
 
         if (! empty($request->input('face_recognition_snapshot'))) {
-            $facesDetected = $this->faceDetection->detectFaces((string) $request->input('face_recognition_snapshot'));
-
-            if ($facesDetected === 0) {
-                $employee->delete();
-
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.'])
-                    ->withInput();
-            }
-
-            if ($facesDetected !== null && $facesDetected > 1) {
-                $employee->delete();
-
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.'])
-                    ->withInput();
-            }
-
             try {
                 $registration = $this->faceRecognition->registerFace(
                     (string) $request->input('face_recognition_snapshot'),
                     $employee->id
                 );
 
-                if (! empty($registration['error']) || ($registration['status'] ?? null) !== 'registered') {
+                $facesDetected = $registration['faces_detected'] ?? null;
+
+                if ($facesDetected === 0) {
+                    $employee->delete();
+
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected')])
+                        ->withInput();
+                }
+
+                if ($facesDetected !== null && $facesDetected > 1) {
+                    $employee->delete();
+
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
+                        ->withInput();
+                }
+
+                if (! empty($registration['error']) || empty($registration['registered'])) {
                     $employee->delete();
 
                     return back()
@@ -91,11 +89,11 @@ class EmployeeController extends Controller
                 $employee->delete();
 
                 return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
-                        null,
-                        $exception->getMessage(),
-                    )])
-                    ->withInput();
+                ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
+                    null,
+                    $exception->getMessage(),
+                )])
+                ->withInput();
             }
 
             $employee->update([
@@ -152,24 +150,24 @@ class EmployeeController extends Controller
         }
 
         if (! empty($validated['face_recognition_snapshot'])) {
-            $facesDetected = $this->faceDetection->detectFaces($validated['face_recognition_snapshot']);
-
-            if ($facesDetected === 0) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.'])
-                    ->withInput();
-            }
-
-            if ($facesDetected !== null && $facesDetected > 1) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.'])
-                    ->withInput();
-            }
-
             try {
                 $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
 
-                if (! empty($registration['error']) || ($registration['status'] ?? null) !== 'registered') {
+                $facesDetected = $registration['faces_detected'] ?? null;
+
+                if ($facesDetected === 0) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected')])
+                        ->withInput();
+                }
+
+                if ($facesDetected !== null && $facesDetected > 1) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
+                        ->withInput();
+                }
+
+                if (! empty($registration['error']) || empty($registration['registered'])) {
                     return back()
                         ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
                             $registration['error'] ?? null,
@@ -210,7 +208,9 @@ class EmployeeController extends Controller
         return match ($error) {
             'invalid_image' => 'Format foto tidak valid. Silakan ulangi pemindaian.',
             'no_face_detected' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.',
+            'multiple_faces_detected' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
+            'face_not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat mendaftarkan wajah. Silakan ulangi.',
         };
