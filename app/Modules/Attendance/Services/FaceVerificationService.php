@@ -10,10 +10,20 @@ use RuntimeException;
 
 class FaceVerificationService
 {
+    private string $baseUrl;
+    private string $verifyPath;
+    private int $timeout;
+
+    public function __construct()
+    {
+        $this->baseUrl = rtrim((string) config('attendance.face_api_url'), '/');
+        $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face');
+        $this->timeout = (int) config('attendance.timeout');
+    }
+
     public function verify(UploadedFile|string $image, int|string|null $userId = null): FaceVerificationResult
     {
         $url = $this->buildVerifyUrl();
-        $timeout = (int) config('attendance.timeout');
         $payload = array_filter([
             'user_id' => $userId !== null ? (string) $userId : null,
             'employee_id' => $userId !== null ? (string) $userId : null,
@@ -22,7 +32,7 @@ class FaceVerificationService
         [$contents, $filename] = $this->resolveImagePayload($image);
 
         try {
-            $response = Http::timeout($timeout)
+            $response = Http::timeout($this->timeout)
                 ->acceptJson()
                 ->attach('image', $contents, $filename)
                 ->post($url, $payload);
@@ -53,15 +63,22 @@ class FaceVerificationService
 
     private function buildVerifyUrl(): string
     {
-        $baseUrl = rtrim((string) config('attendance.face_api_url'), '/');
+        $path = $this->verifyPath;
 
-        foreach (['/verify-face', '/identify-face', '/register-face'] as $endpoint) {
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $baseUrl = $this->baseUrl;
+
+        foreach (['/verify-face', '/verify-face-base64', '/identify-face', '/register-face'] as $endpoint) {
             if (str_ends_with($baseUrl, $endpoint)) {
-                return substr($baseUrl, 0, -strlen($endpoint)) . '/verify-face';
+                $baseUrl = substr($baseUrl, 0, -strlen($endpoint));
+                break;
             }
         }
 
-        return $baseUrl . '/verify-face';
+        return $baseUrl . '/' . ltrim($path, '/');
     }
 
     private function resolveImagePayload(UploadedFile|string $image): array
