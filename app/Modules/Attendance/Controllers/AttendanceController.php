@@ -45,6 +45,44 @@ class AttendanceController
             ], 422);
         }
 
+        $today = now()->toDateString();
+        $dailyLogs = Attendance::query()
+            ->where('user_id', $user->id)
+            ->whereDate('captured_at', $today)
+            ->orderByDesc('captured_at')
+            ->get();
+
+        if ($type === 'checkin') {
+            if ($dailyLogs->isNotEmpty()) {
+                return response()->json([
+                    'matched' => false,
+                    'message' => 'Check-in hanya bisa dilakukan sekali per hari.',
+                ], 422);
+            }
+        } else {
+            if ($dailyLogs->isEmpty()) {
+                return response()->json([
+                    'matched' => false,
+                    'message' => 'Belum ada check-in hari ini. Silakan check-in terlebih dahulu.',
+                ], 422);
+            }
+
+            if ($dailyLogs->contains(fn (Attendance $log) => $log->type === 'checkout')) {
+                return response()->json([
+                    'matched' => false,
+                    'message' => 'Checkout sudah tercatat hari ini.',
+                ], 422);
+            }
+
+            $latestLog = $dailyLogs->first();
+            if ($latestLog?->type !== 'checkin') {
+                return response()->json([
+                    'matched' => false,
+                    'message' => 'Urutan absensi tidak sesuai. Silakan check-in terlebih dahulu.',
+                ], 422);
+            }
+        }
+
         try {
             Log::info('Calling face verification endpoint.', [
                 'type' => $type,
