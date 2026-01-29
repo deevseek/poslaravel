@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\Setting;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
-use App\Services\FaceDetectionService;
 use App\Services\FaceRecognitionService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +20,6 @@ class AttendanceController extends Controller
 {
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
-        private readonly FaceDetectionService $faceDetection,
     )
     {
     }
@@ -76,7 +74,12 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
-            $facesDetected = $this->faceDetection->detectFaces($validated['face_recognition_snapshot']);
+            $verification = $this->faceRecognition->verifyFace(
+                $validated['face_recognition_snapshot'],
+                (string) $employee->id,
+            );
+
+            $facesDetected = $verification['faces_detected'] ?? null;
 
             if ($facesDetected === 0) {
                 return back()
@@ -86,14 +89,9 @@ class AttendanceController extends Controller
 
             if ($facesDetected !== null && $facesDetected > 1) {
                 return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.'])
+                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
                     ->withInput();
             }
-
-            $verification = $this->faceRecognition->verifyFace(
-                $validated['face_recognition_snapshot'],
-                (string) $employee->id,
-            );
 
             if (! empty($verification['error'])) {
                 return back()
@@ -216,7 +214,9 @@ class AttendanceController extends Controller
         ]);
 
         try {
-            $facesDetected = $this->faceDetection->detectFaces($validated['face_recognition_snapshot']);
+            $identification = $this->faceRecognition->identifyFace($validated['face_recognition_snapshot']);
+
+            $facesDetected = $identification['faces_detected'] ?? null;
 
             if ($facesDetected === 0) {
                 return response()->json([
@@ -232,11 +232,9 @@ class AttendanceController extends Controller
                     'matched' => false,
                     'faces_detected' => $facesDetected,
                     'error' => 'multiple_faces_detected',
-                    'message' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.',
+                    'message' => $this->mapFaceRecognitionError('multiple_faces_detected'),
                 ], 422);
             }
-
-            $identification = $this->faceRecognition->identifyFace($validated['face_recognition_snapshot']);
 
             if (! empty($identification['error'])) {
                 return response()->json([
@@ -317,6 +315,7 @@ class AttendanceController extends Controller
         return match ($error) {
             'invalid_image' => 'Format foto tidak valid. Silakan ulangi pemindaian.',
             'no_face_detected' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.',
+            'multiple_faces_detected' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'face_not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
