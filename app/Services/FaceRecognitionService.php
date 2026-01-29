@@ -7,46 +7,46 @@ use App\Exceptions\FaceApiUnavailableException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class FaceRecognitionService
 {
-    private string $verifyUrl;
+    private string $baseUrl;
     private string $healthUrl;
     private int $timeout;
     private ?string $lastHealthError = null;
 
     public function __construct()
     {
-        $this->verifyUrl = (string) config('attendance.face_api_url');
+        $this->baseUrl   = rtrim((string) config('attendance.face_api_url'), '/');
         $this->healthUrl = (string) config('attendance.face_api_health_url');
-        $this->timeout = (int) config('attendance.timeout', 20);
+        $this->timeout   = (int) config('attendance.timeout', 20);
     }
 
+    /* =====================================================
+     | HEALTH CHECK
+     ===================================================== */
     public function health(): bool
     {
         $this->lastHealthError = null;
 
         try {
             $response = Http::timeout($this->timeout)->get($this->healthUrl);
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException $e) {
             $this->lastHealthError = 'connection_failed';
-            Log::warning('Face API health check connection failed.', [
-                'exception' => $exception->getMessage(),
+            Log::warning('Face API health connection failed', [
                 'url' => $this->healthUrl,
+                'exception' => $e->getMessage(),
             ]);
-
             return false;
         }
 
         if (! $response->ok()) {
             $this->lastHealthError = 'bad_response';
-            Log::warning('Face API health check failed.', [
+            Log::warning('Face API health bad response', [
+                'url' => $this->healthUrl,
                 'status' => $response->status(),
                 'body' => $response->body(),
-                'url' => $this->healthUrl,
             ]);
-
             return false;
         }
 
@@ -58,155 +58,143 @@ class FaceRecognitionService
         return $this->lastHealthError;
     }
 
+    /* =====================================================
+     | REGISTER FACE (BASE64)
+     ===================================================== */
+    public function registerFace(string $base64Image, int|string $employeeId): array
+    {
+        return $this->postJson(
+            '/register-face-base64',
+            [
+                'image_base64' => $base64Image,
+                'employee_id'  => (string) $employeeId,
+            ],
+            true
+        );
+    }
+
+    /* =====================================================
+     | VERIFY FACE (BASE64) — ABSENSI
+     ===================================================== */
     public function verifyFace(string $base64Image, ?string $employeeId = null): array
     {
-        $url = $this->buildEndpointUrl('/verify-face');
-        $fields = array_filter([
-            'user_id' => $employeeId !== null ? (string) $employeeId : null,
-            'employee_id' => $employeeId !== null ? (string) $employeeId : null,
-        ], static fn ($value) => $value !== null);
+        $payload = [
+            'image_base64' => $base64Image,
+        ];
 
-        $payload = $this->postImage($url, $base64Image, $fields, true);
+        if ($employeeId !== null) {
+            $payload['employee_id'] = (string) $employeeId;
+        }
 
-        return $this->normalizePayload($payload);
+        $response = $this->postJson('/verify-face-base64', $payload, true);
+
+        return $this->normalizePayload($response);
     }
 
-    public function registerFace(int|string $employeeId, string $base64Image): array
-    {
-        $url = $this->buildEndpointUrl('/register-face');
-
-        return $this->postImage($url, $base64Image, [
-            'user_id' => (string) $employeeId,
-        ], true);
-    }
-
+    /* =====================================================
+     | IDENTIFY FACE (OPTIONAL, BASE64)
+     ===================================================== */
     public function identifyFace(string $base64Image): array
     {
-        $url = $this->buildEndpointUrl('/identify-face');
+        $response = $this->postJson(
+            '/identify-face-base64',
+            [
+                'image_base64' => $base64Image,
+            ],
+            true
+        );
 
-        $payload = $this->postImage($url, $base64Image, [], true);
-
-        return $this->normalizePayload($payload);
+        return $this->normalizePayload($response);
     }
 
-    private function postImage(string $url, string $base64Image, array $fields, bool $allowErrorPayload = false): array
+    /* =====================================================
+     | CORE HTTP JSON POST
+     ===================================================== */
+    private function postJson(string $path, array $payload, bool $allowErrorPayload = false): array
     {
-        [$decodedImage, $extension] = $this->decodeBase64Image($base64Image);
-        $filename = Str::uuid() . '.' . $extension;
+        $url = $this->baseUrl . $path;
 
         try {
             $response = Http::timeout($this->timeout)
-                ->attach('image', $decodedImage, $filename)
-                ->post($url, $fields);
-        } catch (ConnectionException $exception) {
-            Log::warning('Face API connection failed.', [
-                'exception' => $exception->getMessage(),
+                ->acceptJson()
+                ->asJson()
+                ->post($url, $payload);
+        } catch (ConnectionException $e) {
+            Log::warning('Face API connection failed', [
                 'url' => $url,
+                'exception' => $e->getMessage(),
             ]);
 
-            throw new FaceApiUnavailableException('Face API unavailable.', $exception);
+            throw new FaceApiUnavailableException('Face API unavailable', $e);
         }
 
-        $payload = $response->json();
+        $json = $response->json();
 
         if (! $response->ok()) {
-            Log::warning('Face API bad response.', [
+            Log::warning('Face API bad response', [
+                'url' => $url,
                 'status' => $response->status(),
                 'body' => $response->body(),
-                'url' => $url,
             ]);
 
-            if ($allowErrorPayload && is_array($payload)) {
-                return $payload;
+            if ($allowErrorPayload && is_array($json)) {
+                return $json;
             }
 
             throw new FaceApiBadResponseException(
-                'Face API returned a bad response.',
+                'Face API returned bad response',
                 $response->status(),
-                $response->body(),
+                $response->body()
             );
         }
-        if (! is_array($payload)) {
-            Log::warning('Face API invalid JSON.', [
-                'body' => $response->body(),
-                'url' => $url,
-            ]);
 
-            throw new FaceApiBadResponseException('Face API returned invalid JSON.', $response->status(), $response->body());
+        if (! is_array($json)) {
+            throw new FaceApiBadResponseException(
+                'Face API returned invalid JSON',
+                $response->status(),
+                $response->body()
+            );
         }
 
-        return $payload;
+        return $json;
     }
 
+    /* =====================================================
+     | NORMALIZE RESPONSE
+     ===================================================== */
     private function normalizePayload(array $payload): array
     {
-        $normalized = $payload;
-        if (isset($payload['data']) && is_array($payload['data'])) {
-            $normalized = array_merge($payload, $payload['data']);
-        }
+        $out = $payload;
 
-        if (! array_key_exists('matched', $normalized)) {
-            $normalized['matched'] = $normalized['is_match']
-                ?? $normalized['verified']
-                ?? $normalized['match']
+        if (! array_key_exists('matched', $out)) {
+            $out['matched'] =
+                $out['is_match']
+                ?? $out['verified']
+                ?? $out['match']
                 ?? null;
         }
 
-        if (! array_key_exists('confidence', $normalized)) {
-            $normalized['confidence'] = $normalized['score']
-                ?? $normalized['similarity']
-                ?? $normalized['probability']
-                ?? $normalized['confidence_score']
+        if (! array_key_exists('confidence', $out)) {
+            $out['confidence'] =
+                $out['confidence_score']
+                ?? $out['similarity']
+                ?? $out['score']
                 ?? null;
         }
 
-        if (! array_key_exists('user_id', $normalized)) {
-            $normalized['user_id'] = $normalized['employee_id']
-                ?? $normalized['userId']
-                ?? $normalized['id']
+        if (! array_key_exists('user_id', $out)) {
+            $out['user_id'] =
+                $out['employee_id']
+                ?? $out['id']
                 ?? null;
         }
 
-        if (! array_key_exists('faces_detected', $normalized)) {
-            $normalized['faces_detected'] = $normalized['facesDetected']
-                ?? $normalized['face_count']
+        if (! array_key_exists('faces_detected', $out)) {
+            $out['faces_detected'] =
+                $out['face_count']
                 ?? null;
         }
 
-        return $normalized;
-    }
-
-    private function decodeBase64Image(string $base64Image): array
-    {
-        if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $base64Image, $matches)) {
-            throw new FaceApiBadResponseException('Invalid image data.', 422, $base64Image);
-        }
-
-        $extension = match ($matches[1]) {
-            'jpeg', 'jpg' => 'jpg',
-            'webp' => 'webp',
-            default => 'png',
-        };
-
-        $encodedImage = substr($base64Image, strpos($base64Image, ',') + 1);
-        $decodedImage = base64_decode($encodedImage, true);
-
-        if ($decodedImage === false) {
-            throw new FaceApiBadResponseException('Invalid base64 payload.', 422, null);
-        }
-
-        return [$decodedImage, $extension];
-    }
-
-    private function buildEndpointUrl(string $path): string
-    {
-        $baseUrl = rtrim($this->verifyUrl, '/');
-        foreach (['/verify-face', '/identify-face', '/register-face'] as $endpoint) {
-            if (str_ends_with($baseUrl, $endpoint)) {
-                return substr($baseUrl, 0, -strlen($endpoint)) . $path;
-            }
-        }
-
-        return $baseUrl . $path;
+        return $out;
     }
 }
