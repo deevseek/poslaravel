@@ -99,18 +99,20 @@
 .btn-print { @apply px-8 py-2 bg-blue-700 text-white rounded font-bold shadow-lg hover:bg-blue-600 transition; }
 </style>
 
-{{-- MENU PILIHAN FORMAT --}}
-<div class="max-w-4xl mx-auto p-4 no-print bg-gray-100 border-b flex flex-wrap justify-between items-center gap-4">
+{{-- TOMBOL CETAK & PEMILIH FORMAT --}}
+<div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
     <div class="flex gap-2">
-        <button onclick="setFormat('standard')" class="btn-format">📄 A4 Standard</button>
-        <button onclick="setFormat('thermal80')" class="btn-format">🧾 Thermal 80mm</button>
-        <button onclick="setFormat('thermal58')" class="btn-format">🧾 Thermal 58mm</button>
+        <button onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">📄 A4 Standard</button>
+        <button onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 80mm</button>
+        <button onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 58mm</button>
     </div>
     
     <div class="flex items-center gap-4">
-        <span class="text-xs text-gray-600 font-bold italic">Margin: None | Headers: Off</span>
-        <button onclick="window.print()" class="btn-print">
-            🖨️ CETAK STRUK BOLD
+        <div class="text-xs text-yellow-400 font-bold italic text-right">
+            *Margins: NONE<br>*Headers: OFF
+        </div>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded font-bold shadow-lg transition">
+            🖨️ CETAK INVOICE
         </button>
     </div>
 </div>
