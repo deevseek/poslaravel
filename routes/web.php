@@ -198,6 +198,4 @@ Route::resource('roles', RoleController::class)
         ->middleware(['feature:users', 'can:user.manage']);
 });
 
-require base_path('app/Modules/Attendance/routes.php');
-
 require __DIR__.'/auth.php';

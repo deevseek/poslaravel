@@ -9,7 +9,6 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\PurchaseItemController;
 use App\Http\Controllers\Api\SupplierController;
-use App\Modules\Attendance\Controllers\AttendanceController as AttendanceModuleController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -29,11 +28,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('dashboard/summary', [DashboardController::class, 'summary'])
             ->name('api.dashboard.summary');
 
-        Route::post('attendance/check-in', [AttendanceModuleController::class, 'checkIn']);
-        Route::post('attendance/check-out', [AttendanceModuleController::class, 'checkOut']);
-
         Route::name('api.')->group(function (): void {
-            Route::apiResource('attendance-logs', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('attendances', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('cash-sessions', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
