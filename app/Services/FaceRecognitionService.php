@@ -22,11 +22,16 @@ class FaceRecognitionService
 
     public function __construct()
     {
-        $this->baseUrl   = rtrim((string) config('attendance.face_api_url'), '/');
-        $this->healthUrl = (string) config('attendance.face_api_health_url');
         $this->registerPath = (string) config('attendance.face_api_register_path', '/register-face');
         $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face');
         $this->identifyPath = (string) config('attendance.face_api_identify_path', '/identify-face-base64');
+        $rawBaseUrl = rtrim((string) config('attendance.face_api_url'), '/');
+        $this->baseUrl = $this->normalizeBaseUrl($rawBaseUrl, [
+            $this->registerPath,
+            $this->verifyPath,
+            $this->identifyPath,
+        ]);
+        $this->healthUrl = (string) config('attendance.face_api_health_url');
         $this->timeout   = (int) config('attendance.timeout', 20);
     }
 
@@ -298,6 +303,43 @@ class FaceRecognitionService
         }
 
         return $this->baseUrl . '/' . ltrim($path, '/');
+    }
+
+    private function normalizeBaseUrl(string $baseUrl, array $endpointPaths): string
+    {
+        $parts = parse_url($baseUrl);
+
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
+            return $baseUrl;
+        }
+
+        $basePath = '/' . ltrim($parts['path'] ?? '', '/');
+        $basePath = rtrim($basePath, '/');
+
+        if ($basePath === '') {
+            return $baseUrl;
+        }
+
+        $matchesEndpoint = false;
+
+        foreach ($endpointPaths as $endpointPath) {
+            $endpoint = '/' . ltrim($endpointPath, '/');
+            if ($endpoint === $basePath || Str::startsWith($endpoint, $basePath . '-')) {
+                $matchesEndpoint = true;
+                break;
+            }
+        }
+
+        if (! $matchesEndpoint) {
+            return $baseUrl;
+        }
+
+        $origin = $parts['scheme'] . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $origin .= ':' . $parts['port'];
+        }
+
+        return $origin;
     }
 
     private function resolveImagePayload(string|UploadedFile $image): array
