@@ -5,9 +5,13 @@
 ================================================== */
 @media print {
     @page {
-        size: A4;
         margin: 0; 
     }
+    
+    .invoice-container[data-format="standard"] { width: 210mm; }
+    .invoice-container[data-format="thermal80"] { width: 80mm; }
+    .invoice-container[data-format="thermal58"] { width: 58mm; }
+
     body {
         margin: 0;
         padding: 0;
@@ -21,9 +25,15 @@
         left: 0;
         top: 0 !important;
         width: 100%;
-        padding: 5mm 10mm;
+        padding: 5mm 10mm; 
         box-sizing: border-box;
     }
+    
+    .invoice-container[data-format="thermal80"],
+    .invoice-container[data-format="thermal58"] {
+        padding: 5mm 4mm !important;
+    }
+
     .no-print { display: none !important; }
 }
 
@@ -35,12 +45,13 @@
     font-size: 10pt;
     line-height: 1.2;
     color: #000;
+    margin: 0 auto;
 }
 table { width: 100%; border-collapse: collapse; }
 td { vertical-align: top; padding: 2px 0; }
 
 .header-logo {
-    width: 60px; /* Ukuran logo */
+    width: 60px;
     height: auto;
     max-height: 60px;
     float: left;
@@ -59,40 +70,66 @@ td { vertical-align: top; padding: 2px 0; }
     padding: 5px 0;
     text-align: left;
 }
+
+/* =================================================
+    LOGIKA KHUSUS THERMAL (CENTERING)
+================================================== */
+.thermal-only { display: none; }
+
+/* Jika format adalah thermal80 atau thermal58 */
+.invoice-container[data-format^="thermal"] .store-identity {
+    text-align: center !important;
+    width: 100% !important;
+}
+
+.invoice-container[data-format^="thermal"] .header-logo {
+    float: none !important;
+    margin: 0 auto 5px auto !important;
+    display: block !important;
+}
+
+.invoice-container[data-format^="thermal"] .standard-only { display: none; }
+.invoice-container[data-format^="thermal"] .thermal-only { display: block; }
+
+/* Ukuran font lebih kecil untuk 58mm */
+.invoice-container[data-format="thermal58"] { font-size: 8.5pt; }
 </style>
 
-{{-- TOMBOL CETAK --}}
-<div class="no-print p-4 bg-gray-100 flex justify-between items-center border-b">
-    <div class="text-xs text-red-600 font-bold">
-        ⚠️ PENTING: Matikan "Headers & Footers" di setingan print agar nota tidak turun.
+{{-- TOMBOL CETAK & PEMILIH FORMAT --}}
+<div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
+    <div class="flex gap-2">
+        <button onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">📄 A4 Standard</button>
+        <button onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 80mm</button>
+        <button onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 58mm</button>
     </div>
-    <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-2 rounded font-bold shadow">
-        🖨️ CETAK INVOICE
-    </button>
+    
+    <div class="flex items-center gap-4">
+        <div class="text-xs text-yellow-400 font-bold italic text-right">
+            *Margins: NONE<br>*Headers: OFF
+        </div>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded font-bold shadow-lg transition">
+            🖨️ CETAK INVOICE
+        </button>
+    </div>
 </div>
 
-<div class="invoice-container">
-    {{-- HEADER DENGAN LOGO --}}
+<div class="invoice-container" data-format="standard" id="invoiceBox">
+    {{-- HEADER --}}
     <table>
         <tr>
-            <td width="60%">
-                {{-- Cek keberadaan logo secara sederhana --}}
-                @if(!empty($storeLogo))
-                    <img src="{{ asset($storeLogo) }}" class="header-logo">
-                @else
-                    {{-- Fallback jika variabel $storeLogo tidak ada, gunakan dari array store --}}
-                    @if(isset($store['logo']))
-                        <img src="{{ asset($store['logo']) }}" class="header-logo">
-                    @endif
+            <td class="store-identity">
+                @php $logoPath = $storeLogo ?? ($store['logo'] ?? null); @endphp
+                @if($logoPath)
+                    <img src="{{ asset($logoPath) }}" class="header-logo">
                 @endif
                 
-                <div class="text-bold" style="font-size: 12pt;">{{ $storeName ?? $store['name'] }}</div>
-                <div style="font-size: 9pt;">
-                    {{ $storeAddress ?? $store['address'] ?? 'Nota Transaksi Jasa & Suku Cadang' }}<br>
-                    Metode: {{ strtoupper(str_replace('-', ' ', $transaction->payment_method)) }}
+                <div class="text-bold" style="font-size: 13pt; line-height: 1;">{{ $storeName ?? $store['name'] }}</div>
+                <div style="font-size: 9pt; margin-top: 4px;">
+                    {{ $storeAddress ?? $store['address'] ?? 'Nota Transaksi' }}<br>
+                    <span class="standard-only text-bold">Metode: {{ strtoupper(str_replace('-', ' ', $transaction->payment_method)) }}</span>
                 </div>
             </td>
-            <td width="40%" class="text-right">
+            <td width="40%" class="text-right standard-only">
                 <div class="text-bold" style="font-size: 14pt;">INVOICE SERVICE</div>
                 <div style="font-size: 9pt;">
                     No: <b>{{ $transaction->invoice_number }}</b><br>
@@ -103,31 +140,35 @@ td { vertical-align: top; padding: 2px 0; }
         </tr>
     </table>
 
+    {{-- Info Khusus Thermal (Muncul di bawah Nama Toko yang Center) --}}
+    <div class="thermal-only text-center" style="margin-top:10px; border-top:1px dashed #000; padding-top:5px;">
+        <div class="text-bold">INVOICE SERVICE #{{ $transaction->invoice_number }}</div>
+        <div>Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
+        <div>Cust: {{ $service->customer->name }}</div>
+        <div class="text-bold">Metode: {{ strtoupper(str_replace('-', ' ', $transaction->payment_method)) }}</div>
+    </div>
+
     <div class="line-double"></div>
 
     {{-- TABEL ITEM --}}
     <table class="item-table">
         <thead>
             <tr>
-                <th width="5%">No</th>
-                <th width="50%">Deskripsi</th>
-                <th width="10%" class="text-center">Qty</th>
-                <th width="15%" class="text-right">Harga</th>
-                <th width="20%" class="text-right">Total</th>
+                <th width="12%">Qty</th>
+                <th width="53%">Deskripsi</th>
+                <th width="35%" class="text-right">Total</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($transaction->items as $index => $item)
             <tr>
-                <td>{{ $index + 1 }}</td>
+                <td class="text-center">{{ $item->quantity }}</td>
                 <td>
                     {{ $item->product?->name ?? 'Jasa Service' }}
                     @if($loop->first)
                         <br><small><i>Unit: {{ $service->device }}</i></small>
                     @endif
                 </td>
-                <td class="text-center">{{ $item->quantity }}</td>
-                <td class="text-right">{{ number_format($item->price, 0, ',', '.') }}</td>
                 <td class="text-right text-bold">{{ number_format($item->total, 0, ',', '.') }}</td>
             </tr>
             @endforeach
@@ -136,63 +177,67 @@ td { vertical-align: top; padding: 2px 0; }
 
     <div class="line-dashed"></div>
 
-    {{-- FOOTER TOTAL --}}
+    {{-- TOTALS --}}
     <table>
         <tr>
-            <td width="60%">
+            <td width="40%">
                 @if ($service->warranty_days > 0)
-                    <div style="border: 1px dashed #000; padding: 5px; display: inline-block; font-weight: bold; font-size: 8pt;">
+                    <div style="border: 1px dashed #000; padding: 3px; display: inline-block; font-weight: bold; font-size: 8pt;">
                         GARANSI: {{ $service->warranty_days }} HARI
                     </div>
                 @endif
-                <p style="font-size: 8pt; margin-top: 5px;">
-                    * Barang yang sudah dibeli tidak dapat ditukar.<br>
-                    * Klaim garansi wajib menyertakan invoice ini.
-                </p>
             </td>
-            <td width="40%">
-                <table style="font-size: 10pt;">
+            <td width="60%">
+                <table>
                     <tr>
                         <td class="text-right">Subtotal:</td>
-                        <td class="text-right">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
+                        <td class="text-right">{{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
                     </tr>
                     @if($transaction->discount > 0)
                     <tr>
                         <td class="text-right">Diskon:</td>
-                        <td class="text-right">(-{{ number_format($transaction->discount, 0, ',', '.') }})</td>
+                        <td class="text-right">-{{ number_format($transaction->discount, 0, ',', '.') }}</td>
                     </tr>
                     @endif
-                    <tr class="text-bold">
-                        <td class="text-right">GRAND TOTAL:</td>
+                    <tr class="text-bold" style="font-size: 11pt;">
+                        <td class="text-right">TOTAL:</td>
                         <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                     </tr>
                     <tr><td colspan="2" class="line-dashed"></td></tr>
                     <tr>
                         <td class="text-right">Bayar:</td>
-                        <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                        <td class="text-right">{{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
                     </tr>
-                    <tr>
-                        <td class="text-right text-bold">Kembali:</td>
-                        <td class="text-right text-bold">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                    <tr class="text-bold">
+                        <td class="text-right">Kembali:</td>
+                        <td class="text-right">{{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </td>
         </tr>
     </table>
 
-    {{-- TANDA TANGAN --}}
-    <table style="margin-top: 20px;">
+    {{-- FOOTER / TANDA TANGAN (Hanya A4) --}}
+    <table style="margin-top: 20px;" class="standard-only">
         <tr>
-            <td width="33%" class="text-center">
-                Hormat Kami,<br><br><br><br>
-                ( Admin )
-            </td>
+            <td width="33%" class="text-center">Hormat Kami,<br><br><br><br>( Admin )</td>
             <td width="34%"></td>
-            <td width="33%" class="text-center">
-                Customer,<br><br><br><br>
-                ( {{ $service->customer->name }} )
-            </td>
+            <td width="33%" class="text-center">Customer,<br><br><br><br>( {{ $service->customer->name }} )</td>
         </tr>
     </table>
+
+    {{-- FOOTER KHUSUS THERMAL --}}
+    <div class="thermal-only text-center" style="margin-top:15px; font-size: 8pt; border-top: 1px dashed #000; padding-top: 10px;">
+        TERIMA KASIH ATAS KEPERCAYAAN ANDA<br>
+        * Klaim garansi wajib sertakan nota ini *<br>
+        Dicetak: {{ date('d/m/Y H:i') }}
+    </div>
 </div>
+
+<script>
+function setFormat(format) {
+    const box = document.getElementById('invoiceBox');
+    box.setAttribute('data-format', format);
+}
+</script>
 </x-app-layout>
