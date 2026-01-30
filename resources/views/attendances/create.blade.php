@@ -296,9 +296,19 @@
 
         requestLocation().catch(() => {});
 
+        const lockEmployeeSelect = () => {
+            employeeSelect.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-600');
+        };
+
+        const unlockEmployeeSelect = () => {
+            employeeSelect.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-600');
+        };
+
         const resetDetectedEmployee = () => {
             detectedNameElement.textContent = 'Belum ada karyawan terdeteksi.';
             detectedStatusElement.textContent = 'Sistem akan menampilkan nama karyawan dan menyimpan absensi otomatis setelah wajah dikenali.';
+            employeeSelect.value = '';
+            unlockEmployeeSelect();
         };
 
         const captureSnapshot = async () => {
@@ -389,6 +399,7 @@
                 const employeeLabel = `${data.employee.name}${data.employee.position ? ' - ' + data.employee.position : ''}`;
 
                 employeeSelect.value = data.employee.id;
+                lockEmployeeSelect();
                 detectedNameElement.textContent = employeeLabel;
 
                 const attendanceType = getAttendanceType();
