@@ -22,14 +22,14 @@
         left: 0;
         top: 0;
         width: 100%;
-        padding: 5mm 5mm; /* Padding disesuaikan */
+        padding: 4mm; /* Margin sedikit dikurangi agar muat lebih banyak */
         box-sizing: border-box;
     }
     .no-print { display: none !important; }
 }
 
 /* =================================================
-    DESAIN NOTA (GLOBAL)
+    DESAIN NOTA (GLOBAL BOLD)
 ================================================== */
 .print-container {
     font-family: 'Courier New', Courier, monospace;
@@ -37,23 +37,33 @@
     color: #000;
     line-height: 1.1;
     margin: 0 auto;
+    font-weight: bold; /* Base Bold */
+}
+
+/* !IMPORTANT: MEMAKSA SEMUA ELEMEN JADI BOLD */
+.print-container * {
+    font-weight: bold !important;
 }
 
 /* SWITCHER LOGIC */
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
-.print-container[data-format="thermal80"] .thermal-view { display: block; width: 72mm; font-size: 9pt; }
-.print-container[data-format="thermal58"] .thermal-view { display: block; width: 50mm; font-size: 8pt; }
+.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 9.5pt; }
+.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
 
-table.layout-table { width: 100%; border-collapse: collapse; }
-.text-bold { font-weight: bold; }
+/* TABLE UTILS */
+table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-word; }
+
 .text-center { text-align: center; }
 .text-right { text-align: right; }
-.line-dashed { border-bottom: 1.5pt dashed #000; margin: 4px 0; }
-.line-double { border-bottom: 3px double #000; margin: 4px 0; }
+
+/* GARIS DIPERTEBAL AGAR IMBANG DENGAN TEKS BOLD */
+.line-dashed { border-bottom: 2pt dashed #000; margin: 5px 0; }
+.line-double { border-bottom: 4pt double #000; margin: 5px 0; }
 
 .header-logo { width: 45px; height: 45px; object-fit: contain; float: left; margin-right: 8px; }
-.dots-fill { border-bottom: 1pt dashed #000; display: block; width: 100%; height: 12px; margin-bottom: 4px; }
+.dots-fill { border-bottom: 1.5pt dashed #000; display: block; width: 100%; height: 12px; margin-bottom: 4px; }
 </style>
 
 {{-- TOMBOL CETAK & PEMILIH UKURAN --}}
@@ -75,7 +85,7 @@ table.layout-table { width: 100%; border-collapse: collapse; }
 <div class="print-container" data-format="standard" id="printable-area">
     
     {{-- =================================================
-        VIEW 1: STANDARD (A4) - TIDAK DIUBAH
+        VIEW 1: STANDARD (A4)
     ================================================== --}}
     <div class="format-content standard-view">
         <table class="layout-table">
@@ -84,13 +94,13 @@ table.layout-table { width: 100%; border-collapse: collapse; }
                     @if($store['logo'])
                         <img src="{{ asset($store['logo']) }}" class="header-logo">
                     @endif
-                    <div class="text-bold uppercase" style="font-size: 11pt">{{ $store['name'] }}</div>
-                    <div style="font-size: 8.5pt;">{{ $store['address'] }}<br>Telp/WA: {{ $store['phone'] }}</div>
+                    <div class="uppercase" style="font-size: 12pt">{{ $store['name'] }}</div>
+                    <div style="font-size: 9pt;">{{ $store['address'] }}<br>Telp/WA: {{ $store['phone'] }}</div>
                 </td>
                 <td width="35%" class="text-right">
-                    <div class="text-bold" style="font-size: 13pt; margin-bottom: 2px;">TANDA TERIMA SERVIS</div>
-                    <table style="width: 100%; font-size: 8.5pt;">
-                        <tr><td class="text-right">No:</td><td class="text-bold text-right">{{ $service->service_number }}</td></tr>
+                    <div style="font-size: 14pt; margin-bottom: 2px;">TANDA TERIMA SERVIS</div>
+                    <table style="width: 100%; font-size: 9pt;">
+                        <tr><td class="text-right">No:</td><td class="text-right">{{ $service->service_number }}</td></tr>
                         <tr><td class="text-right">Tgl:</td><td class="text-right">{{ $service->created_at->format('d/m/Y') }}</td></tr>
                     </table>
                 </td>
@@ -99,22 +109,22 @@ table.layout-table { width: 100%; border-collapse: collapse; }
         <div class="line-double"></div>
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
-                <td width="55%" style="border-right: 1.5pt dashed #000; padding-right: 10px;">
-                    <div class="text-bold" style="font-size: 9pt; margin-bottom: 3px;">[ DATA BARANG SERVIS ]</div>
-                    <table style="width: 100%; font-size: 9.5pt;">
-                        <tr><td width="90px">Barang</td><td>: {{ $service->device }}</td></tr>
-                        <tr><td>Model/Seri</td><td>: {{ $service->model ?? '-' }}</td></tr>
-                        <tr><td>S/N</td><td>: {{ $service->serial_number ?? '-' }}</td></tr>
+                <td width="55%" style="border-right: 2pt dashed #000; padding-right: 10px;">
+                    <div style="font-size: 10pt; margin-bottom: 3px;">[ DATA BARANG SERVIS ]</div>
+                    <table style="width: 100%; font-size: 10pt;">
+                        <tr><td width="90px">Barang</td><td>: {{ strtoupper($service->device) }}</td></tr>
+                        <tr><td>Model/Seri</td><td>: {{ strtoupper($service->model ?? '-') }}</td></tr>
+                        <tr><td>S/N</td><td>: {{ strtoupper($service->serial_number ?? '-') }}</td></tr>
                         <tr><td>Kelengkapan</td><td>: {{ $service->accessories ?? '-' }}</td></tr>
-                        <tr><td>Kerusakan</td><td>: <span style="font-style: italic;">{{ $service->complaint }}</span></td></tr>
-                        <tr><td class="text-bold">Uang Muka</td><td class="text-bold">: Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td></tr>
+                        <tr><td>Kerusakan</td><td>: <span>{{ strtoupper($service->complaint) }}</span></td></tr>
+                        <tr><td>Uang Muka</td><td>: Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td></tr>
                     </table>
                 </td>
                 <td width="45%" style="padding-left: 10px;">
-                    <div class="text-bold" style="font-size: 9pt;">Estimasi Biaya & Sparepart:</div>
+                    <div style="font-size: 10pt;">Estimasi Biaya & Sparepart:</div>
                     <div class="dots-fill"></div><div class="dots-fill"></div>
                     <div style="margin-top: 8px;">
-                        <span class="text-bold" style="font-size: 9pt;">Keterangan / Catatan:</span>
+                        <span style="font-size: 10pt;">Keterangan / Catatan:</span>
                         <div class="dots-fill"></div><div class="dots-fill"></div>
                     </div>
                 </td>
@@ -124,11 +134,11 @@ table.layout-table { width: 100%; border-collapse: collapse; }
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
                 <td width="15%" class="text-center">
-                    <img src="{{ $progressQrUrl }}" style="width: 60px; height: 60px; border: 1px solid #000;">
-                    <div style="font-size: 7pt;">Status</div>
+                    <img src="{{ $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <div style="font-size: 8pt;">Status</div>
                 </td>
                 <td width="70%" style="padding: 0 10px;">
-                    <div style="font-size: 7.5pt; border: 1px dashed #000; padding: 4px;">
+                    <div style="font-size: 8pt; border: 1.5pt dashed #000; padding: 4px;">
                         <strong>SYARAT & KETENTUAN:</strong><br>
                         1. Nota wajib dibawa saat pengambilan barang.<br>
                         2. Kerusakan akibat pengecekan/cancel bukan tanggung jawab kami.<br>
@@ -136,50 +146,57 @@ table.layout-table { width: 100%; border-collapse: collapse; }
                     </div>
                 </td>
                 <td width="15%" class="text-center">
-                    <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" style="width: 60px; height: 60px; border: 1px solid #000;">
-                    <div style="font-size: 7pt;">Tracking</div>
+                    <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <div style="font-size: 8pt;">Tracking</div>
                 </td>
             </tr>
         </table>
         <table class="layout-table" style="margin-top: 15px;">
             <tr>
-                <td width="33%" class="text-center">Penerima,<br><br><br><div class="text-bold">({{ Auth::user()->name ?? 'Admin' }})</div></td>
-                <td width="34%" class="text-center" style="vertical-align: bottom; font-size: 7pt;">Dicetak: {{ now()->format('d/m/Y H:i') }}</td>
-                <td width="33%" class="text-center">Pemilik Barang,<br><br><br><div class="text-bold">({{ $service->customer->name }})</div></td>
+                <td width="33%" class="text-center">Penerima,<br><br><br><div>({{ Auth::user()->name ?? 'Admin' }})</div></td>
+                <td width="34%" class="text-center" style="vertical-align: bottom; font-size: 8pt;">Dicetak: {{ now()->format('d/m/Y H:i') }}</td>
+                <td width="33%" class="text-center">Pemilik Barang,<br><br><br><div>({{ strtoupper($service->customer->name) }})</div></td>
             </tr>
         </table>
     </div>
 
     {{-- =================================================
-        VIEW 2: THERMAL (80mm & 58mm)
+        VIEW 2: THERMAL (80mm & 58mm) - BOLD OPTIMIZED
     ================================================== --}}
     <div class="format-content thermal-view">
         <div class="text-center">
-            <div class="text-bold uppercase">{{ $store['name'] }}</div>
+            <div class="uppercase" style="font-size: 11pt">{{ $store['name'] }}</div>
             <div style="font-size: 8pt;">{{ $store['address'] }}</div>
             <div style="font-size: 8pt;">WA: {{ $store['phone'] }}</div>
             <div class="line-dashed"></div>
-            <div class="text-bold">TANDA TERIMA SERVIS</div>
+            <div style="font-size: 11pt;">TANDA TERIMA SERVIS</div>
             <div>#{{ $service->service_number }}</div>
-            <div class="line-dashed"></div>
+            <div class="line-double"></div>
         </div>
         
+        {{-- Tabel dengan lebar fix agar titik dua lurus --}}
         <table class="layout-table">
-            <tr><td>Tgl</td><td>: {{ $service->created_at->format('d/m/Y H:i') }}</td></tr>
-            <tr><td>Pelanggan</td><td>: {{ $service->customer->name }}</td></tr>
-            <tr><td>Barang</td><td>: {{ $service->device }}</td></tr>
-            <tr><td>Model</td><td>: {{ $service->model ?? '-' }}</td></tr>
-            <tr><td>Kerusakan</td><td>: {{ $service->complaint }}</td></tr>
-            <tr><td>U. Muka</td><td class="text-bold">: Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td></tr>
+            <colgroup>
+                <col style="width: 25%">
+                <col style="width: 5%">
+                <col style="width: 70%">
+            </colgroup>
+            <tr><td>TGL</td><td>:</td><td>{{ $service->created_at->format('d/m/y H:i') }}</td></tr>
+            <tr><td>CUST</td><td>:</td><td>{{ strtoupper($service->customer->name) }}</td></tr>
+            <tr><td>BRG</td><td>:</td><td>{{ strtoupper($service->device) }}</td></tr>
+            <tr><td>MODEL</td><td>:</td><td>{{ strtoupper($service->model ?? '-') }}</td></tr>
+            <tr><td>RUSAK</td><td>:</td><td>{{ strtoupper($service->complaint) }}</td></tr>
+            <tr><td>DP</td><td>:</td><td>Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td></tr>
         </table>
 
         <div class="line-dashed"></div>
         <div class="text-center">
-            <img src="{{ $progressQrUrl }}" style="width: 80px; height: 80px; margin: 5px 0;">
-            <div style="font-size: 7pt;">Scan untuk cek status servis</div>
+            {{-- QR diberi border agar tidak samar --}}
+            <img src="{{ $progressQrUrl }}" style="width: 80px; height: 80px; margin: 5px 0; border: 2pt solid #000;">
+            <div style="font-size: 8pt;">SCAN CEK STATUS</div>
             <div class="line-dashed"></div>
-            <div style="font-size: 7pt;">Simpan nota ini untuk pengambilan barang</div>
-            <div style="margin-top: 10px;">Terima Kasih</div>
+            <div style="font-size: 8pt;">NOTA WAJIB DIBAWA SAAT PENGAMBILAN</div>
+            <div style="margin-top: 10px;">TERIMA KASIH</div>
         </div>
     </div>
 </div>
