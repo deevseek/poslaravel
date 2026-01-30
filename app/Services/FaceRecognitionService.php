@@ -192,6 +192,7 @@ class FaceRecognitionService
         try {
             $response = Http::timeout($this->timeout)
                 ->acceptJson()
+                ->asJson()
                 ->post($url, $payload);
         } catch (ConnectionException $e) {
             Log::warning('Face API connection failed', [
