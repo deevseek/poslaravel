@@ -112,7 +112,7 @@ td { vertical-align: top; padding: 2px 0; }
             *Margins: NONE<br>*Headers: OFF
         </div>
         <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded font-bold shadow-lg transition">
-            🖨️ CETAK INVOICE BOLD
+            🖨️ CETAK INVOICE
         </button>
     </div>
 </div>
