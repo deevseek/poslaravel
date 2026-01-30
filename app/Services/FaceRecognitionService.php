@@ -109,7 +109,9 @@ class FaceRecognitionService
      ===================================================== */
     public function identifyFace(string $base64Image): array
     {
-        $response = $this->postBase64Json($this->identifyPath, $base64Image, [], true);
+        $response = $this->isBase64Endpoint($this->identifyPath)
+            ? $this->postBase64Json($this->identifyPath, $base64Image, [], true)
+            : $this->postMultipart($this->identifyPath, $base64Image, [], true);
 
         return $this->normalizePayload($response, 'identify');
     }
