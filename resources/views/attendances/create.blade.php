@@ -166,348 +166,199 @@
     </form>
 
     <script>
-        const videoElement = document.getElementById('face-recognition-webcam');
-        const statusElement = document.getElementById('face-recognition-webcam-status');
-        const employeeSelect = document.getElementById('employee_id');
-        const captureButton = document.getElementById('face-recognition-capture');
-        const snapshotInput = document.getElementById('face_recognition_snapshot');
-        const previewImage = document.getElementById('face-recognition-preview');
-        const canvasElement = document.getElementById('face-recognition-canvas');
-        const detectedNameElement = document.getElementById('detected-employee-name');
-        const detectedStatusElement = document.getElementById('detected-employee-status');
-        const attendanceForm = document.getElementById('attendance-form');
-        const attendanceTypeInputs = document.querySelectorAll('input[name="attendance_type"]');
-        const checkInInput = document.getElementById('check_in_time');
-        const checkOutInput = document.getElementById('check_out_time');
-        const locationLatitudeInput = document.getElementById('location_latitude');
-        const locationLongitudeInput = document.getElementById('location_longitude');
-        const locationStatusElement = document.getElementById('attendance-location-status');
-        const csrfToken = attendanceForm.querySelector('input[name="_token"]').value;
-        let autoSubmitInProgress = false;
-        let autoScanInterval = null;
-        let autoScanInFlight = false;
-        let locationReady = false;
-        let locationRequestInFlight = false;
-        let locationPromise = null;
+/* ============================================================
+   ELEMENT REFERENCES
+============================================================ */
+const videoElement = document.getElementById('face-recognition-webcam');
+const statusElement = document.getElementById('face-recognition-webcam-status');
+const employeeSelect = document.getElementById('employee_id');
+const captureButton = document.getElementById('face-recognition-capture');
+const snapshotInput = document.getElementById('face_recognition_snapshot');
+const previewImage = document.getElementById('face-recognition-preview');
+const canvasElement = document.getElementById('face-recognition-canvas');
+const detectedNameElement = document.getElementById('detected-employee-name');
+const detectedStatusElement = document.getElementById('detected-employee-status');
+const attendanceForm = document.getElementById('attendance-form');
+const csrfToken = attendanceForm.querySelector('input[name="_token"]').value;
 
-        const getAttendanceType = () => {
-            return document.querySelector('input[name="attendance_type"]:checked')?.value || 'checkin';
-        };
+/* ============================================================
+   GLOBAL STATE
+============================================================ */
+let autoSubmitInProgress = false;
+let autoScanTimer = null;
+let autoScanLocked = false;
+let lastScanTime = 0;
 
-        const updateAttendanceTypeState = () => {
-            const attendanceType = getAttendanceType();
-            if (attendanceType === 'checkout') {
-                checkInInput.required = false;
-                checkInInput.disabled = true;
-                checkInInput.classList.add('bg-gray-100');
-                checkOutInput.required = true;
-                checkOutInput.disabled = false;
-                checkOutInput.classList.remove('bg-gray-100');
-            } else {
-                checkInInput.disabled = false;
-                checkInInput.required = true;
-                checkInInput.classList.remove('bg-gray-100');
-                checkOutInput.required = false;
-                checkOutInput.disabled = true;
-                checkOutInput.classList.add('bg-gray-100');
-                checkOutInput.value = '';
-            }
-        };
+/* ============================================================
+   HELPER
+============================================================ */
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-        updateAttendanceTypeState();
+const lockEmployeeSelect = () => {
+    employeeSelect.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-600');
+};
 
-        const setLocationStatus = (message, tone = 'text-gray-600') => {
-            locationStatusElement.textContent = message;
-            locationStatusElement.className = `mt-2 text-sm ${tone}`;
-        };
+const resetDetectedEmployee = () => {
+    detectedNameElement.textContent = 'Belum ada karyawan terdeteksi.';
+    detectedStatusElement.textContent = 'Arahkan wajah ke kamera.';
+    employeeSelect.value = '';
+};
 
-        const requestLocation = () => {
-            if (locationRequestInFlight && locationPromise) {
-                return locationPromise;
-            }
+/* ============================================================
+   CAMERA INITIALIZATION (FIXED)
+============================================================ */
+const startCameraStream = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        statusElement.textContent = 'Browser tidak mendukung kamera.';
+        return;
+    }
 
-            if (!navigator.geolocation) {
-                setLocationStatus('Perangkat tidak mendukung pengambilan lokasi GPS.', 'text-red-600');
-                return Promise.reject(new Error('Geolocation not supported'));
-            }
-
-            locationRequestInFlight = true;
-            setLocationStatus('Mengambil lokasi GPS...', 'text-gray-600');
-
-            locationPromise = new Promise((resolve, reject) => {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const { latitude, longitude } = position.coords;
-                        locationLatitudeInput.value = latitude.toString();
-                        locationLongitudeInput.value = longitude.toString();
-                        locationReady = true;
-                        setLocationStatus('Lokasi berhasil diperoleh.', 'text-green-600');
-                        locationRequestInFlight = false;
-                        locationPromise = null;
-                        resolve(position.coords);
-                    },
-                    (error) => {
-                        locationReady = false;
-                        locationRequestInFlight = false;
-                        locationPromise = null;
-                        if (error.code === error.PERMISSION_DENIED) {
-                            setLocationStatus('Izin lokasi ditolak. Absensi membutuhkan izin lokasi perangkat.', 'text-red-600');
-                        } else {
-                            setLocationStatus('Gagal mengambil lokasi. Pastikan GPS aktif lalu coba lagi.', 'text-red-600');
-                        }
-                        reject(error);
-                    },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-                );
-            });
-
-            return locationPromise;
-        };
-
-        const ensureLocationForSubmit = async () => {
-            if (locationReady && locationLatitudeInput.value && locationLongitudeInput.value) {
-                return true;
-            }
-
-            try {
-                await requestLocation();
-                return true;
-            } catch (error) {
-                return false;
-            }
-        };
-
-        const startCameraStream = () => {
-            if (!navigator.mediaDevices?.getUserMedia) {
-                statusElement.textContent = 'Perangkat ini tidak mendukung akses kamera melalui browser.';
-                return;
-            }
-
-            navigator.mediaDevices
-                .getUserMedia({ video: { facingMode: 'user' } })
-                .then((stream) => {
-                    videoElement.srcObject = stream;
-                    const onReady = () => {
-                        statusElement.textContent = 'Arahkan wajah ke kamera. Sistem akan memindai otomatis.';
-                        startAutoScan();
-                    };
-                    if (videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-                        onReady();
-                    } else {
-                        videoElement.addEventListener('loadeddata', onReady, { once: true });
-                    }
-                    return videoElement.play().catch(() => {});
-                })
-                .catch(() => {
-                    statusElement.textContent = 'Tidak dapat mengakses kamera. Pastikan izin kamera sudah diaktifkan.';
-                });
-        };
-
-        startCameraStream();
-
-        requestLocation().catch(() => {});
-
-        const lockEmployeeSelect = () => {
-            employeeSelect.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-600');
-        };
-
-        const unlockEmployeeSelect = () => {
-            employeeSelect.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-600');
-        };
-
-        const resetDetectedEmployee = () => {
-            detectedNameElement.textContent = 'Belum ada karyawan terdeteksi.';
-            detectedStatusElement.textContent = 'Sistem akan menampilkan nama karyawan dan menyimpan absensi otomatis setelah wajah dikenali.';
-            employeeSelect.value = '';
-            unlockEmployeeSelect();
-        };
-
-        const captureSnapshot = async () => {
-            if (!videoElement.srcObject) {
-                statusElement.textContent = 'Kamera belum siap. Silakan izinkan akses kamera terlebih dahulu.';
-                return null;
-            }
-
-            if (!videoElement.videoWidth || !videoElement.videoHeight) {
-                statusElement.textContent = 'Kamera belum siap. Tunggu sebentar, lalu coba lagi.';
-                return null;
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 200));
-
-            const width = videoElement.videoWidth;
-            const height = videoElement.videoHeight;
-            canvasElement.width = width;
-            canvasElement.height = height;
-            const context = canvasElement.getContext('2d');
-            context.imageSmoothingEnabled = false;
-            context.drawImage(videoElement, 0, 0, width, height);
-            const snapshot = canvasElement.toDataURL('image/jpeg', 0.9);
-            snapshotInput.value = snapshot;
-            previewImage.src = snapshot;
-            previewImage.classList.remove('hidden');
-            return snapshot;
-        };
-
-        const handleIdentification = async (snapshot) => {
-            if (!snapshot || autoSubmitInProgress || autoScanInFlight) {
-                return;
-            }
-
-            autoScanInFlight = true;
-            detectedStatusElement.textContent = 'Memverifikasi wajah...';
-
-            try {
-                const response = await fetch('{{ route('attendances.identify') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                    },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        face_recognition_snapshot: snapshot,
-                        attendance_date: document.getElementById('attendance_date').value,
-                    }),
-                });
-
-                const data = await response.json().catch(() => ({}));
-
-                if (!response.ok) {
-                    resetDetectedEmployee();
-                    if ([401, 403, 419].includes(response.status)) {
-                        detectedStatusElement.textContent = 'Sesi login telah berakhir. Silakan muat ulang halaman.';
-                        return;
-                    }
-                    switch (data.error) {
-                        case 'no_face_detected':
-                            detectedStatusElement.textContent = 'Wajah tidak terdeteksi. Pastikan pencahayaan cukup, lalu coba lagi.';
-                            break;
-                        case 'multiple_faces_detected':
-                            detectedStatusElement.textContent = 'Terdapat lebih dari satu wajah pada foto. Silakan ulangi.';
-                            break;
-                        case 'face_not_matched':
-                            detectedStatusElement.textContent = 'Wajah terdeteksi tetapi tidak cocok dengan data karyawan.';
-                            break;
-                        case 'service_unavailable':
-                        case 'unavailable':
-                            detectedStatusElement.textContent = 'Layanan face recognition sedang tidak tersedia. Coba lagi nanti.';
-                            break;
-                        default:
-                            detectedStatusElement.textContent = data.message || 'Wajah belum terdaftar atau tidak dikenali.';
-                            break;
-                    }
-                    return;
-                }
-
-                if (!data.employee) {
-                    resetDetectedEmployee();
-                    detectedStatusElement.textContent = 'Gagal memproses hasil scan. Silakan coba lagi.';
-                    return;
-                }
-
-                const employeeLabel = `${data.employee.name}${data.employee.position ? ' - ' + data.employee.position : ''}`;
-
-                employeeSelect.value = data.employee.id;
-                lockEmployeeSelect();
-                detectedNameElement.textContent = employeeLabel;
-
-                const attendanceType = getAttendanceType();
-                if (attendanceType === 'checkin' && data.already_attended) {
-                    detectedStatusElement.textContent = 'Absensi untuk karyawan ini sudah tercatat hari ini.';
-                    stopAutoScan();
-                    return;
-                }
-
-                if (attendanceType === 'checkout') {
-                    if (!data.already_attended) {
-                        detectedStatusElement.textContent = 'Belum ada absensi check-in untuk karyawan ini hari ini.';
-                        return;
-                    }
-
-                    if (data.has_checked_out) {
-                        detectedStatusElement.textContent = 'Checkout untuk karyawan ini sudah tercatat hari ini.';
-                        stopAutoScan();
-                        return;
-                    }
-                }
-
-                detectedStatusElement.textContent = 'Wajah terdeteksi. Absensi akan disimpan otomatis...';
-                autoSubmitInProgress = true;
-                const locationOk = await ensureLocationForSubmit();
-                if (!locationOk) {
-                    autoSubmitInProgress = false;
-                    detectedStatusElement.textContent = 'Absensi dibatalkan karena lokasi belum tersedia.';
-                    return;
-                }
-                if (attendanceForm.requestSubmit) {
-                    attendanceForm.requestSubmit();
-                } else {
-                    attendanceForm.submit();
-                }
-            } catch (error) {
-                resetDetectedEmployee();
-                detectedStatusElement.textContent = 'Gagal memverifikasi wajah. Silakan coba lagi.';
-            } finally {
-                autoScanInFlight = false;
-            }
-        };
-
-        attendanceForm.addEventListener('submit', (event) => {
-            if (!snapshotInput.value) {
-                event.preventDefault();
-                detectedStatusElement.textContent = 'Silakan lakukan scan wajah terlebih dahulu sebelum menyimpan absensi.';
-                return;
-            }
-
-            if (!locationReady || !locationLatitudeInput.value || !locationLongitudeInput.value) {
-                event.preventDefault();
-                ensureLocationForSubmit().then((ok) => {
-                    if (ok) {
-                        if (attendanceForm.requestSubmit) {
-                            attendanceForm.requestSubmit();
-                        } else {
-                            attendanceForm.submit();
-                        }
-                    }
-                });
-            }
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user' }
         });
 
-        const startAutoScan = () => {
-            if (autoScanInterval) {
-                return;
+        videoElement.srcObject = stream;
+        await videoElement.play();
+
+        // WAJIB: tunggu video benar-benar siap
+        const waitReady = setInterval(() => {
+            if (videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+                clearInterval(waitReady);
+                statusElement.textContent = 'Kamera siap. Scan wajah otomatis aktif.';
+                startAutoScan();
             }
+        }, 300);
 
-            autoScanInterval = setInterval(async () => {
-                if (autoSubmitInProgress || autoScanInFlight) {
-                    return;
-                }
+    } catch (err) {
+        statusElement.textContent = 'Akses kamera ditolak.';
+    }
+};
 
-                const snapshot = await captureSnapshot();
-                await handleIdentification(snapshot);
-            }, 4000);
-        };
+/* ============================================================
+   SNAPSHOT
+============================================================ */
+const captureSnapshot = async () => {
+    if (!videoElement.srcObject) return null;
+    if (!videoElement.videoWidth) return null;
 
-        const stopAutoScan = () => {
-            if (autoScanInterval) {
-                clearInterval(autoScanInterval);
-                autoScanInterval = null;
-            }
-        };
+    canvasElement.width = videoElement.videoWidth;
+    canvasElement.height = videoElement.videoHeight;
 
-        captureButton.addEventListener('click', async () => {
-            resetDetectedEmployee();
-            const snapshot = await captureSnapshot();
+    const ctx = canvasElement.getContext('2d');
+    ctx.drawImage(videoElement, 0, 0);
+
+    const snapshot = canvasElement.toDataURL('image/jpeg', 0.9);
+    snapshotInput.value = snapshot;
+
+    previewImage.src = snapshot;
+    previewImage.classList.remove('hidden');
+
+    return snapshot;
+};
+
+/* ============================================================
+   FACE IDENTIFICATION
+============================================================ */
+const handleIdentification = async (snapshot) => {
+    if (!snapshot || autoSubmitInProgress || autoScanLocked) return;
+
+    const now = Date.now();
+    if (now - lastScanTime < 3500) return;
+    lastScanTime = now;
+
+    autoScanLocked = true;
+    detectedStatusElement.textContent = 'Memverifikasi wajah...';
+
+    try {
+        const res = await fetch('{{ route('attendances.identify') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({
+                face_recognition_snapshot: snapshot,
+                attendance_date: document.getElementById('attendance_date').value,
+            })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.employee) {
+            detectedStatusElement.textContent =
+                data.message || 'Wajah belum dikenali.';
+            autoScanLocked = false;
+            return;
+        }
+
+        // MATCHED
+        employeeSelect.value = data.employee.id;
+        lockEmployeeSelect();
+
+        detectedNameElement.textContent =
+            `${data.employee.name}${data.employee.position ? ' - ' + data.employee.position : ''}`;
+
+        detectedStatusElement.textContent =
+            'Wajah dikenali. Menyimpan absensi...';
+
+        autoSubmitInProgress = true;
+        attendanceForm.requestSubmit();
+
+    } catch (e) {
+        detectedStatusElement.textContent = 'Gagal memverifikasi wajah.';
+    } finally {
+        autoScanLocked = false;
+    }
+};
+
+/* ============================================================
+   AUTO SCAN LOOP (FIX UTAMA)
+============================================================ */
+const startAutoScan = () => {
+    if (autoScanTimer) return;
+
+    const loop = async () => {
+        if (autoSubmitInProgress || !videoElement.srcObject) {
+            autoScanTimer = setTimeout(loop, 2000);
+            return;
+        }
+
+        const snapshot = await captureSnapshot();
+        if (snapshot) {
             await handleIdentification(snapshot);
-        });
+        }
 
-        attendanceTypeInputs.forEach((input) => {
-            input.addEventListener('change', () => {
-                updateAttendanceTypeState();
-                resetDetectedEmployee();
-            });
-        });
-    </script>
+        autoScanTimer = setTimeout(loop, 4000);
+    };
+
+    loop();
+};
+
+/* ============================================================
+   MANUAL BUTTON
+============================================================ */
+captureButton.addEventListener('click', async () => {
+    resetDetectedEmployee();
+    const snapshot = await captureSnapshot();
+    await handleIdentification(snapshot);
+});
+
+/* ============================================================
+   FORM GUARD
+============================================================ */
+attendanceForm.addEventListener('submit', (e) => {
+    if (!snapshotInput.value) {
+        e.preventDefault();
+        detectedStatusElement.textContent =
+            'Scan wajah wajib dilakukan.';
+    }
+});
+
+/* ============================================================
+   START
+============================================================ */
+startCameraStream();
+</script>
 </x-app-layout>
