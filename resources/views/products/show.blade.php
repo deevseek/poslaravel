@@ -4,6 +4,29 @@
         <p class="text-gray-600">Informasi lengkap produk dan pergerakan stok terakhir.</p>
     </div>
 
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-hidden {
+                display: none !important;
+            }
+            #barcode-print,
+            #barcode-print * {
+                visibility: visible;
+            }
+            #barcode-print {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+        }
+    </style>
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             <dl class="space-y-4">
@@ -49,30 +72,57 @@
             </div>
         </div>
 
-        <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-semibold text-gray-900">Pergerakan Stok Terbaru</h2>
-            <p class="text-sm text-gray-600 mb-4">Catatan stok terbaru untuk produk ini.</p>
+        <div class="space-y-6">
+            <div id="barcode-print" class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">Barcode &amp; QR Produk</h2>
+                        <p class="text-sm text-gray-600">Gunakan untuk cetak label dan pemindaian barcode/QR standar.</p>
+                    </div>
+                    <button type="button" onclick="window.print()" class="print-hidden rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Cetak Label
+                    </button>
+                </div>
 
-            <ul class="space-y-3">
-                @forelse ($product->stockMovements as $movement)
-                    <li class="rounded-lg border border-gray-100 px-4 py-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-semibold text-gray-900">{{ $movement->created_at->format('d M Y H:i') }}</span>
-                            <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $movement->type === 'in' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
-                                {{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}
-                            </span>
-                        </div>
-                        <p class="mt-1 text-sm text-gray-700">Jumlah: {{ $movement->quantity }}</p>
-                        @if ($movement->note)
-                            <p class="text-sm text-gray-500">Catatan: {{ $movement->note }}</p>
-                        @endif
-                    </li>
-                @empty
-                    <li class="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500">
-                        Belum ada pergerakan stok untuk produk ini.
-                    </li>
-                @endforelse
-            </ul>
+                <div class="mt-5 grid gap-4 md:grid-cols-2">
+                    <div class="rounded-lg border border-gray-100 px-4 py-4 text-center">
+                        <p class="text-sm font-medium text-gray-700">Barcode (Code 128)</p>
+                        <img class="mx-auto mt-3 h-20 w-auto" src="{{ $barcodeUrl }}" alt="Barcode {{ $barcodeValue }}" loading="lazy">
+                        <p class="mt-2 text-xs text-gray-500">{{ $barcodeValue }}</p>
+                    </div>
+                    <div class="rounded-lg border border-gray-100 px-4 py-4 text-center">
+                        <p class="text-sm font-medium text-gray-700">QR Code</p>
+                        <img class="mx-auto mt-3 h-32 w-32" src="{{ $qrUrl }}" alt="QR {{ $barcodeValue }}" loading="lazy">
+                        <p class="mt-2 text-xs text-gray-500">Scan untuk SKU: {{ $barcodeValue }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-semibold text-gray-900">Pergerakan Stok Terbaru</h2>
+                <p class="text-sm text-gray-600 mb-4">Catatan stok terbaru untuk produk ini.</p>
+
+                <ul class="space-y-3">
+                    @forelse ($product->stockMovements as $movement)
+                        <li class="rounded-lg border border-gray-100 px-4 py-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-semibold text-gray-900">{{ $movement->created_at->format('d M Y H:i') }}</span>
+                                <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $movement->type === 'in' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
+                                    {{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}
+                                </span>
+                            </div>
+                            <p class="mt-1 text-sm text-gray-700">Jumlah: {{ $movement->quantity }}</p>
+                            @if ($movement->note)
+                                <p class="text-sm text-gray-500">Catatan: {{ $movement->note }}</p>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500">
+                            Belum ada pergerakan stok untuk produk ini.
+                        </li>
+                    @endforelse
+                </ul>
+            </div>
         </div>
     </div>
 </x-app-layout>
