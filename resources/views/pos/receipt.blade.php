@@ -2,170 +2,102 @@
 
 <style>
 /* =====================================================
-    PENGATURAN PRINTING
+    PRINT SETTINGS
 ===================================================== */
 @media print {
     @page { margin: 0; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
     
-    /* Ukuran Dinamis Berdasarkan Format */
     .receipt-layout[data-format="standard"] { width: 210mm; }
     .receipt-layout[data-format="thermal80"] { width: 80mm; }
     .receipt-layout[data-format="thermal58"] { width: 58mm; }
 
-    html, body, main, div[class*="py-"], div[class*="max-w-"] { 
-        margin: 0 !important; 
-        padding: 0 !important; 
-    }
-
     body * { visibility: hidden; }
-    
-    .receipt-layout, .receipt-layout * {
-        visibility: visible;
-    }
-
+    .receipt-layout, .receipt-layout * { visibility: visible; }
     .receipt-layout {
-        position: absolute;
-        left: 0;
-        top: 0 !important; 
-        width: 100% !important;
-        border: none !important;
-        padding: 5mm 10mm; 
-        box-sizing: border-box;
+        position: absolute; left: 0; top: 0; width: 100%;
+        padding: 5mm 5mm; box-sizing: border-box;
     }
-
-    .receipt-layout[data-format^="thermal"] {
-        padding: 5mm 4mm !important;
-    }
-
     .no-print { display: none !important; }
 }
 
 /* =====================================================
-    TAMPILAN LAYAR (PREVIEW) & GLOBAL BOLD
+    GLOBAL BOLD & LAYOUT
 ===================================================== */
 .receipt-layout {
-    margin: 0 auto;
-    background: #fff;
-    color: #000;
     font-family: 'Courier New', Courier, monospace;
-    font-weight: bold; /* SEMUA TEXT JADI BOLD */
+    font-size: 10pt;
+    color: #000;
+    font-weight: bold; /* BASE BOLD */
 }
 
-/* Memastikan semua elemen di dalam kontainer mewarisi ketebalan font */
-.receipt-layout table, 
-.receipt-layout td, 
-.receipt-layout th, 
-.receipt-layout div, 
-.receipt-layout span {
-    font-weight: bold !important;
-}
+/* MEMAKSA SEMUA MENJADI BOLD */
+.receipt-layout * { font-weight: bold !important; }
 
-.header-table { width: 100%; border-spacing: 0; }
-.item-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
-.item-table th { border-top: 2pt solid #000; border-bottom: 2pt solid #000; padding: 4px; text-align: left; }
-.item-table td { padding: 4px 5px; border-right: 1px dashed #000; }
-.item-table td:last-child { border-right: none; }
+/* Table Reset */
+.receipt-layout table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.receipt-layout td, .receipt-layout th { vertical-align: top; padding: 3px 0; word-wrap: break-word; }
 
-.line-dashed { border-bottom: 2pt dashed #000; margin: 4px 0; }
-.line-double { border-bottom: 4px double #000; margin: 4px 0; }
-
+/* Utility */
 .text-right { text-align: right; }
 .text-center { text-align: center; }
-.logo-img { height: 50px; width: auto; }
+.line-dashed { border-bottom: 2pt dashed #000; margin: 6px 0; }
+.line-double { border-bottom: 4pt double #000; margin: 6px 0; }
 
-/* =====================================================
-    LOGIKA CENTERING UNTUK THERMAL
-===================================================== */
+/* Thermal Specific */
 .thermal-only { display: none; }
-
-.receipt-layout[data-format^="thermal"] .header-wrapper {
-    display: block !important;
-    text-align: center !important;
-}
-
-.receipt-layout[data-format^="thermal"] .logo-img {
-    margin: 0 auto 5px auto !important;
-    display: block;
-}
-
 .receipt-layout[data-format^="thermal"] .standard-only { display: none; }
 .receipt-layout[data-format^="thermal"] .thermal-only { display: block; }
+.receipt-layout[data-format^="thermal"] .header-wrapper { text-align: center !important; }
+.receipt-layout[data-format^="thermal"] .logo-img { margin: 0 auto 5px auto; display: block; }
 
-/* Penyesuaian font agar tetap tajam di 58mm */
+/* Font Scaling */
 .receipt-layout[data-format="thermal58"] { font-size: 9pt; }
-
-/* Gaya Tombol */
-.btn-format { @apply px-4 py-2 bg-gray-700 text-white rounded font-bold text-xs hover:bg-gray-600 transition; }
-.btn-print { @apply px-8 py-2 bg-blue-700 text-white rounded font-bold shadow-lg hover:bg-blue-600 transition; }
 </style>
 
-{{-- MENU PILIHAN FORMAT --}}
-<div class="max-w-4xl mx-auto p-4 no-print bg-gray-100 border-b flex flex-wrap justify-between items-center gap-4">
-    <div class="flex gap-2">
-        <button onclick="setFormat('standard')" class="btn-format">📄 A4 Standard</button>
-        <button onclick="setFormat('thermal80')" class="btn-format">🧾 Thermal 80mm</button>
-        <button onclick="setFormat('thermal58')" class="btn-format">🧾 Thermal 58mm</button>
-    </div>
-    
-    <div class="flex items-center gap-4">
-        <span class="text-xs text-gray-600 font-bold italic">Margin: None | Headers: Off</span>
-        <button onclick="window.print()" class="btn-print">
-            🖨️ CETAK STRUK BOLD
-        </button>
-    </div>
+<div class="no-print p-4 bg-gray-100 flex gap-2">
+    <button onclick="setFormat('standard')" class="px-4 py-2 bg-gray-700 text-white rounded font-bold">📄 A4</button>
+    <button onclick="setFormat('thermal80')" class="px-4 py-2 bg-gray-700 text-white rounded font-bold">🧾 80mm</button>
+    <button onclick="setFormat('thermal58')" class="px-4 py-2 bg-gray-700 text-white rounded font-bold">🧾 58mm</button>
+    <button onclick="window.print()" class="px-4 py-2 bg-blue-600 text-white rounded font-bold ml-auto">🖨️ CETAK</button>
 </div>
 
 <div class="receipt-layout" data-format="standard" id="receiptBox">
-    <table class="header-table">
-        <tr>
-            <td width="60%" style="vertical-align: middle;">
-                <div class="header-wrapper" style="display: flex; align-items: center;">
-                    @php
-                        $logo = $store['logo'] 
-                            ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo'])) 
-                            : null;
-                    @endphp
-                    @if($logo)
-                        <img src="{{ $logo }}" class="logo-img" style="margin-right: 12px;">
-                    @endif
-                    <div>
-                        <div style="font-size: 14pt; line-height: 1;">{{ strtoupper($store['name'] ?? 'INDOCOM') }}</div>
-                        <div style="font-size: 9pt; line-height: 1.2; margin-top: 4px;">
-                            {{ $store['address'] ?? 'Alamat' }}<br>
-                            WA: {{ $store['phone'] ?? '-' }}
-                        </div>
-                    </div>
-                </div>
-            </td>
-            <td width="40%" class="text-right standard-only" style="vertical-align: top;">
-                <div style="font-size: 12pt;">STRUK PEMBAYARAN</div>
-                <div style="font-size: 9pt;">
-                    No: {{ $transaction->invoice_number }}<br>
-                    Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <div class="thermal-only text-center" style="margin-top: 10px; border-top: 2pt dashed #000; padding-top: 5px;">
-        <div style="font-size: 11pt;">STRUK PEMBAYARAN</div>
-        <div>No: {{ $transaction->invoice_number }}</div>
-        <div>Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
+    <div class="header-wrapper">
+        @if(isset($store['logo']) && $store['logo'])
+            <img src="{{ asset($store['logo']) }}" class="logo-img" style="height: 50px; width: auto; margin-right: 10px; display: inline-block;">
+        @endif
+        <div style="display: inline-block; text-align: left; vertical-align: middle;">
+            <div style="font-size: 12pt; text-transform: uppercase;">{{ $store['name'] ?? 'NAMA TOKO' }}</div>
+            <div style="font-size: 9pt;">{{ $store['address'] ?? 'Alamat Toko' }}</div>
+            <div style="font-size: 9pt;">WA: {{ $store['phone'] ?? '-' }}</div>
+        </div>
     </div>
 
     <div class="line-double"></div>
+    <table style="font-size: 9pt;">
+        <tr>
+            <td style="text-align: left;">NO: {{ $transaction->invoice_number }}</td>
+            <td style="text-align: right;">{{ $transaction->created_at->format('d/m/y H:i') }}</td>
+        </tr>
+        <tr>
+            <td style="text-align: left;">KSR: {{ strtoupper(Auth::user()->name ?? 'Admin') }}</td>
+            <td style="text-align: right;">{{ strtoupper($transaction->customer_name ?? 'UMUM') }}</td>
+        </tr>
+    </table>
+    <div class="line-dashed"></div>
 
-    <table class="item-table">
+    <table>
         <thead>
-            <tr>
-                <th width="12%" class="text-center">QTY</th>
-                <th width="48%">DESKRIPSI</th>
-                <th width="40%" class="text-right">TOTAL</th>
+            <tr style="border-bottom: 2pt solid #000;">
+                <th style="width: 15%; text-align: center;">QTY</th>
+                <th style="width: 50%; text-align: left;">ITEM</th>
+                <th style="width: 35%; text-align: right;">TOTAL</th>
             </tr>
         </thead>
         <tbody>
-            @foreach($transaction->items as $index => $item)
-            <tr style="font-size: 10pt;">
+            @foreach($transaction->items as $item)
+            <tr>
                 <td class="text-center">{{ $item->quantity }}</td>
                 <td>{{ strtoupper($item->product?->name ?? 'Item') }}</td>
                 <td class="text-right">{{ number_format($item->total, 0, ',', '.') }}</td>
@@ -176,44 +108,37 @@
 
     <div class="line-dashed"></div>
 
-    <table width="100%">
+    <table style="width: 100%;">
         <tr>
-            <td width="40%" class="standard-only" style="font-size: 8.5pt; vertical-align: top;">
-                * Barang yang sudah dibeli tidak dapat ditukar.<br>
-                * Simpan struk sebagai bukti sah.
+            <td style="width: 40%; font-size: 8pt;" class="standard-only">
+                * Barang yang dibeli tidak dapat ditukar<br>
+                * Simpan struk sebagai bukti
             </td>
-            <td width="60%">
-                <table width="100%" style="font-size: 11pt;">
+            <td style="width: 60%;">
+                <table style="width: 100%;">
                     <tr>
                         <td class="text-right">TOTAL :</td>
-                        <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-size: 11pt;">{{ number_format($transaction->total, 0, ',', '.') }}</td>
                     </tr>
                     <tr>
                         <td class="text-right">BAYAR :</td>
-                        <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                        <td class="text-right">{{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
                     </tr>
                     <tr>
-                        <td class="text-right">KEMBALI:</td>
-                        <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                        <td class="text-right">KEMBALI :</td>
+                        <td class="text-right">{{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </td>
         </tr>
     </table>
 
-    <div class="text-center" style="margin-top: 10mm; font-size: 10pt;">
-        --- TERIMA KASIH TELAH BERBELANJA ---
-        <div class="thermal-only" style="font-size: 8pt; margin-top: 6px;">
-            BARANG YANG SUDAH DIBELI<br>TIDAK DAPAT DITUKAR.
-        </div>
+    <div class="text-center" style="margin-top: 15px;">
+        --- TERIMA KASIH ---
     </div>
 </div>
 
 <script>
-function setFormat(format) {
-    const box = document.getElementById('receiptBox');
-    box.setAttribute('data-format', format);
-}
+function setFormat(fmt) { document.getElementById('receiptBox').setAttribute('data-format', fmt); }
 </script>
-
 </x-app-layout>
