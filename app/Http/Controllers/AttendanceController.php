@@ -220,7 +220,7 @@ class AttendanceController extends Controller
         ]);
 
         try {
-            $identification = $this->faceRecognition->identifyFace($validated['face_recognition_snapshot']);
+            $identification = $this->faceRecognition->verifyFace($validated['face_recognition_snapshot']);
 
             $facesDetected = $identification['faces_detected'] ?? null;
 
@@ -256,7 +256,7 @@ class AttendanceController extends Controller
                     'matched' => false,
                     'faces_detected' => $identification['faces_detected'] ?? 1,
                     'error' => 'face_not_matched',
-                    'message' => 'Wajah terdeteksi tetapi tidak cocok dengan data karyawan.',
+                    'message' => $this->mapFaceRecognitionError('not_matched'),
                 ], 404);
             }
 
