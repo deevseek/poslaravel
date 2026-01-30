@@ -109,7 +109,9 @@ class FaceRecognitionService
      ===================================================== */
     public function identifyFace(string $base64Image): array
     {
-        $response = $this->postBase64Json($this->identifyPath, $base64Image, [], true);
+        $response = $this->isBase64Endpoint($this->identifyPath)
+            ? $this->postBase64Json($this->identifyPath, $base64Image, [], true)
+            : $this->postMultipart($this->identifyPath, $base64Image, [], true);
 
         return $this->normalizePayload($response, 'identify');
     }
@@ -180,7 +182,7 @@ class FaceRecognitionService
     ): array
     {
         $url = $this->resolveUrl($path);
-        $payload = array_merge($payload, ['image' => $base64Image]);
+        $payload = array_merge($payload, ['image' => $this->normalizeBase64Image($base64Image)]);
 
         try {
             $response = Http::timeout($this->timeout)
@@ -326,6 +328,15 @@ class FaceRecognitionService
         }
 
         return [$decodedImage, Str::uuid() . '.' . $extension];
+    }
+
+    private function normalizeBase64Image(string $image): string
+    {
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image) === 1) {
+            return substr($image, strpos($image, ',') + 1);
+        }
+
+        return $image;
     }
 
     private function isBase64Endpoint(string $path): bool
