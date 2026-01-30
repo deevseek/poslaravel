@@ -19,12 +19,26 @@ class DashboardController extends Controller
     {
         $today = now();
         $days = max(1, $request->integer('days', 7));
+        $salesSources = ['pos', 'service'];
 
-        $todaySales = Transaction::whereDate('created_at', $today)->sum('total');
-        $monthlySales = Transaction::whereYear('created_at', $today->year)
-            ->whereMonth('created_at', $today->month)
-            ->sum('total');
-        $transactionsToday = Transaction::whereDate('created_at', $today)->count();
+        $todaySales = Finance::withoutProductAssets()
+            ->whereDate('recorded_at', $today)
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->whereIn('source', $salesSources)
+            ->sum('nominal');
+        $monthlySales = Finance::withoutProductAssets()
+            ->whereYear('recorded_at', $today->year)
+            ->whereMonth('recorded_at', $today->month)
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->whereIn('source', $salesSources)
+            ->sum('nominal');
+        $transactionsToday = Finance::whereDate('recorded_at', $today)
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->whereIn('source', $salesSources)
+            ->count();
 
         $customersCount = Customer::count();
         $productsCount = Product::count();
@@ -37,10 +51,17 @@ class DashboardController extends Controller
         $financeStart = now()->subDays($days - 1)->startOfDay();
         $financeEnd = now()->endOfDay();
 
-        $financeSummary = Finance::selectRaw('DATE(recorded_at) as date')
+        $financeSummary = Finance::whereBetween('recorded_at', [$financeStart, $financeEnd])
+            ->where(function ($query) {
+                $query->whereNotIn('type', ['inventory', 'Persediaan'])
+                    ->where(function ($builder) {
+                        $builder->whereNull('category')
+                            ->orWhere('category', 'not like', '%Persediaan%');
+                    });
+            })
+            ->selectRaw('DATE(recorded_at) as date')
             ->selectRaw("SUM(CASE WHEN type = 'income' AND (reference_type IS NULL OR reference_type != 'Product') THEN nominal ELSE 0 END) as income")
             ->selectRaw("SUM(CASE WHEN type = 'expense' THEN nominal ELSE 0 END) as expense")
-            ->whereBetween('recorded_at', [$financeStart, $financeEnd])
             ->groupBy('date')
             ->orderBy('date')
             ->get()
