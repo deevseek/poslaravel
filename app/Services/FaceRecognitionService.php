@@ -26,7 +26,7 @@ class FaceRecognitionService
         $this->healthUrl = (string) config('attendance.face_api_health_url');
         $this->registerPath = (string) config('attendance.face_api_register_path', '/register-face');
         $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face');
-        $this->identifyPath = (string) config('attendance.face_api_identify_path', '/identify-face');
+        $this->identifyPath = (string) config('attendance.face_api_identify_path', '/identify-face-base64');
         $this->timeout   = (int) config('attendance.timeout', 20);
     }
 
@@ -109,7 +109,7 @@ class FaceRecognitionService
      ===================================================== */
     public function identifyFace(string $base64Image): array
     {
-        $response = $this->postMultipart($this->identifyPath, $base64Image, [], true);
+        $response = $this->postBase64Json($this->identifyPath, $base64Image, [], true);
 
         return $this->normalizePayload($response, 'identify');
     }
