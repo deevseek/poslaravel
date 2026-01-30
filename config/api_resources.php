@@ -23,14 +23,9 @@ use App\Models\TransactionItem;
 use App\Models\User;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
-use App\Modules\Attendance\Models\Attendance as AttendanceLog;
 
 return [
     'resources' => [
-        'attendance-logs' => [
-            'model' => AttendanceLog::class,
-            'searchable' => ['user_id', 'type', 'device_info'],
-        ],
         'attendances' => [
             'model' => Attendance::class,
             'searchable' => ['employee_id', 'attendance_date', 'status', 'method'],
