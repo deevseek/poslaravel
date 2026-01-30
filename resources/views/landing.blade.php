@@ -29,10 +29,6 @@
                     <a href="#harga" class="text-sm font-medium text-slate-300 hover:text-white">Harga</a>
                     <a href="#daftar" class="text-sm font-medium text-slate-300 hover:text-white">Daftar</a>
                 </div>
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('login') }}" class="hidden rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition hover:border-white/50 hover:bg-white/5 md:inline-flex">Login</a>
-                    <a href="#daftar" class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-white/20 transition hover:-translate-y-0.5 hover:bg-slate-100">Coba Gratis</a>
-                </div>
             </div>
         </header>
 
@@ -322,7 +318,6 @@
             <p>&copy; {{ date('Y') }} {{ config('app.name', 'POS Dealer') }}. Semua hak dilindungi.</p>
             <div class="flex gap-4">
                 <a href="#daftar" class="hover:text-white">Daftar</a>
-                <a href="{{ route('login') }}" class="hover:text-white">Login Admin</a>
             </div>
         </div>
     </footer>
