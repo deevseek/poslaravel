@@ -107,56 +107,57 @@
                     </div>
                 </div>
                 <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <!-- KIRI: KAMERA -->
-                <div class="flex justify-center">
-                    <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-black w-[260px] h-[180px]">
-                        <video
-                            id="face-recognition-webcam"
-                            class="h-full w-full object-cover"
-                            autoplay
-                            playsinline
-                            muted>
-                        </video>
-                    </div>
-                </div>
-
-                <!-- KANAN: STATUS & KONTROL -->
-                <div class="space-y-3">
-                    <p id="face-recognition-webcam-status" class="text-xs text-gray-500">
-                        Izinkan akses kamera agar pratinjau webcam tampil.
-                    </p>
-
-                    <div class="flex items-center gap-3">
-                        <button
-                            type="button"
-                            id="face-recognition-capture"
-                            class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
-                            Scan Wajah
-                        </button>
-                        <span class="text-xs text-gray-500">Klik untuk mengambil foto terbaru</span>
+                    <!-- KIRI: KAMERA -->
+                    <div class="flex justify-center">
+                        <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-black w-[260px] h-[180px]">
+                            <video
+                                id="face-recognition-webcam"
+                                class="h-full w-full object-cover"
+                                autoplay
+                                playsinline
+                                muted>
+                            </video>
+                        </div>
                     </div>
 
-                    <!-- WAJIB ADA: snapshot hidden input -->
-                    <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot"
-                        value="{{ old('face_recognition_snapshot') }}">
+                    <!-- KANAN: STATUS & KONTROL -->
+                    <div class="space-y-3">
+                        <p id="face-recognition-webcam-status" class="text-xs text-gray-500">
+                            Izinkan akses kamera agar pratinjau webcam tampil.
+                        </p>
 
-                    <!-- WAJIB ADA: canvas hidden -->
-                    <canvas id="face-recognition-canvas" class="hidden"></canvas>
+                        <div class="flex items-center gap-3">
+                            <button
+                                type="button"
+                                id="face-recognition-capture"
+                                class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                                Scan Wajah
+                            </button>
+                            <span class="text-xs text-gray-500">Klik untuk mengambil foto terbaru</span>
+                        </div>
 
-                    <div>
-                        <img
-                            id="face-recognition-preview"
-                            src="{{ old('face_recognition_snapshot') }}"
-                            alt="Pratinjau scan wajah"
-                            class="{{ old('face_recognition_snapshot') ? '' : 'hidden' }} h-24 w-24 rounded-lg border border-gray-200 object-cover">
+                        <!-- WAJIB ADA: snapshot hidden input -->
+                        <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot"
+                            value="{{ old('face_recognition_snapshot') }}">
+
+                        <!-- WAJIB ADA: canvas hidden -->
+                        <canvas id="face-recognition-canvas" class="hidden"></canvas>
+
+                        <div>
+                            <img
+                                id="face-recognition-preview"
+                                src="{{ old('face_recognition_snapshot') }}"
+                                alt="Pratinjau scan wajah"
+                                class="{{ old('face_recognition_snapshot') ? '' : 'hidden' }} h-24 w-24 rounded-lg border border-gray-200 object-cover">
+                        </div>
+
+                        @error('face_recognition_snapshot')
+                            <p class="text-sm text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
-
-                    @error('face_recognition_snapshot')
-                        <p class="text-sm text-red-600">{{ $message }}</p>
-                    @enderror
                 </div>
             </div>
-
+        </div>
 
         <div class="flex justify-end gap-3">
             <a href="{{ route('attendances.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</a>
@@ -193,25 +194,25 @@
             return document.querySelector('input[name="attendance_type"]:checked')?.value || 'checkin';
         };
 
-            const updateAttendanceTypeState = () => {
-                const attendanceType = getAttendanceType();
-                if (attendanceType === 'checkout') {
-                    checkInInput.required = false;
-                    checkInInput.disabled = true;
-                    checkInInput.classList.add('bg-gray-100');
-                    checkOutInput.required = true;
-                    checkOutInput.disabled = false;
-                    checkOutInput.classList.remove('bg-gray-100');
-                } else {
-                    checkInInput.disabled = false;
-                    checkInInput.required = true;
-                    checkInInput.classList.remove('bg-gray-100');
-                    checkOutInput.required = false;
-                    checkOutInput.disabled = true;
-                    checkOutInput.classList.add('bg-gray-100');
-                    checkOutInput.value = '';
-                }
-            };
+        const updateAttendanceTypeState = () => {
+            const attendanceType = getAttendanceType();
+            if (attendanceType === 'checkout') {
+                checkInInput.required = false;
+                checkInInput.disabled = true;
+                checkInInput.classList.add('bg-gray-100');
+                checkOutInput.required = true;
+                checkOutInput.disabled = false;
+                checkOutInput.classList.remove('bg-gray-100');
+            } else {
+                checkInInput.disabled = false;
+                checkInInput.required = true;
+                checkInInput.classList.remove('bg-gray-100');
+                checkOutInput.required = false;
+                checkOutInput.disabled = true;
+                checkOutInput.classList.add('bg-gray-100');
+                checkOutInput.value = '';
+            }
+        };
 
         updateAttendanceTypeState();
 
@@ -276,23 +277,33 @@
             }
         };
 
-        if (navigator.mediaDevices?.getUserMedia) {
+        const startCameraStream = () => {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                statusElement.textContent = 'Perangkat ini tidak mendukung akses kamera melalui browser.';
+                return;
+            }
+
             navigator.mediaDevices
                 .getUserMedia({ video: { facingMode: 'user' } })
                 .then((stream) => {
                     videoElement.srcObject = stream;
-                    return videoElement.play();
-                })
-                .then(() => {
-                    statusElement.textContent = 'Arahkan wajah ke kamera. Sistem akan memindai otomatis.';
-                    startAutoScan();
+                    const onReady = () => {
+                        statusElement.textContent = 'Arahkan wajah ke kamera. Sistem akan memindai otomatis.';
+                        startAutoScan();
+                    };
+                    if (videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                        onReady();
+                    } else {
+                        videoElement.addEventListener('loadeddata', onReady, { once: true });
+                    }
+                    return videoElement.play().catch(() => {});
                 })
                 .catch(() => {
                     statusElement.textContent = 'Tidak dapat mengakses kamera. Pastikan izin kamera sudah diaktifkan.';
                 });
-        } else {
-            statusElement.textContent = 'Perangkat ini tidak mendukung akses kamera melalui browser.';
-        }
+        };
+
+        startCameraStream();
 
         requestLocation().catch(() => {});
 
