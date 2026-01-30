@@ -2,105 +2,141 @@
 
 <style>
 /* =====================================================
-    PRINT SETTINGS
+    PENGATURAN PRINTING - POSISI ZERO MARGIN
 ===================================================== */
 @media print {
-    @page { margin: 0; }
-    html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
-    
-    .receipt-layout[data-format="standard"] { width: 210mm; }
-    .receipt-layout[data-format="thermal80"] { width: 80mm; }
-    .receipt-layout[data-format="thermal58"] { width: 58mm; }
+    @page {
+        size: A4;
+        margin: 0; 
+    }
+
+    /* Menghilangkan padding wrapper dari template agar nempel ke atas */
+    html, body, main, div[class*="py-"], div[class*="max-w-"] { 
+        margin: 0 !important; 
+        padding: 0 !important; 
+    }
 
     body * { visibility: hidden; }
-    .receipt-layout, .receipt-layout * { visibility: visible; }
-    .receipt-layout {
-        position: absolute; left: 0; top: 0; width: 100%;
-        padding: 5mm 5mm; box-sizing: border-box;
+    
+    .receipt-layout, .receipt-layout * {
+        visibility: visible;
     }
+
+    .receipt-layout {
+        position: absolute;
+        left: 0;
+        top: 0 !important; 
+        width: 100% !important;
+        border: none !important;
+        /* Jarak aman 5mm agar tidak terpotong fisik printer */
+        padding: 5mm 10mm 0 10mm !important; 
+        box-sizing: border-box;
+    }
+
     .no-print { display: none !important; }
 }
 
 /* =====================================================
-    GLOBAL BOLD & LAYOUT
+    TAMPILAN LAYAR (PREVIEW)
 ===================================================== */
 .receipt-layout {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 10pt;
+    margin: 0 auto;
+    background: #fff;
     color: #000;
-    font-weight: bold; /* BASE BOLD */
+    font-family: 'Courier New', Courier, monospace;
 }
 
-/* MEMAKSA SEMUA MENJADI BOLD */
-.receipt-layout * { font-weight: bold !important; }
+.header-table { width: 100%; border-spacing: 0; }
+.item-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+.item-table th { border-top: 1.5pt dashed #000; border-bottom: 1.5pt dashed #000; padding: 4px; text-align: left; }
+.item-table td { padding: 3px 5px; border-right: 1px dashed #000; }
+.item-table td:last-child { border-right: none; }
 
-/* Table Reset */
-.receipt-layout table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.receipt-layout td, .receipt-layout th { vertical-align: top; padding: 3px 0; word-wrap: break-word; }
-
-/* Utility */
+.line-dashed { border-bottom: 1.5pt dashed #000; margin: 4px 0; }
+.line-double { border-bottom: 3px double #000; margin: 4px 0; }
+.text-bold { font-weight: bold; }
 .text-right { text-align: right; }
 .text-center { text-align: center; }
-.line-dashed { border-bottom: 2pt dashed #000; margin: 6px 0; }
-.line-double { border-bottom: 4pt double #000; margin: 6px 0; }
 
-/* Thermal Specific */
-.thermal-only { display: none; }
-.receipt-layout[data-format^="thermal"] .standard-only { display: none; }
-.receipt-layout[data-format^="thermal"] .thermal-only { display: block; }
-.receipt-layout[data-format^="thermal"] .header-wrapper { text-align: center !important; }
-.receipt-layout[data-format^="thermal"] .logo-img { margin: 0 auto 5px auto; display: block; }
+.logo-img { height: 45px; width: auto; margin-right: 12px; }
 
-/* Font Scaling */
-.receipt-layout[data-format="thermal58"] { font-size: 9pt; }
+/* Gaya Tombol Cetak agar Mencolok */
+.btn-print {
+    display: block;
+    width: 100%;
+    background-color: #1e40af; /* Blue-800 */
+    color: white;
+    padding: 15px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.25rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    cursor: pointer;
+    transition: background 0.3s;
+    border: none;
+}
+.btn-print:hover { background-color: #1e3a8a; }
 </style>
 
-<div class="no-print p-4 bg-gray-100 flex gap-2">
-    <button onclick="setFormat('standard')" class="px-4 py-2 bg-gray-700 text-white rounded font-bold">📄 A4</button>
-    <button onclick="setFormat('thermal80')" class="px-4 py-2 bg-gray-700 text-white rounded font-bold">🧾 80mm</button>
-    <button onclick="setFormat('thermal58')" class="px-4 py-2 bg-gray-700 text-white rounded font-bold">🧾 58mm</button>
-    <button onclick="window.print()" class="px-4 py-2 bg-blue-600 text-white rounded font-bold ml-auto">🖨️ CETAK</button>
+<div class="max-w-4xl mx-auto p-4 no-print">
+    <button onclick="window.print()" class="btn-print">
+        🖨️ CETAK STRUK SEKARANG
+    </button>
 </div>
 
-<div class="receipt-layout" data-format="standard" id="receiptBox">
-    <div class="header-wrapper">
-        @if(isset($store['logo']) && $store['logo'])
-            <img src="{{ asset($store['logo']) }}" class="logo-img" style="height: 50px; width: auto; margin-right: 10px; display: inline-block;">
-        @endif
-        <div style="display: inline-block; text-align: left; vertical-align: middle;">
-            <div style="font-size: 12pt; text-transform: uppercase;">{{ $store['name'] ?? 'NAMA TOKO' }}</div>
-            <div style="font-size: 9pt;">{{ $store['address'] ?? 'Alamat Toko' }}</div>
-            <div style="font-size: 9pt;">WA: {{ $store['phone'] ?? '-' }}</div>
-        </div>
-    </div>
-
-    <div class="line-double"></div>
-    <table style="font-size: 9pt;">
+<div class="receipt-layout">
+    <table class="header-table">
         <tr>
-            <td style="text-align: left;">NO: {{ $transaction->invoice_number }}</td>
-            <td style="text-align: right;">{{ $transaction->created_at->format('d/m/y H:i') }}</td>
-        </tr>
-        <tr>
-            <td style="text-align: left;">KSR: {{ strtoupper(Auth::user()->name ?? 'Admin') }}</td>
-            <td style="text-align: right;">{{ strtoupper($transaction->customer_name ?? 'UMUM') }}</td>
+            <td width="60%" style="vertical-align: middle;">
+                <div style="display: flex; align-items: center;">
+                    @php
+                        $logo = $store['logo'] 
+                            ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo'])) 
+                            : null;
+                    @endphp
+                    @if($logo)
+                        <img src="{{ $logo }}" class="logo-img">
+                    @endif
+                    <div>
+                        <div class="text-bold" style="font-size: 13pt; line-height: 1;">{{ strtoupper($store['name'] ?? 'INDOCOM') }}</div>
+                        <div style="font-size: 8.5pt; line-height: 1.1; margin-top: 2px;">
+                            {{ $store['address'] ?? 'Alamat' }}<br>
+                            WA: {{ $store['phone'] ?? '-' }}
+                        </div>
+                    </div>
+                </div>
+            </td>
+            <td width="40%" class="text-right" style="vertical-align: top;">
+                <div class="text-bold" style="font-size: 11pt;">STRUK PEMBAYARAN</div>
+                <div style="font-size: 8.5pt;">
+                    No: {{ $transaction->invoice_number }}<br>
+                    Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}
+                </div>
+            </td>
         </tr>
     </table>
-    <div class="line-dashed"></div>
 
-    <table>
+    <div class="line-double"></div>
+
+    <table class="item-table">
         <thead>
-            <tr style="border-bottom: 2pt solid #000;">
-                <th style="width: 15%; text-align: center;">QTY</th>
-                <th style="width: 50%; text-align: left;">ITEM</th>
-                <th style="width: 35%; text-align: right;">TOTAL</th>
+            <tr>
+                <th width="5%" class="text-center">No</th>
+                <th width="50%">Deskripsi</th>
+                <th width="10%" class="text-center">Qty</th>
+                <th width="15%" class="text-right">Harga</th>
+                <th width="20%" class="text-right">Total</th>
             </tr>
         </thead>
         <tbody>
-            @foreach($transaction->items as $item)
-            <tr>
+            @foreach($transaction->items as $index => $item)
+            <tr style="font-size: 9.5pt;">
+                <td class="text-center">{{ $index + 1 }}</td>
+                <td>{{ $item->product?->name ?? 'Item' }}</td>
                 <td class="text-center">{{ $item->quantity }}</td>
-                <td>{{ strtoupper($item->product?->name ?? 'Item') }}</td>
-                <td class="text-right">{{ number_format($item->total, 0, ',', '.') }}</td>
+                <td class="text-right">{{ number_format($item->price, 0, ',', '.') }}</td>
+                <td class="text-right text-bold">{{ number_format($item->total, 0, ',', '.') }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -108,37 +144,34 @@
 
     <div class="line-dashed"></div>
 
-    <table style="width: 100%;">
+    <table width="100%">
         <tr>
-            <td style="width: 40%; font-size: 8pt;" class="standard-only">
-                * Barang yang dibeli tidak dapat ditukar<br>
-                * Simpan struk sebagai bukti
+            <td width="55%" style="font-size: 8pt; vertical-align: top;">
+                * Barang yang sudah dibeli tidak dapat ditukar.<br>
+                * Simpan struk ini sebagai bukti pembayaran sah.
             </td>
-            <td style="width: 60%;">
-                <table style="width: 100%;">
-                    <tr>
+            <td width="45%">
+                <table width="100%" style="font-size: 10pt;">
+                    <tr class="text-bold">
                         <td class="text-right">TOTAL :</td>
-                        <td class="text-right" style="font-size: 11pt;">{{ number_format($transaction->total, 0, ',', '.') }}</td>
+                        <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                     </tr>
                     <tr>
-                        <td class="text-right">BAYAR :</td>
-                        <td class="text-right">{{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                        <td class="text-right">Bayar :</td>
+                        <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
                     </tr>
                     <tr>
-                        <td class="text-right">KEMBALI :</td>
-                        <td class="text-right">{{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                        <td class="text-right">Kembali:</td>
+                        <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </td>
         </tr>
     </table>
 
-    <div class="text-center" style="margin-top: 15px;">
-        --- TERIMA KASIH ---
+    <div class="text-center" style="margin-top: 15mm; font-size: 9pt;">
+        --- Terima Kasih Telah Berbelanja ---
     </div>
 </div>
 
-<script>
-function setFormat(fmt) { document.getElementById('receiptBox').setAttribute('data-format', fmt); }
-</script>
 </x-app-layout>
