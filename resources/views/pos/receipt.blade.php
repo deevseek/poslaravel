@@ -174,6 +174,24 @@
         </tbody>
     </table>
 
+    @php
+        $warrantyItems = $transaction->items->filter(fn ($item) => ($item->product?->warranty_days ?? 0) > 0);
+    @endphp
+    @if ($warrantyItems->isNotEmpty())
+        <div class="line-dashed"></div>
+
+        <div style="font-size: 9pt;">
+            @foreach ($warrantyItems as $item)
+                @php
+                    $warrantyDays = (int) ($item->product?->warranty_days ?? 0);
+                    $expiryDate = $transaction->created_at->copy()->addDays($warrantyDays);
+                @endphp
+                GARANSI {{ strtoupper($item->product?->name ?? 'ITEM') }}: {{ $warrantyDays }} HARI<br>
+                S/D: {{ $expiryDate->translatedFormat('d F Y') }}<br>
+            @endforeach
+        </div>
+    @endif
+
     <div class="line-dashed"></div>
 
     <table width="100%">
