@@ -187,7 +187,8 @@ td { vertical-align: top; padding: 2px 0; }
             <td width="40%">
                 @if ($service->warranty_days > 0)
                     <div style="border: 2pt solid #000; padding: 3px; display: inline-block; font-size: 8.5pt;">
-                        GARANSI: {{ $service->warranty_days }} HARI
+                        GARANSI: {{ $service->warranty_days }} HARI<br>
+                        S/D: {{ $transaction->created_at->copy()->addDays($service->warranty_days)->translatedFormat('d F Y') }}
                     </div>
                 @endif
             </td>
