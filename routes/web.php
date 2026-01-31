@@ -180,6 +180,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('tenants.sync-migrations');
         Route::post('tenants/sync-roles', [TenantController::class, 'syncRoles'])
             ->name('tenants.sync-roles');
+        Route::post('tenants/{tenant}/reset-database', [TenantController::class, 'resetDatabase'])
+            ->name('tenants.reset-database');
 
         Route::get('tenant-registrations', [TenantRegistrationController::class, 'index'])
             ->name('tenant-registrations.index');
