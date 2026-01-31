@@ -1,26 +1,18 @@
-import os
-import io
-import time
-import uuid
 import base64
+import io
 import logging
+import os
+import time
 from collections.abc import Mapping
 from typing import Optional, Tuple
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, UploadFile, File, Form, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, root_validator
+from fastapi.responses import JSONResponse
 from PIL import Image, ImageOps
-from deepface import DeepFace
-
-# ======================================================
-# CPU ONLY (AMAN SERVER)
-# ======================================================
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
-os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+from pydantic import BaseModel, Field, root_validator
 
 # ======================================================
 # LOGGING
@@ -34,18 +26,15 @@ logger = logging.getLogger("face_recognition_service")
 # ======================================================
 # CONFIG
 # ======================================================
-MODEL_NAME = os.getenv("FACE_MODEL_NAME", "Facenet512")
-DETECTOR = os.getenv("FACE_DETECTOR", "retinaface")
-THRESHOLD = float(os.getenv("FACE_THRESHOLD", "0.60"))
-
-EMBED_DIR = os.getenv("FACE_EMBED_DIR", "/www/wwwroot/poskomputer/storage/faces")
-DEBUG_DIR = os.getenv("FACE_DEBUG_DIR", "/www/wwwroot/poskomputer/storage/face_debug")
+DATASET_DIR = os.getenv("FACE_DATASET_DIR", "/www/wwwroot/poskomputer/storage/face_dataset")
+TRAINER_PATH = os.getenv("FACE_TRAINER_PATH", "/www/wwwroot/poskomputer/storage/face_recognizer/trainner.yml")
+CASCADE_PATH = os.getenv("FACE_CASCADE_PATH", "faceclassifier.xml")
+LBPH_THRESHOLD = float(os.getenv("FACE_LBPH_THRESHOLD", "70"))
 MAX_SIDE = int(os.getenv("FACE_MAX_SIDE", "1280"))
-FACE_SIZE = int(os.getenv("FACE_SIZE", "160"))
-ENABLE_DEBUG = os.getenv("FACE_DEBUG", "0") == "1"
+MIN_FACE_SIZE = int(os.getenv("FACE_MIN_SIZE", "80"))
 
-os.makedirs(EMBED_DIR, exist_ok=True)
-os.makedirs(DEBUG_DIR, exist_ok=True)
+os.makedirs(DATASET_DIR, exist_ok=True)
+os.makedirs(os.path.dirname(TRAINER_PATH), exist_ok=True)
 
 # ======================================================
 # FASTAPI
@@ -62,33 +51,26 @@ app.add_middleware(
 # ======================================================
 # UTIL
 # ======================================================
-def now_tag():
+
+def now_tag() -> str:
     return time.strftime("%Y%m%d_%H%M%S")
 
-def normalize(v: np.ndarray) -> np.ndarray:
-    v = v.astype(np.float32).reshape(-1)
-    return v / np.linalg.norm(v)
 
-def cosine(a, b):
-    return float(np.dot(a, b))
-
-def resize_max(rgb):
-    h, w = rgb.shape[:2]
-    m = max(h, w)
-    if m <= MAX_SIDE:
+def resize_max(rgb: np.ndarray) -> np.ndarray:
+    height, width = rgb.shape[:2]
+    max_side = max(height, width)
+    if max_side <= MAX_SIDE:
         return rgb
-    scale = MAX_SIDE / m
-    return cv2.resize(rgb, (int(w * scale), int(h * scale)))
+    scale = MAX_SIDE / max_side
+    return cv2.resize(rgb, (int(width * scale), int(height * scale)))
 
-def save_debug(name, img):
-    if ENABLE_DEBUG:
-        cv2.imwrite(os.path.join(DEBUG_DIR, name), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
 
 def image_from_upload(upload: UploadFile) -> np.ndarray:
     raw = upload.file.read()
     img = Image.open(io.BytesIO(raw))
     img = ImageOps.exif_transpose(img).convert("RGB")
     return resize_max(np.array(img))
+
 
 def image_from_base64(b64: str) -> np.ndarray:
     if "," in b64:
@@ -97,6 +79,113 @@ def image_from_base64(b64: str) -> np.ndarray:
     img = Image.open(io.BytesIO(data))
     img = ImageOps.exif_transpose(img).convert("RGB")
     return resize_max(np.array(img))
+
+
+def load_detector() -> cv2.CascadeClassifier:
+    cascade_path = CASCADE_PATH
+    if not os.path.isfile(cascade_path):
+        default_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
+        cascade_path = default_path if os.path.isfile(default_path) else cascade_path
+
+    detector = cv2.CascadeClassifier(cascade_path)
+    if detector.empty():
+        raise RuntimeError(f"Face cascade not found or invalid: {cascade_path}")
+
+    logger.info("Using cascade classifier: %s", cascade_path)
+    return detector
+
+
+def build_recognizer():
+    if not hasattr(cv2, "face"):
+        raise RuntimeError("OpenCV face module not available. Use opencv-contrib-python(-headless).")
+    if hasattr(cv2.face, "LBPHFaceRecognizer_create"):
+        return cv2.face.LBPHFaceRecognizer_create()
+    if hasattr(cv2.face, "createLBPHFaceRecognizer"):
+        return cv2.face.createLBPHFaceRecognizer()
+    raise RuntimeError("LBPHFaceRecognizer is not available in this OpenCV build.")
+
+
+def detect_faces(gray: np.ndarray) -> Tuple[list[Tuple[int, int, int, int]], int]:
+    faces = detector.detectMultiScale(
+        gray,
+        scaleFactor=1.2,
+        minNeighbors=5,
+        minSize=(MIN_FACE_SIZE, MIN_FACE_SIZE),
+    )
+    return list(faces), len(faces)
+
+
+def extract_single_face(gray: np.ndarray) -> Tuple[Optional[np.ndarray], int]:
+    faces, count = detect_faces(gray)
+    if count != 1:
+        return None, count
+    x, y, w, h = faces[0]
+    return gray[y : y + h, x : x + w], count
+
+
+def parse_employee_id(image_path: str) -> Optional[int]:
+    base = os.path.basename(image_path)
+    parts = base.split(".")
+    if len(parts) >= 2 and parts[1].isdigit():
+        return int(parts[1])
+    stem = os.path.splitext(base)[0]
+    if stem.isdigit():
+        return int(stem)
+    for part in parts:
+        if part.isdigit():
+            return int(part)
+    return None
+
+
+def get_images_and_labels(path: str) -> Tuple[list[np.ndarray], list[int]]:
+    image_paths = [os.path.join(path, f) for f in os.listdir(path)]
+    face_samples: list[np.ndarray] = []
+    ids: list[int] = []
+
+    for image_path in image_paths:
+        if not os.path.isfile(image_path):
+            continue
+        image_id = parse_employee_id(image_path)
+        if image_id is None:
+            continue
+        try:
+            pil_image = Image.open(image_path).convert("L")
+        except Exception:
+            logger.exception("Failed to read image: %s", image_path)
+            continue
+        image_np = np.array(pil_image, "uint8")
+        faces, _ = detect_faces(image_np)
+        for (x, y, w, h) in faces:
+            face_samples.append(image_np[y : y + h, x : x + w])
+            ids.append(image_id)
+
+    return face_samples, ids
+
+
+def train_recognizer() -> bool:
+    faces, ids = get_images_and_labels(DATASET_DIR)
+    if not faces:
+        return False
+    recognizer = build_recognizer()
+    recognizer.train(faces, np.array(ids))
+    recognizer.save(TRAINER_PATH)
+    return True
+
+
+def load_recognizer():
+    if not os.path.isfile(TRAINER_PATH):
+        return None
+    recognizer = build_recognizer()
+    recognizer.read(TRAINER_PATH)
+    return recognizer
+
+
+def save_face_sample(face: np.ndarray, user_id: str) -> str:
+    filename = f"User.{user_id}.{now_tag()}.jpg"
+    path = os.path.join(DATASET_DIR, filename)
+    cv2.imwrite(path, face)
+    return path
+
 
 async def parse_base64_payload(request: Request) -> Mapping:
     data: Mapping = {}
@@ -125,63 +214,43 @@ async def parse_base64_payload(request: Request) -> Mapping:
         return {}
     return data
 
-def detect_face(rgb) -> Optional[np.ndarray]:
+
+def to_gray(rgb: np.ndarray) -> np.ndarray:
+    return cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+
+
+def parse_user_id(raw_id: Optional[str]) -> Optional[int]:
+    if raw_id is None:
+        return None
     try:
-        faces = DeepFace.extract_faces(
-            img_path=rgb,
-            detector_backend=DETECTOR,
-            enforce_detection=True,
-            align=True,
-        )
-    except Exception:
-        logger.exception("Face detection failed")
+        return int(raw_id)
+    except ValueError:
         return None
-    if len(faces) != 1:
-        return None
-    return faces[0]["face"]
 
-def ensure_uint8_rgb(face: np.ndarray) -> np.ndarray:
-    if face.dtype.kind in {"f", "c"}:
-        max_val = float(np.max(face)) if face.size else 0.0
-        if max_val <= 1.0:
-            face = face * 255.0
-        face = np.clip(face, 0, 255)
-        face = face.astype(np.uint8)
-    elif face.dtype != np.uint8:
-        face = np.clip(face, 0, 255).astype(np.uint8)
-    if face.ndim == 2:
-        face = cv2.cvtColor(face, cv2.COLOR_GRAY2RGB)
-    elif face.shape[2] == 4:
-        face = cv2.cvtColor(face, cv2.COLOR_RGBA2RGB)
-    return face
 
-def embed(face):
-    face = ensure_uint8_rgb(face)
-    face = cv2.resize(face, (FACE_SIZE, FACE_SIZE))
-    gray = cv2.cvtColor(face, cv2.COLOR_RGB2GRAY)
-    face = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
+# ======================================================
+# DETECTOR/RECOGNIZER INIT
+# ======================================================
 
-    rep = DeepFace.represent(
-        img_path=face,
-        model_name=MODEL_NAME,
-        detector_backend="skip",
-        enforce_detection=True,
-    )
-    return normalize(np.array(rep[0]["embedding"]))
-
-def emb_path(uid):
-    return os.path.join(EMBED_DIR, f"{uid}.npy")
+detector = load_detector()
 
 # ======================================================
 # HEALTH
 # ======================================================
+
 @app.get("/health")
 def health():
-    return {"ok": True, "model": MODEL_NAME}
+    return {
+        "ok": True,
+        "engine": "opencv-lbph",
+        "threshold": LBPH_THRESHOLD,
+    }
+
 
 # ======================================================
 # BASE64 SCHEMA
 # ======================================================
+
 class FaceBase64(BaseModel):
     image: str = Field(..., alias="image_base64")
     user_id: Optional[str] = None
@@ -199,55 +268,77 @@ class FaceBase64(BaseModel):
             values["image"] = values["image_base64"]
         return values
 
+
 # ======================================================
 # REGISTER (MULTIPART)
 # ======================================================
+
 @app.post("/register-face")
 def register_face(image: UploadFile = File(...), user_id: str = Form(...)):
     try:
         rgb = image_from_upload(image)
     except Exception:
         logger.exception("Invalid image upload")
-        return JSONResponse(400, {"error": "invalid_image"})
-    face = detect_face(rgb)
-    if face is None:
-        return JSONResponse(400, {"error": "no_face_detected"})
+        return JSONResponse(400, {"error": "invalid_image", "faces_detected": 0})
 
-    emb = embed(face)
-    np.save(emb_path(user_id), emb)
+    gray = to_gray(rgb)
+    face, face_count = extract_single_face(gray)
+    if face_count == 0:
+        return JSONResponse(400, {"error": "no_face_detected", "faces_detected": 0})
+    if face_count > 1:
+        return JSONResponse(400, {"error": "multiple_faces_detected", "faces_detected": face_count})
+
+    save_face_sample(face, user_id)
+    if not train_recognizer():
+        return JSONResponse(500, {"error": "training_failed", "faces_detected": 1})
 
     logger.info("REGISTER id=%s", user_id)
-    return {"status": "registered", "id": user_id}
+    return {"status": "registered", "id": user_id, "faces_detected": 1}
+
 
 # ======================================================
 # VERIFY (MULTIPART)
 # ======================================================
+
 @app.post("/verify-face")
 def verify_face(image: UploadFile = File(...), user_id: str = Form(...)):
-    path = emb_path(user_id)
-    if not os.path.exists(path):
-        return JSONResponse(404, {"matched": False})
+    recognizer = load_recognizer()
+    if recognizer is None:
+        return JSONResponse(404, {"matched": False, "faces_detected": 0})
 
-    stored = normalize(np.load(path))
     try:
         rgb = image_from_upload(image)
     except Exception:
         logger.exception("Invalid image upload")
-        return JSONResponse(400, {"matched": False, "error": "invalid_image"})
-    face = detect_face(rgb)
-    if face is None:
-        return JSONResponse(400, {"matched": False, "error": "no_face_detected"})
+        return JSONResponse(400, {"matched": False, "error": "invalid_image", "faces_detected": 0})
 
-    emb = embed(face)
-    sim = cosine(emb, stored)
-    matched = sim >= THRESHOLD
+    gray = to_gray(rgb)
+    face, face_count = extract_single_face(gray)
+    if face_count == 0:
+        return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
+    if face_count > 1:
+        return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
 
-    logger.info("VERIFY id=%s sim=%.4f matched=%s", user_id, sim, matched)
-    return {"matched": matched, "confidence": round(sim, 4)}
+    predicted_id, confidence = recognizer.predict(face)
+    requested_id = parse_user_id(user_id)
+    matched = requested_id is not None and predicted_id == requested_id and confidence <= LBPH_THRESHOLD
+
+    response = {
+        "matched": matched,
+        "confidence": round(float(confidence), 4),
+        "faces_detected": 1,
+    }
+    if not matched:
+        response["error"] = "face_not_matched"
+
+    logger.info("VERIFY id=%s predicted=%s conf=%.4f matched=%s", user_id, predicted_id, confidence, matched)
+    return response
+
 
 # ======================================================
 # REGISTER BASE64
 # ======================================================
+
 @app.post("/register-face-base64")
 async def register_face_base64(request: Request):
     payload = await parse_base64_payload(request)
@@ -262,20 +353,27 @@ async def register_face_base64(request: Request):
         rgb = image_from_base64(str(image_value))
     except Exception:
         logger.exception("Invalid base64 image")
-        return JSONResponse(400, {"error": "invalid_image"})
-    face = detect_face(rgb)
-    if face is None:
-        return JSONResponse(400, {"error": "no_face_detected"})
+        return JSONResponse(400, {"error": "invalid_image", "faces_detected": 0})
 
-    emb = embed(face)
-    np.save(emb_path(uid), emb)
+    gray = to_gray(rgb)
+    face, face_count = extract_single_face(gray)
+    if face_count == 0:
+        return JSONResponse(400, {"error": "no_face_detected", "faces_detected": 0})
+    if face_count > 1:
+        return JSONResponse(400, {"error": "multiple_faces_detected", "faces_detected": face_count})
+
+    save_face_sample(face, str(uid))
+    if not train_recognizer():
+        return JSONResponse(500, {"error": "training_failed", "faces_detected": 1})
 
     logger.info("REGISTER BASE64 id=%s", uid)
-    return {"status": "registered", "id": uid}
+    return {"status": "registered", "id": uid, "faces_detected": 1}
+
 
 # ======================================================
 # VERIFY BASE64
 # ======================================================
+
 @app.post("/verify-face-base64")
 async def verify_face_base64(request: Request):
     payload = await parse_base64_payload(request)
@@ -286,66 +384,75 @@ async def verify_face_base64(request: Request):
     if not image_value:
         return JSONResponse(422, {"matched": False, "error": "image required"})
 
-    path = emb_path(uid)
-    if not os.path.exists(path):
-        return JSONResponse(404, {"matched": False})
+    recognizer = load_recognizer()
+    if recognizer is None:
+        return JSONResponse(404, {"matched": False, "faces_detected": 0})
 
-    stored = normalize(np.load(path))
     try:
         rgb = image_from_base64(str(image_value))
     except Exception:
         logger.exception("Invalid base64 image")
-        return JSONResponse(400, {"matched": False, "error": "invalid_image"})
-    face = detect_face(rgb)
-    if face is None:
-        return JSONResponse(400, {"matched": False, "error": "no_face_detected"})
+        return JSONResponse(400, {"matched": False, "error": "invalid_image", "faces_detected": 0})
 
-    emb = embed(face)
-    sim = cosine(emb, stored)
-    matched = sim >= THRESHOLD
+    gray = to_gray(rgb)
+    face, face_count = extract_single_face(gray)
+    if face_count == 0:
+        return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
+    if face_count > 1:
+        return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
 
-    logger.info("VERIFY BASE64 id=%s sim=%.4f matched=%s", uid, sim, matched)
-    return {"matched": matched, "confidence": round(sim, 4)}
+    predicted_id, confidence = recognizer.predict(face)
+    requested_id = parse_user_id(str(uid))
+    matched = requested_id is not None and predicted_id == requested_id and confidence <= LBPH_THRESHOLD
+
+    response = {
+        "matched": matched,
+        "confidence": round(float(confidence), 4),
+        "faces_detected": 1,
+    }
+    if not matched:
+        response["error"] = "face_not_matched"
+
+    logger.info("VERIFY BASE64 id=%s predicted=%s conf=%.4f matched=%s", uid, predicted_id, confidence, matched)
+    return response
+
 
 # ======================================================
 # IDENTIFY BASE64
 # ======================================================
+
 @app.post("/identify-face-base64")
-def identify_face_base64(p: FaceBase64):
+def identify_face_base64(payload: FaceBase64):
+    recognizer = load_recognizer()
+    if recognizer is None:
+        return JSONResponse(404, {"matched": False, "faces_detected": 0})
+
     try:
-        rgb = image_from_base64(p.image)
+        rgb = image_from_base64(payload.image)
     except Exception:
         logger.exception("Invalid base64 image")
         return JSONResponse(400, {"matched": False, "error": "invalid_image", "faces_detected": 0})
-    face = detect_face(rgb)
-    if face is None:
+
+    gray = to_gray(rgb)
+    face, face_count = extract_single_face(gray)
+    if face_count == 0:
         return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
+    if face_count > 1:
+        return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
 
-    emb = embed(face)
-    best_id = None
-    best_sim = -1.0
+    predicted_id, confidence = recognizer.predict(face)
+    matched = confidence <= LBPH_THRESHOLD
 
-    for filename in os.listdir(EMBED_DIR):
-        if not filename.endswith(".npy"):
-            continue
-        uid = filename[:-4]
-        stored = normalize(np.load(emb_path(uid)))
-        sim = cosine(emb, stored)
-        if sim > best_sim:
-            best_sim = sim
-            best_id = uid
-
-    if best_id is None:
-        return {"matched": False, "confidence": 0, "faces_detected": 1}
-
-    matched = best_sim >= THRESHOLD
     response = {
         "matched": matched,
-        "confidence": round(best_sim, 4),
+        "confidence": round(float(confidence), 4),
         "faces_detected": 1,
     }
-    if matched:
-        response["user_id"] = best_id
 
-    logger.info("IDENTIFY BASE64 id=%s sim=%.4f matched=%s", best_id, best_sim, matched)
+    if matched:
+        response["user_id"] = str(predicted_id)
+    else:
+        response["error"] = "face_not_matched"
+
+    logger.info("IDENTIFY BASE64 predicted=%s conf=%.4f matched=%s", predicted_id, confidence, matched)
     return response
