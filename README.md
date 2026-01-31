@@ -63,6 +63,23 @@ Menjalankan Aplikasi
 - Jalankan server saja:
   php artisan serve
 
+Integrasi HRD + Face Recognition (main.py)
+1) Install dependency Python (untuk FastAPI service)
+   pip install -r requirements.txt
+
+2) Jalankan layanan face recognition
+   uvicorn main:app --host 0.0.0.0 --port 8001
+
+3) Pastikan konfigurasi .env Laravel mengarah ke service di atas
+   FACE_API_URL=http://127.0.0.1:8001
+   FACE_API_HEALTH_URL=http://127.0.0.1:8001/health
+   FACE_API_REGISTER_PATH=/register-face
+   FACE_API_VERIFY_PATH=/verify-face-base64
+   FACE_API_IDENTIFY_PATH=/identify-face-base64
+
+Catatan:
+- Dataset wajah dan model LBPH disimpan di folder storage/face_dataset dan storage/face_recognizer secara default (bisa diubah lewat env FACE_DATASET_DIR & FACE_TRAINER_PATH).
+
 Multi-Tenant & Subscription (Ringkas)
 - Domain utama: profesionalservis.my.id
 - Tenant menggunakan subdomain: {slug}.profesionalservis.my.id

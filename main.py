@@ -26,8 +26,13 @@ logger = logging.getLogger("face_recognition_service")
 # ======================================================
 # CONFIG
 # ======================================================
-DATASET_DIR = os.getenv("FACE_DATASET_DIR", "/www/wwwroot/poskomputer/storage/face_dataset")
-TRAINER_PATH = os.getenv("FACE_TRAINER_PATH", "/www/wwwroot/poskomputer/storage/face_recognizer/trainner.yml")
+PROJECT_ROOT = os.getenv("FACE_PROJECT_ROOT", os.getcwd())
+STORAGE_ROOT = os.path.join(PROJECT_ROOT, "storage")
+DATASET_DIR = os.getenv("FACE_DATASET_DIR", os.path.join(STORAGE_ROOT, "face_dataset"))
+TRAINER_PATH = os.getenv(
+    "FACE_TRAINER_PATH",
+    os.path.join(STORAGE_ROOT, "face_recognizer", "trainner.yml"),
+)
 CASCADE_PATH = os.getenv("FACE_CASCADE_PATH", "faceclassifier.xml")
 LBPH_THRESHOLD = float(os.getenv("FACE_LBPH_THRESHOLD", "70"))
 MAX_SIDE = int(os.getenv("FACE_MAX_SIDE", "1280"))
