@@ -233,6 +233,12 @@ def parse_user_id(raw_id: Optional[str]) -> Optional[int]:
         return None
 
 
+def get_client_host(request: Request) -> str:
+    if request.client:
+        return request.client.host
+    return "unknown"
+
+
 # ======================================================
 # DETECTOR/RECOGNIZER INIT
 # ======================================================
@@ -385,12 +391,15 @@ async def verify_face_base64(request: Request):
     image_value = payload.get("image") or payload.get("image_base64")
     uid = payload.get("user_id") or payload.get("employee_id")
     if not uid:
+        logger.info("VERIFY BASE64 missing user_id from %s", get_client_host(request))
         return JSONResponse(422, {"matched": False})
     if not image_value:
+        logger.info("VERIFY BASE64 missing image from %s for id=%s", get_client_host(request), uid)
         return JSONResponse(422, {"matched": False, "error": "image required"})
 
     recognizer = load_recognizer()
     if recognizer is None:
+        logger.info("VERIFY BASE64 recognizer not ready for id=%s", uid)
         return JSONResponse(404, {"matched": False, "faces_detected": 0})
 
     try:
@@ -402,8 +411,10 @@ async def verify_face_base64(request: Request):
     gray = to_gray(rgb)
     face, face_count = extract_single_face(gray)
     if face_count == 0:
+        logger.info("VERIFY BASE64 no face detected for id=%s", uid)
         return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
     if face_count > 1:
+        logger.info("VERIFY BASE64 multiple faces=%s for id=%s", face_count, uid)
         return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
 
     predicted_id, confidence = recognizer.predict(face)
@@ -427,9 +438,10 @@ async def verify_face_base64(request: Request):
 # ======================================================
 
 @app.post("/identify-face-base64")
-def identify_face_base64(payload: FaceBase64):
+def identify_face_base64(payload: FaceBase64, request: Request):
     recognizer = load_recognizer()
     if recognizer is None:
+        logger.info("IDENTIFY BASE64 recognizer not ready from %s", get_client_host(request))
         return JSONResponse(404, {"matched": False, "faces_detected": 0})
 
     try:
@@ -441,8 +453,10 @@ def identify_face_base64(payload: FaceBase64):
     gray = to_gray(rgb)
     face, face_count = extract_single_face(gray)
     if face_count == 0:
+        logger.info("IDENTIFY BASE64 no face detected from %s", get_client_host(request))
         return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
     if face_count > 1:
+        logger.info("IDENTIFY BASE64 multiple faces=%s from %s", face_count, get_client_host(request))
         return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
 
     predicted_id, confidence = recognizer.predict(face)
@@ -459,5 +473,11 @@ def identify_face_base64(payload: FaceBase64):
     else:
         response["error"] = "face_not_matched"
 
-    logger.info("IDENTIFY BASE64 predicted=%s conf=%.4f matched=%s", predicted_id, confidence, matched)
+    logger.info(
+        "IDENTIFY BASE64 predicted=%s conf=%.4f matched=%s from %s",
+        predicted_id,
+        confidence,
+        matched,
+        get_client_host(request),
+    )
     return response
