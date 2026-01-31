@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('attendances', function (Blueprint $table) {
-            $table->unsignedInteger('late_minutes')->default(0)->after('status');
-        });
+        if (!Schema::hasColumn('attendances', 'late_minutes')) {
+            Schema::table('attendances', function (Blueprint $table) {
+                $table->unsignedInteger('late_minutes')->default(0)->after('status');
+            });
+        }
     }
 
     /**
@@ -21,8 +23,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('attendances', function (Blueprint $table) {
-            $table->dropColumn('late_minutes');
-        });
+        if (Schema::hasColumn('attendances', 'late_minutes')) {
+            Schema::table('attendances', function (Blueprint $table) {
+                $table->dropColumn('late_minutes');
+            });
+        }
     }
 };
