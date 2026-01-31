@@ -116,10 +116,13 @@ class TenantController extends Controller
 
     public function resetDatabase(Tenant $tenant, TenantManager $tenantManager): RedirectResponse
     {
+        $tenantConnection = config('tenancy.tenant_connection', 'tenant');
+        $previousDefaultConnection = config('database.default');
+        $previousTenantDatabase = config("database.connections.{$tenantConnection}.database");
+
         try {
             $tenantManager->switchToTenantConnection($tenant);
-            $connectionName = config('tenancy.tenant_connection', 'tenant');
-            $connection = DB::connection($connectionName);
+            $connection = DB::connection($tenantConnection);
             $schema = $connection->getSchemaBuilder();
             $tables = $schema->getTableListing();
             $preserveTables = [
@@ -151,6 +154,11 @@ class TenantController extends Controller
             return redirect()
                 ->route('tenants.index')
                 ->withErrors(['general' => 'Gagal mereset database tenant. Silakan coba lagi.']);
+        } finally {
+            config(['database.default' => $previousDefaultConnection]);
+            config(["database.connections.{$tenantConnection}.database" => $previousTenantDatabase]);
+            DB::purge($tenantConnection);
+            DB::reconnect($previousDefaultConnection);
         }
 
         return redirect()
