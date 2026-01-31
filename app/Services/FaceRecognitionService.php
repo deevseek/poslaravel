@@ -82,12 +82,19 @@ class FaceRecognitionService
             'user_id' => (string) $employeeId,
         ];
 
-        $response = $this->postMultipart(
-            $this->registerPath,
-            $base64Image,
-            $payload,
-            true
-        );
+        $useBase64 = $this->isBase64Endpoint($this->registerPath);
+
+        try {
+            $response = $useBase64
+                ? $this->postBase64Json($this->registerPath, $base64Image, $payload, true)
+                : $this->postMultipart($this->registerPath, $base64Image, $payload, true);
+        } catch (FaceApiBadResponseException $exception) {
+            if (! $useBase64 && $this->looksLikeBase64Image($base64Image)) {
+                $response = $this->postBase64Json($this->registerPath, $base64Image, $payload, true);
+            } else {
+                throw $exception;
+            }
+        }
 
         return $this->normalizePayload($response, 'register');
     }
@@ -385,5 +392,14 @@ class FaceRecognitionService
     private function isBase64Endpoint(string $path): bool
     {
         return str_contains($path, 'base64');
+    }
+
+    private function looksLikeBase64Image(string $image): bool
+    {
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image) === 1) {
+            return true;
+        }
+
+        return base64_decode($image, true) !== false;
     }
 }
