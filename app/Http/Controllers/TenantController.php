@@ -6,10 +6,12 @@ use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Services\TenantProvisioningService;
+use App\Tenancy\Support\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -110,6 +112,50 @@ class TenantController extends Controller
         return redirect()
             ->route('tenants.index')
             ->with('success', 'Sinkronisasi role tenant berhasil dijalankan.');
+    }
+
+    public function resetDatabase(Tenant $tenant, TenantManager $tenantManager): RedirectResponse
+    {
+        try {
+            $tenantManager->switchToTenantConnection($tenant);
+            $connectionName = config('tenancy.tenant_connection', 'tenant');
+            $connection = DB::connection($connectionName);
+            $schema = $connection->getSchemaBuilder();
+            $tables = $schema->getTableListing();
+            $preserveTables = [
+                'migrations',
+                'users',
+                'roles',
+                'role_user',
+                'permissions',
+                'permission_role',
+                'settings',
+            ];
+
+            $schema->disableForeignKeyConstraints();
+
+            try {
+                foreach ($tables as $table) {
+                    if (in_array($table, $preserveTables, true)) {
+                        continue;
+                    }
+
+                    $connection->table($table)->truncate();
+                }
+            } finally {
+                $schema->enableForeignKeyConstraints();
+            }
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('tenants.index')
+                ->withErrors(['general' => 'Gagal mereset database tenant. Silakan coba lagi.']);
+        }
+
+        return redirect()
+            ->route('tenants.index')
+            ->with('success', "Database tenant {$tenant->name} berhasil direset.");
     }
 
     protected function syncSubscription(Tenant $tenant, array $validated): void

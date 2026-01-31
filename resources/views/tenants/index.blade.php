@@ -96,6 +96,10 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="flex items-center justify-end gap-2">
                                 <a href="{{ route('tenants.edit', $tenant) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">Kelola</a>
+                                <form action="{{ route('tenants.reset-database', $tenant) }}" method="POST" onsubmit="return confirm('Reset database tenant ini? Data yang tersisa hanya user, role, dan pengaturan toko.')">
+                                    @csrf
+                                    <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Reset DB</button>
+                                </form>
                             </div>
                         </td>
                     </tr>
