@@ -102,6 +102,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
+            'sku' => ['nullable', 'string', 'max:255', 'unique:products,sku,' . $product->id],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'pricing_mode' => ['required', Rule::in([
@@ -115,6 +116,12 @@ class ProductController extends Controller
         ]);
 
         $validated = $this->applyPricingRules($validated);
+
+        if (empty($validated['sku'])) {
+            $category = Category::findOrFail($validated['category_id']);
+            $validated['sku'] = Product::generateSku($category);
+        }
+
         $product->update($validated);
 
         return redirect()
