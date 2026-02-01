@@ -6,6 +6,7 @@ use App\Support\SubscriptionFeatureGate;
 use App\Support\SubscriptionFeatureService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (request()->isSecure() || request()->header('x-forwarded-proto') === 'https') {
+            URL::forceScheme('https');
+        }
+
         $this->loadMigrationsFrom([
             database_path('migrations/central'),
         ]);
