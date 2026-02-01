@@ -239,6 +239,67 @@ def get_client_host(request: Request) -> str:
     return "unknown"
 
 
+def resolve_identity(
+    form_user_id: Optional[str],
+    form_employee_id: Optional[str],
+    payload: Mapping,
+) -> Optional[str]:
+    for candidate in (form_user_id, form_employee_id, payload.get("user_id"), payload.get("employee_id")):
+        if candidate is not None and str(candidate).strip() != "":
+            return str(candidate)
+    return None
+
+
+def face_count_error(face_count: int) -> Optional[JSONResponse]:
+    if face_count == 0:
+        return JSONResponse(400, {"error": "no_face_detected", "faces_detected": 0, "matched": False})
+    if face_count > 1:
+        return JSONResponse(
+            400,
+            {
+                "error": "multiple_faces_detected",
+                "faces_detected": face_count,
+                "matched": False,
+            },
+        )
+    return None
+
+
+def build_user_response(user_id: Optional[str]) -> dict:
+    if user_id is None:
+        return {}
+    return {"user_id": str(user_id), "employee_id": str(user_id)}
+
+
+async def load_image_payload(
+    request: Request,
+    image: Optional[UploadFile],
+) -> tuple[Optional[np.ndarray], Optional[JSONResponse], Mapping]:
+    payload: Mapping = {}
+
+    if image is not None:
+        try:
+            rgb = image_from_upload(image)
+        except Exception:
+            logger.exception("Invalid image upload")
+            return None, JSONResponse(400, {"error": "invalid_image", "faces_detected": 0, "matched": False}), payload
+        return rgb, None, payload
+
+    payload = await parse_base64_payload(request)
+    image_value = payload.get("image") or payload.get("image_base64")
+
+    if not image_value:
+        return None, JSONResponse(422, {"error": "image required", "faces_detected": 0, "matched": False}), payload
+
+    try:
+        rgb = image_from_base64(str(image_value))
+    except Exception:
+        logger.exception("Invalid base64 image")
+        return None, JSONResponse(400, {"error": "invalid_image", "faces_detected": 0, "matched": False}), payload
+
+    return rgb, None, payload
+
+
 # ======================================================
 # DETECTOR/RECOGNIZER INIT
 # ======================================================
@@ -285,26 +346,34 @@ class FaceBase64(BaseModel):
 # ======================================================
 
 @app.post("/register-face")
-def register_face(image: UploadFile = File(...), user_id: str = Form(...)):
-    try:
-        rgb = image_from_upload(image)
-    except Exception:
-        logger.exception("Invalid image upload")
-        return JSONResponse(400, {"error": "invalid_image", "faces_detected": 0})
+async def register_face(
+    request: Request,
+    image: UploadFile = File(None),
+    user_id: Optional[str] = Form(None),
+    employee_id: Optional[str] = Form(None),
+):
+    rgb, error_response, payload = await load_image_payload(request, image)
+    if error_response is not None:
+        return error_response
+
+    identity = resolve_identity(user_id, employee_id, payload)
+    if not identity:
+        return JSONResponse(422, {"error": "user_id required", "faces_detected": 0, "matched": False})
 
     gray = to_gray(rgb)
     face, face_count = extract_single_face(gray)
-    if face_count == 0:
-        return JSONResponse(400, {"error": "no_face_detected", "faces_detected": 0})
-    if face_count > 1:
-        return JSONResponse(400, {"error": "multiple_faces_detected", "faces_detected": face_count})
+    error_response = face_count_error(face_count)
+    if error_response is not None:
+        return error_response
 
-    save_face_sample(face, user_id)
+    save_face_sample(face, identity)
     if not train_recognizer():
         return JSONResponse(500, {"error": "training_failed", "faces_detected": 1})
 
-    logger.info("REGISTER id=%s", user_id)
-    return {"status": "registered", "id": user_id, "faces_detected": 1}
+    logger.info("REGISTER id=%s", identity)
+    response = {"status": "registered", "registered": True, "faces_detected": 1}
+    response.update(build_user_response(identity))
+    return response
 
 
 # ======================================================
@@ -312,26 +381,32 @@ def register_face(image: UploadFile = File(...), user_id: str = Form(...)):
 # ======================================================
 
 @app.post("/verify-face")
-def verify_face(image: UploadFile = File(...), user_id: str = Form(...)):
+async def verify_face(
+    request: Request,
+    image: UploadFile = File(None),
+    user_id: Optional[str] = Form(None),
+    employee_id: Optional[str] = Form(None),
+):
     recognizer = load_recognizer()
     if recognizer is None:
         return JSONResponse(404, {"matched": False, "faces_detected": 0})
 
-    try:
-        rgb = image_from_upload(image)
-    except Exception:
-        logger.exception("Invalid image upload")
-        return JSONResponse(400, {"matched": False, "error": "invalid_image", "faces_detected": 0})
+    rgb, error_response, payload = await load_image_payload(request, image)
+    if error_response is not None:
+        return error_response
+
+    identity = resolve_identity(user_id, employee_id, payload)
+    if not identity:
+        return JSONResponse(422, {"matched": False, "error": "user_id required", "faces_detected": 0})
 
     gray = to_gray(rgb)
     face, face_count = extract_single_face(gray)
-    if face_count == 0:
-        return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
-    if face_count > 1:
-        return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
+    error_response = face_count_error(face_count)
+    if error_response is not None:
+        return error_response
 
     predicted_id, confidence = recognizer.predict(face)
-    requested_id = parse_user_id(user_id)
+    requested_id = parse_user_id(identity)
     matched = requested_id is not None and predicted_id == requested_id and confidence <= LBPH_THRESHOLD
 
     response = {
@@ -339,10 +414,11 @@ def verify_face(image: UploadFile = File(...), user_id: str = Form(...)):
         "confidence": round(float(confidence), 4),
         "faces_detected": 1,
     }
+    response.update(build_user_response(identity))
     if not matched:
         response["error"] = "face_not_matched"
 
-    logger.info("VERIFY id=%s predicted=%s conf=%.4f matched=%s", user_id, predicted_id, confidence, matched)
+    logger.info("VERIFY id=%s predicted=%s conf=%.4f matched=%s", identity, predicted_id, confidence, matched)
     return response
 
 
@@ -352,33 +428,7 @@ def verify_face(image: UploadFile = File(...), user_id: str = Form(...)):
 
 @app.post("/register-face-base64")
 async def register_face_base64(request: Request):
-    payload = await parse_base64_payload(request)
-    image_value = payload.get("image") or payload.get("image_base64")
-    uid = payload.get("user_id") or payload.get("employee_id")
-    if not uid:
-        return JSONResponse(422, {"error": "user_id required"})
-    if not image_value:
-        return JSONResponse(422, {"error": "image required"})
-
-    try:
-        rgb = image_from_base64(str(image_value))
-    except Exception:
-        logger.exception("Invalid base64 image")
-        return JSONResponse(400, {"error": "invalid_image", "faces_detected": 0})
-
-    gray = to_gray(rgb)
-    face, face_count = extract_single_face(gray)
-    if face_count == 0:
-        return JSONResponse(400, {"error": "no_face_detected", "faces_detected": 0})
-    if face_count > 1:
-        return JSONResponse(400, {"error": "multiple_faces_detected", "faces_detected": face_count})
-
-    save_face_sample(face, str(uid))
-    if not train_recognizer():
-        return JSONResponse(500, {"error": "training_failed", "faces_detected": 1})
-
-    logger.info("REGISTER BASE64 id=%s", uid)
-    return {"status": "registered", "id": uid, "faces_detected": 1}
+    return await register_face(request)
 
 
 # ======================================================
@@ -387,50 +437,7 @@ async def register_face_base64(request: Request):
 
 @app.post("/verify-face-base64")
 async def verify_face_base64(request: Request):
-    payload = await parse_base64_payload(request)
-    image_value = payload.get("image") or payload.get("image_base64")
-    uid = payload.get("user_id") or payload.get("employee_id")
-    if not uid:
-        logger.info("VERIFY BASE64 missing user_id from %s", get_client_host(request))
-        return JSONResponse(422, {"matched": False})
-    if not image_value:
-        logger.info("VERIFY BASE64 missing image from %s for id=%s", get_client_host(request), uid)
-        return JSONResponse(422, {"matched": False, "error": "image required"})
-
-    recognizer = load_recognizer()
-    if recognizer is None:
-        logger.info("VERIFY BASE64 recognizer not ready for id=%s", uid)
-        return JSONResponse(404, {"matched": False, "faces_detected": 0})
-
-    try:
-        rgb = image_from_base64(str(image_value))
-    except Exception:
-        logger.exception("Invalid base64 image")
-        return JSONResponse(400, {"matched": False, "error": "invalid_image", "faces_detected": 0})
-
-    gray = to_gray(rgb)
-    face, face_count = extract_single_face(gray)
-    if face_count == 0:
-        logger.info("VERIFY BASE64 no face detected for id=%s", uid)
-        return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
-    if face_count > 1:
-        logger.info("VERIFY BASE64 multiple faces=%s for id=%s", face_count, uid)
-        return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
-
-    predicted_id, confidence = recognizer.predict(face)
-    requested_id = parse_user_id(str(uid))
-    matched = requested_id is not None and predicted_id == requested_id and confidence <= LBPH_THRESHOLD
-
-    response = {
-        "matched": matched,
-        "confidence": round(float(confidence), 4),
-        "faces_detected": 1,
-    }
-    if not matched:
-        response["error"] = "face_not_matched"
-
-    logger.info("VERIFY BASE64 id=%s predicted=%s conf=%.4f matched=%s", uid, predicted_id, confidence, matched)
-    return response
+    return await verify_face(request)
 
 
 # ======================================================
@@ -452,12 +459,10 @@ def identify_face_base64(payload: FaceBase64, request: Request):
 
     gray = to_gray(rgb)
     face, face_count = extract_single_face(gray)
-    if face_count == 0:
-        logger.info("IDENTIFY BASE64 no face detected from %s", get_client_host(request))
-        return JSONResponse(400, {"matched": False, "error": "no_face_detected", "faces_detected": 0})
-    if face_count > 1:
-        logger.info("IDENTIFY BASE64 multiple faces=%s from %s", face_count, get_client_host(request))
-        return JSONResponse(400, {"matched": False, "error": "multiple_faces_detected", "faces_detected": face_count})
+    error_response = face_count_error(face_count)
+    if error_response is not None:
+        logger.info("IDENTIFY BASE64 invalid face count=%s from %s", face_count, get_client_host(request))
+        return error_response
 
     predicted_id, confidence = recognizer.predict(face)
     matched = confidence <= LBPH_THRESHOLD
@@ -469,7 +474,7 @@ def identify_face_base64(payload: FaceBase64, request: Request):
     }
 
     if matched:
-        response["user_id"] = str(predicted_id)
+        response.update(build_user_response(str(predicted_id)))
     else:
         response["error"] = "face_not_matched"
 
