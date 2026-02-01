@@ -3,12 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Services\FaceRecognitionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HrdSettingController extends Controller
 {
+    public function __construct(
+        private readonly FaceRecognitionService $faceRecognition,
+    )
+    {
+    }
+
     public function index(): View
     {
         $keys = [
@@ -17,9 +24,11 @@ class HrdSettingController extends Controller
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
+        $faceRecognitionStatus = $this->faceRecognition->statusSummary();
 
         return view('hrd.settings', [
             'settings' => $settings,
+            'faceRecognitionStatus' => $faceRecognitionStatus,
         ]);
     }
 

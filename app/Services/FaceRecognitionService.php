@@ -72,6 +72,27 @@ class FaceRecognitionService
         return $this->lastHealthError;
     }
 
+    public function statusSummary(): array
+    {
+        $healthy = $this->health();
+
+        return [
+            'healthy' => $healthy,
+            'status' => $healthy ? 'online' : 'offline',
+            'message' => $healthy
+                ? 'Layanan face recognition siap digunakan.'
+                : $this->healthErrorMessage($this->lastHealthError),
+            'base_url' => $this->baseUrl,
+            'health_url' => $this->resolveUrl($this->healthUrl),
+            'register_path' => $this->registerPath,
+            'verify_path' => $this->verifyPath,
+            'identify_path' => $this->identifyPath,
+            'timeout' => $this->timeout,
+            'confidence_threshold' => (float) config('attendance.confidence_threshold', 0.8),
+            'last_error' => $this->lastHealthError,
+        ];
+    }
+
     /* =====================================================
      | REGISTER FACE (BASE64)
      ===================================================== */
@@ -401,5 +422,14 @@ class FaceRecognitionService
         }
 
         return base64_decode($image, true) !== false;
+    }
+
+    private function healthErrorMessage(?string $error): string
+    {
+        return match ($error) {
+            'connection_failed' => 'Tidak dapat terhubung ke layanan face recognition.',
+            'bad_response' => 'Layanan face recognition merespons tidak valid.',
+            default => 'Layanan face recognition sedang bermasalah.',
+        };
     }
 }
