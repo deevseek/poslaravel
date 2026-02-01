@@ -42,22 +42,39 @@ class FaceRecognitionService
     {
         $this->lastHealthError = null;
         $url = $this->resolveUrl($this->healthUrl);
+        $requestUrl = $url;
 
         try {
             $response = Http::timeout($this->timeout)->get($url);
         } catch (ConnectionException $e) {
-            $this->lastHealthError = 'connection_failed';
-            Log::warning('Face API health connection failed', [
-                'url' => $url,
-                'exception' => $e->getMessage(),
-            ]);
-            return false;
+            $fallbackUrl = $this->fallbackToHttp($url);
+            if ($fallbackUrl !== null) {
+                try {
+                    $response = Http::timeout($this->timeout)->get($fallbackUrl);
+                    $this->applyHttpFallback($fallbackUrl);
+                    $requestUrl = $fallbackUrl;
+                } catch (ConnectionException $fallbackException) {
+                    $this->lastHealthError = 'connection_failed';
+                    Log::warning('Face API health connection failed', [
+                        'url' => $url,
+                        'exception' => $e->getMessage(),
+                    ]);
+                    return false;
+                }
+            } else {
+                $this->lastHealthError = 'connection_failed';
+                Log::warning('Face API health connection failed', [
+                    'url' => $url,
+                    'exception' => $e->getMessage(),
+                ]);
+                return false;
+            }
         }
 
         if (! $response->ok()) {
             $this->lastHealthError = 'bad_response';
             Log::warning('Face API health bad response', [
-                'url' => $url,
+                'url' => $requestUrl,
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
@@ -160,6 +177,7 @@ class FaceRecognitionService
     ): array
     {
         $url = $this->resolveUrl($path);
+        $requestUrl = $url;
         [$contents, $filename] = $this->resolveImagePayload($image);
 
         try {
@@ -168,19 +186,38 @@ class FaceRecognitionService
                 ->attach('image', $contents, $filename)
                 ->post($url, $payload);
         } catch (ConnectionException $e) {
-            Log::warning('Face API connection failed', [
-                'url' => $url,
-                'exception' => $e->getMessage(),
-            ]);
+            $fallbackUrl = $this->fallbackToHttp($url);
+            if ($fallbackUrl !== null) {
+                try {
+                    $response = Http::timeout($this->timeout)
+                        ->acceptJson()
+                        ->attach('image', $contents, $filename)
+                        ->post($fallbackUrl, $payload);
+                    $this->applyHttpFallback($fallbackUrl);
+                    $requestUrl = $fallbackUrl;
+                } catch (ConnectionException $fallbackException) {
+                    Log::warning('Face API connection failed', [
+                        'url' => $url,
+                        'exception' => $e->getMessage(),
+                    ]);
 
-            throw new FaceApiUnavailableException('Face API unavailable', $e);
+                    throw new FaceApiUnavailableException('Face API unavailable', $e);
+                }
+            } else {
+                Log::warning('Face API connection failed', [
+                    'url' => $url,
+                    'exception' => $e->getMessage(),
+                ]);
+
+                throw new FaceApiUnavailableException('Face API unavailable', $e);
+            }
         }
 
         $json = $response->json();
 
         if (! $response->ok()) {
             Log::warning('Face API bad response', [
-                'url' => $url,
+                'url' => $requestUrl,
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
@@ -215,6 +252,7 @@ class FaceRecognitionService
     ): array
     {
         $url = $this->resolveUrl($path);
+        $requestUrl = $url;
         $payload = array_merge($payload, ['image' => $this->normalizeBase64Image($base64Image)]);
 
         try {
@@ -223,19 +261,38 @@ class FaceRecognitionService
                 ->asJson()
                 ->post($url, $payload);
         } catch (ConnectionException $e) {
-            Log::warning('Face API connection failed', [
-                'url' => $url,
-                'exception' => $e->getMessage(),
-            ]);
+            $fallbackUrl = $this->fallbackToHttp($url);
+            if ($fallbackUrl !== null) {
+                try {
+                    $response = Http::timeout($this->timeout)
+                        ->acceptJson()
+                        ->asJson()
+                        ->post($fallbackUrl, $payload);
+                    $this->applyHttpFallback($fallbackUrl);
+                    $requestUrl = $fallbackUrl;
+                } catch (ConnectionException $fallbackException) {
+                    Log::warning('Face API connection failed', [
+                        'url' => $url,
+                        'exception' => $e->getMessage(),
+                    ]);
 
-            throw new FaceApiUnavailableException('Face API unavailable', $e);
+                    throw new FaceApiUnavailableException('Face API unavailable', $e);
+                }
+            } else {
+                Log::warning('Face API connection failed', [
+                    'url' => $url,
+                    'exception' => $e->getMessage(),
+                ]);
+
+                throw new FaceApiUnavailableException('Face API unavailable', $e);
+            }
         }
 
         $json = $response->json();
 
         if (! $response->ok()) {
             Log::warning('Face API bad response', [
-                'url' => $url,
+                'url' => $requestUrl,
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
@@ -332,6 +389,66 @@ class FaceRecognitionService
         }
 
         return $this->baseUrl . '/' . ltrim($path, '/');
+    }
+
+    private function fallbackToHttp(string $url): ?string
+    {
+        if (! str_starts_with($url, 'https://')) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+
+        if ($parts === false || ! isset($parts['host'])) {
+            return null;
+        }
+
+        return $this->buildUrlWithScheme($parts, 'http');
+    }
+
+    private function applyHttpFallback(string $fallbackUrl): void
+    {
+        $this->baseUrl = $this->replaceSchemeIfSameHost($this->baseUrl, $fallbackUrl, 'http');
+        $this->healthUrl = $this->replaceSchemeIfSameHost($this->healthUrl, $fallbackUrl, 'http');
+    }
+
+    private function replaceSchemeIfSameHost(string $url, string $referenceUrl, string $scheme): string
+    {
+        $urlParts = parse_url($url);
+        $referenceParts = parse_url($referenceUrl);
+
+        if ($urlParts === false || $referenceParts === false) {
+            return $url;
+        }
+
+        if (! isset($urlParts['host'], $referenceParts['host'])) {
+            return $url;
+        }
+
+        $urlPort = $urlParts['port'] ?? null;
+        $referencePort = $referenceParts['port'] ?? null;
+
+        if ($urlParts['host'] !== $referenceParts['host']) {
+            return $url;
+        }
+
+        if ($urlPort !== $referencePort) {
+            return $url;
+        }
+
+        return $this->buildUrlWithScheme($urlParts, $scheme);
+    }
+
+    private function buildUrlWithScheme(array $parts, string $scheme): string
+    {
+        $origin = $scheme . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $origin .= ':' . $parts['port'];
+        }
+        $path = $parts['path'] ?? '';
+        $query = isset($parts['query']) ? '?' . $parts['query'] : '';
+
+        return $origin . $path . $query;
     }
 
     private function normalizeBaseUrl(string $baseUrl, array $endpointPaths): string
