@@ -194,6 +194,21 @@ async def load_image_payload(
     return image_from_base64(str(img)), None, payload
 
 
+def resolve_employee_id(
+    payload: Mapping,
+    employee_id: Optional[str],
+    user_id: Optional[str],
+) -> Tuple[Optional[int], Optional[JSONResponse]]:
+    raw_id = employee_id or user_id or payload.get("employee_id") or payload.get("user_id")
+    if raw_id is None:
+        return None, JSONResponse(422, {"error": "employee_id required"})
+
+    try:
+        return int(str(raw_id)), None
+    except (TypeError, ValueError):
+        return None, JSONResponse(422, {"error": "employee_id must be numeric"})
+
+
 # ======================================================
 # INIT
 # ======================================================
@@ -205,3 +220,129 @@ detector = load_detector()
 @app.get("/health")
 def health():
     return {"ok": True, "engine": "opencv-lbph", "threshold": LBPH_THRESHOLD}
+
+
+@app.post("/register-face")
+async def register_face(
+    request: Request,
+    image: Optional[UploadFile] = File(None),
+    employee_id: Optional[str] = Form(None),
+    user_id: Optional[str] = Form(None),
+):
+    rgb, error, payload = await load_image_payload(request, image)
+    if error is not None:
+        return error
+
+    resolved_id, error = resolve_employee_id(payload, employee_id, user_id)
+    if error is not None:
+        return error
+
+    gray = to_gray(rgb)
+    face, count = extract_single_face(gray)
+    if face is None:
+        return JSONResponse(
+            422,
+            {
+                "error": "face_not_found",
+                "faces_detected": count,
+                "message": "Pastikan foto hanya berisi satu wajah.",
+            },
+        )
+
+    filename = f"User.{resolved_id}.{now_tag()}.jpg"
+    filepath = os.path.join(DATASET_DIR, filename)
+    cv2.imwrite(filepath, face)
+    trained = train_recognizer()
+
+    return {
+        "success": True,
+        "registered": True,
+        "user_id": str(resolved_id),
+        "faces_detected": count,
+        "trained": trained,
+    }
+
+
+@app.post("/verify-face-base64")
+@app.post("/verify-face")
+async def verify_face(
+    request: Request,
+    image: Optional[UploadFile] = File(None),
+    employee_id: Optional[str] = Form(None),
+    user_id: Optional[str] = Form(None),
+):
+    rgb, error, payload = await load_image_payload(request, image)
+    if error is not None:
+        return error
+
+    resolved_id, id_error = resolve_employee_id(payload, employee_id, user_id)
+    if id_error is not None:
+        resolved_id = None
+
+    gray = to_gray(rgb)
+    face, count = extract_single_face(gray)
+    if face is None:
+        return JSONResponse(
+            422,
+            {
+                "error": "face_not_found",
+                "faces_detected": count,
+                "message": "Pastikan foto hanya berisi satu wajah.",
+            },
+        )
+
+    recognizer = load_recognizer()
+    if recognizer is None:
+        return JSONResponse(503, {"error": "model_not_trained"})
+
+    predicted_id, confidence = recognizer.predict(face)
+    matched = confidence <= LBPH_THRESHOLD
+    if resolved_id is not None:
+        matched = matched and predicted_id == resolved_id
+
+    return {
+        "success": True,
+        "matched": matched,
+        "confidence": float(confidence),
+        "user_id": str(predicted_id),
+        "requested_user_id": str(resolved_id) if resolved_id is not None else None,
+        "faces_detected": count,
+    }
+
+
+@app.post("/identify-face-base64")
+@app.post("/identify-face")
+async def identify_face(
+    request: Request,
+    image: Optional[UploadFile] = File(None),
+):
+    rgb, error, payload = await load_image_payload(request, image)
+    if error is not None:
+        return error
+
+    gray = to_gray(rgb)
+    face, count = extract_single_face(gray)
+    if face is None:
+        return JSONResponse(
+            422,
+            {
+                "error": "face_not_found",
+                "faces_detected": count,
+                "message": "Pastikan foto hanya berisi satu wajah.",
+            },
+        )
+
+    recognizer = load_recognizer()
+    if recognizer is None:
+        return JSONResponse(503, {"error": "model_not_trained"})
+
+    predicted_id, confidence = recognizer.predict(face)
+    matched = confidence <= LBPH_THRESHOLD
+
+    return {
+        "success": True,
+        "matched": matched,
+        "confidence": float(confidence),
+        "user_id": str(predicted_id),
+        "faces_detected": count,
+    }
