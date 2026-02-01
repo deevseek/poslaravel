@@ -91,6 +91,10 @@
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
                     <div class="space-y-1">
                         @feature('hrd')
+                            <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-chart-line text-base"></i>
+                                <span>Ringkasan HRD</span>
+                            </a>
                             <a href="{{ route('employees.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employees.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                                 <i class="fas fa-id-badge text-base"></i>
                                 <span>Karyawan</span>

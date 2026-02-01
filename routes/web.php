@@ -23,6 +23,7 @@ use App\Http\Controllers\TenantController;
 use App\Http\Controllers\TenantRegistrationController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\HrdSettingController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
@@ -124,6 +125,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::resource('employees', EmployeeController::class)
         ->middleware(['feature:hrd', 'can:hrd.manage']);
+    Route::get('hrd', [HrdDashboardController::class, 'index'])
+        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->name('hrd.index');
     Route::get('hrd/settings', [HrdSettingController::class, 'index'])
         ->middleware(['feature:hrd', 'can:hrd.manage'])
         ->name('hrd-settings.index');
