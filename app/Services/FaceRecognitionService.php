@@ -14,7 +14,9 @@ use Illuminate\Support\Str;
 class FaceRecognitionService
 {
     private string $baseUrl;
-    private string $healthUrl;
+    private array $baseUrls;
+    private string $healthPath;
+    private ?string $healthUrlOverride;
     private string $registerPath;
     private string $verifyPath;
     private string $identifyPath;
@@ -29,12 +31,22 @@ class FaceRecognitionService
         $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face');
         $this->identifyPath = (string) config('attendance.face_api_identify_path', '/identify-face-base64');
         $rawBaseUrl = rtrim((string) config('attendance.face_api_url'), '/');
-        $this->baseUrl = $this->normalizeBaseUrl($rawBaseUrl, [
+        $this->baseUrls = $this->normalizeBaseUrls(
+            (array) config('attendance.face_api_urls', [$rawBaseUrl]),
+            [
+                $this->registerPath,
+                $this->verifyPath,
+                $this->identifyPath,
+            ]
+        );
+        $this->baseUrl = $this->baseUrls[0] ?? $rawBaseUrl;
+        $this->healthUrlOverride = (string) config('attendance.face_api_health_url');
+        $this->healthPath = (string) config('attendance.face_api_health_path', '/health');
+        $this->baseUrl = $this->normalizeBaseUrl($this->baseUrl, [
             $this->registerPath,
             $this->verifyPath,
             $this->identifyPath,
         ]);
-        $this->healthUrl = (string) config('attendance.face_api_health_url');
         $this->timeout   = (int) config('attendance.timeout', 20);
         $this->cooldownSeconds = (int) config('attendance.cooldown_seconds', 0);
         $this->cooldownCacheKey = $this->buildCooldownCacheKey($this->baseUrl);
@@ -52,27 +64,33 @@ class FaceRecognitionService
             return false;
         }
 
-        $url = $this->resolveUrl($this->healthUrl);
+        $url = $this->resolveHealthUrl($this->baseUrl);
         $requestUrl = $url;
 
         try {
             $response = Http::timeout($this->timeout)->get($url);
         } catch (ConnectionException $e) {
-            $fallbackUrl = $this->fallbackToHttp($url);
-            if ($fallbackUrl !== null) {
-                try {
-                    $response = Http::timeout($this->timeout)->get($fallbackUrl);
-                    $this->applyHttpFallback($fallbackUrl);
-                    $requestUrl = $fallbackUrl;
-                } catch (ConnectionException $fallbackException) {
+            $alternateResponse = $this->attemptHealthWithAlternateBaseUrls();
+            if ($alternateResponse) {
+                $response = $alternateResponse['response'];
+                $requestUrl = $alternateResponse['url'];
+            } else {
+                $fallbackUrl = $this->fallbackToHttp($url);
+                if ($fallbackUrl !== null) {
+                    try {
+                        $response = Http::timeout($this->timeout)->get($fallbackUrl);
+                        $this->applyHttpFallback($fallbackUrl);
+                        $requestUrl = $fallbackUrl;
+                    } catch (ConnectionException $fallbackException) {
+                        $this->lastHealthError = 'connection_failed';
+                        $this->logConnectionFailure('Face API health connection failed', $url, $e);
+                        return false;
+                    }
+                } else {
                     $this->lastHealthError = 'connection_failed';
                     $this->logConnectionFailure('Face API health connection failed', $url, $e);
                     return false;
                 }
-            } else {
-                $this->lastHealthError = 'connection_failed';
-                $this->logConnectionFailure('Face API health connection failed', $url, $e);
-                return false;
             }
         }
 
@@ -105,7 +123,7 @@ class FaceRecognitionService
                 ? 'Layanan face recognition siap digunakan.'
                 : $this->healthErrorMessage($this->lastHealthError),
             'base_url' => $this->baseUrl,
-            'health_url' => $this->resolveUrl($this->healthUrl),
+            'health_url' => $this->resolveHealthUrl($this->baseUrl),
             'register_path' => $this->registerPath,
             'verify_path' => $this->verifyPath,
             'identify_path' => $this->identifyPath,
@@ -208,24 +226,30 @@ class FaceRecognitionService
                 ->attach('image', $contents, $filename)
                 ->post($url, $payload);
         } catch (ConnectionException $e) {
-            $fallbackUrl = $this->fallbackToHttp($url);
-            if ($fallbackUrl !== null) {
-                try {
-                    $response = Http::timeout($this->timeout)
-                        ->acceptJson()
-                        ->attach('image', $contents, $filename)
-                        ->post($fallbackUrl, $payload);
-                    $this->applyHttpFallback($fallbackUrl);
-                    $requestUrl = $fallbackUrl;
-                } catch (ConnectionException $fallbackException) {
+            $alternateResponse = $this->attemptPostMultipartWithAlternateBaseUrls($path, $contents, $filename, $payload);
+            if ($alternateResponse) {
+                $response = $alternateResponse['response'];
+                $requestUrl = $alternateResponse['url'];
+            } else {
+                $fallbackUrl = $this->fallbackToHttp($url);
+                if ($fallbackUrl !== null) {
+                    try {
+                        $response = Http::timeout($this->timeout)
+                            ->acceptJson()
+                            ->attach('image', $contents, $filename)
+                            ->post($fallbackUrl, $payload);
+                        $this->applyHttpFallback($fallbackUrl);
+                        $requestUrl = $fallbackUrl;
+                    } catch (ConnectionException $fallbackException) {
+                        $this->logConnectionFailure('Face API connection failed', $url, $e);
+
+                        throw new FaceApiUnavailableException('Face API unavailable', $e);
+                    }
+                } else {
                     $this->logConnectionFailure('Face API connection failed', $url, $e);
 
                     throw new FaceApiUnavailableException('Face API unavailable', $e);
                 }
-            } else {
-                $this->logConnectionFailure('Face API connection failed', $url, $e);
-
-                throw new FaceApiUnavailableException('Face API unavailable', $e);
             }
         }
 
@@ -281,24 +305,30 @@ class FaceRecognitionService
                 ->asJson()
                 ->post($url, $payload);
         } catch (ConnectionException $e) {
-            $fallbackUrl = $this->fallbackToHttp($url);
-            if ($fallbackUrl !== null) {
-                try {
-                    $response = Http::timeout($this->timeout)
-                        ->acceptJson()
-                        ->asJson()
-                        ->post($fallbackUrl, $payload);
-                    $this->applyHttpFallback($fallbackUrl);
-                    $requestUrl = $fallbackUrl;
-                } catch (ConnectionException $fallbackException) {
+            $alternateResponse = $this->attemptPostBase64WithAlternateBaseUrls($path, $payload);
+            if ($alternateResponse) {
+                $response = $alternateResponse['response'];
+                $requestUrl = $alternateResponse['url'];
+            } else {
+                $fallbackUrl = $this->fallbackToHttp($url);
+                if ($fallbackUrl !== null) {
+                    try {
+                        $response = Http::timeout($this->timeout)
+                            ->acceptJson()
+                            ->asJson()
+                            ->post($fallbackUrl, $payload);
+                        $this->applyHttpFallback($fallbackUrl);
+                        $requestUrl = $fallbackUrl;
+                    } catch (ConnectionException $fallbackException) {
+                        $this->logConnectionFailure('Face API connection failed', $url, $e);
+
+                        throw new FaceApiUnavailableException('Face API unavailable', $e);
+                    }
+                } else {
                     $this->logConnectionFailure('Face API connection failed', $url, $e);
 
                     throw new FaceApiUnavailableException('Face API unavailable', $e);
                 }
-            } else {
-                $this->logConnectionFailure('Face API connection failed', $url, $e);
-
-                throw new FaceApiUnavailableException('Face API unavailable', $e);
             }
         }
 
@@ -405,6 +435,28 @@ class FaceRecognitionService
         return $this->baseUrl . '/' . ltrim($path, '/');
     }
 
+    private function resolveUrlForBase(string $baseUrl, string $path): string
+    {
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return rtrim($baseUrl, '/') . '/' . ltrim($path, '/');
+    }
+
+    private function resolveHealthUrl(string $baseUrl): string
+    {
+        if (! empty($this->healthUrlOverride)) {
+            if (str_starts_with($this->healthUrlOverride, 'http://') || str_starts_with($this->healthUrlOverride, 'https://')) {
+                return $this->healthUrlOverride;
+            }
+
+            return $this->resolveUrlForBase($baseUrl, $this->healthUrlOverride);
+        }
+
+        return $this->resolveUrlForBase($baseUrl, $this->healthPath);
+    }
+
     private function fallbackToHttp(string $url): ?string
     {
         if (! str_starts_with($url, 'https://')) {
@@ -423,7 +475,6 @@ class FaceRecognitionService
     private function applyHttpFallback(string $fallbackUrl): void
     {
         $this->baseUrl = $this->replaceSchemeIfSameHost($this->baseUrl, $fallbackUrl, 'http');
-        $this->healthUrl = $this->replaceSchemeIfSameHost($this->healthUrl, $fallbackUrl, 'http');
         $this->cooldownCacheKey = $this->buildCooldownCacheKey($this->baseUrl);
     }
 
@@ -466,6 +517,24 @@ class FaceRecognitionService
         return $origin . $path . $query;
     }
 
+    private function normalizeBaseUrls(array $baseUrls, array $endpointPaths): array
+    {
+        $normalized = [];
+
+        foreach ($baseUrls as $baseUrl) {
+            $value = trim((string) $baseUrl);
+            if ($value === '') {
+                continue;
+            }
+
+            $normalized[] = $this->normalizeBaseUrl(rtrim($value, '/'), $endpointPaths);
+        }
+
+        $unique = array_values(array_unique($normalized));
+
+        return $unique ?: [rtrim((string) config('attendance.face_api_url'), '/')];
+    }
+
     private function normalizeBaseUrl(string $baseUrl, array $endpointPaths): string
     {
         $parts = parse_url($baseUrl);
@@ -501,6 +570,130 @@ class FaceRecognitionService
         }
 
         return $origin;
+    }
+
+    private function attemptHealthWithAlternateBaseUrls(): ?array
+    {
+        foreach ($this->baseUrls as $baseUrl) {
+            if ($baseUrl === $this->baseUrl) {
+                continue;
+            }
+
+            $url = $this->resolveHealthUrl($baseUrl);
+            try {
+                $response = Http::timeout($this->timeout)->get($url);
+                $this->switchBaseUrl($baseUrl);
+
+                return ['response' => $response, 'url' => $url];
+            } catch (ConnectionException $alternateException) {
+                $fallbackUrl = $this->fallbackToHttp($url);
+                if ($fallbackUrl !== null) {
+                    try {
+                        $response = Http::timeout($this->timeout)->get($fallbackUrl);
+                        $this->switchBaseUrl($baseUrl);
+                        $this->applyHttpFallback($fallbackUrl);
+
+                        return ['response' => $response, 'url' => $fallbackUrl];
+                    } catch (ConnectionException $fallbackException) {
+                        continue;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function attemptPostMultipartWithAlternateBaseUrls(
+        string $path,
+        string $contents,
+        string $filename,
+        array $payload,
+    ): ?array
+    {
+        foreach ($this->baseUrls as $baseUrl) {
+            if ($baseUrl === $this->baseUrl) {
+                continue;
+            }
+
+            $url = $this->resolveUrlForBase($baseUrl, $path);
+
+            try {
+                $response = Http::timeout($this->timeout)
+                    ->acceptJson()
+                    ->attach('image', $contents, $filename)
+                    ->post($url, $payload);
+                $this->switchBaseUrl($baseUrl);
+
+                return ['response' => $response, 'url' => $url];
+            } catch (ConnectionException $alternateException) {
+                $fallbackUrl = $this->fallbackToHttp($url);
+                if ($fallbackUrl !== null) {
+                    try {
+                        $response = Http::timeout($this->timeout)
+                            ->acceptJson()
+                            ->attach('image', $contents, $filename)
+                            ->post($fallbackUrl, $payload);
+                        $this->switchBaseUrl($baseUrl);
+                        $this->applyHttpFallback($fallbackUrl);
+
+                        return ['response' => $response, 'url' => $fallbackUrl];
+                    } catch (ConnectionException $fallbackException) {
+                        continue;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function attemptPostBase64WithAlternateBaseUrls(
+        string $path,
+        array $payload,
+    ): ?array
+    {
+        foreach ($this->baseUrls as $baseUrl) {
+            if ($baseUrl === $this->baseUrl) {
+                continue;
+            }
+
+            $url = $this->resolveUrlForBase($baseUrl, $path);
+
+            try {
+                $response = Http::timeout($this->timeout)
+                    ->acceptJson()
+                    ->asJson()
+                    ->post($url, $payload);
+                $this->switchBaseUrl($baseUrl);
+
+                return ['response' => $response, 'url' => $url];
+            } catch (ConnectionException $alternateException) {
+                $fallbackUrl = $this->fallbackToHttp($url);
+                if ($fallbackUrl !== null) {
+                    try {
+                        $response = Http::timeout($this->timeout)
+                            ->acceptJson()
+                            ->asJson()
+                            ->post($fallbackUrl, $payload);
+                        $this->switchBaseUrl($baseUrl);
+                        $this->applyHttpFallback($fallbackUrl);
+
+                        return ['response' => $response, 'url' => $fallbackUrl];
+                    } catch (ConnectionException $fallbackException) {
+                        continue;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function switchBaseUrl(string $baseUrl): void
+    {
+        $this->baseUrl = $baseUrl;
+        $this->cooldownCacheKey = $this->buildCooldownCacheKey($this->baseUrl);
     }
 
     private function resolveImagePayload(string|UploadedFile $image): array
