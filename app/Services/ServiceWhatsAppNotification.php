@@ -17,7 +17,8 @@ class ServiceWhatsAppNotification
         $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
         $storePhone = Setting::getValue(Setting::STORE_PHONE);
         $serviceNumber = $this->formatServiceNumber($service);
-        $progressUrl = URL::signedRoute('services.progress', $service);
+        $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
+        $progressUrl = URL::to($progressPath);
         $totalService = $service->totalItems() + (float) $service->service_fee;
         $warrantyDays = (int) $service->warranty_days;
         $invoiceNumber = $service->transaction?->invoice_number;

@@ -493,7 +493,8 @@ class ServiceController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
-        $progressUrl = URL::signedRoute('services.progress', $service);
+        $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
+        $progressUrl = URL::to($progressPath);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
 
         return view('services.receipt', [
