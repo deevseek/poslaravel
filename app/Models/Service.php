@@ -93,6 +93,16 @@ class Service extends Model
 
     public function getServiceNumberAttribute(): string
     {
-        return sprintf('SVC-%s-%04d', $this->created_at->format('Ymd'), $this->id);
+        $date = $this->created_at ?? $this->received_at;
+
+        if (! $date) {
+            $date = now();
+        }
+
+        if (is_string($date)) {
+            $date = \Illuminate\Support\Carbon::parse($date);
+        }
+
+        return sprintf('SVC-%s-%04d', $date->format('Ymd'), $this->id);
     }
 }
