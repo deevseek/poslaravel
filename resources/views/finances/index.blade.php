@@ -5,12 +5,17 @@
                 <h1 class="text-2xl font-semibold text-gray-900">Keuangan</h1>
                 <p class="text-gray-600">Catat pemasukan & pengeluaran serta kelola kas harian.</p>
             </div>
-            <form method="GET" action="{{ route('finances.index') }}" class="flex items-center gap-3">
+            <form method="GET" action="{{ route('finances.index') }}" class="flex flex-wrap items-center gap-3">
                 <label for="month" class="text-sm font-medium text-gray-700">Periode</label>
                 <input type="month" id="month" name="month" value="{{ $month }}"
                     class="rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                <label for="date" class="text-sm font-medium text-gray-700">Harian</label>
+                <input type="date" id="date" name="date" value="{{ $filterDate ?? '' }}"
+                    class="rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                 <button type="submit"
                     class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Filter</button>
+                <a href="{{ route('finances.index', ['month' => now()->format('Y-m')]) }}"
+                    class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
                 <div class="flex gap-2">
                     <a href="{{ route('finances.export', ['month' => $month]) }}"
                         class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50">📄 CSV</a>
@@ -194,8 +199,8 @@
                 <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                         <div>
-                            <h2 class="text-lg font-semibold text-gray-900">Laporan Bulanan</h2>
-                            <p class="text-sm text-gray-600">Periode {{ \Carbon\Carbon::createFromFormat('Y-m', $month)->translatedFormat('F Y') }}</p>
+                            <h2 class="text-lg font-semibold text-gray-900">{{ $periodTitle }}</h2>
+                            <p class="text-sm text-gray-600">Periode {{ $periodSubtitle }}</p>
                         </div>
                         <div class="flex gap-4 text-sm">
                             <span class="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-700">Pemasukan: Rp {{ number_format($incomeTotal, 0, ',', '.') }}</span>
@@ -290,7 +295,7 @@
                     </div>
 
                     <div class="mt-4">
-                        {{ $finances->appends(['month' => $month])->links() }}
+                        {{ $finances->appends(['month' => $month, 'date' => $filterDate])->links() }}
                     </div>
                 </div>
             </div>
