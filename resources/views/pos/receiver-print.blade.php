@@ -127,7 +127,7 @@
                     </div>
                 </td>
                 <td width="40%" class="text-right standard-only">
-                    <div style="font-size: 14pt;">CETAK PENERIMA</div>
+                    <div style="font-size: 14pt;">PENERIMA</div>
                     <div style="font-size: 9pt;">
                         NO: {{ $transaction->invoice_number }}<br>
                         TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}
