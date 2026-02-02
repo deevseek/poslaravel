@@ -135,11 +135,11 @@ Route::middleware(['auth'])->group(function () {
         ->middleware(['feature:hrd', 'can:hrd.manage'])
         ->name('hrd-settings.update');
     Route::post('attendances/identify', [AttendanceController::class, 'identify'])
-        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->middleware(['feature:hrd', 'can:attendance.manage'])
         ->name('attendances.identify');
     Route::resource('attendances', AttendanceController::class)
         ->only(['index', 'create', 'store', 'show'])
-        ->middleware(['feature:hrd', 'can:hrd.manage']);
+        ->middleware(['feature:hrd', 'can:attendance.manage']);
 
     Route::resource('payrolls', PayrollController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])

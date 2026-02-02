@@ -41,6 +41,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Tutup Kas', 'slug' => 'finance.close_cash'],
             ['name' => 'Laporan Keuangan', 'slug' => 'finance.report'],
             ['name' => 'Kelola HRD', 'slug' => 'hrd.manage'],
+            ['name' => 'Kelola Absensi', 'slug' => 'attendance.manage'],
             ['name' => 'Kelola Payroll', 'slug' => 'payroll.manage'],
             ['name' => 'Lihat Laporan', 'slug' => 'report.view'],
             ['name' => 'Ekspor Laporan', 'slug' => 'report.export'],
@@ -133,9 +134,18 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => $permissions->only([
                     'dashboard.view',
                     'hrd.manage',
+                    'attendance.manage',
                     'payroll.manage',
                     'report.view',
                     'settings.view',
+                ])->pluck('id'),
+            ],
+            'karyawan' => [
+                'name' => 'Karyawan',
+                'description' => 'Karyawan yang hanya dapat melakukan absensi',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'attendance.manage',
                 ])->pluck('id'),
             ],
             'payroll' => [

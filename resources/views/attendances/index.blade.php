@@ -4,7 +4,7 @@
             <h1 class="text-2xl font-semibold text-gray-900">Absensi Pegawai</h1>
             <p class="text-gray-600">Pantau kehadiran harian dengan metode face recognition melalui kamera/webcam.</p>
         </div>
-        @permission('hrd.manage')
+        @permission('hrd.manage|attendance.manage')
             <a href="{{ route('attendances.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
                 ➕
                 <span>Catat Absensi</span>
