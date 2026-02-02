@@ -321,9 +321,11 @@ class AttendanceController extends Controller
         return match ($error) {
             'invalid_image' => 'Format foto tidak valid. Silakan ulangi pemindaian.',
             'no_face_detected' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.',
+            'face_not_found' => 'Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian.',
             'multiple_faces_detected' => 'Terdeteksi lebih dari satu wajah. Silakan ulangi pemindaian.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'face_not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
+            'model_not_trained' => 'Model face recognition belum siap. Daftarkan wajah karyawan terlebih dahulu.',
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
