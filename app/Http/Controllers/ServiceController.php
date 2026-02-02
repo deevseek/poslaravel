@@ -16,6 +16,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -274,6 +275,23 @@ class ServiceController extends Controller
         }
 
         return back()->with('success', 'Status service diperbarui.');
+    }
+
+    public function status(Service $service): JsonResponse
+    {
+        $service->loadMissing('customer');
+
+        return response()->json([
+            'id' => $service->id,
+            'service_number' => $service->service_number,
+            'status' => $service->status,
+            'device' => $service->device,
+            'model' => $service->model,
+            'customer' => $service->customer?->name,
+            'received_at' => $service->received_at?->toIso8601String(),
+            'picked_up_at' => $service->picked_up_at?->toIso8601String(),
+            'updated_at' => $service->updated_at?->toIso8601String(),
+        ]);
     }
 
     protected function syncWarrantyClaimCompletion(Service $service, string $serviceStatus, ?int $userId): void
