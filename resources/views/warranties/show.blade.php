@@ -43,11 +43,11 @@
                         </div>
                         <div>
                             <dt class="text-gray-500">Mulai</dt>
-                            <dd class="font-medium text-gray-900">{{ $warranty->start_date->format('d M Y') }}</dd>
+                            <dd class="font-medium text-gray-900">{{ $warranty->start_date?->format('d M Y') ?? '-' }}</dd>
                         </div>
                         <div>
                             <dt class="text-gray-500">Berakhir</dt>
-                            <dd class="font-medium text-gray-900">{{ $warranty->end_date->format('d M Y') }}</dd>
+                            <dd class="font-medium text-gray-900">{{ $warranty->end_date?->format('d M Y') ?? '-' }}</dd>
                         </div>
                         <div class="sm:col-span-2">
                             <dt class="text-gray-500">Deskripsi</dt>
@@ -84,7 +84,7 @@
                                 <div class="flex flex-wrap items-center justify-between gap-4">
                                     <div>
                                         <p class="text-sm text-gray-500">Tanggal Klaim</p>
-                                        <p class="font-semibold text-gray-900">{{ $claim->claim_date->format('d M Y') }}</p>
+                                        <p class="font-semibold text-gray-900">{{ $claim->claim_date?->format('d M Y') ?? '-' }}</p>
                                     </div>
                                     <div>
                                         <p class="text-sm text-gray-500">Status Klaim</p>
