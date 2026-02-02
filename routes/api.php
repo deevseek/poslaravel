@@ -1,14 +1,30 @@
 <?php
 
-use App\Http\Controllers\Api\ApiResourceController;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CashSessionController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\PayrollController;
+use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\PurchaseItemController;
+use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\ServiceItemController;
+use App\Http\Controllers\Api\ServiceLogController;
+use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\TransactionItemController;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\WarrantyClaimController;
+use App\Http\Controllers\Api\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -29,29 +45,29 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.dashboard.summary');
 
         Route::name('api.')->group(function (): void {
-            Route::apiResource('attendances', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('cash-sessions', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('attendances', AttendanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('cash-sessions', CashSessionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('customers', CustomerController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('employees', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('finances', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('payrolls', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('permissions', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('employees', EmployeeController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('finances', FinanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('payrolls', PayrollController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('products', ProductController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('purchases', PurchaseController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('purchase-items', PurchaseItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('roles', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('services', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('service-items', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('service-logs', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('settings', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('stock-movements', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('services', ServiceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('service-items', ServiceItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('service-logs', ServiceLogController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('settings', SettingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('stock-movements', StockMovementController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('suppliers', SupplierController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('transactions', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('transaction-items', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('users', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('warranties', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('warranty-claims', ApiResourceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('transactions', TransactionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('transaction-items', TransactionItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('users', UserController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('warranties', WarrantyController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('warranty-claims', WarrantyClaimController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         });
     });
 });
