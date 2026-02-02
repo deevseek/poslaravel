@@ -30,6 +30,7 @@
                 <p class="text-sm text-gray-500">Karyawan</p>
                 <p class="text-lg font-semibold text-gray-900">{{ $payroll->employee?->name ?? '-' }}</p>
                 <p class="text-sm text-gray-600">{{ $payroll->employee?->position ?? '-' }}</p>
+                <p class="text-xs text-gray-500">{{ $payroll->employee?->user?->name ?? '-' }}</p>
             </div>
             <div>
                 <p class="text-sm text-gray-500">Tanggal Bayar</p>

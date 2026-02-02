@@ -52,6 +52,7 @@
                     <p class="font-semibold text-gray-900">Informasi Karyawan</p>
                     <p>{{ $payroll->employee?->name ?? '-' }}</p>
                     <p class="text-gray-600">{{ $payroll->employee?->position ?? '-' }}</p>
+                    <p class="text-xs text-gray-500">{{ $payroll->employee?->user?->name ?? '-' }}</p>
                 </div>
                 <div class="space-y-2">
                     <p class="font-semibold text-gray-900">Ringkasan Periode</p>

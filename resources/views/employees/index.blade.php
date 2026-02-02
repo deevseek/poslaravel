@@ -23,6 +23,7 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">User</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Posisi</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Telepon</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
@@ -36,6 +37,9 @@
                 @forelse ($employees as $employee)
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $employee->name }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            {{ $employee->user?->name ?? '-' }}
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $employee->position ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <x-wa-link :phone="$employee->phone" class="text-gray-600 hover:text-gray-800" />
@@ -64,7 +68,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data karyawan.</td>
+                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data karyawan.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -36,7 +36,10 @@
                 @forelse ($attendances as $attendance)
                     <tr>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $attendance->attendance_date->format('d M Y') }}</td>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $attendance->employee?->name ?? '-' }}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">
+                            <p>{{ $attendance->employee?->name ?? '-' }}</p>
+                            <p class="text-xs text-gray-500">{{ $attendance->employee?->user?->name ?? '-' }}</p>
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $attendance->check_in_time }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $attendance->check_out_time ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm">

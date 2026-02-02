@@ -26,7 +26,7 @@ class AttendanceController extends Controller
 
     public function index(): View
     {
-        $attendances = Attendance::with('employee')
+        $attendances = Attendance::with('employee.user')
             ->orderByDesc('attendance_date')
             ->orderByDesc('check_in_time')
             ->paginate(10);
@@ -36,7 +36,7 @@ class AttendanceController extends Controller
 
     public function create(): View
     {
-        $employees = Employee::where('is_active', true)->orderBy('name')->get();
+        $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
 
         $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
         $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
@@ -207,7 +207,7 @@ class AttendanceController extends Controller
 
     public function show(Attendance $attendance): View
     {
-        $attendance->load('employee');
+        $attendance->load('employee.user');
 
         return view('attendances.show', compact('attendance'));
     }

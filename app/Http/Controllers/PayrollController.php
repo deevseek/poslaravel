@@ -15,7 +15,7 @@ class PayrollController extends Controller
 {
     public function index(): View
     {
-        $payrolls = Payroll::with('employee')
+        $payrolls = Payroll::with('employee.user')
             ->orderByDesc('pay_date')
             ->latest()
             ->paginate(10);
@@ -25,7 +25,7 @@ class PayrollController extends Controller
 
     public function create(): View
     {
-        $employees = Employee::where('is_active', true)->orderBy('name')->get();
+        $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
         $selectedEmployeeId = request('employee_id');
 
         return view('payrolls.create', compact('employees', 'selectedEmployeeId'));
@@ -74,14 +74,14 @@ class PayrollController extends Controller
 
     public function show(Payroll $payroll): View
     {
-        $payroll->load('employee');
+        $payroll->load('employee.user');
 
         return view('payrolls.show', compact('payroll'));
     }
 
     public function slip(Payroll $payroll): View
     {
-        $payroll->load('employee');
+        $payroll->load('employee.user');
 
         $store = [
             'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
@@ -95,7 +95,8 @@ class PayrollController extends Controller
 
     public function edit(Payroll $payroll): View
     {
-        $employees = Employee::where('is_active', true)
+        $employees = Employee::with('user')
+            ->where('is_active', true)
             ->orWhere('id', $payroll->employee_id)
             ->orderBy('name')
             ->get();

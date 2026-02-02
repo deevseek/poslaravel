@@ -34,7 +34,10 @@
             <tbody class="divide-y divide-gray-100 bg-white">
                 @forelse ($payrolls as $payroll)
                     <tr>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $payroll->employee?->name ?? '-' }}</td>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">
+                            <p>{{ $payroll->employee?->name ?? '-' }}</p>
+                            <p class="text-xs text-gray-500">{{ $payroll->employee?->user?->name ?? '-' }}</p>
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $payroll->period_start->format('d M Y') }} - {{ $payroll->period_end->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $payroll->pay_date->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-900 font-semibold">Rp {{ number_format($payroll->total, 0, ',', '.') }}</td>

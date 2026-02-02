@@ -25,7 +25,7 @@
                         <option value="">Pilih karyawan</option>
                         @foreach ($employees as $employee)
                             <option value="{{ $employee->id }}" {{ (string) old('employee_id', $payroll->employee_id) === (string) $employee->id ? 'selected' : '' }}>
-                                {{ $employee->name }}{{ $employee->position ? ' - ' . $employee->position : '' }}
+                                {{ $employee->name }}{{ $employee->position ? ' - ' . $employee->position : '' }}{{ $employee->user ? ' (' . $employee->user->name . ')' : '' }}
                             </option>
                         @endforeach
                     </select>
