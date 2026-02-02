@@ -163,9 +163,21 @@ Route::middleware(['auth'])->group(function () {
     Route::post('warranties/{warranty}/claims', [WarrantyClaimController::class, 'store'])
         ->middleware(['feature:warranty', 'can:warranty.claim'])
         ->name('warranty-claims.store');
-    Route::put('warranty-claims/{warrantyClaim}', [WarrantyClaimController::class, 'update'])
+    Route::put('warranty-claims/{warrantyClaim}/diagnose', [WarrantyClaimController::class, 'diagnose'])
         ->middleware(['feature:warranty', 'can:warranty.approve'])
-        ->name('warranty-claims.update');
+        ->name('warranty-claims.diagnose');
+    Route::put('warranty-claims/{warrantyClaim}/approve', [WarrantyClaimController::class, 'approve'])
+        ->middleware(['feature:warranty', 'can:warranty.approve'])
+        ->name('warranty-claims.approve');
+    Route::put('warranty-claims/{warrantyClaim}/reject', [WarrantyClaimController::class, 'reject'])
+        ->middleware(['feature:warranty', 'can:warranty.approve'])
+        ->name('warranty-claims.reject');
+    Route::put('warranty-claims/{warrantyClaim}/resolve', [WarrantyClaimController::class, 'resolve'])
+        ->middleware(['feature:warranty', 'can:warranty.approve'])
+        ->name('warranty-claims.resolve');
+    Route::put('warranty-claims/{warrantyClaim}/close', [WarrantyClaimController::class, 'close'])
+        ->middleware(['feature:warranty', 'can:warranty.approve'])
+        ->name('warranty-claims.close');
 
     Route::controller(PosController::class)->group(function () {
         Route::get('pos', 'index')->name('pos.index')->middleware(['feature:pos', 'can:pos.access']);

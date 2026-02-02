@@ -6,7 +6,9 @@
         </div>
         <div class="flex gap-2">
             <a href="{{ route('warranties.reminder') }}" class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">Reminder</a>
-            <a href="{{ route('warranties.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Tambah Garansi</a>
+            @can('warranty.claim')
+                <a href="{{ route('warranties.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Tambah Garansi</a>
+            @endcan
         </div>
     </div>
 
@@ -36,12 +38,24 @@
                         <td class="px-4 py-3 text-sm text-gray-700">{{ $warranty->customer?->name ?? '-' }}</td>
                         <td class="px-4 py-3 text-sm text-gray-700">{{ $warranty->start_date->format('d M Y') }} - {{ $warranty->end_date->format('d M Y') }}</td>
                         <td class="px-4 py-3 text-sm">
-                            <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $warranty->status === 'active' ? 'bg-green-50 text-green-700' : ($warranty->status === 'claimed' ? 'bg-yellow-50 text-yellow-700' : 'bg-gray-100 text-gray-700') }}">{{ ucfirst($warranty->status) }}</span>
+                            <span
+                                @class([
+                                    'rounded-full px-3 py-1 text-xs font-semibold',
+                                    'bg-green-50 text-green-700' => $warranty->status === 'active',
+                                    'bg-blue-50 text-blue-700' => $warranty->status === 'in_service',
+                                    'bg-yellow-50 text-yellow-700' => $warranty->status === 'claimed',
+                                    'bg-gray-100 text-gray-700' => $warranty->status === 'expired',
+                                ])
+                            >
+                                {{ str_replace('_', ' ', ucfirst($warranty->status)) }}
+                            </span>
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-700">
                             <a href="{{ route('warranties.show', $warranty) }}" class="text-blue-600 hover:text-blue-700">Detail</a>
-                            <span class="text-gray-300">|</span>
-                            <a href="{{ route('warranties.edit', $warranty) }}" class="text-gray-700 hover:text-gray-900">Edit</a>
+                            @can('warranty.approve')
+                                <span class="text-gray-300">|</span>
+                                <a href="{{ route('warranties.edit', $warranty) }}" class="text-gray-700 hover:text-gray-900">Edit</a>
+                            @endcan
                         </td>
                     </tr>
                 @empty
