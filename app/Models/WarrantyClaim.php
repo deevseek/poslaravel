@@ -72,6 +72,11 @@ class WarrantyClaim extends Model
         return $this->hasOne(ServiceJob::class);
     }
 
+    public function service(): HasOne
+    {
+        return $this->hasOne(Service::class);
+    }
+
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');

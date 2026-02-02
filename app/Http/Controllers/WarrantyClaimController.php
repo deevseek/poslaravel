@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
+use App\Models\Service;
 use App\Models\ServiceJob;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,6 +89,10 @@ class WarrantyClaimController extends Controller
             return back()->with('error', 'Service job sudah dibuat untuk klaim ini.');
         }
 
+        if (! $warrantyClaim->warranty->customer_id) {
+            return back()->with('error', 'Customer garansi belum ditentukan untuk membuat service.');
+        }
+
         $validated = $request->validate([
             'technician_id' => ['nullable', 'exists:users,id'],
             'problem_description' => ['nullable', 'string'],
@@ -119,6 +124,28 @@ class WarrantyClaimController extends Controller
             );
 
             $warrantyClaim->warranty->lockForService();
+
+            if (! $warrantyClaim->service) {
+                $service = Service::create([
+                    'customer_id' => $warrantyClaim->warranty->customer_id,
+                    'warranty_claim_id' => $warrantyClaim->id,
+                    'device' => sprintf(
+                        'Garansi %s #%s',
+                        $warrantyClaim->warranty->type,
+                        $warrantyClaim->warranty->reference_id
+                    ),
+                    'complaint' => $validated['problem_description']
+                        ?? $warrantyClaim->technician_notes
+                        ?? 'Klaim garansi',
+                    'status' => Service::STATUS_DIKERJAKAN,
+                    'received_at' => now(),
+                ]);
+
+                $service->addLog(sprintf(
+                    'Service garansi dibuat otomatis dari klaim garansi #%s.',
+                    $warrantyClaim->id
+                ));
+            }
         });
 
         return back()->with('success', 'Klaim garansi disetujui dan service job dibuat.');

@@ -28,6 +28,7 @@ class Service extends Model
 
     protected $fillable = [
         'customer_id',
+        'warranty_claim_id',
         'transaction_id',
         'device',
         'model',
@@ -55,6 +56,11 @@ class Service extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function warrantyClaim(): BelongsTo
+    {
+        return $this->belongsTo(WarrantyClaim::class);
     }
 
     public function transaction(): BelongsTo
