@@ -1,212 +1,301 @@
 <x-app-layout title="Tambah Karyawan">
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Tambah Karyawan</h1>
-            <p class="text-gray-600">Masukkan data karyawan baru untuk modul HRD.</p>
+    <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+        
+        <div class="md:flex md:items-center md:justify-between mb-8">
+            <div class="min-w-0 flex-1">
+                <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">
+                    Tambah Karyawan Baru
+                </h2>
+                <p class="mt-1 text-sm text-gray-500">
+                    Lengkapi formulir di bawah ini untuk mendaftarkan karyawan ke dalam sistem HRD.
+                </p>
+            </div>
+            <div class="mt-4 flex md:ml-4 md:mt-0">
+                <a href="{{ route('employees.index') }}" class="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50">
+                    Kembali ke Daftar
+                </a>
+            </div>
         </div>
-        <a href="{{ route('employees.index') }}" class="text-sm font-semibold text-blue-600 hover:text-blue-700">Kembali ke daftar</a>
-    </div>
 
-    <form action="{{ route('employees.store') }}" method="POST" class="space-y-6">
-        @csrf
+        <form action="{{ route('employees.store') }}" method="POST" class="space-y-8">
+            @csrf
 
-        <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="user_id">User Karyawan</label>
-                    <select id="user_id" name="user_id"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                        <option value="">Pilih user karyawan</option>
-                        @foreach ($karyawanUsers as $user)
-                            <option value="{{ $user->id }}" {{ (string) old('user_id') === (string) $user->id ? 'selected' : '' }}>
-                                {{ $user->name }} ({{ $user->email }})
-                            </option>
-                        @endforeach
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Hanya user dengan role karyawan yang tersedia.</p>
-                    @error('user_id')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="name">Nama</label>
-                    <input type="text" id="name" name="name" value="{{ old('name') }}" required
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('name')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="position">Posisi</label>
-                    <input type="text" id="position" name="position" value="{{ old('position') }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('position')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="email">Email</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('email')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="phone">Telepon</label>
-                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('phone')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-gray-700" for="address">Alamat</label>
-                <textarea id="address" name="address" rows="2"
-                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">{{ old('address') }}</textarea>
-                @error('address')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="join_date">Tanggal Bergabung</label>
-                    <input type="date" id="join_date" name="join_date" value="{{ old('join_date') }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('join_date')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="base_salary">Gaji Pokok</label>
-                    <input type="number" id="base_salary" name="base_salary" min="0" step="0.01" value="{{ old('base_salary', 0) }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('base_salary')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div class="flex items-center gap-2">
-                    <input type="checkbox" id="is_active" name="is_active" value="1" class="h-4 w-4 rounded border-gray-300 text-blue-600" {{ old('is_active', true) ? 'checked' : '' }}>
-                    <label class="text-sm font-semibold text-gray-700" for="is_active">Aktif</label>
-                </div>
-            </div>
-
-            <div class="rounded-lg border border-blue-100 bg-blue-50 p-4">
-                <p class="text-sm font-semibold text-blue-700">Pendaftaran Face Recognition</p>
-                <p class="mt-1 text-xs text-blue-600">Rekam pemindaian wajah lewat kamera agar absensi hanya bisa dilakukan oleh pemilik wajah.</p>
-                <div class="mt-3 space-y-3">
-                    <p class="text-sm text-gray-600">Modul laravel-face-detection akan memastikan wajah terekam dengan jelas.</p>
-                    <div class="space-y-3">
-                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-                            <video id="face-recognition-webcam" class="h-56 w-full object-cover" autoplay playsinline muted></video>
+            <div class="grid grid-cols-1 gap-x-8 gap-y-8 lg:grid-cols-3">
+                
+                <div class="lg:col-span-2 space-y-8">
+                    
+                    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 p-6">
+                        <div class="border-b border-gray-900/10 pb-4 mb-4">
+                            <h2 class="text-base font-semibold leading-7 text-gray-900">Informasi Pribadi</h2>
+                            <p class="mt-1 text-sm leading-6 text-gray-600">Hubungkan akun user dan isi data diri dasar.</p>
                         </div>
-                        <p id="face-recognition-webcam-status" class="text-xs text-gray-500">Izinkan akses kamera untuk memulai pemindaian wajah.</p>
-                        <div class="flex flex-wrap items-center gap-3">
-                            <button type="button" id="face-recognition-capture"
-                                class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700">
-                                Rekam Wajah
+
+                        <div class="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
+                            <div class="sm:col-span-2">
+                                <label for="user_id" class="block text-sm font-medium leading-6 text-gray-900">Akun User Sistem</label>
+                                <div class="mt-2">
+                                    <select id="user_id" name="user_id" class="block w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                        <option value="">-- Pilih User Karyawan --</option>
+                                        @foreach ($karyawanUsers as $user)
+                                            <option value="{{ $user->id }}" {{ (string) old('user_id') === (string) $user->id ? 'selected' : '' }}>
+                                                {{ $user->name }} ({{ $user->email }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('user_id') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="name" class="block text-sm font-medium leading-6 text-gray-900">Nama Lengkap</label>
+                                <div class="mt-2">
+                                    <input type="text" name="name" id="name" value="{{ old('name') }}" class="block w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                    @error('name') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="email" class="block text-sm font-medium leading-6 text-gray-900">Email</label>
+                                <div class="mt-2">
+                                    <input type="email" name="email" id="email" value="{{ old('email') }}" class="block w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                    @error('email') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="phone" class="block text-sm font-medium leading-6 text-gray-900">No. Telepon</label>
+                                <div class="mt-2">
+                                    <input type="text" name="phone" id="phone" value="{{ old('phone') }}" class="block w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                    @error('phone') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="address" class="block text-sm font-medium leading-6 text-gray-900">Alamat Lengkap</label>
+                                <div class="mt-2">
+                                    <textarea id="address" name="address" rows="3" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">{{ old('address') }}</textarea>
+                                    @error('address') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 p-6">
+                        <div class="border-b border-gray-900/10 pb-4 mb-4">
+                            <h2 class="text-base font-semibold leading-7 text-gray-900">Detail Pekerjaan</h2>
+                            <p class="mt-1 text-sm leading-6 text-gray-600">Atur posisi, gaji, dan status keaktifan.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
+                            <div class="sm:col-span-1">
+                                <label for="position" class="block text-sm font-medium leading-6 text-gray-900">Posisi / Jabatan</label>
+                                <div class="mt-2">
+                                    <input type="text" name="position" id="position" value="{{ old('position') }}" class="block w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                    @error('position') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="join_date" class="block text-sm font-medium leading-6 text-gray-900">Tanggal Bergabung</label>
+                                <div class="mt-2">
+                                    <input type="date" name="join_date" id="join_date" value="{{ old('join_date') }}" class="block w-full rounded-md border-0 py-2 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                    @error('join_date') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="base_salary" class="block text-sm font-medium leading-6 text-gray-900">Gaji Pokok</label>
+                                <div class="relative mt-2 rounded-md shadow-sm">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                        <span class="text-gray-500 sm:text-sm">Rp</span>
+                                    </div>
+                                    <input type="number" name="base_salary" id="base_salary" min="0" step="0.01" value="{{ old('base_salary', 0) }}" class="block w-full rounded-md border-0 py-2 pl-10 text-gray-900 ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6">
+                                </div>
+                                @error('base_salary') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+                            </div>
+
+                            <div class="sm:col-span-1 flex items-center pt-6">
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" name="is_active" value="1" class="sr-only peer" {{ old('is_active', true) ? 'checked' : '' }}>
+                                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                    <span class="ml-3 text-sm font-medium text-gray-900">Status Aktif</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-900/5 p-6 sticky top-6">
+                        <div class="border-b border-gray-900/10 pb-4 mb-4">
+                            <h2 class="text-base font-semibold leading-7 text-blue-600 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                Face Recognition
+                            </h2>
+                            <p class="mt-1 text-xs text-gray-500">Wajib untuk absensi biometrik.</p>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="relative w-full aspect-square bg-gray-900 rounded-lg overflow-hidden border-2 border-dashed border-gray-300 flex items-center justify-center">
+                                <video id="face-recognition-webcam" class="absolute inset-0 w-full h-full object-cover transform -scale-x-100" autoplay playsinline muted></video>
+                                
+                                <div id="camera-placeholder" class="text-center p-4 z-10 flex flex-col items-center justify-center h-full w-full bg-gray-100">
+                                    <svg class="h-10 w-10 text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    </svg>
+                                    <span class="text-xs text-gray-500">Memuat kamera...</span>
+                                </div>
+                            </div>
+
+                            <div class="text-center">
+                                <p id="face-recognition-webcam-status" class="text-xs text-gray-500 mb-2">Menunggu akses...</p>
+                                <button type="button" id="btn-retry-camera" class="hidden text-xs text-blue-600 underline hover:text-blue-800">
+                                    Coba Muat Ulang Kamera
+                                </button>
+                            </div>
+
+                            <button type="button" id="face-recognition-capture" disabled class="w-full rounded-md bg-gray-300 px-3 py-2 text-sm font-semibold text-white shadow-sm cursor-not-allowed transition-all">
+                                Ambil Foto Wajah
                             </button>
-                            <span class="text-xs text-gray-500">Pastikan wajah terlihat jelas di kamera sebelum merekam.</span>
+
+                            <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot" value="{{ old('face_recognition_snapshot') }}">
+                            <canvas id="face-recognition-canvas" class="hidden"></canvas>
+
+                            <div id="preview-container" class="{{ old('face_recognition_snapshot') ? '' : 'hidden' }} mt-4 pt-4 border-t border-gray-100">
+                                <p class="text-xs font-semibold text-gray-700 mb-2 text-center">Hasil Capture:</p>
+                                <img id="face-recognition-preview" src="{{ old('face_recognition_snapshot') }}" alt="Preview" class="w-24 h-24 rounded-lg object-cover border border-gray-200 shadow-sm mx-auto">
+                            </div>
+                            
+                            @error('face_recognition_snapshot')
+                                <p class="mt-2 text-xs text-red-600 text-center">{{ $message }}</p>
+                            @enderror
                         </div>
-                        <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot" value="{{ old('face_recognition_snapshot') }}">
-                        <canvas id="face-recognition-canvas" class="hidden"></canvas>
-                        <div>
-                            <p class="text-xs font-semibold text-gray-700">Hasil Scan Wajah</p>
-                            <img id="face-recognition-preview" src="{{ old('face_recognition_snapshot') }}" alt="Pratinjau scan wajah"
-                                class="mt-2 {{ old('face_recognition_snapshot') ? '' : 'hidden' }} h-24 w-24 rounded-lg border border-gray-200 object-cover">
-                        </div>
-                        @error('face_recognition_snapshot')
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="flex justify-end gap-3">
-            <a href="{{ route('employees.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</a>
-            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan</button>
-        </div>
-    </form>
+            <div class="flex items-center justify-end gap-x-6 border-t border-gray-900/10 pt-4 mt-4">
+                <a href="{{ route('employees.index') }}" class="text-sm font-semibold leading-6 text-gray-900 hover:text-gray-700">Batal</a>
+                <button type="submit" class="rounded-md bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                    Simpan Data
+                </button>
+            </div>
+        </form>
+    </div>
 
     <script>
-        const videoElement = document.getElementById('face-recognition-webcam');
-        const statusElement = document.getElementById('face-recognition-webcam-status');
-        const captureButton = document.getElementById('face-recognition-capture');
-        const snapshotInput = document.getElementById('face_recognition_snapshot');
-        const previewImage = document.getElementById('face-recognition-preview');
-        const canvasElement = document.getElementById('face-recognition-canvas');
+        document.addEventListener('DOMContentLoaded', () => {
+            const videoElement = document.getElementById('face-recognition-webcam');
+            const statusElement = document.getElementById('face-recognition-webcam-status');
+            const placeholderElement = document.getElementById('camera-placeholder');
+            const captureButton = document.getElementById('face-recognition-capture');
+            const snapshotInput = document.getElementById('face_recognition_snapshot');
+            const previewImage = document.getElementById('face-recognition-preview');
+            const previewContainer = document.getElementById('preview-container');
+            const canvasElement = document.getElementById('face-recognition-canvas');
+            const retryButton = document.getElementById('btn-retry-camera');
 
-        const updatePreview = (dataUrl) => {
-            previewImage.src = dataUrl;
-            previewImage.classList.remove('hidden');
-        };
-
-        const captureSnapshot = async () => {
-            if (! videoElement.srcObject) {
-                statusElement.textContent = 'Kamera belum aktif. Pastikan izin kamera sudah diberikan.';
-                return false;
-            }
-
-            if (!videoElement.videoWidth || !videoElement.videoHeight) {
-                statusElement.textContent = 'Kamera belum siap. Tunggu sebentar, lalu coba lagi.';
-                return false;
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 200));
-
-            const width = videoElement.videoWidth;
-            const height = videoElement.videoHeight;
-            canvasElement.width = width;
-            canvasElement.height = height;
-            const context = canvasElement.getContext('2d');
-            context.imageSmoothingEnabled = false;
-            context.drawImage(videoElement, 0, 0, width, height);
-
-            const dataUrl = canvasElement.toDataURL('image/jpeg', 0.9);
-            snapshotInput.value = dataUrl;
-            updatePreview(dataUrl);
-            statusElement.textContent = 'Scan wajah berhasil direkam dan siap disimpan.';
-            return true;
-        };
-
-        if (snapshotInput.value) {
-            updatePreview(snapshotInput.value);
-        }
-
-        if (navigator.mediaDevices?.getUserMedia) {
-            navigator.mediaDevices
-                .getUserMedia({ video: { facingMode: 'user' } })
-                .then((stream) => {
+            // 1. Fungsi Menyalakan Kamera (Robust Version)
+            const startCamera = async () => {
+                statusElement.textContent = 'Menghubungkan ke kamera...';
+                statusElement.className = 'text-xs text-gray-500 mb-2';
+                retryButton.classList.add('hidden');
+                
+                try {
+                    // PENTING: Gunakan constraints sederhana { video: true } untuk kompatibilitas maksimal
+                    // Jangan paksakan width/height ideal jika sering error
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    
                     videoElement.srcObject = stream;
-                    return videoElement.play();
-                })
-                .then(() => {
-                    statusElement.textContent = 'Arahkan wajah ke kamera. Sistem akan merekam otomatis, atau klik tombol rekam bila diperlukan.';
-                    if (! snapshotInput.value) {
-                        setTimeout(async () => {
-                            if (! await captureSnapshot()) {
-                                statusElement.textContent = 'Kamera aktif. Pastikan wajah terlihat jelas, lalu klik tombol rekam untuk menyimpan data wajah.';
-                            }
-                        }, 1000);
-                    }
-                })
-                .catch(() => {
-                    statusElement.textContent = 'Tidak dapat mengakses kamera. Pastikan izin kamera sudah diaktifkan.';
-                });
-        } else {
-            statusElement.textContent = 'Perangkat ini tidak mendukung akses kamera melalui browser.';
-        }
+                    
+                    videoElement.onloadedmetadata = () => {
+                        videoElement.play();
+                        placeholderElement.classList.add('hidden'); // Sembunyikan loading
+                        
+                        // Update UI Sukses
+                        statusElement.textContent = 'Kamera aktif. Silakan ambil foto.';
+                        statusElement.className = 'text-xs text-green-600 font-bold mb-2';
+                        
+                        // Aktifkan tombol capture
+                        captureButton.disabled = false;
+                        captureButton.classList.remove('bg-gray-300', 'cursor-not-allowed');
+                        captureButton.classList.add('bg-blue-600', 'hover:bg-blue-500');
+                    };
 
-        captureButton.addEventListener('click', async () => {
-            if (! await captureSnapshot()) {
-                statusElement.textContent = 'Kamera aktif. Pastikan wajah terlihat jelas, lalu klik tombol rekam kembali.';
+                } catch (err) {
+                    console.error("Camera Error:", err);
+                    placeholderElement.classList.remove('hidden');
+                    captureButton.disabled = true;
+                    captureButton.classList.add('bg-gray-300', 'cursor-not-allowed');
+                    captureButton.classList.remove('bg-blue-600');
+                    retryButton.classList.remove('hidden'); // Munculkan tombol retry
+
+                    // Pesan Error User-Friendly
+                    let msg = 'Gagal akses kamera.';
+                    if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                        msg = 'Kamera sedang digunakan aplikasi lain (Zoom/Meet/OBS). Tutup aplikasi tersebut lalu klik "Coba Muat Ulang".';
+                    } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                        msg = 'Izin kamera ditolak. Mohon izinkan akses kamera di browser.';
+                    } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                        msg = 'Perangkat kamera tidak ditemukan.';
+                    }
+                    
+                    statusElement.textContent = msg;
+                    statusElement.className = 'text-xs text-red-600 font-bold mb-2 leading-tight';
+                }
+            };
+
+            // 2. Fungsi Capture Foto
+            const captureSnapshot = () => {
+                if (!videoElement.srcObject || !videoElement.videoWidth) return;
+
+                const width = videoElement.videoWidth;
+                const height = videoElement.videoHeight;
+
+                canvasElement.width = width;
+                canvasElement.height = height;
+                const context = canvasElement.getContext('2d');
+                
+                // Gambar video ke canvas (normal, tidak mirror, agar data asli benar)
+                context.drawImage(videoElement, 0, 0, width, height);
+
+                const dataUrl = canvasElement.toDataURL('image/jpeg', 0.85);
+                snapshotInput.value = dataUrl;
+                
+                // Tampilkan preview
+                previewImage.src = dataUrl;
+                previewContainer.classList.remove('hidden');
+                
+                // Feedback visual
+                statusElement.textContent = 'Foto berhasil diambil!';
+                setTimeout(() => {
+                    statusElement.textContent = 'Kamera aktif.';
+                }, 2000);
+            };
+
+            // 3. Event Listeners
+            captureButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                captureSnapshot();
+            });
+
+            retryButton.addEventListener('click', (e) => {
+                e.preventDefault();
+                startCamera();
+            });
+
+            // 4. Inisialisasi awal
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                startCamera();
+            } else {
+                statusElement.textContent = 'Browser Anda tidak mendukung fitur kamera.';
+                statusElement.className = 'text-xs text-red-600 font-bold';
+            }
+
+            // Tampilkan foto lama jika ada (saat validasi gagal)
+            if (snapshotInput.value) {
+                previewImage.src = snapshotInput.value;
+                previewContainer.classList.remove('hidden');
             }
         });
     </script>
