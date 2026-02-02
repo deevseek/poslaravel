@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -274,10 +275,9 @@ class FaceRecognitionService
         [$contents, $filename] = $this->resolveImagePayload($image);
 
         try {
-            $response = Http::timeout($this->timeout)
-                ->acceptJson()
-                ->attach('image', $contents, $filename)
-                ->post($url, $payload);
+            $result = $this->sendMultipartRequest($url, $contents, $filename, $payload);
+            $response = $result['response'];
+            $requestUrl = $result['url'];
         } catch (ConnectionException $e) {
             $alternateResponse = $this->attemptPostMultipartWithAlternateBaseUrls($path, $contents, $filename, $payload);
             if ($alternateResponse) {
@@ -287,12 +287,10 @@ class FaceRecognitionService
                 $fallbackUrl = $this->fallbackToHttp($url);
                 if ($fallbackUrl !== null) {
                     try {
-                        $response = Http::timeout($this->timeout)
-                            ->acceptJson()
-                            ->attach('image', $contents, $filename)
-                            ->post($fallbackUrl, $payload);
-                        $this->applyHttpFallback($fallbackUrl);
-                        $requestUrl = $fallbackUrl;
+                        $result = $this->sendMultipartRequest($fallbackUrl, $contents, $filename, $payload);
+                        $response = $result['response'];
+                        $requestUrl = $result['url'];
+                        $this->applyHttpFallback($requestUrl);
                     } catch (ConnectionException $fallbackException) {
                         $this->logConnectionFailure('Face API connection failed', $url, $e);
 
@@ -353,10 +351,9 @@ class FaceRecognitionService
         $payload = array_merge($payload, ['image' => $this->normalizeBase64Image($base64Image)]);
 
         try {
-            $response = Http::timeout($this->timeout)
-                ->acceptJson()
-                ->asJson()
-                ->post($url, $payload);
+            $result = $this->sendBase64Request($url, $payload);
+            $response = $result['response'];
+            $requestUrl = $result['url'];
         } catch (ConnectionException $e) {
             $alternateResponse = $this->attemptPostBase64WithAlternateBaseUrls($path, $payload);
             if ($alternateResponse) {
@@ -366,12 +363,10 @@ class FaceRecognitionService
                 $fallbackUrl = $this->fallbackToHttp($url);
                 if ($fallbackUrl !== null) {
                     try {
-                        $response = Http::timeout($this->timeout)
-                            ->acceptJson()
-                            ->asJson()
-                            ->post($fallbackUrl, $payload);
-                        $this->applyHttpFallback($fallbackUrl);
-                        $requestUrl = $fallbackUrl;
+                        $result = $this->sendBase64Request($fallbackUrl, $payload);
+                        $response = $result['response'];
+                        $requestUrl = $result['url'];
+                        $this->applyHttpFallback($requestUrl);
                     } catch (ConnectionException $fallbackException) {
                         $this->logConnectionFailure('Face API connection failed', $url, $e);
 
@@ -670,7 +665,7 @@ class FaceRecognitionService
                         $this->switchBaseUrl($baseUrl);
                         $this->applyHttpFallback($fallbackUrl);
 
-                        return ['response' => $response, 'url' => $fallbackUrl];
+                        return ['response' => $response, 'url' => $url];
                     } catch (ConnectionException $fallbackException) {
                         continue;
                     }
@@ -696,10 +691,9 @@ class FaceRecognitionService
             $url = $this->resolveUrlForBase($baseUrl, $path);
 
             try {
-                $response = Http::timeout($this->timeout)
-                    ->acceptJson()
-                    ->attach('image', $contents, $filename)
-                    ->post($url, $payload);
+                $result = $this->sendMultipartRequest($url, $contents, $filename, $payload);
+                $response = $result['response'];
+                $url = $result['url'];
                 $this->switchBaseUrl($baseUrl);
 
                 return ['response' => $response, 'url' => $url];
@@ -707,14 +701,13 @@ class FaceRecognitionService
                 $fallbackUrl = $this->fallbackToHttp($url);
                 if ($fallbackUrl !== null) {
                     try {
-                        $response = Http::timeout($this->timeout)
-                            ->acceptJson()
-                            ->attach('image', $contents, $filename)
-                            ->post($fallbackUrl, $payload);
+                        $result = $this->sendMultipartRequest($fallbackUrl, $contents, $filename, $payload);
+                        $response = $result['response'];
+                        $url = $result['url'];
                         $this->switchBaseUrl($baseUrl);
-                        $this->applyHttpFallback($fallbackUrl);
+                        $this->applyHttpFallback($url);
 
-                        return ['response' => $response, 'url' => $fallbackUrl];
+                        return ['response' => $response, 'url' => $url];
                     } catch (ConnectionException $fallbackException) {
                         continue;
                     }
@@ -738,10 +731,9 @@ class FaceRecognitionService
             $url = $this->resolveUrlForBase($baseUrl, $path);
 
             try {
-                $response = Http::timeout($this->timeout)
-                    ->acceptJson()
-                    ->asJson()
-                    ->post($url, $payload);
+                $result = $this->sendBase64Request($url, $payload);
+                $response = $result['response'];
+                $url = $result['url'];
                 $this->switchBaseUrl($baseUrl);
 
                 return ['response' => $response, 'url' => $url];
@@ -749,14 +741,13 @@ class FaceRecognitionService
                 $fallbackUrl = $this->fallbackToHttp($url);
                 if ($fallbackUrl !== null) {
                     try {
-                        $response = Http::timeout($this->timeout)
-                            ->acceptJson()
-                            ->asJson()
-                            ->post($fallbackUrl, $payload);
+                        $result = $this->sendBase64Request($fallbackUrl, $payload);
+                        $response = $result['response'];
+                        $url = $result['url'];
                         $this->switchBaseUrl($baseUrl);
-                        $this->applyHttpFallback($fallbackUrl);
+                        $this->applyHttpFallback($url);
 
-                        return ['response' => $response, 'url' => $fallbackUrl];
+                        return ['response' => $response, 'url' => $url];
                     } catch (ConnectionException $fallbackException) {
                         continue;
                     }
@@ -771,6 +762,93 @@ class FaceRecognitionService
     {
         $this->baseUrl = $baseUrl;
         $this->cooldownCacheKey = $this->buildCooldownCacheKey($this->baseUrl);
+    }
+
+    private function sendMultipartRequest(
+        string $url,
+        string $contents,
+        string $filename,
+        array $payload,
+    ): array
+    {
+        $response = Http::timeout($this->timeout)
+            ->acceptJson()
+            ->withOptions(['allow_redirects' => false])
+            ->attach('image', $contents, $filename)
+            ->post($url, $payload);
+
+        $redirectUrl = $this->resolveRedirectUrl($url, $response);
+        if ($redirectUrl !== null) {
+            $response = Http::timeout($this->timeout)
+                ->acceptJson()
+                ->withOptions(['allow_redirects' => false])
+                ->attach('image', $contents, $filename)
+                ->post($redirectUrl, $payload);
+
+            return ['response' => $response, 'url' => $redirectUrl];
+        }
+
+        return ['response' => $response, 'url' => $url];
+    }
+
+    private function sendBase64Request(string $url, array $payload): array
+    {
+        $response = Http::timeout($this->timeout)
+            ->acceptJson()
+            ->asJson()
+            ->withOptions(['allow_redirects' => false])
+            ->post($url, $payload);
+
+        $redirectUrl = $this->resolveRedirectUrl($url, $response);
+        if ($redirectUrl !== null) {
+            $response = Http::timeout($this->timeout)
+                ->acceptJson()
+                ->asJson()
+                ->withOptions(['allow_redirects' => false])
+                ->post($redirectUrl, $payload);
+
+            return ['response' => $response, 'url' => $redirectUrl];
+        }
+
+        return ['response' => $response, 'url' => $url];
+    }
+
+    private function resolveRedirectUrl(string $requestUrl, Response $response): ?string
+    {
+        if (! $response->redirect()) {
+            return null;
+        }
+
+        $location = $response->header('Location');
+        if (! is_string($location) || $location === '') {
+            return null;
+        }
+
+        if (str_starts_with($location, 'http://') || str_starts_with($location, 'https://')) {
+            return $location;
+        }
+
+        $parts = parse_url($requestUrl);
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        $origin = $parts['scheme'] . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $origin .= ':' . $parts['port'];
+        }
+
+        if (str_starts_with($location, '/')) {
+            return $origin . $location;
+        }
+
+        $path = $parts['path'] ?? '';
+        $directory = '';
+        if ($path !== '') {
+            $directory = rtrim(substr($path, 0, strrpos($path, '/') ?: 0), '/');
+        }
+
+        return $origin . ($directory !== '' ? '/' . $directory : '') . '/' . ltrim($location, '/');
     }
 
     private function resolveImagePayload(string|UploadedFile $image): array
