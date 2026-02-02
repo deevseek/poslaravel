@@ -222,6 +222,7 @@ def health():
     return {"ok": True, "engine": "opencv-lbph", "threshold": LBPH_THRESHOLD}
 
 
+@app.post("/register-face-base64")
 @app.post("/register-face")
 async def register_face(
     request: Request,
