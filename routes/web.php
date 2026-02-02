@@ -35,6 +35,9 @@ Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
     ->name('services.progress')
     ->middleware('signed:relative');
 
+Route::get('services/{service}/status', [ServiceController::class, 'status'])
+    ->name('services.status.show');
+
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)
         ->middleware(['feature:dashboard', 'can:dashboard.view'])
