@@ -89,13 +89,12 @@ class EmployeeController extends Controller
                 $employee->delete();
 
                 return back()
-                ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
-                    null,
-                    $exception->getMessage(),
-                )])
-                ->withInput();
+                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
+                        null,
+                        $exception->getMessage(),
+                    )])
+                    ->withInput();
             }
-
             $employee->update([
                 'face_recognition_scan_path' => null,
                 'face_recognition_signature' => null,
@@ -183,7 +182,6 @@ class EmployeeController extends Controller
                     )])
                     ->withInput();
             }
-
             $validated['face_recognition_scan_path'] = null;
             $validated['face_recognition_signature'] = null;
             $validated['face_recognition_registered_at'] = now();

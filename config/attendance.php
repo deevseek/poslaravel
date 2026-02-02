@@ -5,13 +5,20 @@ $faceApiBaseUrl = rtrim(
     '/'
 );
 $faceApiHealthUrl = (string) env('FACE_API_HEALTH_URL', $faceApiBaseUrl . '/health');
+$faceApiHealthPath = (string) env('FACE_API_HEALTH_PATH', '/health');
 $faceApiTimeout = (int) env('FACE_API_TIMEOUT', env('FACE_RECOGNITION_TIMEOUT', 20));
+$faceApiUrls = array_values(array_filter(array_map(
+    static fn ($value) => trim($value),
+    explode(',', (string) env('FACE_API_URLS', $faceApiBaseUrl))
+)));
 
 return [
     // BASE URL SAJA, TANPA PATH (php-python-face-recognition)
     'face_api_url' => $faceApiBaseUrl,
+    'face_api_urls' => $faceApiUrls ?: [$faceApiBaseUrl],
 
     'face_api_health_url' => $faceApiHealthUrl,
+    'face_api_health_path' => $faceApiHealthPath,
 
     // PATHS UNTUK ENDPOINT
     'face_api_register_path' => env('FACE_API_REGISTER_PATH', '/register-face'),
