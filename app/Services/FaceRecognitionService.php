@@ -144,13 +144,21 @@ class FaceRecognitionService
         ];
 
         $useBase64 = $this->isBase64Endpoint($this->registerPath);
+        $fallbackPath = $useBase64 ? $this->stripBase64Suffix($this->registerPath) : $this->registerPath;
+        $fallbackPath = $fallbackPath !== $this->registerPath ? $fallbackPath : null;
 
         try {
             $response = $useBase64
                 ? $this->postBase64Json($this->registerPath, $base64Image, $payload, true)
                 : $this->postMultipart($this->registerPath, $base64Image, $payload, true);
         } catch (FaceApiBadResponseException $exception) {
-            if (! $useBase64 && $this->looksLikeBase64Image($base64Image)) {
+            if (
+                $useBase64
+                && $fallbackPath !== null
+                && $this->isMethodNotAllowedException($exception)
+            ) {
+                $response = $this->postMultipart($fallbackPath, $base64Image, $payload, true);
+            } elseif (! $useBase64 && $this->looksLikeBase64Image($base64Image)) {
                 $response = $this->postBase64Json($this->registerPath, $base64Image, $payload, true);
             } else {
                 throw $exception;
@@ -158,6 +166,17 @@ class FaceRecognitionService
         }
 
         $normalized = $this->normalizePayload($response, 'register');
+
+        if (
+            $useBase64
+            && $fallbackPath !== null
+            && $this->shouldRetryWithMultipart($normalized)
+        ) {
+            $normalized = $this->normalizePayload(
+                $this->postMultipart($fallbackPath, $base64Image, $payload, true),
+                'register'
+            );
+        }
 
         if (
             ! $useBase64
@@ -171,6 +190,40 @@ class FaceRecognitionService
         }
 
         return $normalized;
+    }
+
+    private function stripBase64Suffix(string $path): string
+    {
+        $updated = Str::replaceLast('-base64', '', $path);
+        $updated = Str::replaceLast('_base64', '', $updated);
+
+        return $updated;
+    }
+
+    private function shouldRetryWithMultipart(array $payload): bool
+    {
+        $error = strtolower((string) ($payload['error'] ?? ''));
+        $message = strtolower((string) ($payload['message'] ?? ''));
+        $detail = strtolower((string) ($payload['detail'] ?? ''));
+        $combined = trim($error . ' ' . $message . ' ' . $detail);
+
+        if ($combined === '') {
+            return false;
+        }
+
+        return str_contains($combined, 'method not allowed')
+            || str_contains($combined, 'method_not_allowed');
+    }
+
+    private function isMethodNotAllowedException(FaceApiBadResponseException $exception): bool
+    {
+        if ($exception->statusCode() === 405) {
+            return true;
+        }
+
+        $body = strtolower((string) $exception->responseBody());
+
+        return $body !== '' && str_contains($body, 'method not allowed');
     }
 
     /* =====================================================
