@@ -236,9 +236,10 @@ class ServiceController extends Controller
         ]);
 
         $statusChanged = false;
+        $userId = $request->user()?->id;
 
         try {
-            DB::transaction(function () use (&$statusChanged, $validated, $service) {
+            DB::transaction(function () use (&$statusChanged, $validated, $service, $userId) {
                 if ($service->status === $validated['status']) {
                     return;
                 }
@@ -260,7 +261,7 @@ class ServiceController extends Controller
                 }
 
                 if (in_array($validated['status'], [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
-                    $this->syncWarrantyClaimCompletion($service, $validated['status'], $request->user()?->id);
+                    $this->syncWarrantyClaimCompletion($service, $validated['status'], $userId);
                 }
 
                 if ($validated['status'] === Service::STATUS_BATAL) {
