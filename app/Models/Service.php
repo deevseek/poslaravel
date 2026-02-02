@@ -95,14 +95,19 @@ class Service extends Model
     {
         $date = $this->created_at ?? $this->received_at;
 
-        if (! $date) {
-            $date = now();
+        if ($date instanceof \Illuminate\Support\Carbon) {
+            return sprintf('SVC-%s-%04d', $date->format('Ymd'), $this->id);
         }
 
         if (is_string($date)) {
-            $date = \Illuminate\Support\Carbon::parse($date);
+            $parsed = \Illuminate\Support\Carbon::make($date);
+            if ($parsed) {
+                return sprintf('SVC-%s-%04d', $parsed->format('Ymd'), $this->id);
+            }
         }
 
-        return sprintf('SVC-%s-%04d', $date->format('Ymd'), $this->id);
+        $fallbackDate = $date instanceof \DateTimeInterface ? $date : now();
+
+        return sprintf('SVC-%s-%04d', $fallbackDate->format('Ymd'), $this->id);
     }
 }
