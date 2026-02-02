@@ -8,12 +8,14 @@ use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\ServiceItem;
+use App\Models\ServiceJob;
 use App\Models\Setting;
 use App\Services\ServiceWhatsAppNotification;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
+use App\Models\WarrantyClaim;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -256,6 +258,10 @@ class ServiceController extends Controller
                     $this->createTransaction($service);
                 }
 
+                if (in_array($validated['status'], [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
+                    $this->syncWarrantyClaimCompletion($service, $validated['status'], $request->user()?->id);
+                }
+
                 if ($validated['status'] === Service::STATUS_BATAL) {
                     $this->handleServiceCancellation($service, $previousStatus);
                 }
@@ -268,6 +274,69 @@ class ServiceController extends Controller
         }
 
         return back()->with('success', 'Status service diperbarui.');
+    }
+
+    protected function syncWarrantyClaimCompletion(Service $service, string $serviceStatus, ?int $userId): void
+    {
+        if (! $service->warranty_claim_id) {
+            return;
+        }
+
+        $service->loadMissing(['warrantyClaim.serviceJob', 'warrantyClaim.warranty']);
+        $claim = $service->warrantyClaim;
+
+        if (! $claim) {
+            return;
+        }
+
+        $serviceJob = $claim->serviceJob;
+
+        if (
+            $serviceJob
+            && $serviceJob->status !== ServiceJob::STATUS_COMPLETED
+            && $serviceJob->status !== ServiceJob::STATUS_CANCELLED
+        ) {
+            $serviceJob->update([
+                'status' => ServiceJob::STATUS_COMPLETED,
+                'completed_at' => $serviceJob->completed_at ?? now(),
+            ]);
+        }
+
+        if ($serviceStatus !== Service::STATUS_DIAMBIL) {
+            return;
+        }
+
+        if ($claim->status !== WarrantyClaim::STATUS_RESOLVED && $claim->status !== WarrantyClaim::STATUS_CLOSED) {
+            $claim->transitionStatus(
+                WarrantyClaim::STATUS_RESOLVED,
+                'Service garansi selesai dan sudah diambil.',
+                $userId
+            );
+        }
+
+        if ($claim->status === WarrantyClaim::STATUS_CLOSED) {
+            return;
+        }
+
+        $claim->transitionStatus(
+            WarrantyClaim::STATUS_CLOSED,
+            'Klaim garansi ditutup otomatis setelah perangkat diambil.',
+            $userId
+        );
+        $claim->update(['closed_at' => now()]);
+
+        $warranty = $claim->warranty;
+        if ($warranty) {
+            $claimsUsed = $warranty->claims_used + 1;
+            $status = $warranty->max_claims !== null && $claimsUsed < $warranty->max_claims
+                ? Warranty::STATUS_ACTIVE
+                : Warranty::STATUS_CLAIMED;
+
+            $warranty->update([
+                'claims_used' => $claimsUsed,
+                'status' => $status,
+            ]);
+        }
     }
 
     protected function handleServiceCancellation(Service $service, string $previousStatus): void
