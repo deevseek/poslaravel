@@ -72,6 +72,18 @@
                             <dt class="text-gray-500">Masa Garansi</dt>
                             <dd class="font-medium text-gray-900">{{ $service->warranty_days }} hari</dd>
                         </div>
+                        <div>
+                            <dt class="text-gray-500">Waktu Masuk</dt>
+                            <dd class="font-medium text-gray-900">
+                                {{ $service->received_at?->format('d M Y H:i') ?? '-' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Waktu Diambil</dt>
+                            <dd class="font-medium text-gray-900">
+                                {{ $service->picked_up_at?->format('d M Y H:i') ?? '-' }}
+                            </dd>
+                        </div>
                         <div class="md:col-span-2">
                             <dt class="text-gray-500">Diagnosa Teknisi</dt>
                             <dd class="font-medium text-gray-900">{{ $service->diagnosis ?? '-' }}</dd>

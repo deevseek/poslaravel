@@ -95,6 +95,7 @@ class ServiceController extends Controller
             'service_fee' => $validated['service_fee'] ?? 0,
             'warranty_days' => $validated['warranty_days'] ?? 0,
             'status' => Service::STATUS_MENUNGGU,
+            'received_at' => now(),
         ]);
 
         $service->addLog('Service dibuat');
@@ -240,7 +241,13 @@ class ServiceController extends Controller
                 }
 
                 $previousStatus = $service->status;
-                $service->update(['status' => $validated['status']]);
+                $updates = ['status' => $validated['status']];
+
+                if ($validated['status'] === Service::STATUS_DIAMBIL && ! $service->picked_up_at) {
+                    $updates['picked_up_at'] = now();
+                }
+
+                $service->update($updates);
                 $service->addLog('Status diubah menjadi ' . $validated['status']);
                 $statusChanged = true;
 

@@ -40,12 +40,16 @@ class Service extends Model
         'service_fee',
         'warranty_days',
         'status',
+        'received_at',
+        'picked_up_at',
     ];
 
     protected $casts = [
         'deposit' => 'decimal:2',
         'service_fee' => 'decimal:2',
         'warranty_days' => 'integer',
+        'received_at' => 'datetime',
+        'picked_up_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
