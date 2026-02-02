@@ -584,7 +584,9 @@ class FaceRecognitionService
 
     private function logConnectionFailure(string $message, string $url, ConnectionException $exception): void
     {
-        Log::warning($message, [
+        $level = app()->environment('production') ? 'info' : 'warning';
+
+        Log::log($level, $message, [
             'url' => $url,
             'exception' => $exception->getMessage(),
         ]);
