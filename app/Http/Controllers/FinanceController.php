@@ -24,15 +24,36 @@ class FinanceController extends Controller
     public function index(Request $request): View
     {
         $month = $request->input('month', now()->format('Y-m'));
+        $date = $request->input('date');
+        $filterDate = null;
 
-        try {
-            $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
-        } catch (\Exception $e) {
-            $start = now()->startOfMonth();
-            $month = $start->format('Y-m');
+        if ($date) {
+            try {
+                $selectedDate = Carbon::createFromFormat('Y-m-d', $date);
+                $start = $selectedDate->copy()->startOfDay();
+                $end = $selectedDate->copy()->endOfDay();
+                $filterDate = $selectedDate->toDateString();
+                $month = $selectedDate->format('Y-m');
+            } catch (\Exception $e) {
+                $date = null;
+            }
         }
 
-        $end = (clone $start)->endOfMonth();
+        if (!$date) {
+            try {
+                $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+                $month = $start->format('Y-m');
+            }
+
+            $end = (clone $start)->endOfMonth();
+        }
+
+        $periodTitle = $filterDate ? 'Laporan Harian' : 'Laporan Bulanan';
+        $periodSubtitle = $filterDate
+            ? Carbon::createFromFormat('Y-m-d', $filterDate)->translatedFormat('d F Y')
+            : Carbon::createFromFormat('Y-m', $month)->translatedFormat('F Y');
 
         $finances = Finance::with('cashSession')
             ->whereBetween('recorded_at', [$start, $end])
@@ -140,6 +161,9 @@ class FinanceController extends Controller
             'todayExpense' => $todayExpense,
             'inventoryAssetValue' => $inventoryAssetValue,
             'month' => $month,
+            'filterDate' => $filterDate,
+            'periodTitle' => $periodTitle,
+            'periodSubtitle' => $periodSubtitle,
             'activeSession' => $activeSession,
             'recentSessions' => $recentSessions,
         ]);
