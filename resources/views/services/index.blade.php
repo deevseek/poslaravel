@@ -48,7 +48,8 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perangkat</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Biaya Jasa</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Dibuat</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Diambil</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                 </tr>
             </thead>
@@ -61,14 +62,19 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ ucfirst($service->status) }}</span>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $service->created_at->format('d M Y') }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            {{ $service->received_at?->format('d M Y H:i') ?? '-' }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            {{ $service->picked_up_at?->format('d M Y H:i') ?? '-' }}
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
                             <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
+                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
                     </tr>
                 @endforelse
             </tbody>
