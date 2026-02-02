@@ -295,6 +295,17 @@ async def register_face(
     }
 
 
+@app.get("/register-face-base64")
+@app.get("/register-face")
+def register_face_help():
+    return {
+        "success": False,
+        "error": "method_not_allowed",
+        "message": "Gunakan metode POST dengan payload gambar untuk /register-face.",
+        "required_fields": ["image (file or base64)", "employee_id"],
+    }
+
+
 @app.post("/verify-face-base64")
 @app.post("/verify-face")
 async def verify_face(
