@@ -6,6 +6,7 @@ use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -18,7 +19,9 @@ class FaceRecognitionService
     private string $verifyPath;
     private string $identifyPath;
     private int $timeout;
+    private int $cooldownSeconds;
     private ?string $lastHealthError = null;
+    private string $cooldownCacheKey;
 
     public function __construct()
     {
@@ -33,6 +36,8 @@ class FaceRecognitionService
         ]);
         $this->healthUrl = (string) config('attendance.face_api_health_url');
         $this->timeout   = (int) config('attendance.timeout', 20);
+        $this->cooldownSeconds = (int) config('attendance.cooldown_seconds', 0);
+        $this->cooldownCacheKey = $this->buildCooldownCacheKey($this->baseUrl);
     }
 
     /* =====================================================
@@ -41,6 +46,12 @@ class FaceRecognitionService
     public function health(): bool
     {
         $this->lastHealthError = null;
+
+        if ($this->isInCooldown()) {
+            $this->lastHealthError = 'cooldown';
+            return false;
+        }
+
         $url = $this->resolveUrl($this->healthUrl);
         $requestUrl = $url;
 
@@ -55,18 +66,12 @@ class FaceRecognitionService
                     $requestUrl = $fallbackUrl;
                 } catch (ConnectionException $fallbackException) {
                     $this->lastHealthError = 'connection_failed';
-                    Log::warning('Face API health connection failed', [
-                        'url' => $url,
-                        'exception' => $e->getMessage(),
-                    ]);
+                    $this->logConnectionFailure('Face API health connection failed', $url, $e);
                     return false;
                 }
             } else {
                 $this->lastHealthError = 'connection_failed';
-                Log::warning('Face API health connection failed', [
-                    'url' => $url,
-                    'exception' => $e->getMessage(),
-                ]);
+                $this->logConnectionFailure('Face API health connection failed', $url, $e);
                 return false;
             }
         }
@@ -189,6 +194,10 @@ class FaceRecognitionService
         bool $allowErrorPayload = false,
     ): array
     {
+        if ($this->isInCooldown()) {
+            throw new FaceApiUnavailableException('Face API unavailable', null);
+        }
+
         $url = $this->resolveUrl($path);
         $requestUrl = $url;
         [$contents, $filename] = $this->resolveImagePayload($image);
@@ -209,18 +218,12 @@ class FaceRecognitionService
                     $this->applyHttpFallback($fallbackUrl);
                     $requestUrl = $fallbackUrl;
                 } catch (ConnectionException $fallbackException) {
-                    Log::warning('Face API connection failed', [
-                        'url' => $url,
-                        'exception' => $e->getMessage(),
-                    ]);
+                    $this->logConnectionFailure('Face API connection failed', $url, $e);
 
                     throw new FaceApiUnavailableException('Face API unavailable', $e);
                 }
             } else {
-                Log::warning('Face API connection failed', [
-                    'url' => $url,
-                    'exception' => $e->getMessage(),
-                ]);
+                $this->logConnectionFailure('Face API connection failed', $url, $e);
 
                 throw new FaceApiUnavailableException('Face API unavailable', $e);
             }
@@ -264,6 +267,10 @@ class FaceRecognitionService
         bool $allowErrorPayload = false,
     ): array
     {
+        if ($this->isInCooldown()) {
+            throw new FaceApiUnavailableException('Face API unavailable', null);
+        }
+
         $url = $this->resolveUrl($path);
         $requestUrl = $url;
         $payload = array_merge($payload, ['image' => $this->normalizeBase64Image($base64Image)]);
@@ -284,18 +291,12 @@ class FaceRecognitionService
                     $this->applyHttpFallback($fallbackUrl);
                     $requestUrl = $fallbackUrl;
                 } catch (ConnectionException $fallbackException) {
-                    Log::warning('Face API connection failed', [
-                        'url' => $url,
-                        'exception' => $e->getMessage(),
-                    ]);
+                    $this->logConnectionFailure('Face API connection failed', $url, $e);
 
                     throw new FaceApiUnavailableException('Face API unavailable', $e);
                 }
             } else {
-                Log::warning('Face API connection failed', [
-                    'url' => $url,
-                    'exception' => $e->getMessage(),
-                ]);
+                $this->logConnectionFailure('Face API connection failed', $url, $e);
 
                 throw new FaceApiUnavailableException('Face API unavailable', $e);
             }
@@ -423,6 +424,7 @@ class FaceRecognitionService
     {
         $this->baseUrl = $this->replaceSchemeIfSameHost($this->baseUrl, $fallbackUrl, 'http');
         $this->healthUrl = $this->replaceSchemeIfSameHost($this->healthUrl, $fallbackUrl, 'http');
+        $this->cooldownCacheKey = $this->buildCooldownCacheKey($this->baseUrl);
     }
 
     private function replaceSchemeIfSameHost(string $url, string $referenceUrl, string $scheme): string
@@ -574,8 +576,47 @@ class FaceRecognitionService
     {
         return match ($error) {
             'connection_failed' => 'Tidak dapat terhubung ke layanan face recognition.',
+            'cooldown' => 'Layanan face recognition sedang tidak tersedia. Mencoba ulang sebentar lagi.',
             'bad_response' => 'Layanan face recognition merespons tidak valid.',
             default => 'Layanan face recognition sedang bermasalah.',
         };
+    }
+
+    private function logConnectionFailure(string $message, string $url, ConnectionException $exception): void
+    {
+        Log::warning($message, [
+            'url' => $url,
+            'exception' => $exception->getMessage(),
+        ]);
+
+        $this->recordCooldown();
+    }
+
+    private function recordCooldown(): void
+    {
+        if ($this->cooldownSeconds <= 0) {
+            return;
+        }
+
+        Cache::put($this->cooldownCacheKey, now()->timestamp, $this->cooldownSeconds);
+    }
+
+    private function isInCooldown(): bool
+    {
+        if ($this->cooldownSeconds <= 0) {
+            return false;
+        }
+
+        $lastFailure = Cache::get($this->cooldownCacheKey);
+        if (! is_int($lastFailure)) {
+            return false;
+        }
+
+        return (now()->timestamp - $lastFailure) < $this->cooldownSeconds;
+    }
+
+    private function buildCooldownCacheKey(string $baseUrl): string
+    {
+        return 'face_api:cooldown:' . md5($baseUrl);
     }
 }
