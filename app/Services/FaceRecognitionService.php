@@ -134,7 +134,20 @@ class FaceRecognitionService
             }
         }
 
-        return $this->normalizePayload($response, 'register');
+        $normalized = $this->normalizePayload($response, 'register');
+
+        if (
+            ! $useBase64
+            && $this->looksLikeBase64Image($base64Image)
+            && $this->shouldRetryWithBase64($normalized)
+        ) {
+            $normalized = $this->normalizePayload(
+                $this->postBase64Json($this->registerPath, $base64Image, $payload, true),
+                'register'
+            );
+        }
+
+        return $normalized;
     }
 
     /* =====================================================
@@ -539,6 +552,22 @@ class FaceRecognitionService
         }
 
         return base64_decode($image, true) !== false;
+    }
+
+    private function shouldRetryWithBase64(array $payload): bool
+    {
+        $error = strtolower((string) ($payload['error'] ?? ''));
+        $message = strtolower((string) ($payload['message'] ?? ''));
+        $combined = trim($error . ' ' . $message);
+
+        if ($combined === '') {
+            return false;
+        }
+
+        return str_contains($combined, 'image required')
+            || str_contains($combined, 'missing image')
+            || str_contains($combined, 'invalid image')
+            || str_contains($combined, 'invalid_image');
     }
 
     private function healthErrorMessage(?string $error): string
