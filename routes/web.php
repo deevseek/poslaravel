@@ -33,7 +33,7 @@ Route::post('tenant-registrations', [TenantRegistrationController::class, 'store
 
 Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
     ->name('services.progress')
-    ->middleware('signed');
+    ->middleware('signed:relative');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', DashboardController::class)
