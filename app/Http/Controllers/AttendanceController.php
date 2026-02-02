@@ -257,7 +257,7 @@ class AttendanceController extends Controller
                     'faces_detected' => $identification['faces_detected'] ?? 1,
                     'error' => 'face_not_matched',
                     'message' => $this->mapFaceRecognitionError('not_matched'),
-                ], 404);
+                ], 422);
             }
 
             $employee = Employee::find($identification['user_id']);
@@ -267,7 +267,7 @@ class AttendanceController extends Controller
                     'faces_detected' => $identification['faces_detected'] ?? 1,
                     'error' => 'employee_not_found',
                     'message' => 'Data karyawan tidak ditemukan.',
-                ], 404);
+                ], 422);
             }
 
             $alreadyAttended = false;
