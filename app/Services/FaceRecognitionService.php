@@ -29,7 +29,7 @@ class FaceRecognitionService
     public function __construct()
     {
         $this->registerPath = (string) config('attendance.face_api_register_path', '/register-face');
-        $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face');
+        $this->verifyPath = (string) config('attendance.face_api_verify_path', '/verify-face-base64');
         $this->identifyPath = (string) config('attendance.face_api_identify_path', '/identify-face-base64');
         $rawBaseUrl = rtrim((string) config('attendance.face_api_url'), '/');
         $this->baseUrls = $this->normalizeBaseUrls(
@@ -237,11 +237,53 @@ class FaceRecognitionService
             'user_id' => $employeeId !== null ? (string) $employeeId : null,
         ], static fn ($value) => $value !== null);
 
-        $response = $this->isBase64Endpoint($this->verifyPath)
-            ? $this->postBase64Json($this->verifyPath, $base64Image, $payload, true)
-            : $this->postMultipart($this->verifyPath, $base64Image, $payload, true);
+        $useBase64 = $this->isBase64Endpoint($this->verifyPath);
+        $fallbackPath = $useBase64 ? $this->stripBase64Suffix($this->verifyPath) : $this->verifyPath;
+        $fallbackPath = $fallbackPath !== $this->verifyPath ? $fallbackPath : null;
 
-        return $this->normalizePayload($response, 'verify');
+        try {
+            $response = $useBase64
+                ? $this->postBase64Json($this->verifyPath, $base64Image, $payload, true)
+                : $this->postMultipart($this->verifyPath, $base64Image, $payload, true);
+        } catch (FaceApiBadResponseException $exception) {
+            if (
+                $useBase64
+                && $fallbackPath !== null
+                && $this->isMethodNotAllowedException($exception)
+            ) {
+                $response = $this->postMultipart($fallbackPath, $base64Image, $payload, true);
+            } elseif (! $useBase64 && $this->looksLikeBase64Image($base64Image)) {
+                $response = $this->postBase64Json($this->verifyPath, $base64Image, $payload, true);
+            } else {
+                throw $exception;
+            }
+        }
+
+        $normalized = $this->normalizePayload($response, 'verify');
+
+        if (
+            $useBase64
+            && $fallbackPath !== null
+            && $this->shouldRetryWithMultipart($normalized)
+        ) {
+            $normalized = $this->normalizePayload(
+                $this->postMultipart($fallbackPath, $base64Image, $payload, true),
+                'verify'
+            );
+        }
+
+        if (
+            ! $useBase64
+            && $this->looksLikeBase64Image($base64Image)
+            && $this->shouldRetryWithBase64($normalized)
+        ) {
+            $normalized = $this->normalizePayload(
+                $this->postBase64Json($this->verifyPath, $base64Image, $payload, true),
+                'verify'
+            );
+        }
+
+        return $normalized;
     }
 
     /* =====================================================
