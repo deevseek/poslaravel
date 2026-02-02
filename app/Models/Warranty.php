@@ -12,8 +12,9 @@ class Warranty extends Model
     use HasFactory;
 
     public const STATUS_ACTIVE = 'active';
-    public const STATUS_EXPIRED = 'expired';
+    public const STATUS_IN_SERVICE = 'in_service';
     public const STATUS_CLAIMED = 'claimed';
+    public const STATUS_EXPIRED = 'expired';
 
     public const TYPE_PRODUCT = 'product';
     public const TYPE_SERVICE = 'service';
@@ -26,19 +27,24 @@ class Warranty extends Model
         'end_date',
         'description',
         'status',
+        'max_claims',
+        'claims_used',
+        'coverage_json',
     ];
 
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'coverage_json' => 'array',
     ];
 
     public static function statuses(): array
     {
         return [
             self::STATUS_ACTIVE,
-            self::STATUS_EXPIRED,
+            self::STATUS_IN_SERVICE,
             self::STATUS_CLAIMED,
+            self::STATUS_EXPIRED,
         ];
     }
 
@@ -65,5 +71,25 @@ class Warranty extends Model
     public function claims(): HasMany
     {
         return $this->hasMany(WarrantyClaim::class);
+    }
+
+    public function canBeClaimed(): bool
+    {
+        if ($this->status !== self::STATUS_ACTIVE) {
+            return false;
+        }
+
+        if ($this->max_claims === null) {
+            return true;
+        }
+
+        return $this->claims_used < $this->max_claims;
+    }
+
+    public function lockForService(): void
+    {
+        if ($this->status !== self::STATUS_IN_SERVICE) {
+            $this->update(['status' => self::STATUS_IN_SERVICE]);
+        }
     }
 }
