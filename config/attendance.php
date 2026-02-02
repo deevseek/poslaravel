@@ -22,4 +22,7 @@ return [
 
     // optional, tidak mengganggu FastAPI
     'confidence_threshold' => (float) env('FACE_CONFIDENCE_THRESHOLD', 0.8),
+
+    // waktu cooldown (detik) sebelum mencoba ulang saat koneksi gagal
+    'cooldown_seconds' => (int) env('FACE_API_COOLDOWN_SECONDS', 30),
 ];
