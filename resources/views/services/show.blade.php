@@ -22,6 +22,13 @@
             </div>
         @endif
 
+        @php
+            $serviceReceivedAt = $service->received_at ?? $service->created_at;
+            $serviceDays = $serviceReceivedAt
+                ? $serviceReceivedAt->copy()->startOfDay()->diffInDays(now()->startOfDay())
+                : null;
+        @endphp
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-6">
                 <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
@@ -76,6 +83,12 @@
                             <dt class="text-gray-500">Waktu Masuk</dt>
                             <dd class="font-medium text-gray-900">
                                 {{ $service->received_at?->format('d M Y H:i') ?? '-' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500">Lama Service</dt>
+                            <dd class="font-medium text-gray-900">
+                                {{ $serviceDays !== null ? $serviceDays . ' hari' : '-' }}
                             </dd>
                         </div>
                         <div>

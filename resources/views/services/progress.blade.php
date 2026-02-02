@@ -9,13 +9,23 @@
 </head>
 <body class="font-sans antialiased text-gray-900">
     <main class="min-h-screen bg-slate-50 px-4 py-10">
+        @php
+            $serviceReceivedAt = $service->received_at ?? $service->created_at;
+            $serviceDays = $serviceReceivedAt
+                ? $serviceReceivedAt->copy()->startOfDay()->diffInDays(now()->startOfDay())
+                : null;
+        @endphp
+
         <div class="mx-auto max-w-2xl space-y-6">
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <p class="text-sm font-semibold text-blue-600">Progress Service</p>
                         <h1 class="text-2xl font-semibold text-gray-900">{{ $service->service_number }}</h1>
-                        <p class="text-sm text-gray-500">{{ $service->created_at->format('d M Y H:i') }}</p>
+                        <p class="text-sm text-gray-500">{{ $serviceReceivedAt?->format('d M Y H:i') ?? '-' }}</p>
+                        <p class="text-sm text-gray-500">
+                            Lama service: {{ $serviceDays !== null ? $serviceDays . ' hari' : '-' }}
+                        </p>
                     </div>
                     <span class="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 capitalize">
                         {{ $service->status }}
