@@ -206,12 +206,16 @@ async def load_image_payload(
         try:
             return image_from_upload(image), None, payload
         except Exception:
-            return None, JSONResponse(400, {"error": "invalid_image"}), payload
+            return (
+                None,
+                JSONResponse({"error": "invalid_image"}, status_code=400),
+                payload,
+            )
 
     payload = await request.json()
     img = payload.get("image") or payload.get("image_base64")
     if not img:
-        return None, JSONResponse(422, {"error": "image required"}), payload
+        return None, JSONResponse({"error": "image required"}, status_code=422), payload
 
     return image_from_base64(str(img)), None, payload
 
@@ -223,12 +227,12 @@ def resolve_employee_id(
 ) -> Tuple[Optional[int], Optional[JSONResponse]]:
     raw_id = employee_id or user_id or payload.get("employee_id") or payload.get("user_id")
     if raw_id is None:
-        return None, JSONResponse(422, {"error": "employee_id required"})
+        return None, JSONResponse({"error": "employee_id required"}, status_code=422)
 
     try:
         return int(str(raw_id)), None
     except (TypeError, ValueError):
-        return None, JSONResponse(422, {"error": "employee_id must be numeric"})
+        return None, JSONResponse({"error": "employee_id must be numeric"}, status_code=422)
 
 
 # ======================================================
@@ -273,12 +277,12 @@ async def register_face(
     face, count = extract_single_face(gray)
     if face is None:
         return JSONResponse(
-            422,
             {
                 "error": "face_not_found",
                 "faces_detected": count,
                 "message": "Pastikan foto hanya berisi satu wajah.",
             },
+            status_code=422,
         )
 
     filename = f"User.{resolved_id}.{now_tag()}.jpg"
@@ -326,17 +330,17 @@ async def verify_face(
     face, count = extract_single_face(gray)
     if face is None:
         return JSONResponse(
-            422,
             {
                 "error": "face_not_found",
                 "faces_detected": count,
                 "message": "Pastikan foto hanya berisi satu wajah.",
             },
+            status_code=422,
         )
 
     recognizer = load_recognizer()
     if recognizer is None:
-        return JSONResponse(503, {"error": "model_not_trained"})
+        return JSONResponse({"error": "model_not_trained"}, status_code=503)
 
     predicted_id, confidence = recognizer.predict(face)
     matched = confidence <= LBPH_THRESHOLD
@@ -367,17 +371,17 @@ async def identify_face(
     face, count = extract_single_face(gray)
     if face is None:
         return JSONResponse(
-            422,
             {
                 "error": "face_not_found",
                 "faces_detected": count,
                 "message": "Pastikan foto hanya berisi satu wajah.",
             },
+            status_code=422,
         )
 
     recognizer = load_recognizer()
     if recognizer is None:
-        return JSONResponse(503, {"error": "model_not_trained"})
+        return JSONResponse({"error": "model_not_trained"}, status_code=503)
 
     predicted_id, confidence = recognizer.predict(face)
     matched = confidence <= LBPH_THRESHOLD
