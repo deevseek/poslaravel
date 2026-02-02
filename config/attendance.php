@@ -1,20 +1,24 @@
 <?php
 
+$faceApiBaseUrl = rtrim(
+    (string) env('FACE_API_URL', env('FACE_RECOGNITION_BASE_URL', 'http://127.0.0.1:8001')),
+    '/'
+);
+$faceApiHealthUrl = (string) env('FACE_API_HEALTH_URL', $faceApiBaseUrl . '/health');
+$faceApiTimeout = (int) env('FACE_API_TIMEOUT', env('FACE_RECOGNITION_TIMEOUT', 20));
+
 return [
     // BASE URL SAJA, TANPA PATH (php-python-face-recognition)
-    'face_api_url' => env('FACE_API_URL', 'http://127.0.0.1:8001'),
+    'face_api_url' => $faceApiBaseUrl,
 
-    'face_api_health_url' => env(
-        'FACE_API_HEALTH_URL',
-        'http://127.0.0.1:8001/health'
-    ),
+    'face_api_health_url' => $faceApiHealthUrl,
 
     // PATHS UNTUK ENDPOINT
     'face_api_register_path' => env('FACE_API_REGISTER_PATH', '/register-face'),
     'face_api_verify_path' => env('FACE_API_VERIFY_PATH', '/verify-face-base64'),
     'face_api_identify_path' => env('FACE_API_IDENTIFY_PATH', '/identify-face-base64'),
 
-    'timeout' => (int) env('FACE_API_TIMEOUT', 20),
+    'timeout' => $faceApiTimeout,
 
     // optional, tidak mengganggu FastAPI
     'confidence_threshold' => (float) env('FACE_CONFIDENCE_THRESHOLD', 0.8),
