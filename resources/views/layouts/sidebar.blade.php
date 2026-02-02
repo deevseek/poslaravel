@@ -91,22 +91,28 @@
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
                     <div class="space-y-1">
                         @feature('hrd')
-                            <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-chart-line text-base"></i>
-                                <span>Ringkasan HRD</span>
-                            </a>
-                            <a href="{{ route('employees.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employees.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-id-badge text-base"></i>
-                                <span>Karyawan</span>
-                            </a>
-                            <a href="{{ route('attendances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('attendances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-eye text-base"></i>
-                                <span>Absensi</span>
-                            </a>
-                            <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-user-clock text-base"></i>
-                                <span>Pengaturan HRD</span>
-                            </a>
+                            @permission('hrd.manage')
+                                <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-chart-line text-base"></i>
+                                    <span>Ringkasan HRD</span>
+                                </a>
+                                <a href="{{ route('employees.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employees.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-id-badge text-base"></i>
+                                    <span>Karyawan</span>
+                                </a>
+                            @endpermission
+                            @permission('attendance.manage|hrd.manage')
+                                <a href="{{ route('attendances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('attendances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-eye text-base"></i>
+                                    <span>Absensi</span>
+                                </a>
+                            @endpermission
+                            @permission('hrd.manage')
+                                <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-user-clock text-base"></i>
+                                    <span>Pengaturan HRD</span>
+                                </a>
+                            @endpermission
                         @endfeature
                         @feature('payroll')
                             <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">

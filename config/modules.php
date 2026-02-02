@@ -28,7 +28,7 @@ return [
         'purchase' => ['purchase.view', 'purchase.create', 'purchase.approve', 'purchase.delete'],
         'stock' => ['inventory.adjust_stock'],
         'finance' => ['finance.view', 'finance.create_income', 'finance.create_expense', 'finance.close_cash', 'finance.report'],
-        'hrd' => ['hrd.manage'],
+        'hrd' => ['hrd.manage', 'attendance.manage'],
         'payroll' => ['payroll.manage'],
         'customers' => ['customer.manage'],
         'suppliers' => ['supplier.manage'],
