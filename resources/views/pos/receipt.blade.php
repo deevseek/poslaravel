@@ -140,7 +140,7 @@
                 </div>
             </td>
             <td width="40%" class="text-right standard-only" style="vertical-align: top;">
-                <div style="font-size: 12pt;">STRUK PEMBAYARAN</div>
+                <div style="font-size: 12pt;">INVOICE</div>
                 <div style="font-size: 9pt;">
                     No: {{ $transaction->invoice_number }}<br>
                     Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}
