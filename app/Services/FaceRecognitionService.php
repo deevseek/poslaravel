@@ -457,12 +457,25 @@ class FaceRecognitionService
                 ?? null;
         }
 
-        if (! array_key_exists('user_id', $out)) {
-            $out['user_id'] =
+        $userId = $out['user_id'] ?? null;
+        if ($userId === null || $userId === '') {
+            $userId =
                 $out['employee_id']
+                ?? $out['employeeId']
+                ?? $out['employeeID']
+                ?? $out['userId']
+                ?? $out['userID']
+                ?? $out['person_id']
+                ?? $out['personId']
+                ?? $out['subject_id']
+                ?? $out['subjectId']
+                ?? $out['identity_id']
+                ?? $out['identityId']
                 ?? $out['id']
-                ?? null;
+                ?? $this->extractUserIdFromNested($out);
         }
+
+        $out['user_id'] = $this->normalizeUserId($userId);
 
         if (! array_key_exists('faces_detected', $out)) {
             $out['faces_detected'] =
@@ -472,6 +485,66 @@ class FaceRecognitionService
         }
 
         return $out;
+    }
+
+    private function extractUserIdFromNested(array $payload): mixed
+    {
+        foreach (['user', 'employee', 'person', 'subject', 'identity'] as $key) {
+            if (! isset($payload[$key]) || ! is_array($payload[$key])) {
+                continue;
+            }
+
+            $candidate = $this->extractUserIdFromArray($payload[$key]);
+            if ($candidate !== null && $candidate !== '') {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private function extractUserIdFromArray(array $payload): mixed
+    {
+        return $payload['user_id']
+            ?? $payload['employee_id']
+            ?? $payload['employeeId']
+            ?? $payload['employeeID']
+            ?? $payload['userId']
+            ?? $payload['userID']
+            ?? $payload['person_id']
+            ?? $payload['personId']
+            ?? $payload['subject_id']
+            ?? $payload['subjectId']
+            ?? $payload['identity_id']
+            ?? $payload['identityId']
+            ?? $payload['id']
+            ?? null;
+    }
+
+    private function normalizeUserId(mixed $userId): mixed
+    {
+        if (is_array($userId)) {
+            $userId = $this->extractUserIdFromArray($userId);
+        }
+
+        if (is_string($userId)) {
+            $trimmed = trim($userId);
+            if ($trimmed === '') {
+                return null;
+            }
+
+            if (is_numeric($trimmed)) {
+                return (int) $trimmed;
+            }
+
+            return $trimmed;
+        }
+
+        if (is_float($userId)) {
+            return (int) $userId;
+        }
+
+        return $userId;
     }
 
     private function resolveUrl(string $path): string
