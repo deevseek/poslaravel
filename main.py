@@ -3,7 +3,7 @@ import io
 import logging
 import os
 import time
-from typing import Optional, Tuple, List, Mapping
+from typing import List, Mapping, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -11,7 +11,6 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from PIL import Image, ImageOps
-from pydantic import BaseModel, Field, root_validator
 
 # ======================================================
 # LOGGING
@@ -36,6 +35,24 @@ CASCADE_PATH = os.getenv("FACE_CASCADE_PATH", "faceclassifier.xml")
 LBPH_THRESHOLD = float(os.getenv("FACE_LBPH_THRESHOLD", "70"))
 MAX_SIDE = int(os.getenv("FACE_MAX_SIDE", "1280"))
 MIN_FACE_SIZE = int(os.getenv("FACE_MIN_SIZE", "80"))
+USE_GPU_ENV = os.getenv("FACE_USE_GPU", "auto").lower()
+
+CUDA_DEVICE_COUNT = 0
+CUDA_DEVICE_NAME = None
+if hasattr(cv2, "cuda"):
+    CUDA_DEVICE_COUNT = cv2.cuda.getCudaEnabledDeviceCount()
+    if CUDA_DEVICE_COUNT > 0 and hasattr(cv2.cuda, "DeviceInfo"):
+        CUDA_DEVICE_NAME = cv2.cuda.DeviceInfo(0).name()
+
+USE_CUDA = CUDA_DEVICE_COUNT > 0 and USE_GPU_ENV in {"1", "true", "yes", "on", "auto"}
+
+logger.info(
+    "CUDA status - requested: %s, available: %s, device_count: %s, device_name: %s",
+    USE_GPU_ENV,
+    USE_CUDA,
+    CUDA_DEVICE_COUNT,
+    CUDA_DEVICE_NAME,
+)
 
 os.makedirs(DATASET_DIR, exist_ok=True)
 os.makedirs(os.path.dirname(TRAINER_PATH), exist_ok=True)
@@ -170,6 +187,11 @@ def load_recognizer():
 
 
 def to_gray(rgb: np.ndarray) -> np.ndarray:
+    if USE_CUDA:
+        gpu = cv2.cuda_GpuMat()
+        gpu.upload(rgb)
+        gpu = cv2.cuda.cvtColor(gpu, cv2.COLOR_RGB2GRAY)
+        return gpu.download()
     return cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
 
 
@@ -219,7 +241,16 @@ detector = load_detector()
 # ======================================================
 @app.get("/health")
 def health():
-    return {"ok": True, "engine": "opencv-lbph", "threshold": LBPH_THRESHOLD}
+    return {
+        "ok": True,
+        "engine": "opencv-lbph-cuda" if USE_CUDA else "opencv-lbph-cpu",
+        "threshold": LBPH_THRESHOLD,
+        "gpu": {
+            "enabled": USE_CUDA,
+            "device_count": CUDA_DEVICE_COUNT,
+            "device_name": CUDA_DEVICE_NAME,
+        },
+    }
 
 
 @app.post("/register-face-base64")
