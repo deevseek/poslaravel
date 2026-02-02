@@ -527,7 +527,10 @@ class FaceRecognitionService
                 continue;
             }
 
-            $normalized[] = $this->normalizeBaseUrl(rtrim($value, '/'), $endpointPaths);
+            $expanded = $this->expandBaseUrlVariants(rtrim($value, '/'));
+            foreach ($expanded as $candidate) {
+                $normalized[] = $this->normalizeBaseUrl($candidate, $endpointPaths);
+            }
         }
 
         $unique = array_values(array_unique($normalized));
@@ -570,6 +573,27 @@ class FaceRecognitionService
         }
 
         return $origin;
+    }
+
+    private function expandBaseUrlVariants(string $baseUrl): array
+    {
+        $parts = parse_url($baseUrl);
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
+            return [$baseUrl];
+        }
+
+        $variants = [$baseUrl];
+        $host = strtolower($parts['host']);
+        $port = $parts['port'] ?? null;
+
+        if ($port !== null && ! in_array($host, ['localhost', '127.0.0.1', '0.0.0.0'], true)) {
+            $origin = $parts['scheme'] . '://' . $parts['host'];
+            $path = $parts['path'] ?? '';
+            $query = isset($parts['query']) ? '?' . $parts['query'] : '';
+            $variants[] = $origin . $path . $query;
+        }
+
+        return $variants;
     }
 
     private function attemptHealthWithAlternateBaseUrls(): ?array
