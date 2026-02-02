@@ -13,6 +13,22 @@
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
+                    <label class="block text-sm font-semibold text-gray-700" for="user_id">User Karyawan</label>
+                    <select id="user_id" name="user_id"
+                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                        <option value="">Pilih user karyawan</option>
+                        @foreach ($karyawanUsers as $user)
+                            <option value="{{ $user->id }}" {{ (string) old('user_id') === (string) $user->id ? 'selected' : '' }}>
+                                {{ $user->name }} ({{ $user->email }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Hanya user dengan role karyawan yang tersedia.</p>
+                    @error('user_id')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
                     <label class="block text-sm font-semibold text-gray-700" for="name">Nama</label>
                     <input type="text" id="name" name="name" value="{{ old('name') }}" required
                         class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">

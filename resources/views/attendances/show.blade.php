@@ -13,6 +13,7 @@
                 <p class="text-sm text-gray-500">Karyawan</p>
                 <p class="text-lg font-semibold text-gray-900">{{ $attendance->employee?->name ?? '-' }}</p>
                 <p class="text-sm text-gray-600">{{ $attendance->employee?->position ?? 'Posisi belum diisi' }}</p>
+                <p class="text-xs text-gray-500">{{ $attendance->employee?->user?->name ?? '-' }}</p>
             </div>
             @php
                 $methodLabel = $attendance->method === 'face_recognition' ? 'Face Recognition' : 'Scan Retina';

@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
+use App\Models\User;
 use App\Services\FaceRecognitionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
@@ -20,19 +23,24 @@ class EmployeeController extends Controller
 
     public function index(): View
     {
-        $employees = Employee::orderBy('name')->paginate(10);
+        $employees = Employee::with('user')->orderBy('name')->paginate(10);
 
         return view('employees.index', compact('employees'));
     }
 
     public function create(): View
     {
-        return view('employees.create');
+        $karyawanUsers = $this->getKaryawanUsers();
+
+        return view('employees.create', compact('karyawanUsers'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $karyawanUserIds = $this->getKaryawanUsers()->pluck('id')->all();
+
         $validated = $request->validate([
+            'user_id' => ['nullable', 'integer', Rule::in($karyawanUserIds), 'unique:employees,user_id'],
             'name' => ['required', 'string', 'max:255'],
             'position' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'unique:employees,email'],
@@ -107,19 +115,24 @@ class EmployeeController extends Controller
 
     public function show(Employee $employee): View
     {
-        $employee->load('payrolls');
+        $employee->load('payrolls', 'user');
 
         return view('employees.show', compact('employee'));
     }
 
     public function edit(Employee $employee): View
     {
-        return view('employees.edit', compact('employee'));
+        $karyawanUsers = $this->getKaryawanUsers($employee);
+
+        return view('employees.edit', compact('employee', 'karyawanUsers'));
     }
 
     public function update(Request $request, Employee $employee): RedirectResponse
     {
+        $karyawanUserIds = $this->getKaryawanUsers($employee)->pluck('id')->all();
+
         $validated = $request->validate([
+            'user_id' => ['nullable', 'integer', Rule::in($karyawanUserIds), Rule::unique('employees', 'user_id')->ignore($employee->id)],
             'name' => ['required', 'string', 'max:255'],
             'position' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', 'unique:employees,email,' . $employee->id],
@@ -214,5 +227,19 @@ class EmployeeController extends Controller
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat mendaftarkan wajah. Silakan ulangi.',
         };
+    }
+
+    private function getKaryawanUsers(?Employee $employee = null): Collection
+    {
+        $assignedUserIds = Employee::query()
+            ->whereNotNull('user_id')
+            ->when($employee, fn ($query) => $query->where('id', '!=', $employee->id))
+            ->pluck('user_id');
+
+        return User::query()
+            ->whereHas('roles', fn ($query) => $query->where('slug', 'karyawan'))
+            ->whereNotIn('id', $assignedUserIds)
+            ->orderBy('name')
+            ->get();
     }
 }

@@ -33,6 +33,11 @@
                 <p class="font-semibold text-gray-900">{{ $employee->name }}</p>
             </div>
             <div>
+                <p class="text-sm text-gray-500">User Karyawan</p>
+                <p class="text-gray-700">{{ $employee->user?->name ?? '-' }}</p>
+                <p class="text-xs text-gray-500">{{ $employee->user?->email ?? '-' }}</p>
+            </div>
+            <div>
                 <p class="text-sm text-gray-500">Posisi</p>
                 <p class="text-gray-700">{{ $employee->position ?? '-' }}</p>
             </div>

@@ -38,7 +38,10 @@
                         <option value="">Pilih karyawan</option>
                         @foreach ($employees as $employee)
                             <option value="{{ $employee->id }}" {{ old('employee_id') == $employee->id ? 'selected' : '' }}>
-                                {{ $employee->name }} {{ $employee->position ? ' - ' . $employee->position : '' }} {{ $employee->face_recognition_registered_at ? '' : '(Wajah belum terdaftar)' }}
+                                {{ $employee->name }}
+                                {{ $employee->position ? ' - ' . $employee->position : '' }}
+                                {{ $employee->user ? ' (' . $employee->user->name . ')' : '' }}
+                                {{ $employee->face_recognition_registered_at ? '' : '(Wajah belum terdaftar)' }}
                             </option>
                         @endforeach
                     </select>
