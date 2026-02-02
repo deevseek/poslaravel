@@ -67,17 +67,43 @@
                     @enderror
                 </div>
 
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Maksimal Klaim</label>
+                        <input type="number" name="max_claims" min="1" value="{{ old('max_claims') }}" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="Kosongkan untuk tidak terbatas" />
+                        @error('max_claims')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Klaim Terpakai</label>
+                        <input type="number" value="0" class="w-full rounded-lg border-gray-200 bg-gray-50 text-gray-500" readonly />
+                    </div>
+                </div>
+
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <select name="status" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
-                        @foreach ($statuses as $status)
-                            <option value="{{ $status }}" @selected(old('status', 'active') === $status)>{{ ucfirst($status) }}</option>
-                        @endforeach
-                    </select>
-                    @error('status')
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Detail Coverage (JSON)</label>
+                    <textarea name="coverage_json" rows="3" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder='{"parts":"free","labor":"included"}'>{{ old('coverage_json') }}</textarea>
+                    @error('coverage_json')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
+
+                @can('warranty.approve')
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                        <select name="status" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+                            @foreach ($statuses as $status)
+                                <option value="{{ $status }}" @selected(old('status', 'active') === $status)>{{ ucfirst($status) }}</option>
+                            @endforeach
+                        </select>
+                        @error('status')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @else
+                    <input type="hidden" name="status" value="active" />
+                @endcan
 
                 <div class="flex items-center justify-end gap-3 pt-2">
                     <a href="{{ route('warranties.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</a>

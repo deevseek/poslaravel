@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\User;
 use App\Models\Warranty;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,13 @@ class WarrantyController extends Controller
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'in:' . implode(',', Warranty::statuses())],
+            'max_claims' => ['nullable', 'integer', 'min:1'],
+            'coverage_json' => ['nullable', 'json'],
         ]);
+
+        $validated['coverage_json'] = isset($validated['coverage_json'])
+            ? json_decode($validated['coverage_json'], true)
+            : null;
 
         Warranty::create($validated);
 
@@ -51,11 +58,16 @@ class WarrantyController extends Controller
     {
         Warranty::refreshExpired();
 
-        $warranty->load(['customer', 'claims']);
+        $warranty->load([
+            'customer',
+            'claims.serviceJob',
+            'claims.logs.changedBy',
+            'claims.approvedBy',
+        ]);
 
         return view('warranties.show', [
             'warranty' => $warranty,
-            'claimStatuses' => \App\Models\WarrantyClaim::statuses(),
+            'technicians' => User::orderBy('name')->get(),
         ]);
     }
 
@@ -79,7 +91,13 @@ class WarrantyController extends Controller
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'in:' . implode(',', Warranty::statuses())],
+            'max_claims' => ['nullable', 'integer', 'min:1'],
+            'coverage_json' => ['nullable', 'json'],
         ]);
+
+        $validated['coverage_json'] = isset($validated['coverage_json'])
+            ? json_decode($validated['coverage_json'], true)
+            : null;
 
         $warranty->update($validated);
 
