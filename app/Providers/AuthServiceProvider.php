@@ -48,5 +48,9 @@ class AuthServiceProvider extends ServiceProvider
 
             return $hasPermission && in_array($ability, $allowedPermissions, true);
         });
+
+        Gate::define('warranty-claim-approve', function ($user): bool {
+            return $user->hasPermission('warranty.approve');
+        });
     }
 }
