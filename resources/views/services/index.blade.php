@@ -40,6 +40,10 @@
         </div>
     @endif
 
+    @php
+        $serviceNow = now()->startOfDay();
+    @endphp
+
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
@@ -49,12 +53,19 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Biaya Jasa</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Lama Service</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Diambil</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 bg-white">
                 @forelse ($services as $service)
+                    @php
+                        $serviceReceivedAt = $service->received_at ?? $service->created_at;
+                        $serviceDays = $serviceReceivedAt
+                            ? $serviceReceivedAt->copy()->startOfDay()->diffInDays($serviceNow)
+                            : null;
+                    @endphp
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $service->customer->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $service->device }}</td>
@@ -66,6 +77,9 @@
                             {{ $service->received_at?->format('d M Y H:i') ?? '-' }}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
+                            {{ $serviceDays !== null ? $serviceDays . ' hari' : '-' }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
                             {{ $service->picked_up_at?->format('d M Y H:i') ?? '-' }}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
@@ -74,7 +88,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
+                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
                     </tr>
                 @endforelse
             </tbody>
