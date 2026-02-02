@@ -11,18 +11,21 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
 class TenantController extends Controller
 {
-    public function index(): View
+    public function index(TenantManager $tenantManager): View
     {
         $tenants = Tenant::with(['plan', 'latestSubscription'])->latest()->paginate(10);
+        $activeTenantsForUser = $this->resolveActiveTenantsForUser(Auth::id(), $tenantManager);
 
-        return view('tenants.index', compact('tenants'));
+        return view('tenants.index', compact('tenants', 'activeTenantsForUser'));
     }
 
     public function create(): View
@@ -204,5 +207,46 @@ class TenantController extends Controller
             'status' => $status,
             'auto_renew' => $autoRenew,
         ]);
+    }
+
+    protected function resolveActiveTenantsForUser(?int $userId, TenantManager $tenantManager): Collection
+    {
+        if (! $userId) {
+            return collect();
+        }
+
+        $tenantConnection = config('tenancy.tenant_connection', 'tenant');
+        $previousTenantDatabase = config("database.connections.{$tenantConnection}.database");
+
+        $activeTenants = Tenant::query()
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $matchedTenants = collect();
+
+        try {
+            foreach ($activeTenants as $tenant) {
+                config(["database.connections.{$tenantConnection}.database" => $tenant->database_name]);
+                DB::purge($tenantConnection);
+
+                $exists = DB::connection($tenantConnection)
+                    ->table('users')
+                    ->where('id', $userId)
+                    ->exists();
+
+                if ($exists) {
+                    $matchedTenants->push($tenant);
+                }
+            }
+        } finally {
+            config(["database.connections.{$tenantConnection}.database" => $previousTenantDatabase]);
+            DB::purge($tenantConnection);
+            if ($tenantManager->current()) {
+                $tenantManager->switchToTenantConnection($tenantManager->current());
+            }
+        }
+
+        return $matchedTenants;
     }
 }

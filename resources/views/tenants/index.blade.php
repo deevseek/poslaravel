@@ -37,6 +37,34 @@
         </div>
     @endif
 
+    <div class="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-semibold text-gray-900">Tenant Aktif untuk User Saat Ini</h2>
+                <p class="text-sm text-gray-600">Daftar tenant aktif yang memiliki user ID {{ auth()->id() }}.</p>
+            </div>
+            <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                {{ $activeTenantsForUser->count() }} tenant
+            </span>
+        </div>
+
+        <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            @forelse ($activeTenantsForUser as $activeTenant)
+                <div class="rounded-lg border border-emerald-100 bg-emerald-50/30 p-4">
+                    <h3 class="text-sm font-semibold text-gray-900">{{ $activeTenant->name }}</h3>
+                    <p class="text-xs text-gray-600">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
+                    <div class="mt-2 inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-[11px] font-semibold text-green-700">
+                        Aktif
+                    </div>
+                </div>
+            @empty
+                <div class="rounded-lg border border-dashed border-gray-200 p-4 text-sm text-gray-500">
+                    Tidak ada tenant aktif yang terhubung dengan user ini.
+                </div>
+            @endforelse
+        </div>
+    </div>
+
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
