@@ -76,7 +76,11 @@ class ServiceController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
+            'customer_id' => ['nullable', 'exists:customers,id', 'required_without:customer_name'],
+            'customer_name' => ['nullable', 'string', 'max:255', 'required_without:customer_id'],
+            'customer_phone' => ['nullable', 'string', 'max:50'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'customer_address' => ['nullable', 'string'],
             'device' => ['required', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
@@ -87,8 +91,21 @@ class ServiceController extends Controller
             'warranty_days' => ['nullable', 'integer', 'min:0'],
         ]);
 
+        if (! $validated['customer_id']) {
+            $customer = Customer::firstOrCreate(
+                [
+                    'name' => $validated['customer_name'],
+                    'phone' => $validated['customer_phone'] ?? null,
+                ],
+                [
+                    'email' => $validated['customer_email'] ?? null,
+                    'address' => $validated['customer_address'] ?? null,
+                ]
+            );
+        }
+
         $service = Service::create([
-            'customer_id' => $validated['customer_id'],
+            'customer_id' => $validated['customer_id'] ?? $customer->id,
             'device' => $validated['device'],
             'model' => $validated['model'] ?? null,
             'serial_number' => $validated['serial_number'] ?? null,
