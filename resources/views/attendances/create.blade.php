@@ -1,505 +1,367 @@
-<x-app-layout title="Catat Absensi">
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Catat Absensi</h1>
-            <p class="text-gray-600">Rekam kehadiran pegawai dengan menghadap kamera/webcam untuk proses face recognition.</p>
+<x-app-layout title="Edit Karyawan">
+    <div class="min-h-screen bg-gray-50/50 pb-20">
+        
+        <div class="bg-white border-b border-gray-200 sticky top-0 z-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-4">
+                    <div>
+                        <nav class="flex" aria-label="Breadcrumb">
+                            <ol class="flex items-center space-x-2">
+                                <li><a href="{{ route('dashboard') }}" class="text-gray-400 hover:text-gray-500"><svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg></a></li>
+                                <li><span class="text-gray-300">/</span></li>
+                                <li><a href="{{ route('employees.index') }}" class="text-sm font-medium text-gray-500 hover:text-gray-700">Karyawan</a></li>
+                                <li><span class="text-gray-300">/</span></li>
+                                <li><span class="text-sm font-medium text-indigo-600" aria-current="page">Edit #{{ $employee->id }}</span></li>
+                            </ol>
+                        </nav>
+                        <h2 class="mt-2 text-2xl font-bold leading-7 text-gray-900 sm:truncate">
+                            {{ $employee->name }}
+                        </h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('employees.index') }}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                            Batal
+                        </a>
+                        <button type="submit" form="edit-employee-form" class="inline-flex items-center justify-center rounded-lg border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                            <svg class="w-4 h-4 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
-        <a href="{{ route('attendances.index') }}" class="text-sm font-semibold text-blue-600 hover:text-blue-700">Kembali ke daftar</a>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <form id="edit-employee-form" action="{{ route('employees.update', $employee) }}" method="POST">
+                @csrf
+                @method('PUT')
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    
+                    <div class="lg:col-span-8 space-y-6">
+                        
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-semibold text-gray-900">Informasi Personal</h3>
+                                    <p class="text-sm text-gray-500">Data identitas dasar karyawan.</p>
+                                </div>
+                                <div class="p-2 bg-blue-100 rounded-lg text-blue-600">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Tautkan Akun User</label>
+                                    <div class="relative">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                        </div>
+                                        <select name="user_id" class="block w-full rounded-lg border-gray-300 pl-10 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                            <option value="">-- Pilih Akun Login --</option>
+                                            @foreach ($karyawanUsers as $user)
+                                                <option value="{{ $user->id }}" {{ (string) old('user_id', $employee->user_id) === (string) $user->id ? 'selected' : '' }}>
+                                                    {{ $user->name }} ({{ $user->email }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    @error('user_id') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                                    <div class="relative">
+                                        <input type="text" name="name" value="{{ old('name', $employee->name) }}" class="block w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="Nama sesuai KTP">
+                                    </div>
+                                    @error('name') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Alamat Email</label>
+                                    <div class="relative">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                        </div>
+                                        <input type="email" name="email" value="{{ old('email', $employee->email) }}" class="block w-full rounded-lg border-gray-300 pl-10 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="contoh@email.com">
+                                    </div>
+                                    @error('email') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nomor Telepon</label>
+                                    <div class="relative">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                                        </div>
+                                        <input type="text" name="phone" value="{{ old('phone', $employee->phone) }}" class="block w-full rounded-lg border-gray-300 pl-10 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="0812...">
+                                    </div>
+                                    @error('phone') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Alamat Domisili</label>
+                                    <textarea name="address" rows="3" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">{{ old('address', $employee->address) }}</textarea>
+                                    @error('address') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-semibold text-gray-900">Detail Pekerjaan</h3>
+                                    <p class="text-sm text-gray-500">Posisi, gaji, dan status kepegawaian.</p>
+                                </div>
+                                <div class="p-2 bg-green-100 rounded-lg text-green-600">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Posisi / Jabatan</label>
+                                    <div class="relative">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                            <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                                        </div>
+                                        <input type="text" name="position" value="{{ old('position', $employee->position) }}" class="block w-full rounded-lg border-gray-300 pl-10 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                    </div>
+                                    @error('position') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal Bergabung</label>
+                                    <input type="date" name="join_date" value="{{ old('join_date', optional($employee->join_date)->format('Y-m-d')) }}" class="block w-full rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                    @error('join_date') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Gaji Pokok</label>
+                                    <div class="relative rounded-md shadow-sm">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                            <span class="text-gray-500 sm:text-sm">Rp</span>
+                                        </div>
+                                        <input type="number" name="base_salary" min="0" step="0.01" value="{{ old('base_salary', $employee->base_salary) }}" class="block w-full rounded-lg border-gray-300 pl-10 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                                    </div>
+                                    @error('base_salary') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                                </div>
+
+                                <div class="flex items-end pb-2">
+                                    <div class="flex items-center h-full p-4 border border-gray-200 rounded-lg w-full bg-gray-50">
+                                        <input id="is_active" name="is_active" type="checkbox" value="1" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600" {{ old('is_active', $employee->is_active) ? 'checked' : '' }}>
+                                        <label for="is_active" class="ml-3 text-sm font-medium text-gray-900 select-none">
+                                            Status Karyawan Aktif
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="lg:col-span-4 space-y-6">
+                        
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden sticky top-24">
+                            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                                <h3 class="text-base font-semibold text-gray-900 flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Biometric Face ID
+                                </h3>
+                            </div>
+
+                            <div class="p-6">
+                                <div class="mb-5 flex justify-center">
+                                    @if ($employee->face_recognition_registered_at)
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
+                                            <svg class="h-1.5 w-1.5 fill-green-500" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" /></svg>
+                                            Terdaftar sejak {{ \Carbon\Carbon::parse($employee->face_recognition_registered_at)->format('d M Y') }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                                            <svg class="h-1.5 w-1.5 fill-red-500" viewBox="0 0 6 6" aria-hidden="true"><circle cx="3" cy="3" r="3" /></svg>
+                                            Belum Terdaftar
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <div class="relative mx-auto w-full aspect-[4/5] bg-gray-900 rounded-2xl overflow-hidden ring-4 ring-gray-100 shadow-inner">
+                                    <video id="face-recognition-webcam" class="absolute inset-0 w-full h-full object-cover transform -scale-x-100" autoplay playsinline muted></video>
+                                    
+                                    <div class="absolute inset-0 border-[30px] border-gray-900/50 pointer-events-none z-10"></div>
+                                    <div class="absolute inset-6 border-2 border-dashed border-white/50 rounded-xl pointer-events-none z-10 flex items-center justify-center">
+                                        <div class="w-full h-[1px] bg-red-500/50 absolute top-1/2"></div>
+                                        <div class="h-full w-[1px] bg-red-500/50 absolute left-1/2"></div>
+                                    </div>
+
+                                    <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-800 text-white z-20">
+                                        <svg class="animate-spin h-8 w-8 text-indigo-500 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span class="text-xs font-medium tracking-wide">MEMUAT KAMERA...</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 space-y-3">
+                                    <p id="face-recognition-webcam-status" class="text-center text-xs text-gray-500">Menghubungkan perangkat...</p>
+                                    
+                                    <button type="button" id="face-recognition-capture" disabled class="w-full group relative flex justify-center py-2.5 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-gray-300 disabled:cursor-not-allowed transition-all shadow-md">
+                                        <svg class="w-5 h-5 mr-2 -ml-1 group-disabled:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>
+                                        Ambil Foto Wajah
+                                    </button>
+                                    
+                                    <button type="button" id="btn-retry-camera" class="hidden w-full text-xs text-indigo-600 font-medium hover:text-indigo-800 underline text-center">
+                                        Muat Ulang Kamera
+                                    </button>
+                                </div>
+
+                                <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot" value="{{ old('face_recognition_snapshot') }}">
+                                <canvas id="face-recognition-canvas" class="hidden"></canvas>
+
+                                <div class="mt-8 bg-gray-50 rounded-lg p-4 border border-gray-200">
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 text-center">Preview Perubahan</p>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="text-center flex-1">
+                                            <div class="relative w-16 h-16 mx-auto mb-2">
+                                                @if ($employee->face_recognition_scan_path)
+                                                    <img src="{{ Storage::url($employee->face_recognition_scan_path) }}" class="w-16 h-16 rounded-lg object-cover border border-gray-300 shadow-sm">
+                                                @else
+                                                    <div class="w-16 h-16 rounded-lg bg-gray-200 flex items-center justify-center border border-gray-300">
+                                                        <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                                    </div>
+                                                @endif
+                                                <span class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 px-2 py-0.5 bg-gray-600 text-white text-[10px] rounded-full">Lama</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="text-gray-400">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                                        </div>
+
+                                        <div class="text-center flex-1">
+                                            <div class="relative w-16 h-16 mx-auto mb-2">
+                                                <img id="face-recognition-preview" src="{{ old('face_recognition_snapshot') }}" class="{{ old('face_recognition_snapshot') ? '' : 'hidden' }} w-16 h-16 rounded-lg object-cover border-2 border-indigo-500 shadow-sm">
+                                                <div id="preview-empty" class="{{ old('face_recognition_snapshot') ? 'hidden' : '' }} w-16 h-16 rounded-lg bg-white border-2 border-dashed border-gray-300 flex items-center justify-center">
+                                                    <span class="text-[10px] text-gray-400">Baru</span>
+                                                </div>
+                                                <span class="{{ old('face_recognition_snapshot') ? '' : 'hidden' }} absolute -bottom-2 left-1/2 transform -translate-x-1/2 px-2 py-0.5 bg-indigo-600 text-white text-[10px] rounded-full" id="badge-new">Baru</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 pt-4 border-t border-dashed border-gray-200">
+                                    <div class="space-y-3">
+                                        <label class="flex items-center space-x-3 cursor-pointer group">
+                                            <input type="checkbox" name="reset_face_recognition" value="1" class="form-checkbox h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 transition duration-150 ease-in-out" {{ old('reset_face_recognition') ? 'checked' : '' }}>
+                                            <span class="text-xs text-gray-600 group-hover:text-gray-900 transition-colors">Reset data wajah (hapus)</span>
+                                        </label>
+                                        
+                                        <label class="flex items-center space-x-3 cursor-pointer group">
+                                            <input type="checkbox" name="remove_face_recognition_scan" value="1" class="form-checkbox h-4 w-4 text-red-600 border-gray-300 rounded focus:ring-red-500 transition duration-150 ease-in-out" {{ old('remove_face_recognition_scan') ? 'checked' : '' }}>
+                                            <span class="text-xs text-red-600 group-hover:text-red-800 transition-colors">Hapus file scan fisik dari server</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
 
-    <form id="attendance-form" action="{{ route('attendances.store') }}" method="POST" class="space-y-6">
-        @csrf
-
-        <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-            <div>
-                <label class="block text-sm font-semibold text-gray-700">Jenis Absensi</label>
-                <div class="mt-2 flex flex-wrap gap-4 text-sm text-gray-700">
-                    <label class="inline-flex items-center gap-2">
-                        <input type="radio" name="attendance_type" value="checkin" class="text-blue-600"
-                            {{ old('attendance_type', 'checkin') === 'checkin' ? 'checked' : '' }}>
-                        Check-in
-                    </label>
-                    <label class="inline-flex items-center gap-2">
-                        <input type="radio" name="attendance_type" value="checkout" class="text-blue-600"
-                            {{ old('attendance_type') === 'checkout' ? 'checked' : '' }}>
-                        Check-out
-                    </label>
-                </div>
-                <p class="mt-1 text-xs text-gray-500">Pilih check-out jika ingin mencatat jam pulang dari absensi yang sudah ada.</p>
-                @error('attendance_type')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="employee_id">Karyawan</label>
-                    <select id="employee_id" name="employee_id" required
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                        <option value="">Pilih karyawan</option>
-                        @foreach ($employees as $employee)
-                            <option value="{{ $employee->id }}" {{ old('employee_id') == $employee->id ? 'selected' : '' }}>
-                                {{ $employee->name }}
-                                {{ $employee->position ? ' - ' . $employee->position : '' }}
-                                {{ $employee->user ? ' (' . $employee->user->name . ')' : '' }}
-                                {{ $employee->face_recognition_registered_at ? '' : '(Wajah belum terdaftar)' }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('employee_id')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                    <div class="mt-3 rounded-lg border border-dashed border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700">
-                        <p class="font-semibold">Hasil scan wajah</p>
-                        <p id="detected-employee-name" class="text-blue-900">Belum ada karyawan terdeteksi.</p>
-                        <p id="detected-employee-status" class="text-xs text-blue-600">Sistem akan menampilkan nama karyawan dan menyimpan absensi otomatis setelah wajah dikenali.</p>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="attendance_date">Tanggal</label>
-                    <input type="date" id="attendance_date" name="attendance_date" value="{{ old('attendance_date', now()->toDateString()) }}" required
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('attendance_date')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="check_in_time">Jam Check-in</label>
-                    <input type="time" id="check_in_time" name="check_in_time" value="{{ old('check_in_time', $workStart ?? now()->format('H:i')) }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('check_in_time')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                    <p class="mt-1 text-xs text-gray-500">Jam masuk standar: {{ $workStart ?? '09:00' }}</p>
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700" for="check_out_time">Jam Check-out (opsional)</label>
-                    <input type="time" id="check_out_time" name="check_out_time" value="{{ old('check_out_time', $workEnd ?? '') }}"
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @error('check_out_time')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                    <p class="mt-1 text-xs text-gray-500">Jam pulang standar: {{ $workEnd ?? '17:00' }}</p>
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-gray-700">Lokasi Absensi</label>
-                <p class="mt-1 text-xs text-gray-500">Aktifkan lokasi agar absensi hanya dilakukan di area toko (radius maksimal 20 meter).</p>
-                <p id="attendance-location-status" class="mt-2 text-sm text-gray-600">Lokasi belum diambil.</p>
-                <input type="hidden" id="location_latitude" name="location_latitude" value="{{ old('location_latitude') }}">
-                <input type="hidden" id="location_longitude" name="location_longitude" value="{{ old('location_longitude') }}">
-                @error('location_latitude')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-                @error('location_longitude')
-                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-gray-700">Metode Absensi</label>
-                <div class="mt-1 flex items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-                    <span class="text-lg">🙂</span>
-                    <div>
-                        <p class="font-semibold">Face Recognition via Webcam</p>
-                        <p class="text-xs text-blue-600">Pegawai menghadap kamera/webcam, lalu sistem memverifikasi identitas melalui pengenalan wajah.</p>
-                        <p class="text-xs text-blue-600">Pastikan wajah karyawan sudah terdaftar pada profil karyawan sebelum melakukan absensi.</p>
-                    </div>
-                </div>
-                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <!-- KIRI: KAMERA -->
-                <div class="flex justify-center">
-                    <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-black w-[260px] h-[180px]">
-                        <video
-                            id="face-recognition-webcam"
-                            class="h-full w-full object-cover"
-                            autoplay
-                            playsinline
-                            muted>
-                        </video>
-                    </div>
-                </div>
-
-                <!-- KANAN: STATUS & KONTROL -->
-                <div class="space-y-3">
-                    <p id="face-recognition-webcam-status" class="text-xs text-gray-500">
-                        Izinkan akses kamera agar pratinjau webcam tampil.
-                    </p>
-
-                    <div class="flex items-center gap-3">
-                        <button
-                            type="button"
-                            id="face-recognition-capture"
-                            class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
-                            Scan Wajah
-                        </button>
-                        <span class="text-xs text-gray-500">Klik untuk mengambil foto terbaru</span>
-                    </div>
-
-                    <!-- WAJIB ADA: snapshot hidden input -->
-                    <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot"
-                        value="{{ old('face_recognition_snapshot') }}">
-
-                    <!-- WAJIB ADA: canvas hidden -->
-                    <canvas id="face-recognition-canvas" class="hidden"></canvas>
-
-                    <div>
-                        <img
-                            id="face-recognition-preview"
-                            src="{{ old('face_recognition_snapshot') }}"
-                            alt="Pratinjau scan wajah"
-                            class="{{ old('face_recognition_snapshot') ? '' : 'hidden' }} h-24 w-24 rounded-lg border border-gray-200 object-cover">
-                    </div>
-
-                    @error('face_recognition_snapshot')
-                        <p class="text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
-
-
-        <div class="flex justify-end gap-3">
-            <a href="{{ route('attendances.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</a>
-            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Absensi</button>
-        </div>
-    </form>
-
     <script>
-        const videoElement = document.getElementById('face-recognition-webcam');
-        const statusElement = document.getElementById('face-recognition-webcam-status');
-        const employeeSelect = document.getElementById('employee_id');
-        const captureButton = document.getElementById('face-recognition-capture');
-        const snapshotInput = document.getElementById('face_recognition_snapshot');
-        const previewImage = document.getElementById('face-recognition-preview');
-        const canvasElement = document.getElementById('face-recognition-canvas');
-        const detectedNameElement = document.getElementById('detected-employee-name');
-        const detectedStatusElement = document.getElementById('detected-employee-status');
-        const attendanceForm = document.getElementById('attendance-form');
-        const attendanceTypeInputs = document.querySelectorAll('input[name="attendance_type"]');
-        const checkInInput = document.getElementById('check_in_time');
-        const checkOutInput = document.getElementById('check_out_time');
-        const locationLatitudeInput = document.getElementById('location_latitude');
-        const locationLongitudeInput = document.getElementById('location_longitude');
-        const locationStatusElement = document.getElementById('attendance-location-status');
-        const csrfToken = attendanceForm.querySelector('input[name="_token"]').value;
-        let autoSubmitInProgress = false;
-        let autoScanInterval = null;
-        let autoScanInFlight = false;
-        let locationReady = false;
-        let locationRequestInFlight = false;
-        let locationPromise = null;
+        document.addEventListener('DOMContentLoaded', () => {
+            const videoElement = document.getElementById('face-recognition-webcam');
+            const statusElement = document.getElementById('face-recognition-webcam-status');
+            const placeholderElement = document.getElementById('camera-placeholder');
+            const captureButton = document.getElementById('face-recognition-capture');
+            const snapshotInput = document.getElementById('face_recognition_snapshot');
+            const previewImage = document.getElementById('face-recognition-preview');
+            const previewEmpty = document.getElementById('preview-empty');
+            const badgeNew = document.getElementById('badge-new');
+            const canvasElement = document.getElementById('face-recognition-canvas');
+            const retryButton = document.getElementById('btn-retry-camera');
 
-        const getAttendanceType = () => {
-            return document.querySelector('input[name="attendance_type"]:checked')?.value || 'checkin';
-        };
-
-            const updateAttendanceTypeState = () => {
-                const attendanceType = getAttendanceType();
-                if (attendanceType === 'checkout') {
-                    checkInInput.required = false;
-                    checkInInput.disabled = true;
-                    checkInInput.classList.add('bg-gray-100');
-                    checkOutInput.required = true;
-                    checkOutInput.disabled = false;
-                    checkOutInput.classList.remove('bg-gray-100');
-                } else {
-                    checkInInput.disabled = false;
-                    checkInInput.required = true;
-                    checkInInput.classList.remove('bg-gray-100');
-                    checkOutInput.required = false;
-                    checkOutInput.disabled = true;
-                    checkOutInput.classList.add('bg-gray-100');
-                    checkOutInput.value = '';
+            // 1. Initialize Camera
+            const startCamera = async () => {
+                retryButton.classList.add('hidden');
+                
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    videoElement.srcObject = stream;
+                    
+                    videoElement.onloadedmetadata = () => {
+                        videoElement.play();
+                        placeholderElement.classList.add('hidden');
+                        statusElement.textContent = 'Kamera aktif & siap.';
+                        statusElement.className = 'text-center text-xs text-green-600 font-bold';
+                        
+                        captureButton.disabled = false;
+                    };
+                } catch (err) {
+                    console.error("Camera Error:", err);
+                    placeholderElement.classList.remove('hidden');
+                    // Update text placeholder inside the dark box
+                    placeholderElement.innerHTML = `<span class="text-red-400 text-xs font-bold text-center px-4">GAGAL AKSES KAMERA<br><span class="font-normal text-[10px] text-gray-300 mt-1 block">Cek izin browser atau tutup Zoom/Meet</span></span>`;
+                    
+                    captureButton.disabled = true;
+                    retryButton.classList.remove('hidden');
+                    
+                    statusElement.textContent = 'Gagal memuat kamera.';
+                    statusElement.className = 'text-center text-xs text-red-500 font-bold';
                 }
             };
 
-        updateAttendanceTypeState();
+            // 2. Capture Logic
+            const captureSnapshot = () => {
+                if (!videoElement.srcObject || !videoElement.videoWidth) return;
 
-        const setLocationStatus = (message, tone = 'text-gray-600') => {
-            locationStatusElement.textContent = message;
-            locationStatusElement.className = `mt-2 text-sm ${tone}`;
-        };
+                const width = videoElement.videoWidth;
+                const height = videoElement.videoHeight;
 
-        const requestLocation = () => {
-            if (locationRequestInFlight && locationPromise) {
-                return locationPromise;
+                canvasElement.width = width;
+                canvasElement.height = height;
+                const context = canvasElement.getContext('2d');
+                context.drawImage(videoElement, 0, 0, width, height);
+
+                const dataUrl = canvasElement.toDataURL('image/jpeg', 0.85);
+                snapshotInput.value = dataUrl;
+                
+                // Update Comparison Preview
+                previewImage.src = dataUrl;
+                previewImage.classList.remove('hidden');
+                previewEmpty.classList.add('hidden');
+                badgeNew.classList.remove('hidden');
+                
+                // Visual Feedback
+                const originalText = captureButton.innerHTML;
+                captureButton.innerHTML = `<svg class="w-5 h-5 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Berhasil`;
+                captureButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                captureButton.classList.add('bg-green-600', 'hover:bg-green-700');
+                
+                setTimeout(() => {
+                    captureButton.innerHTML = originalText;
+                    captureButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                    captureButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+                }, 1500);
+            };
+
+            // 3. Listeners
+            captureButton.addEventListener('click', (e) => { e.preventDefault(); captureSnapshot(); });
+            retryButton.addEventListener('click', (e) => { e.preventDefault(); startCamera(); });
+
+            // 4. Run
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                startCamera();
+            } else {
+                statusElement.textContent = 'Browser tidak support kamera.';
             }
-
-            if (!navigator.geolocation) {
-                setLocationStatus('Perangkat tidak mendukung pengambilan lokasi GPS.', 'text-red-600');
-                return Promise.reject(new Error('Geolocation not supported'));
-            }
-
-            locationRequestInFlight = true;
-            setLocationStatus('Mengambil lokasi GPS...', 'text-gray-600');
-
-            locationPromise = new Promise((resolve, reject) => {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const { latitude, longitude } = position.coords;
-                        locationLatitudeInput.value = latitude.toString();
-                        locationLongitudeInput.value = longitude.toString();
-                        locationReady = true;
-                        setLocationStatus('Lokasi berhasil diperoleh.', 'text-green-600');
-                        locationRequestInFlight = false;
-                        locationPromise = null;
-                        resolve(position.coords);
-                    },
-                    (error) => {
-                        locationReady = false;
-                        locationRequestInFlight = false;
-                        locationPromise = null;
-                        if (error.code === error.PERMISSION_DENIED) {
-                            setLocationStatus('Izin lokasi ditolak. Absensi membutuhkan izin lokasi perangkat.', 'text-red-600');
-                        } else {
-                            setLocationStatus('Gagal mengambil lokasi. Pastikan GPS aktif lalu coba lagi.', 'text-red-600');
-                        }
-                        reject(error);
-                    },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-                );
-            });
-
-            return locationPromise;
-        };
-
-        const ensureLocationForSubmit = async () => {
-            if (locationReady && locationLatitudeInput.value && locationLongitudeInput.value) {
-                return true;
-            }
-
-            try {
-                await requestLocation();
-                return true;
-            } catch (error) {
-                return false;
-            }
-        };
-
-        if (navigator.mediaDevices?.getUserMedia) {
-            navigator.mediaDevices
-                .getUserMedia({ video: { facingMode: 'user' } })
-                .then((stream) => {
-                    videoElement.srcObject = stream;
-                    return videoElement.play();
-                })
-                .then(() => {
-                    statusElement.textContent = 'Arahkan wajah ke kamera. Sistem akan memindai otomatis.';
-                    startAutoScan();
-                })
-                .catch(() => {
-                    statusElement.textContent = 'Tidak dapat mengakses kamera. Pastikan izin kamera sudah diaktifkan.';
-                });
-        } else {
-            statusElement.textContent = 'Perangkat ini tidak mendukung akses kamera melalui browser.';
-        }
-
-        requestLocation().catch(() => {});
-
-        const lockEmployeeSelect = () => {
-            employeeSelect.classList.add('pointer-events-none', 'bg-gray-100', 'text-gray-600');
-        };
-
-        const unlockEmployeeSelect = () => {
-            employeeSelect.classList.remove('pointer-events-none', 'bg-gray-100', 'text-gray-600');
-        };
-
-        const resetDetectedEmployee = () => {
-            detectedNameElement.textContent = 'Belum ada karyawan terdeteksi.';
-            detectedStatusElement.textContent = 'Sistem akan menampilkan nama karyawan dan menyimpan absensi otomatis setelah wajah dikenali.';
-            employeeSelect.value = '';
-            unlockEmployeeSelect();
-        };
-
-        const captureSnapshot = async () => {
-            if (!videoElement.srcObject) {
-                statusElement.textContent = 'Kamera belum siap. Silakan izinkan akses kamera terlebih dahulu.';
-                return null;
-            }
-
-            if (!videoElement.videoWidth || !videoElement.videoHeight) {
-                statusElement.textContent = 'Kamera belum siap. Tunggu sebentar, lalu coba lagi.';
-                return null;
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 200));
-
-            const width = videoElement.videoWidth;
-            const height = videoElement.videoHeight;
-            canvasElement.width = width;
-            canvasElement.height = height;
-            const context = canvasElement.getContext('2d');
-            context.imageSmoothingEnabled = false;
-            context.drawImage(videoElement, 0, 0, width, height);
-            const snapshot = canvasElement.toDataURL('image/jpeg', 0.9);
-            snapshotInput.value = snapshot;
-            previewImage.src = snapshot;
-            previewImage.classList.remove('hidden');
-            return snapshot;
-        };
-
-        const handleIdentification = async (snapshot) => {
-            if (!snapshot || autoSubmitInProgress || autoScanInFlight) {
-                return;
-            }
-
-            autoScanInFlight = true;
-            detectedStatusElement.textContent = 'Memverifikasi wajah...';
-
-            try {
-                const response = await fetch('{{ route('attendances.identify') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                    },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        face_recognition_snapshot: snapshot,
-                        attendance_date: document.getElementById('attendance_date').value,
-                    }),
-                });
-
-                const data = await response.json().catch(() => ({}));
-
-                if (!response.ok) {
-                    resetDetectedEmployee();
-                    if ([401, 403, 419].includes(response.status)) {
-                        detectedStatusElement.textContent = 'Sesi login telah berakhir. Silakan muat ulang halaman.';
-                        return;
-                    }
-                    switch (data.error) {
-                        case 'no_face_detected':
-                            detectedStatusElement.textContent = 'Wajah tidak terdeteksi. Pastikan pencahayaan cukup, lalu coba lagi.';
-                            break;
-                        case 'multiple_faces_detected':
-                            detectedStatusElement.textContent = 'Terdapat lebih dari satu wajah pada foto. Silakan ulangi.';
-                            break;
-                        case 'face_not_matched':
-                            detectedStatusElement.textContent = 'Wajah terdeteksi tetapi tidak cocok dengan data karyawan.';
-                            break;
-                        case 'service_unavailable':
-                        case 'unavailable':
-                            detectedStatusElement.textContent = 'Layanan face recognition sedang tidak tersedia. Coba lagi nanti.';
-                            break;
-                        default:
-                            detectedStatusElement.textContent = data.message || 'Wajah belum terdaftar atau tidak dikenali.';
-                            break;
-                    }
-                    return;
-                }
-
-                if (!data.employee) {
-                    resetDetectedEmployee();
-                    detectedStatusElement.textContent = 'Gagal memproses hasil scan. Silakan coba lagi.';
-                    return;
-                }
-
-                const employeeLabel = `${data.employee.name}${data.employee.position ? ' - ' + data.employee.position : ''}`;
-
-                employeeSelect.value = data.employee.id;
-                lockEmployeeSelect();
-                detectedNameElement.textContent = employeeLabel;
-
-                const attendanceType = getAttendanceType();
-                if (attendanceType === 'checkin' && data.already_attended) {
-                    detectedStatusElement.textContent = 'Absensi untuk karyawan ini sudah tercatat hari ini.';
-                    stopAutoScan();
-                    return;
-                }
-
-                if (attendanceType === 'checkout') {
-                    if (!data.already_attended) {
-                        detectedStatusElement.textContent = 'Belum ada absensi check-in untuk karyawan ini hari ini.';
-                        return;
-                    }
-
-                    if (data.has_checked_out) {
-                        detectedStatusElement.textContent = 'Checkout untuk karyawan ini sudah tercatat hari ini.';
-                        stopAutoScan();
-                        return;
-                    }
-                }
-
-                detectedStatusElement.textContent = 'Wajah terdeteksi. Absensi akan disimpan otomatis...';
-                autoSubmitInProgress = true;
-                const locationOk = await ensureLocationForSubmit();
-                if (!locationOk) {
-                    autoSubmitInProgress = false;
-                    detectedStatusElement.textContent = 'Absensi dibatalkan karena lokasi belum tersedia.';
-                    return;
-                }
-                if (attendanceForm.requestSubmit) {
-                    attendanceForm.requestSubmit();
-                } else {
-                    attendanceForm.submit();
-                }
-            } catch (error) {
-                resetDetectedEmployee();
-                detectedStatusElement.textContent = 'Gagal memverifikasi wajah. Silakan coba lagi.';
-            } finally {
-                autoScanInFlight = false;
-            }
-        };
-
-        attendanceForm.addEventListener('submit', (event) => {
-            if (!snapshotInput.value) {
-                event.preventDefault();
-                detectedStatusElement.textContent = 'Silakan lakukan scan wajah terlebih dahulu sebelum menyimpan absensi.';
-                return;
-            }
-
-            if (!locationReady || !locationLatitudeInput.value || !locationLongitudeInput.value) {
-                event.preventDefault();
-                ensureLocationForSubmit().then((ok) => {
-                    if (ok) {
-                        if (attendanceForm.requestSubmit) {
-                            attendanceForm.requestSubmit();
-                        } else {
-                            attendanceForm.submit();
-                        }
-                    }
-                });
-            }
-        });
-
-        const startAutoScan = () => {
-            if (autoScanInterval) {
-                return;
-            }
-
-            autoScanInterval = setInterval(async () => {
-                if (autoSubmitInProgress || autoScanInFlight) {
-                    return;
-                }
-
-                const snapshot = await captureSnapshot();
-                await handleIdentification(snapshot);
-            }, 4000);
-        };
-
-        const stopAutoScan = () => {
-            if (autoScanInterval) {
-                clearInterval(autoScanInterval);
-                autoScanInterval = null;
-            }
-        };
-
-        captureButton.addEventListener('click', async () => {
-            resetDetectedEmployee();
-            const snapshot = await captureSnapshot();
-            await handleIdentification(snapshot);
-        });
-
-        attendanceTypeInputs.forEach((input) => {
-            input.addEventListener('change', () => {
-                updateAttendanceTypeState();
-                resetDetectedEmployee();
-            });
         });
     </script>
 </x-app-layout>
