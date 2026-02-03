@@ -1293,56 +1293,109 @@ GET /api/v1/categories?per_page=20&search=aksesoris
 - `422 Unprocessable Entity` jika validasi gagal.
 - `502 Bad Gateway` jika integrasi eksternal gagal (mis. face verification).
 
-## Attendance (Face Verification)
+## Attendance (Face Recognition)
 
-Endpoint khusus untuk absensi menggunakan verifikasi wajah.
+Endpoint absensi menggunakan verifikasi wajah, mencatat check-in dan check-out melalui resource `attendances`.
 
-### Check-in
+### Create Attendance (Check-in / Check-out)
 
-`POST /attendance/check-in`
+`POST /api/v1/attendances`
 
 **Headers**
 ```
 Authorization: Bearer <token>
-Content-Type: multipart/form-data
+Content-Type: application/json
 ```
 
-**Form-data**
-- `image` (file, required, max 5MB)
-
-**Response sukses (201)**
+**Request Body**
 ```json
 {
-  "matched": true,
-  "confidence": 0.98,
-  "attendance_id": 123,
-  "type": "checkin",
-  "captured_at": "2026-03-10T08:15:30Z"
+  "attendance_type": "checkin",
+  "employee_id": 10,
+  "attendance_date": "2026-03-10",
+  "check_in_time": "08:55",
+  "note": "Masuk shift pagi",
+  "face_recognition_snapshot": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD...",
+  "location_latitude": -6.1754,
+  "location_longitude": 106.8272
+}
+```
+
+**Catatan request**
+- `attendance_type` wajib diisi: `checkin` atau `checkout`.
+- `check_in_time` wajib untuk `checkin`.
+- `check_out_time` wajib untuk `checkout`.
+- `face_recognition_snapshot` wajib berupa base64 data URL (`png`, `jpeg`, `jpg`, `webp`).
+- Lokasi absensi divalidasi maksimal radius 20 meter dari lokasi toko.
+
+**Response sukses (201) - Check-in**
+```json
+{
+  "message": "Absensi berhasil dicatat dengan metode face recognition.",
+  "data": {
+    "id": 120,
+    "employee_id": 10,
+    "attendance_date": "2026-03-10",
+    "check_in_time": "08:55",
+    "check_out_time": null,
+    "method": "face_recognition",
+    "status": "Hadir",
+    "late_minutes": 0,
+    "note": "Masuk shift pagi",
+    "employee": {
+      "id": 10,
+      "user": {
+        "id": 5,
+        "name": "Dewi Andini"
+      }
+    }
+  }
+}
+```
+
+**Response sukses (200) - Check-out**
+```json
+{
+  "message": "Checkout berhasil dicatat dengan metode face recognition.",
+  "data": {
+    "id": 120,
+    "employee_id": 10,
+    "attendance_date": "2026-03-10",
+    "check_in_time": "08:55",
+    "check_out_time": "17:05",
+    "method": "face_recognition",
+    "status": "Hadir",
+    "late_minutes": 0,
+    "note": "Masuk shift pagi",
+    "employee": {
+      "id": 10,
+      "user": {
+        "id": 5,
+        "name": "Dewi Andini"
+      }
+    }
+  }
 }
 ```
 
 **Response gagal (422)**
 ```json
 {
-  "matched": false,
-  "confidence": 0.32,
-  "message": "Face not recognized."
+  "message": "The given data was invalid.",
+  "errors": {
+    "face_recognition_snapshot": [
+      "Wajah terdeteksi tetapi tidak cocok dengan data terdaftar."
+    ]
+  }
 }
 ```
 
 **Response gagal (502)**
 ```json
 {
-  "matched": false,
-  "message": "Face verification failed."
+  "message": "Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi."
 }
 ```
-
-### Check-out
-
-`POST /attendance/check-out`
-
-Header dan payload sama dengan check-in, dengan response `type` menjadi `checkout`.
 
 ## CRUD Resources
 
@@ -1386,6 +1439,7 @@ Searchable: `employee_id`, `attendance_date`, `status`, `method`.
 | check_out_time | time/string | jam keluar |
 | method | string | metode absensi |
 | status | string | status absensi |
+| late_minutes | integer | total keterlambatan (menit) |
 | note | string | catatan |
 
 ### Cash Sessions (`/cash-sessions`)
