@@ -34,6 +34,7 @@ class Finance extends Model
         'nominal',
         'note',
         'recorded_at',
+        'impact_cash',
         'reference_id',
         'reference_type',
         'source',
@@ -43,6 +44,7 @@ class Finance extends Model
     protected $casts = [
         'nominal' => 'decimal:2',
         'recorded_at' => 'date',
+        'impact_cash' => 'boolean',
     ];
 
     public function scopeWithoutProductAssets(Builder $query): Builder

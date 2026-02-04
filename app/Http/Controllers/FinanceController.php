@@ -198,6 +198,7 @@ class FinanceController extends Controller
         ]);
 
         $session = CashSession::active()->latest('opened_at')->first();
+        $impactCash = $type === 'income' || strcasecmp($validated['category'], 'HPP') !== 0;
 
         Finance::create([
             'cash_session_id' => $session?->id,
@@ -206,6 +207,7 @@ class FinanceController extends Controller
             'nominal' => $validated['nominal'],
             'note' => $validated['note'] ?? null,
             'recorded_at' => $validated['recorded_at'],
+            'impact_cash' => $impactCash,
         ]);
 
         return redirect()->route('finances.index')->with('success', 'Transaksi keuangan berhasil dicatat.');
@@ -247,7 +249,10 @@ class FinanceController extends Controller
             ->withoutProductAssets()
             ->where('type', 'income')
             ->sum('nominal');
-        $expense = $session->finances()->where('type', 'expense')->sum('nominal');
+        $expense = $session->finances()
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->sum('nominal');
         $closing = $session->opening_balance + $income - $expense;
 
         $session->update([

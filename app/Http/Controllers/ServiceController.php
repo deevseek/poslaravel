@@ -579,6 +579,7 @@ class ServiceController extends Controller
                     'nominal' => $totalHpp,
                     'note' => 'HPP Service - ' . $transaction->invoice_number,
                     'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
                     'source' => 'service',
                     'created_by' => auth()->id(),
                 ]);
