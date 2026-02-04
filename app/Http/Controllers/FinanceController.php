@@ -72,10 +72,12 @@ class FinanceController extends Controller
         $incomeTotal = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->sum('nominal');
 
-        $expenseTotal = Finance::whereBetween('recorded_at', [$start, $end])
+        $cashExpenseTotal = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
+            ->where('impact_cash', true)
             ->sum('nominal');
 
         $omsetPos = Finance::whereBetween('recorded_at', [$start, $end])
@@ -130,8 +132,12 @@ class FinanceController extends Controller
         $todayIncome = Finance::withoutProductAssets()
             ->whereDate('recorded_at', $today)
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->sum('nominal');
-        $todayExpense = Finance::whereDate('recorded_at', $today)->where('type', 'expense')->sum('nominal');
+        $todayExpense = Finance::whereDate('recorded_at', $today)
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->sum('nominal');
 
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
@@ -148,7 +154,7 @@ class FinanceController extends Controller
         return view('finances.index', [
             'finances' => $finances,
             'incomeTotal' => $incomeTotal,
-            'expenseTotal' => $expenseTotal,
+            'cashExpenseTotal' => $cashExpenseTotal,
             'posIncome' => $omsetPos,
             'serviceIncome' => $omsetService,
             'omset_pos' => $omsetPos,
@@ -359,8 +365,9 @@ class FinanceController extends Controller
         $incomeTotal = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->sum('nominal');
-        $expenseTotal = $finances->where('type', 'expense')->sum('nominal');
+        $cashExpenseTotal = $finances->where('type', 'expense')->where('impact_cash', true)->sum('nominal');
         $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
         $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
         $hppPos = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'pos')->sum('nominal');
@@ -370,6 +377,7 @@ class FinanceController extends Controller
             ->whereNotIn('category', ['HPP'])
             ->where('source', '!=', 'purchase')
             ->sum('nominal');
+        $businessExpense = ($hppPos + $hppService) + $operationalExpense;
         $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
         $netProfit = $grossProfit - $operationalExpense;
 
@@ -437,7 +445,8 @@ class FinanceController extends Controller
             ['HPP Service', $hppService],
             ['Belanja Purchasing', $purchaseExpense],
             ['Biaya Operasional', $operationalExpense],
-            ['Total Pengeluaran', $expenseTotal],
+            ['Total Pengeluaran Kas', $cashExpenseTotal],
+            ['Total Beban Usaha', $businessExpense],
             ['', null],
             ['Laba Kotor', $grossProfit],
             ['Laba Bersih', $netProfit],
@@ -518,8 +527,9 @@ class FinanceController extends Controller
         $incomeTotal = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->sum('nominal');
-        $expenseTotal = $finances->where('type', 'expense')->sum('nominal');
+        $cashExpenseTotal = $finances->where('type', 'expense')->where('impact_cash', true)->sum('nominal');
         $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
         $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
         $hppPos = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'pos')->sum('nominal');
@@ -529,6 +539,7 @@ class FinanceController extends Controller
             ->whereNotIn('category', ['HPP'])
             ->where('source', '!=', 'purchase')
             ->sum('nominal');
+        $businessExpense = ($hppPos + $hppService) + $operationalExpense;
         $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
         $netProfit = $grossProfit - $operationalExpense;
 
@@ -537,13 +548,14 @@ class FinanceController extends Controller
             'end' => $end,
             'finances' => $finances,
             'incomeTotal' => $incomeTotal,
-            'expenseTotal' => $expenseTotal,
+            'cashExpenseTotal' => $cashExpenseTotal,
             'omsetPos' => $omsetPos,
             'omsetService' => $omsetService,
             'hppPos' => $hppPos,
             'hppService' => $hppService,
             'operationalExpense' => $operationalExpense,
             'purchaseExpense' => $purchaseExpense,
+            'businessExpense' => $businessExpense,
             'grossProfit' => $grossProfit,
             'netProfit' => $netProfit,
             // Setting data
