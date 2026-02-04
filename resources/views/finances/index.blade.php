@@ -211,7 +211,11 @@
                                 <span class="rounded-full bg-red-100 px-3 py-1 font-semibold text-red-700">Total Pengeluaran: Rp {{ number_format($expenseTotal, 0, ',', '.') }}</span>
                                 <span class="rounded-full bg-blue-100 px-3 py-1 font-semibold text-blue-700">Surplus / Defisit Periode: Rp {{ number_format($periodSurplus, 0, ',', '.') }}</span>
                             </div>
-                            <p class="text-xs text-gray-500">Bukan saldo kas. Purchasing dihitung sebagai pembentukan persediaan.</p>
+                            <div class="space-y-1 text-xs text-gray-500">
+                                <p>Beban Usaha: Rp {{ number_format($businessExpense, 0, ',', '.') }}</p>
+                                <p>Pembentukan Stok: Rp {{ number_format($stockFormationExpense, 0, ',', '.') }}</p>
+                                <p>Pembentukan stok tidak mengurangi laba, hanya mengubah bentuk kas menjadi persediaan.</p>
+                            </div>
                         </div>
                     </div>
 
