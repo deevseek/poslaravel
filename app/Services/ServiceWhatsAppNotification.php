@@ -20,7 +20,8 @@ class ServiceWhatsAppNotification
         $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
         $progressUrl = URL::to($progressPath);
         $serviceFee = (float) ($service->service_fee ?? 0);
-        $totalService = $service->totalItems() + $serviceFee;
+        $sparepartTotal = $service->totalItems();
+        $totalService = $sparepartTotal + $serviceFee;
         $warrantyDays = (int) $service->warranty_days;
         $invoiceNumber = $service->transaction?->invoice_number;
 
@@ -31,6 +32,7 @@ class ServiceWhatsAppNotification
         $deposit = $service->deposit > 0 ? $this->formatCurrency((float) $service->deposit) : '0';
         $serviceFeeLabel = $this->formatCurrency($serviceFee);
         $storePhoneLabel = $storePhone ?: '-';
+        $estimatedTotalLabel = $this->formatCurrency($totalService);
 
         $diagnosis = $service->diagnosis ?: '-';
         $notes = $service->notes ?: '-';
@@ -52,12 +54,12 @@ class ServiceWhatsAppNotification
             [
                 'key' => 'diagnosis',
                 'label' => 'Notifikasi Diagnosa & Biaya',
-                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya: Rp {$estimatedTotalLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
             ],
             [
                 'key' => 'in_progress',
                 'label' => 'Notifikasi Service Dikerjakan',
-                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- Estimasi biaya jasa: Rp {$serviceFeeLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya: Rp {$estimatedTotalLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'done',
