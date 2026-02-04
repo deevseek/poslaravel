@@ -223,6 +223,19 @@ class ServiceController extends Controller
         return back()->with('success', 'Data service diperbarui.');
     }
 
+    public function destroy(Request $request, Service $service): RedirectResponse
+    {
+        DB::transaction(function () use ($service) {
+            $this->removeServiceFinanceRecords($service);
+            $this->removeServiceTransaction($service);
+            $this->removeServiceWarranty($service);
+            $this->removeServiceStockMovements($service);
+            $service->delete();
+        });
+
+        return redirect()->route('services.index')->with('success', 'Service berhasil dihapus.');
+    }
+
     protected function formatCurrency(float $amount): string
     {
         return number_format($amount, 0, ',', '.');
@@ -464,6 +477,13 @@ class ServiceController extends Controller
     {
         Warranty::where('type', Warranty::TYPE_SERVICE)
             ->where('reference_id', $service->id)
+            ->delete();
+    }
+
+    protected function removeServiceStockMovements(Service $service): void
+    {
+        StockMovement::where('source', 'service')
+            ->where('reference', $service->id)
             ->delete();
     }
 

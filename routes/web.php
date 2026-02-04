@@ -95,6 +95,9 @@ Route::middleware(['auth'])->group(function () {
         Route::match(['put', 'patch'], 'services/{service}', 'update')
             ->name('services.update')
             ->middleware(['feature:service', 'can:service.create']);
+        Route::delete('services/{service}', 'destroy')
+            ->name('services.destroy')
+            ->middleware(['feature:service', 'can:service.delete']);
         Route::post('services/{service}/status', 'updateStatus')->name('services.status')->middleware(['feature:service', 'can:service.update_status']);
         Route::post('services/{service}/items', 'addItem')->name('services.items.store')->middleware(['feature:service', 'can:service.add_sparepart']);
         Route::get('services/{service}/receipt', 'receipt')->name('services.receipt')->middleware(['feature:service', 'can:service.access']);
