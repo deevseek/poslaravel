@@ -150,6 +150,8 @@ class ServiceController extends Controller
             'notes' => ['nullable', 'string'],
             'service_fee' => ['required', 'numeric', 'min:0'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
+            'items' => ['sometimes', 'array'],
+            'items.*.price' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $service->fill($validated);
@@ -190,6 +192,29 @@ class ServiceController extends Controller
 
         foreach ($logMessages as $message) {
             $service->addLog($message);
+        }
+
+        $itemsPayload = $validated['items'] ?? [];
+        if ($itemsPayload !== []) {
+            $serviceItems = $service->items()->with('product')->get()->keyBy('id');
+            foreach ($itemsPayload as $itemId => $itemData) {
+                $item = $serviceItems->get((int) $itemId);
+                if (! $item) {
+                    continue;
+                }
+
+                if (array_key_exists('price', $itemData) && $itemData['price'] !== null) {
+                    $before = (float) $item->price;
+                    $item->price = $itemData['price'];
+                    $item->save();
+
+                    if ($before !== (float) $item->price) {
+                        $beforeFormatted = $this->formatCurrency($before);
+                        $afterFormatted = $this->formatCurrency((float) $item->price);
+                        $service->addLog("Harga sparepart {$item->product->name} diperbarui: Rp {$beforeFormatted} → Rp {$afterFormatted}");
+                    }
+                }
+            }
         }
 
         return back()->with('success', 'Data service diperbarui.');
