@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CashSession;
+use App\Models\CashAccount;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Setting;
@@ -134,6 +135,8 @@ class FinanceController extends Controller
 
         $activeSession = CashSession::active()->latest('opened_at')->first();
         $recentSessions = CashSession::orderByDesc('opened_at')->take(5)->get();
+        $cashAccount = CashAccount::query()->first();
+        $cashAccountBalance = $cashAccount?->balance ?? 0;
         
         // Hitung nilai persediaan dari inventori produk
         $productInventoryValue = (float) Product::where('stock', '>', 0)
@@ -171,6 +174,7 @@ class FinanceController extends Controller
             'periodSubtitle' => $periodSubtitle,
             'activeSession' => $activeSession,
             'recentSessions' => $recentSessions,
+            'cashAccountBalance' => $cashAccountBalance,
         ]);
     }
 
@@ -205,15 +209,32 @@ class FinanceController extends Controller
         $session = CashSession::active()->latest('opened_at')->first();
         $impactCash = $type === 'income' || strcasecmp($validated['category'], 'HPP') !== 0;
 
-        Finance::create([
-            'cash_session_id' => $session?->id,
-            'type' => $type,
-            'category' => $validated['category'],
-            'nominal' => $validated['nominal'],
-            'note' => $validated['note'] ?? null,
-            'recorded_at' => $validated['recorded_at'],
-            'impact_cash' => $impactCash,
-        ]);
+        DB::transaction(function () use ($session, $type, $validated, $impactCash): void {
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => $type,
+                'category' => $validated['category'],
+                'nominal' => $validated['nominal'],
+                'note' => $validated['note'] ?? null,
+                'recorded_at' => $validated['recorded_at'],
+                'impact_cash' => $impactCash,
+            ]);
+
+            if ($impactCash) {
+                $cashAccount = CashAccount::query()->firstOrCreate(
+                    ['name' => 'Kas Toko'],
+                    ['balance' => 0]
+                );
+
+                $amount = $validated['nominal'];
+
+                if ($type === 'income') {
+                    $cashAccount->increment('balance', $amount);
+                } else {
+                    $cashAccount->decrement('balance', $amount);
+                }
+            }
+        });
 
         return redirect()->route('finances.index')->with('success', 'Transaksi keuangan berhasil dicatat.');
     }
