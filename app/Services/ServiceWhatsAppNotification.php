@@ -19,43 +19,60 @@ class ServiceWhatsAppNotification
         $serviceNumber = $this->formatServiceNumber($service);
         $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
         $progressUrl = URL::to($progressPath);
-        $totalService = $service->totalItems() + (float) $service->service_fee;
+        $serviceFee = (float) ($service->service_fee ?? 0);
+        $totalService = $service->totalItems() + $serviceFee;
         $warrantyDays = (int) $service->warranty_days;
         $invoiceNumber = $service->transaction?->invoice_number;
 
+        $receivedAt = ($service->received_at ?? $service->created_at)?->translatedFormat('d F Y H:i') ?? '-';
+        $deviceDetail = trim($service->device . ($service->model ? " ({$service->model})" : ''));
+        $serialNumber = $service->serial_number ?: '-';
+        $accessories = $service->accessories ?: '-';
+        $deposit = $service->deposit > 0 ? $this->formatCurrency((float) $service->deposit) : '0';
+        $serviceFeeLabel = $this->formatCurrency($serviceFee);
+        $storePhoneLabel = $storePhone ?: '-';
+
         $diagnosis = $service->diagnosis ?: '-';
         $notes = $service->notes ?: '-';
+
+        $warrantyUntil = '-';
+        if ($warrantyDays > 0 && ($service->created_at ?? $service->received_at)) {
+            $warrantyUntil = ($service->created_at ?? $service->received_at)
+                ->copy()
+                ->addDays($warrantyDays)
+                ->translatedFormat('d F Y');
+        }
 
         $messages = [
             [
                 'key' => 'created',
                 'label' => 'Notifikasi Service Diterima',
-                'message' => "Halo {$service->customer->name},\n\nTerima kasih sudah melakukan service di {$storeName}.\nService Anda sudah kami terima dengan nomor {$serviceNumber}.\nPerangkat: {$service->device}\nKeluhan: {$service->complaint}\n\nPantau progres service di: {$progressUrl}\n\nSalam,\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nTerima kasih sudah melakukan service di {$storeName}.\nService Anda sudah kami terima.\n\nDetail Service\n- Nomor: {$serviceNumber}\n- Tanggal diterima: {$receivedAt}\n- Perangkat: {$deviceDetail}\n- Serial/IMEI: {$serialNumber}\n- Aksesoris: {$accessories}\n- Keluhan: {$service->complaint}\n\nPantau progres service di: {$progressUrl}\nKontak toko: {$storePhoneLabel}\n\nSalam,\n{$storeName}",
             ],
             [
                 'key' => 'diagnosis',
                 'label' => 'Notifikasi Diagnosa & Biaya',
-                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\nDiagnosa: {$diagnosis}\nCatatan: {$notes}\nBiaya jasa: Rp " . $this->formatCurrency($service->service_fee) . "\n\nJika ada pertanyaan, silakan hubungi kami.\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
             ],
             [
                 'key' => 'in_progress',
                 'label' => 'Notifikasi Service Dikerjakan',
-                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\nDiagnosa: {$diagnosis}\nEstimasi biaya jasa: Rp " . $this->formatCurrency($service->service_fee) . "\n\nKami akan mengabari setelah selesai.\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- Estimasi biaya jasa: Rp {$serviceFeeLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'done',
                 'label' => 'Notifikasi Service Selesai',
-                'message' => "Halo {$service->customer->name},\n\nService {$serviceNumber} sudah selesai.\nTotal biaya: Rp " . $this->formatCurrency($totalService) . "\nGaransi: {$warrantyDays} hari\n\nSilakan ambil perangkat Anda di toko.\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nService {$serviceNumber} sudah selesai.\n\nRincian Biaya\n- Total biaya: Rp " . $this->formatCurrency($totalService) . "\n- Garansi: {$warrantyDays} hari\n- Garansi s/d: {$warrantyUntil}\n\nSilakan ambil perangkat Anda di toko.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'picked_up',
                 'label' => 'Notifikasi Service Diambil',
-                'message' => "Halo {$service->customer->name},\n\nTerima kasih. Service {$serviceNumber} sudah diambil." . ($invoiceNumber ? "\nInvoice: {$invoiceNumber}" : '') . "\n\nSemoga perangkat berfungsi normal. Jika ada kendala, silakan hubungi kami.\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nTerima kasih. Service {$serviceNumber} sudah diambil." . ($invoiceNumber ? "\nInvoice: {$invoiceNumber}" : '') . "\n\nRingkasan\n- Garansi: {$warrantyDays} hari\n- Garansi s/d: {$warrantyUntil}\n\nSemoga perangkat berfungsi normal. Jika ada kendala, silakan hubungi kami.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'canceled',
                 'label' => 'Notifikasi Service Dibatalkan',
-                'message' => "Halo {$service->customer->name},\n\nInformasi service {$serviceNumber}: status dibatalkan.\n\nJika ada pertanyaan, silakan hubungi kami.\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nInformasi service {$serviceNumber}: status dibatalkan.\n\nJika ada pertanyaan, silakan hubungi kami.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
         ];
 
