@@ -46,6 +46,7 @@ class ServiceController extends Controller
         }
 
         $services = Service::with('customer')
+            ->withSum('items', 'total')
             ->when($search, function ($query) use ($search, $serviceNumber) {
                 $query->where(function ($query) use ($search) {
                     $query->where('device', 'like', '%' . $search . '%')
