@@ -142,13 +142,13 @@
                                     </thead>
                                     <tbody class="divide-y divide-gray-50 text-gray-700">
                                         @forelse ($service->items as $item)
-                                            <tr>
+                                            <tr data-quantity="{{ $item->quantity }}">
                                                 <td class="px-3 py-2 font-medium">{{ $item->product->name }}</td>
                                                 <td class="px-3 py-2 text-center">{{ $item->quantity }}</td>
                                                 <td class="px-3 py-2 text-right">
-                                                    <input type="number" name="items[{{ $item->id }}][price]" value="{{ old('items.' . $item->id . '.price', $item->price) }}" min="0" class="w-full rounded border-gray-200 text-right text-xs font-semibold" />
+                                                    <input type="number" name="items[{{ $item->id }}][price]" value="{{ old('items.' . $item->id . '.price', $item->price) }}" min="0" class="js-item-price w-full rounded border-gray-200 text-right text-xs font-semibold" />
                                                 </td>
-                                                <td class="px-3 py-2 text-right font-bold">Rp{{ number_format($item->total, 0, ',', '.') }}</td>
+                                                <td class="js-item-total px-3 py-2 text-right font-bold">Rp{{ number_format($item->total, 0, ',', '.') }}</td>
                                             </tr>
                                         @empty
                                             <tr>
@@ -163,7 +163,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Biaya Jasa (Rp)</label>
-                                <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="w-full rounded-lg border-gray-300 text-sm font-bold" />
+                                <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="js-service-fee w-full rounded-lg border-gray-300 text-sm font-bold" />
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Garansi (Hari)</label>
@@ -173,7 +173,7 @@
 
                         <div class="p-4 bg-gray-900 rounded-xl text-white shadow-lg">
                             <p class="text-[10px] font-bold uppercase text-gray-400 italic mb-1">Estimasi Total Biaya Akhir :</p>
-                            <p class="text-2xl font-black text-blue-400">Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
+                            <p class="js-estimated-total text-2xl font-black text-blue-400">Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
                         </div>
 
                         <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95">Simpan Semua Perubahan</button>
@@ -266,4 +266,45 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const serviceFeeInput = document.querySelector('.js-service-fee');
+            const itemPriceInputs = Array.from(document.querySelectorAll('.js-item-price'));
+            const estimatedTotalEl = document.querySelector('.js-estimated-total');
+
+            if (!serviceFeeInput || itemPriceInputs.length === 0 || !estimatedTotalEl) {
+                return;
+            }
+
+            const formatRupiah = (value) => {
+                return new Intl.NumberFormat('id-ID').format(value);
+            };
+
+            const calculateTotals = () => {
+                const serviceFee = Number(serviceFeeInput.value) || 0;
+                let sparepartTotal = 0;
+
+                itemPriceInputs.forEach((input) => {
+                    const row = input.closest('tr');
+                    const quantity = Number(row?.dataset.quantity) || 0;
+                    const price = Number(input.value) || 0;
+                    const total = quantity * price;
+                    sparepartTotal += total;
+
+                    const totalCell = row?.querySelector('.js-item-total');
+                    if (totalCell) {
+                        totalCell.textContent = `Rp${formatRupiah(total)}`;
+                    }
+                });
+
+                const grandTotal = serviceFee + sparepartTotal;
+                estimatedTotalEl.textContent = `Rp ${formatRupiah(grandTotal)}`;
+            };
+
+            serviceFeeInput.addEventListener('input', calculateTotals);
+            itemPriceInputs.forEach((input) => input.addEventListener('input', calculateTotals));
+            calculateTotals();
+        });
+    </script>
 </x-app-layout>
