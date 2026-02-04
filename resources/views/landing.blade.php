@@ -1,326 +1,441 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'POS Dealer') }} - Solusi POS & Servis Multi Tenant</title>
+    <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-slate-950 text-slate-100 antialiased">
-    <div class="relative overflow-hidden">
-        <div class="pointer-events-none absolute inset-0">
-            <div class="absolute -left-48 top-0 h-96 w-96 rounded-full bg-blue-500/20 blur-[140px]"></div>
-            <div class="absolute right-0 top-32 h-80 w-80 rounded-full bg-cyan-400/20 blur-[120px]"></div>
-            <div class="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-indigo-500/20 blur-[120px]"></div>
-        </div>
+    
+    </head>
+<body class="bg-[#0B1120] text-slate-300 antialiased selection:bg-blue-500/30 selection:text-blue-200">
 
-        <header class="relative z-10 border-b border-white/10 bg-slate-950/80 backdrop-blur">
-            <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-                <div class="flex items-center gap-3">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-sm font-bold text-white shadow-lg shadow-blue-500/30">PD</div>
-                    <div>
-                        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-blue-200">{{ config('app.name', 'profesionalservis.my.id') }}</p>
-                        <p class="text-xs text-slate-400">POS berlangganan siap pakai untuk bisnis modern</p>
-                    </div>
-                </div>
-                <div class="hidden items-center gap-6 md:flex">
-                    <a href="#fitur" class="text-sm font-medium text-slate-300 hover:text-white">Fitur</a>
-                    <a href="#harga" class="text-sm font-medium text-slate-300 hover:text-white">Harga</a>
-                    <a href="#daftar" class="text-sm font-medium text-slate-300 hover:text-white">Daftar</a>
-                </div>
-            </div>
-        </header>
-
-        <main class="relative z-10">
-            <section class="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2">
-                <div>
-                    <p class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-blue-200">
-                        <span class="inline-flex h-2 w-2 rounded-full bg-cyan-300"></span>
-                        Solusi POS + servis multi-tenant
-                    </p>
-                    <h1 class="text-4xl font-semibold leading-tight text-white lg:text-5xl">POS modern: tampil profesional, operasional terkendali, dan bisnis siap bertumbuh.</h1>
-                    <p class="mt-5 text-lg text-slate-300">Platform POS berlangganan dengan subdomain otomatis, modul servis lengkap, serta laporan real-time. Semua sudah termasuk domain, hosting, dan maintenance.</p>
-                    <div class="mt-8 flex flex-wrap gap-4">
-                        <a href="#daftar" class="rounded-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-300 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-400/30 transition hover:-translate-y-0.5">Mulai Sekarang</a>
-                        <a href="#harga" class="rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5">Lihat Paket</a>
-                    </div>
-                    <div class="mt-10 grid gap-4 sm:grid-cols-3">
-                        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-lg shadow-blue-500/10">
-                            <p class="text-xl font-semibold text-white">24/7</p>
-                            <p class="text-xs text-slate-300">Monitoring server</p>
-                        </div>
-                        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-lg shadow-blue-500/10">
-                            <p class="text-xl font-semibold text-white">10 menit</p>
-                            <p class="text-xs text-slate-300">Setup & aktivasi</p>
-                        </div>
-                        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-lg shadow-blue-500/10">
-                            <p class="text-xl font-semibold text-white">99.9%</p>
-                            <p class="text-xs text-slate-300">Uptime infrastruktur</p>
-                        </div>
-                    </div>
-                    <div class="mt-6 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1">Audit keamanan berkala</span>
-                        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1">SLA response &lt; 2 jam</span>
-                        <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1">Cloud siap scale</span>
-                    </div>
-                </div>
-                <div class="rounded-[32px] border border-white/10 bg-white/5 p-8 shadow-2xl shadow-blue-500/20 backdrop-blur">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs uppercase tracking-[0.2em] text-blue-200">Dashboard Live</p>
-                            <p class="text-xl font-semibold text-white">Ringkasan operasional</p>
-                        </div>
-                        <span class="rounded-full border border-white/10 bg-white/10 px-3 py-1 text-xs text-slate-200">Realtime</span>
-                    </div>
-                    <div class="mt-6 grid gap-4">
-                        <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-4">
-                            <p class="text-xs text-slate-400">Pendapatan bulan ini</p>
-                            <p class="text-2xl font-semibold text-white">Rp 245.000.000</p>
-                            <p class="mt-2 text-xs text-emerald-300">+18% vs bulan lalu</p>
-                        </div>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-4">
-                                <p class="text-xs text-slate-400">Servis aktif</p>
-                                <p class="text-xl font-semibold text-white">128 unit</p>
-                            </div>
-                            <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-4">
-                                <p class="text-xs text-slate-400">Stok kritis</p>
-                                <p class="text-xl font-semibold text-white">14 item</p>
-                            </div>
-                        </div>
-                        <div class="rounded-2xl border border-white/10 bg-gradient-to-r from-blue-500/20 via-indigo-500/20 to-cyan-400/20 p-4">
-                            <p class="text-sm font-semibold text-white">Semua terpusat dalam satu dashboard responsif.</p>
-                            <p class="mt-2 text-xs text-slate-300">Dari transaksi kasir, servis, hingga laporan keuangan & stok.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
+    <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        <div class="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-blue-600/10 blur-[120px]"></div>
+        <div class="absolute top-[40%] -right-[10%] w-[40%] h-[40%] rounded-full bg-cyan-500/10 blur-[100px]"></div>
+        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-[30%] rounded-full bg-indigo-600/10 blur-[120px]"></div>
     </div>
 
-    <section id="fitur" class="bg-slate-950 py-16">
-        <div class="mx-auto max-w-6xl px-6">
-            <div class="text-center">
-                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-200">Fitur unggulan</p>
-                <h2 class="mt-3 text-3xl font-semibold text-white">Semua modul penting bisnis dalam satu platform.</h2>
-                <p class="mt-3 text-slate-300">Dirancang untuk toko, servis, dan bisnis ritel yang ingin lebih rapi dan efisien.</p>
+    <header class="fixed top-0 z-50 w-full border-b border-white/5 bg-[#0B1120]/80 backdrop-blur-xl">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-400 text-white shadow-lg shadow-blue-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-white tracking-tight leading-none">{{ config('app.name', 'ProfesionalServis') }}</h1>
+                    <p class="text-[10px] uppercase tracking-widest text-blue-400 font-semibold">POS & Service System</p>
+                </div>
             </div>
-            <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/50 hover:bg-white/10">
-                    <h3 class="text-lg font-semibold text-white">POS & Kasir</h3>
-                    <p class="mt-2 text-sm text-slate-300">Transaksi cepat, multi metode pembayaran, dan cetak struk instan.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/50 hover:bg-white/10">
-                    <h3 class="text-lg font-semibold text-white">Manajemen Servis</h3>
-                    <p class="mt-2 text-sm text-slate-300">Status servis terpantau dengan estimasi biaya dan notifikasi pelanggan.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/50 hover:bg-white/10">
-                    <h3 class="text-lg font-semibold text-white">Subdomain Otomatis</h3>
-                    <p class="mt-2 text-sm text-slate-300">Tanpa domain sendiri, bisnis langsung online dengan subdomain aktif.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/50 hover:bg-white/10">
-                    <h3 class="text-lg font-semibold text-white">Laporan Keuangan</h3>
-                    <p class="mt-2 text-sm text-slate-300">Laba rugi, arus kas, dan laporan pajak siap unduh.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/50 hover:bg-white/10">
-                    <h3 class="text-lg font-semibold text-white">Stok & Inventori</h3>
-                    <p class="mt-2 text-sm text-slate-300">Pantau stok real-time, multi gudang, dan peringatan restock.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/50 hover:bg-white/10">
-                    <h3 class="text-lg font-semibold text-white">Hosting Dikelola</h3>
-                    <p class="mt-2 text-sm text-slate-300">Server, backup, dan update aplikasi dikelola tim kami.</p>
-                </div>
+            
+            <div class="hidden items-center gap-8 md:flex">
+                <a href="#fitur" class="text-sm font-medium hover:text-white transition-colors">Fitur</a>
+                <a href="#harga" class="text-sm font-medium hover:text-white transition-colors">Harga</a>
+                <a href="#daftar" class="rounded-full bg-white/10 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/20 border border-white/5 hover:border-white/20">Daftar Sekarang</a>
             </div>
         </div>
-    </section>
+    </header>
 
-    <section class="bg-slate-900 py-16">
-        <div class="mx-auto grid max-w-6xl items-center gap-10 px-6 lg:grid-cols-2">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-cyan-200">Kenapa memilih kami</p>
-                <h2 class="mt-3 text-3xl font-semibold text-white">Operasional bisnis lebih rapi dengan alur yang jelas.</h2>
-                <p class="mt-3 text-slate-300">Langganan sudah termasuk setup teknis, pelatihan awal, dan support onboarding. Anda fokus pada penjualan, kami urus teknologinya.</p>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-lg shadow-slate-900/40">
-                    <p class="text-lg font-semibold text-white">Onboarding cepat</p>
-                    <p class="mt-2 text-sm text-slate-300">Tim kami bantu dari aktivasi hingga data awal siap.</p>
+    <main class="relative z-10 pt-32 pb-16">
+        
+        <section class="mx-auto max-w-7xl px-6 lg:grid lg:grid-cols-12 lg:gap-16 items-center">
+            <div class="lg:col-span-7 mb-12 lg:mb-0">
+                <div class="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold text-blue-300 mb-8 backdrop-blur-sm">
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                    </span>
+                    Sistem Manajemen Servis #1 di Indonesia
                 </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-lg shadow-slate-900/40">
-                    <p class="text-lg font-semibold text-white">Support responsif</p>
-                    <p class="mt-2 text-sm text-slate-300">Chat & email support di jam kerja, cepat ditangani.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-lg shadow-slate-900/40">
-                    <p class="text-lg font-semibold text-white">Multi lokasi</p>
-                    <p class="mt-2 text-sm text-slate-300">Kelola beberapa cabang dalam satu dashboard.</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-lg shadow-slate-900/40">
-                    <p class="text-lg font-semibold text-white">Keamanan data</p>
-                    <p class="mt-2 text-sm text-slate-300">Enkripsi & backup otomatis setiap hari.</p>
-                </div>
-            </div>
-        </div>
-    </section>
+                
+                <h1 class="text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] mb-6">
+                    Kelola Bisnis Servis <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-emerald-300">Tanpa Pusing Catatan.</span>
+                </h1>
+                
+                <p class="text-lg text-slate-400 mb-8 leading-relaxed max-w-2xl">
+                    Lupakan nota kertas yang sering hilang. Pantau status servis pelanggan, stok sparepart, dan laporan keuangan dalam satu dashboard profesional. 
+                    <strong class="text-slate-200">Langsung aktif dengan nama website bisnis Anda sendiri.</strong>
+                </p>
 
-    <section id="harga" class="bg-slate-950 py-16">
-        <div class="mx-auto max-w-6xl px-6">
-            <div class="text-center">
-                <p class="text-xs font-semibold uppercase tracking-[0.3em] text-blue-200">Paket berlangganan</p>
-                <h2 class="mt-3 text-3xl font-semibold text-white">Harga transparan, tanpa biaya tersembunyi.</h2>
-                <p class="mt-3 text-slate-300">Semua paket sudah termasuk domain, hosting, dan support.</p>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <a href="#daftar" class="inline-flex items-center justify-center rounded-xl bg-blue-600 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-blue-500 hover:-translate-y-1">
+                        Coba Sekarang
+                        <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </a>
+                    <a href="#fitur" class="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-8 py-4 text-base font-semibold text-white transition-all hover:bg-white/10 hover:border-white/20">
+                        Pelajari Dulu
+                    </a>
+                </div>
+
+                <div class="mt-10 flex items-center gap-4 text-sm text-slate-500 border-t border-white/5 pt-6">
+                    <div class="flex -space-x-3">
+                        <div class="h-9 w-9 rounded-full border-2 border-[#0B1120] bg-slate-700 flex items-center justify-center text-xs text-white">A</div>
+                        <div class="h-9 w-9 rounded-full border-2 border-[#0B1120] bg-slate-600 flex items-center justify-center text-xs text-white">B</div>
+                        <div class="h-9 w-9 rounded-full border-2 border-[#0B1120] bg-slate-500 flex items-center justify-center text-xs text-white">C</div>
+                    </div>
+                    <p>Dipercaya oleh <span class="text-white font-semibold">100+</span> teknisi & toko retail.</p>
+                </div>
             </div>
-            <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                @foreach ($plans as $plan)
-                    <div class="group relative rounded-3xl border border-white/10 bg-white/5 p-6 transition hover:-translate-y-1 hover:border-cyan-400/40 hover:bg-white/10">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-lg font-semibold text-white">{{ $plan->name }}</h3>
-                            <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-300">{{ $plan->billing_cycle }}</span>
+
+            <div class="lg:col-span-5 relative">
+                <div class="absolute inset-0 bg-gradient-to-tr from-blue-600/20 to-cyan-400/20 blur-[60px] rounded-full"></div>
+                <div class="relative rounded-2xl border border-white/10 bg-[#131B2E]/90 backdrop-blur shadow-2xl overflow-hidden transform rotate-2 hover:rotate-0 transition duration-500">
+                    <div class="border-b border-white/5 bg-white/5 px-4 py-3 flex items-center gap-2">
+                        <div class="h-3 w-3 rounded-full bg-red-500/20 border border-red-500/30"></div>
+                        <div class="h-3 w-3 rounded-full bg-yellow-500/20 border border-yellow-500/30"></div>
+                        <div class="h-3 w-3 rounded-full bg-green-500/20 border border-green-500/30"></div>
+                        <div class="ml-4 h-2 w-32 rounded-full bg-white/5"></div>
+                    </div>
+                    
+                    <div class="p-6 space-y-6">
+                        <div class="flex justify-between items-end pb-6 border-b border-white/5">
+                            <div>
+                                <p class="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-1">Total Pendapatan</p>
+                                <p class="text-3xl font-bold text-white">Rp 12.450.000</p>
+                            </div>
+                            <span class="text-emerald-400 text-xs font-bold bg-emerald-400/10 px-2 py-1 rounded flex items-center gap-1">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                                +12%
+                            </span>
                         </div>
-                        <p class="mt-4 text-3xl font-semibold text-white">Rp {{ number_format($plan->price, 0, ',', '.') }}</p>
-                        <ul class="mt-4 space-y-2 text-sm text-slate-300">
-                            @forelse ($plan->feature_labels ?? [] as $feature)
-                                <li>• {{ $feature }}</li>
+                        
+                        <div class="space-y-3">
+                            <p class="text-xs text-slate-500 font-medium">Servis Terbaru</p>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="h-9 w-9 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xs">SV</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-white">Ganti LCD iPhone 11</p>
+                                        <p class="text-[10px] text-slate-400">Teknisi: Budi Santoso</p>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold text-yellow-400 bg-yellow-400/10 px-2.5 py-1 rounded-md border border-yellow-400/20">Proses</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition">
+                                <div class="flex items-center gap-3">
+                                    <div class="h-9 w-9 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 font-bold text-xs">SV</div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-white">Install Ulang Laptop</p>
+                                        <p class="text-[10px] text-slate-400">Teknisi: Andi Wijaya</p>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-1 rounded-md border border-emerald-400/20">Selesai</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-end gap-2 h-16 pt-2 opacity-50">
+                            <div class="w-full bg-white/10 rounded-t-sm h-[40%]"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[70%]"></div>
+                            <div class="w-full bg-blue-500 rounded-t-sm h-[100%] shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[60%]"></div>
+                            <div class="w-full bg-white/10 rounded-t-sm h-[80%]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-24 border-y border-white/5 bg-[#0F1629]">
+            <div class="mx-auto max-w-7xl px-6 text-center">
+                <h2 class="text-3xl font-bold text-white mb-4">Masih Pakai Buku Tulis?</h2>
+                <p class="text-slate-400 max-w-2xl mx-auto mb-16">
+                    Manajemen manual membuat bisnis rawan boncos. Jangan biarkan profit Anda tergerus karena masalah sepele.
+                </p>
+                
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="group p-8 rounded-2xl bg-[#0B1120] border border-white/5 hover:border-red-500/30 transition duration-300">
+                        <div class="h-14 w-14 mx-auto rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-6 group-hover:scale-110 transition">
+                            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Nota Sering Hilang</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Data servis terselip di tumpukan kertas, membuat pelanggan komplain dan reputasi toko turun.</p>
+                    </div>
+                    <div class="group p-8 rounded-2xl bg-[#0B1120] border border-white/5 hover:border-red-500/30 transition duration-300">
+                        <div class="h-14 w-14 mx-auto rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-6 group-hover:scale-110 transition">
+                            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Pengerjaan Molor</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Tanpa sistem antrian, teknisi bingung mana prioritas. Akibatnya servis selesai lebih lama dari janji.</p>
+                    </div>
+                    <div class="group p-8 rounded-2xl bg-[#0B1120] border border-white/5 hover:border-red-500/30 transition duration-300">
+                        <div class="h-14 w-14 mx-auto rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 mb-6 group-hover:scale-110 transition">
+                            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Keuangan Bocor</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Tidak tahu pasti berapa omzet dan profit harian karena pencatatan manual sering salah hitung.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="fitur" class="py-24">
+            <div class="mx-auto max-w-7xl px-6">
+                <div class="grid lg:grid-cols-2 gap-16 items-center">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white mb-6">Website Bisnis Profesional <br>Dalam 5 Menit.</h2>
+                        <div class="space-y-8">
+                            <div class="flex gap-5">
+                                <div class="flex-shrink-0 h-12 w-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 text-lg font-bold">1</div>
+                                <div>
+                                    <h4 class="text-white font-bold text-lg">Subdomain Otomatis</h4>
+                                    <p class="text-sm text-slate-400 mt-2 leading-relaxed">Dapatkan alamat `namatoko.profesionalservis.my.id` secara instan. Pelanggan bisa cek status servis dari HP mereka sendiri.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-5">
+                                <div class="flex-shrink-0 h-12 w-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 text-lg font-bold">2</div>
+                                <div>
+                                    <h4 class="text-white font-bold text-lg">Cetak Struk & Barcode</h4>
+                                    <p class="text-sm text-slate-400 mt-2 leading-relaxed">Support printer thermal bluetooth & USB. Tampil lebih bonafit di depan pelanggan dengan nota digital.</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-5">
+                                <div class="flex-shrink-0 h-12 w-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 text-lg font-bold">3</div>
+                                <div>
+                                    <h4 class="text-white font-bold text-lg">Laporan Keuangan Otomatis</h4>
+                                    <p class="text-sm text-slate-400 mt-2 leading-relaxed">Laba rugi, arus kas, dan stok opname terhitung otomatis setiap ada transaksi.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                         <div class="absolute -inset-4 bg-gradient-to-r from-blue-600 to-cyan-400 opacity-20 blur-2xl rounded-[3rem]"></div>
+                         <div class="relative rounded-[2rem] bg-[#0F1629] border border-white/10 p-10 overflow-hidden">
+                            <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-8 text-center">Sangat Cocok Untuk</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-5 rounded-2xl bg-white/5 border border-white/5 text-center hover:bg-white/10 transition cursor-default group">
+                                    <div class="text-3xl mb-3 group-hover:scale-110 transition duration-300">📱</div>
+                                    <p class="font-semibold text-white">Servis HP</p>
+                                </div>
+                                <div class="p-5 rounded-2xl bg-white/5 border border-white/5 text-center hover:bg-white/10 transition cursor-default group">
+                                    <div class="text-3xl mb-3 group-hover:scale-110 transition duration-300">💻</div>
+                                    <p class="font-semibold text-white">Servis Laptop</p>
+                                </div>
+                                <div class="p-5 rounded-2xl bg-white/5 border border-white/5 text-center hover:bg-white/10 transition cursor-default group">
+                                    <div class="text-3xl mb-3 group-hover:scale-110 transition duration-300">📷</div>
+                                    <p class="font-semibold text-white">Kamera & TV</p>
+                                </div>
+                                <div class="p-5 rounded-2xl bg-white/5 border border-white/5 text-center hover:bg-white/10 transition cursor-default group">
+                                    <div class="text-3xl mb-3 group-hover:scale-110 transition duration-300">🛍️</div>
+                                    <p class="font-semibold text-white">Toko Ritel</p>
+                                </div>
+                            </div>
+                         </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="harga" class="py-24 bg-[#0F1629] border-y border-white/5">
+            <div class="mx-auto max-w-7xl px-6">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl font-bold text-white">Investasi Kecil, Dampak Besar</h2>
+                    <p class="mt-4 text-slate-400">Harga transparan, sudah termasuk hosting, domain, dan maintenance.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
+                    @foreach ($plans as $index => $plan)
+                    <div class="relative flex flex-col p-8 rounded-3xl border transition duration-300 hover:-translate-y-2
+                        {{ $index == 1 ? 'border-blue-500 bg-[#0B1120] shadow-2xl shadow-blue-900/20 z-10 scale-105' : 'border-white/10 bg-[#0B1120]/50' }}">
+                        
+                        @if($index == 1)
+                            <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-4 py-1 rounded-full text-xs font-bold tracking-wide uppercase shadow-lg">
+                                Paling Populer
+                            </div>
+                        @endif
+                        
+                        <div class="mb-4">
+                            <h3 class="text-xl font-bold text-white">{{ $plan->name }}</h3>
+                            <p class="text-slate-400 text-xs mt-1 uppercase tracking-wider">{{ $plan->billing_cycle }}</p>
+                        </div>
+                        
+                        <div class="flex items-baseline gap-1 mb-6">
+                            <span class="text-4xl font-bold text-white">Rp {{ number_format($plan->price, 0, ',', '.') }}</span>
+                        </div>
+
+                        <ul class="space-y-4 mb-8 flex-1">
+                            @forelse ($plan->feature_labels ?? ['Unlimited Transaksi', 'Laporan Keuangan', 'Support Prioritas'] as $feature)
+                                <li class="flex items-start gap-3 text-sm text-slate-300">
+                                    <div class="flex-shrink-0 h-5 w-5 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                                        <svg class="h-3 w-3 text-emerald-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                                    </div>
+                                    {{ $feature }}
+                                </li>
                             @empty
-                                <li>• Semua fitur utama</li>
-                                <li>• Support onboarding</li>
+                                <li class="text-slate-500 italic text-sm">Fitur lengkap tersedia</li>
                             @endforelse
                         </ul>
-                        <a href="#daftar" class="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg shadow-white/10 transition group-hover:bg-slate-100">Pilih Paket</a>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
 
-    <section id="daftar" class="bg-slate-900 py-16">
-        <div class="mx-auto max-w-5xl px-6">
-            <div class="grid gap-10 lg:grid-cols-2">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.3em] text-cyan-200">Mulai berlangganan</p>
-                    <h2 class="mt-3 text-3xl font-semibold text-white">Formulir pendaftaran yang simpel dan jelas.</h2>
-                    <p class="mt-3 text-slate-300">Lengkapi data, pilih paket, dan lakukan pembayaran. Admin memverifikasi dan akun POS aktif dalam hitungan jam.</p>
-                    <div class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-slate-200">
-                        <p class="font-semibold text-white">Alur aktivasi</p>
-                        <ol class="mt-2 list-decimal space-y-1 pl-4">
-                            <li>Isi formulir pendaftaran.</li>
-                            <li>Lakukan pembayaran sesuai paket.</li>
-                            <li>Admin memverifikasi di menu tenant.</li>
-                            <li>Email notifikasi aktivasi dikirim ke Anda.</li>
-                        </ol>
+                        <a href="#daftar" class="block w-full py-4 px-6 rounded-xl text-center text-sm font-bold transition shadow-lg
+                            {{ $index == 1 ? 'bg-blue-600 text-white hover:bg-blue-500 shadow-blue-600/20' : 'bg-white/10 text-white hover:bg-white/20' }}">
+                            Pilih Paket Ini
+                        </a>
                     </div>
+                    @endforeach
                 </div>
-                <div class="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-lg shadow-blue-500/10">
+            </div>
+        </section>
+
+        <section id="daftar" class="py-24 relative overflow-hidden">
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
+
+            <div class="mx-auto max-w-4xl px-6 relative z-10">
+                <div class="rounded-[2.5rem] border border-white/10 bg-[#131B2E]/80 backdrop-blur-xl p-8 md:p-12 shadow-2xl">
+                    <div class="text-center mb-10">
+                        <p class="text-blue-400 font-bold tracking-widest text-xs uppercase mb-2">Pendaftaran Mitra Baru</p>
+                        <h2 class="text-3xl font-bold text-white">Mulai Era Digital Bisnis Anda</h2>
+                        <p class="mt-3 text-slate-400">Isi formulir di bawah. Sistem akan aktif otomatis setelah verifikasi pembayaran.</p>
+                    </div>
+
                     @if (session('success'))
-                        <div class="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">
-                            {{ session('success') }}
+                        <div class="mb-8 flex items-center gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-emerald-200 animate-fade-in-up">
+                            <div class="h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-white">Berhasil!</h4>
+                                <p class="text-sm mt-1 opacity-90">{{ session('success') }}</p>
+                            </div>
                         </div>
                     @endif
-                    <form method="POST" action="{{ route('tenant-registrations.store') }}" enctype="multipart/form-data" class="space-y-4">
+
+                    <form method="POST" action="{{ route('tenant-registrations.store') }}" enctype="multipart/form-data" class="space-y-8">
                         @csrf
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Nama usaha</label>
-                            <input type="text" name="name" value="{{ old('name') }}" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" required>
-                            @error('name')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Subdomain</label>
-                            <div class="mt-1 flex items-center rounded-xl border border-white/10 bg-slate-950/40">
-                                <input type="text" name="subdomain" value="{{ old('subdomain') }}" class="w-full rounded-xl bg-transparent px-3 py-2 text-sm text-white focus:outline-none" placeholder="nama-bisnis" required>
-                                <span class="px-3 text-xs text-slate-400">.profesionalservis.my.id</span>
-                            </div>
-                            @error('subdomain')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
-                        </div>
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Paket langganan</label>
-                            <select name="plan_id" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" required>
-                                <option value="">Pilih paket</option>
-                                @foreach ($plans as $plan)
-                                    <option value="{{ $plan->id }}" @selected(old('plan_id') == $plan->id)>
-                                        {{ $plan->name }} - Rp {{ number_format($plan->price, 0, ',', '.') }} / {{ $plan->billing_cycle }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('plan_id')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
-                        </div>
-                        <div class="grid gap-4 md:grid-cols-2">
-                            <div>
-                                <label class="text-sm font-semibold text-slate-200">Nama admin</label>
-                                <input type="text" name="admin_name" value="{{ old('admin_name') }}" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none">
-                                @error('admin_name')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
-                            </div>
-                            <div>
-                                <label class="text-sm font-semibold text-slate-200">Nomor telepon</label>
-                                <input type="text" name="phone" value="{{ old('phone') }}" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none">
-                                @error('phone')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
+                        
+                        <div class="space-y-5">
+                            <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-3 border-b border-white/5 pb-3">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">1</span>
+                                Identitas Bisnis
+                            </h3>
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Nama Toko/Usaha</label>
+                                    <input type="text" name="name" value="{{ old('name') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-600 transition outline-none" placeholder="Contoh: Maju Jaya Cell" required>
+                                    @error('name')<p class="mt-2 text-xs text-red-400 flex items-center gap-1"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Domain Toko (Subdomain)</label>
+                                    <div class="flex rounded-xl border border-white/10 bg-[#0B1120] focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition overflow-hidden">
+                                        <input type="text" name="subdomain" value="{{ old('subdomain') }}" class="w-full bg-transparent px-4 py-3.5 text-sm text-white focus:outline-none placeholder-slate-600" placeholder="namatoko" required>
+                                        <div class="flex items-center bg-white/5 px-4 text-xs font-medium text-slate-400 border-l border-white/10">
+                                            .profesionalservis.my.id
+                                        </div>
+                                    </div>
+                                    <p class="mt-2 text-[10px] text-slate-500 ml-1">*Gunakan huruf kecil tanpa spasi.</p>
+                                    @error('subdomain')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
+                                </div>
                             </div>
                         </div>
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Email</label>
-                            <input type="email" name="email" value="{{ old('email') }}" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" required>
-                            @error('email')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
-                        </div>
-                        <div class="grid gap-4 md:grid-cols-2">
-                            <div>
-                                <label class="text-sm font-semibold text-slate-200">Password</label>
-                                <input type="password" name="password" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" required>
-                                @error('password')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
+
+                        <div class="space-y-5">
+                            <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-3 border-b border-white/5 pb-3">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">2</span>
+                                Data Pemilik (Admin)
+                            </h3>
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Nama Lengkap</label>
+                                    <input type="text" name="admin_name" value="{{ old('admin_name') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" required>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Nomor WhatsApp</label>
+                                    <input type="text" name="phone" value="{{ old('phone') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" placeholder="0812..." required>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Email (Untuk Login)</label>
+                                    <input type="email" name="email" value="{{ old('email') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" required>
+                                    @error('email')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
+                                </div>
                             </div>
-                            <div>
-                                <label class="text-sm font-semibold text-slate-200">Konfirmasi password</label>
-                                <input type="password" name="password_confirmation" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" required>
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Password</label>
+                                    <input type="password" name="password" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" required>
+                                    @error('password')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Ulangi Password</label>
+                                    <input type="password" name="password_confirmation" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" required>
+                                </div>
                             </div>
                         </div>
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Metode pembayaran</label>
-                            <select name="payment_method" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" required>
-                                <option value="">Pilih metode</option>
-                                <option value="transfer" @selected(old('payment_method') === 'transfer')>Transfer Bank</option>
-                                <option value="e-wallet" @selected(old('payment_method') === 'e-wallet')>E-Wallet</option>
-                                <option value="cash" @selected(old('payment_method') === 'cash')>Tunai</option>
-                            </select>
-                            @error('payment_method')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
+
+                        <div class="rounded-2xl bg-blue-900/10 border border-blue-500/20 p-6 space-y-5">
+                            <h3 class="text-sm font-bold text-blue-300 uppercase tracking-wider flex items-center gap-3 border-b border-blue-500/20 pb-3">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-500 text-[10px] text-white">3</span>
+                                Pembayaran
+                            </h3>
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Pilih Paket</label>
+                                    <select name="plan_id" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none appearance-none cursor-pointer" required>
+                                        <option value="">-- Pilih Paket Berlangganan --</option>
+                                        @foreach ($plans as $plan)
+                                            <option value="{{ $plan->id }}" @selected(old('plan_id') == $plan->id)>
+                                                {{ $plan->name }} - Rp {{ number_format($plan->price, 0, ',', '.') }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('plan_id')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Metode Bayar</label>
+                                    <select name="payment_method" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none appearance-none cursor-pointer" required>
+                                        <option value="transfer">Transfer Bank (BCA/Mandiri)</option>
+                                        <option value="e-wallet">E-Wallet (GoPay/OVO)</option>
+                                        <option value="cash">Tunai (Bayar di Kantor)</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Bukti Transfer (Opsional)</label>
+                                    <input type="file" name="payment_proof" class="w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 file:cursor-pointer cursor-pointer">
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Referensi pembayaran (opsional)</label>
-                            <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-white focus:border-cyan-300 focus:outline-none" placeholder="No. transfer / bukti pembayaran">
-                            @error('payment_reference')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
+
+                        <div class="flex items-start gap-3 pt-2">
+                            <input type="checkbox" name="agreement" id="agreement" value="1" class="mt-1 h-4 w-4 rounded border-white/20 bg-[#0B1120] text-blue-600 focus:ring-blue-500 focus:ring-offset-0" required>
+                            <label for="agreement" class="text-xs text-slate-400 leading-relaxed cursor-pointer select-none">
+                                Saya setuju data di atas adalah benar dan sesuai. Saya memahami bahwa akun akan diaktifkan setelah admin memverifikasi pembayaran.
+                            </label>
                         </div>
-                        <div>
-                            <label class="text-sm font-semibold text-slate-200">Upload bukti pembayaran (opsional)</label>
-                            <input type="file" name="payment_proof" class="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2 text-sm text-slate-200 focus:border-cyan-300 focus:outline-none">
-                            @error('payment_proof')<p class="mt-1 text-xs text-red-300">{{ $message }}</p>@enderror
-                        </div>
-                        <div class="flex items-start gap-2">
-                            <input type="checkbox" name="agreement" value="1" class="mt-1 rounded border-white/20 bg-slate-950/40" @checked(old('agreement')) required>
-                            <label class="text-xs text-slate-300">Saya menyetujui syarat dan ketentuan serta kebijakan pembayaran.</label>
-                        </div>
-                        @error('agreement')<p class="text-xs text-red-300">{{ $message }}</p>@enderror
-                        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-300 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-400/30">Kirim Pendaftaran</button>
+
+                        <button type="submit" class="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-8 py-4 text-base font-bold text-white shadow-lg shadow-blue-500/25 transition hover:scale-[1.01] hover:shadow-blue-500/40">
+                            <span class="relative z-10 flex items-center justify-center gap-2">
+                                Aktifkan Sistem Sekarang
+                                <svg class="w-5 h-5 transition transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                            </span>
+                            <div class="absolute inset-0 bg-white/20 opacity-0 transition group-hover:opacity-100"></div>
+                        </button>
                     </form>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="bg-slate-950 py-16">
-        <div class="mx-auto max-w-6xl px-6">
-            <div class="rounded-3xl border border-white/10 bg-gradient-to-r from-blue-500/20 via-indigo-500/20 to-cyan-400/20 p-8 text-center">
-                <h2 class="text-3xl font-semibold text-white">Siap tampil profesional dengan POS yang rapi?</h2>
-                <p class="mt-3 text-slate-200">Daftarkan bisnis Anda sekarang dan dapatkan setup cepat dari tim kami.</p>
-                <a href="#daftar" class="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-white/20">Mulai Berlangganan</a>
-            </div>
-        </div>
-    </section>
+    </main>
 
-    <footer class="border-t border-white/10 bg-slate-950">
-        <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-6 text-sm text-slate-400 md:flex-row">
-            <p>&copy; {{ date('Y') }} {{ config('app.name', 'POS Dealer') }}. Semua hak dilindungi.</p>
-            <div class="flex gap-4">
-                <a href="#daftar" class="hover:text-white">Daftar</a>
+    <footer class="border-t border-white/5 bg-[#0B1120] py-12">
+        <div class="mx-auto max-w-7xl px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-2">
+                 <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-cyan-400 text-white shadow-lg shadow-blue-500/20">
+                    <span class="font-bold text-xs">PD</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-300">{{ config('app.name') }}</p>
             </div>
+            <p class="text-xs text-slate-500">&copy; {{ date('Y') }}. Dibuat dengan sepenuh hati untuk pejuang bisnis.</p>
         </div>
     </footer>
+
 </body>
 </html>
