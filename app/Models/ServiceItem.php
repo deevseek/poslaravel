@@ -10,6 +10,15 @@ class ServiceItem extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saving(function (ServiceItem $item): void {
+            if ($item->price !== null && $item->quantity !== null) {
+                $item->total = (float) $item->price * (int) $item->quantity;
+            }
+        });
+    }
+
     protected $fillable = [
         'service_id',
         'product_id',
