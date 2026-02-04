@@ -289,8 +289,12 @@
                 <div class="summary-item-value income">Rp {{ number_format($incomeTotal,0,',','.') }}</div>
             </div>
             <div class="summary-item">
-                <div class="summary-item-label">Total Pengeluaran</div>
-                <div class="summary-item-value expense">Rp {{ number_format($expenseTotal,0,',','.') }}</div>
+                <div class="summary-item-label">Total Pengeluaran Kas</div>
+                <div class="summary-item-value expense">Rp {{ number_format($cashExpenseTotal,0,',','.') }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-item-label">Total Beban Usaha</div>
+                <div class="summary-item-value expense">Rp {{ number_format($businessExpense,0,',','.') }}</div>
             </div>
             <div class="summary-item">
                 <div class="summary-item-label">Laba Kotor</div>
@@ -300,6 +304,9 @@
                 <div class="summary-item-label">Laba Bersih</div>
                 <div class="summary-item-value profit">Rp {{ number_format($netProfit,0,',','.') }}</div>
             </div>
+        </div>
+        <div style="margin-top:6px; font-size:8px; color:#666;">
+            Pembelian stok tidak mengurangi laba, hanya mengubah kas menjadi persediaan.
         </div>
     </div>
 
