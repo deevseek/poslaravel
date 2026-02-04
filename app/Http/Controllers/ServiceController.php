@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\CashAccount;
+use App\Models\CashSession;
 use App\Models\Customer;
 use App\Models\Finance;
 use App\Models\Product;
@@ -477,7 +479,10 @@ class ServiceController extends Controller
             return;
         }
 
+        $session = CashSession::active()->latest('opened_at')->first();
+
         Finance::create([
+            'cash_session_id' => $session?->id,
             'reference_type' => 'service',
             'reference_id' => $service->id,
             'type' => 'income',
@@ -485,9 +490,16 @@ class ServiceController extends Controller
             'nominal' => $cancelFee,
             'note' => 'Biaya cancel service - ' . $service->service_number,
             'recorded_at' => now()->toDateString(),
+            'impact_cash' => true,
             'source' => 'service',
             'created_by' => auth()->id(),
         ]);
+
+        $cashAccount = CashAccount::query()->firstOrCreate(
+            ['name' => 'Kas Toko'],
+            ['balance' => 0]
+        );
+        $cashAccount->increment('balance', $cancelFee);
     }
 
     protected function createTransaction(Service $service): void
@@ -497,6 +509,7 @@ class ServiceController extends Controller
             $itemsTotal = $items->sum('total');
             $subtotal = $itemsTotal + (float) $service->service_fee;
             $totalHpp = 0;
+            $session = CashSession::active()->latest('opened_at')->first();
 
             $transaction = Transaction::create([
                 'invoice_number' => $this->generateInvoiceNumber(),
@@ -559,6 +572,7 @@ class ServiceController extends Controller
             $service->addLog('Transaksi POS otomatis dibuat: ' . $transaction->invoice_number);
 
             Finance::create([
+                'cash_session_id' => $session?->id,
                 'reference_type' => 'service',
                 'reference_id' => $service->id,
                 'type' => 'income',
@@ -566,9 +580,16 @@ class ServiceController extends Controller
                 'nominal' => $subtotal,
                 'note' => 'Pembayaran Service - ' . $transaction->invoice_number,
                 'recorded_at' => $transaction->created_at->toDateString(),
+                'impact_cash' => true,
                 'source' => 'service',
                 'created_by' => auth()->id(),
             ]);
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $subtotal);
 
             if ($totalHpp > 0) {
                 Finance::create([
