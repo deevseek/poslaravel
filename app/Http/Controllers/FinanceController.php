@@ -241,6 +241,13 @@ class FinanceController extends Controller
 
     public function openCash(Request $request): RedirectResponse
     {
+        $cashAccount = CashAccount::query()->firstOrCreate(
+            ['name' => 'Kas Toko'],
+            ['balance' => 0]
+        );
+        $request->merge([
+            'opening_balance' => $request->input('opening_balance', $cashAccount->balance),
+        ]);
         $request->validate([
             'opening_balance' => ['required', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
