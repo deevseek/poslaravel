@@ -7,6 +7,7 @@ use App\Models\CashAccount;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Services\FinancialReportService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -750,7 +751,7 @@ class FinanceController extends Controller
         }
     }
 
-    public function exportPdf(Request $request)
+    public function exportPdf(Request $request, FinancialReportService $reportService)
     {
         $month = $request->input('month', now()->format('Y-m'));
 
@@ -762,54 +763,9 @@ class FinanceController extends Controller
 
         $end = (clone $start)->endOfMonth();
 
-        // Get financial data
-        $finances = Finance::whereBetween('recorded_at', [$start, $end])
-            ->orderBy('recorded_at')
-            ->get();
+        $data = $reportService->buildPdfData($start, $end);
 
-        // Calculate summary
-        $incomeTotal = Finance::withoutProductAssets()
-            ->whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'income')
-            ->where('impact_cash', true)
-            ->sum('nominal');
-        $cashExpenseTotal = $finances->where('type', 'expense')->where('impact_cash', true)->sum('nominal');
-        $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
-        $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
-        $hppPos = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'pos')->sum('nominal');
-        $hppService = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'service')->sum('nominal');
-        $purchaseExpense = $finances->where('type', 'expense')->where('source', 'purchase')->sum('nominal');
-        $operationalExpense = $finances->where('type', 'expense')
-            ->whereNotIn('category', ['HPP'])
-            ->where('source', '!=', 'purchase')
-            ->sum('nominal');
-        $businessExpense = ($hppPos + $hppService) + $operationalExpense;
-        $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
-        $netProfit = $grossProfit - $operationalExpense;
-
-        $data = [
-            'start' => $start,
-            'end' => $end,
-            'finances' => $finances,
-            'incomeTotal' => $incomeTotal,
-            'cashExpenseTotal' => $cashExpenseTotal,
-            'omsetPos' => $omsetPos,
-            'omsetService' => $omsetService,
-            'hppPos' => $hppPos,
-            'hppService' => $hppService,
-            'operationalExpense' => $operationalExpense,
-            'purchaseExpense' => $purchaseExpense,
-            'businessExpense' => $businessExpense,
-            'grossProfit' => $grossProfit,
-            'netProfit' => $netProfit,
-            // Setting data
-            'storeName' => Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER'),
-            'storeDescription' => 'Sistem Informasi Penjualan & Layanan',
-            'storePhone' => Setting::getValue(Setting::STORE_PHONE, '(0274) 123-456'),
-            'storeEmail' => Setting::getValue(Setting::STORE_EMAIL, 'info@poskomputer.com'),
-        ];
-
-        $pdf = Pdf::loadView('finances.report-pdf', $data);
+        $pdf = Pdf::loadView('reports.finance_pdf', $data)->setPaper('a4', 'portrait');
         return $pdf->download('laporan-keuangan-' . $start->format('Y-m') . '.pdf');
     }
 }

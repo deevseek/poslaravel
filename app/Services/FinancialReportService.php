@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CashAccount;
+use App\Models\Finance;
+use App\Models\Product;
+use App\Models\Setting;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class FinancialReportService
+{
+    public function buildPdfData(Carbon $start, Carbon $end): array
+    {
+        $finances = Finance::whereBetween('recorded_at', [$start, $end])
+            ->orderBy('recorded_at')
+            ->get();
+
+        $omsetPos = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->where('source', 'pos')
+            ->sum('nominal');
+        $omsetService = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->where('source', 'service')
+            ->sum('nominal');
+        $totalIncome = $omsetPos + $omsetService;
+
+        $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'pos')
+            ->sum('nominal');
+        $hppService = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'service')
+            ->sum('nominal');
+        $totalHpp = $hppPos + $hppService;
+
+        $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->where('category', '!=', 'HPP')
+            ->where(function ($query) {
+                $query->whereNull('source')
+                    ->orWhere('source', '!=', 'purchase');
+            })
+            ->sum('nominal');
+
+        $grossProfit = $totalIncome - $totalHpp;
+        $netProfit = $grossProfit - $operationalExpense;
+
+        $cashIn = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+        $purchasingCash = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->where('source', 'purchase')
+            ->sum('nominal');
+        $operationalCash = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->where('category', '!=', 'HPP')
+            ->where(function ($query) {
+                $query->whereNull('source')
+                    ->orWhere('source', '!=', 'purchase');
+            })
+            ->sum('nominal');
+        $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash);
+
+        $cashAccountBalance = (float) CashAccount::sum('balance');
+        $inventoryValue = (float) Product::where('stock', '>', 0)
+            ->where('cost_price', '>', 0)
+            ->sum(DB::raw('stock * cost_price'));
+        $totalAssets = $cashAccountBalance + $inventoryValue;
+        $totalLiabilities = 0;
+        $equity = $totalAssets - $totalLiabilities;
+
+        return [
+            'start' => $start,
+            'end' => $end,
+            'finances' => $finances,
+            'omsetPos' => $omsetPos,
+            'omsetService' => $omsetService,
+            'totalIncome' => $totalIncome,
+            'hppPos' => $hppPos,
+            'hppService' => $hppService,
+            'totalHpp' => $totalHpp,
+            'operationalExpense' => $operationalExpense,
+            'grossProfit' => $grossProfit,
+            'netProfit' => $netProfit,
+            'cashIn' => $cashIn,
+            'purchasingCash' => $purchasingCash,
+            'operationalCash' => $operationalCash,
+            'netCashIncrease' => $netCashIncrease,
+            'cashAccountBalance' => $cashAccountBalance,
+            'inventoryValue' => $inventoryValue,
+            'totalAssets' => $totalAssets,
+            'totalLiabilities' => $totalLiabilities,
+            'equity' => $equity,
+            'companyName' => Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER'),
+            'appName' => config('app.name', 'Sistem Keuangan'),
+        ];
+    }
+}
