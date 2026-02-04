@@ -202,10 +202,16 @@
                             <h2 class="text-lg font-semibold text-gray-900">{{ $periodTitle }}</h2>
                             <p class="text-sm text-gray-600">Periode {{ $periodSubtitle }}</p>
                         </div>
-                        <div class="flex gap-4 text-sm">
-                            <span class="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-700">Pemasukan: Rp {{ number_format($incomeTotal, 0, ',', '.') }}</span>
-                            <span class="rounded-full bg-red-100 px-3 py-1 font-semibold text-red-700">Pengeluaran: Rp {{ number_format($expenseTotal, 0, ',', '.') }}</span>
-                            <span class="rounded-full bg-blue-100 px-3 py-1 font-semibold text-blue-700">Saldo: Rp {{ number_format($incomeTotal - $expenseTotal, 0, ',', '.') }}</span>
+                        @php
+                            $periodSurplus = $incomeTotal - $expenseTotal;
+                        @endphp
+                        <div class="flex flex-col gap-2 text-sm md:items-end">
+                            <div class="flex flex-wrap gap-4">
+                                <span class="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-700">Total Pemasukan: Rp {{ number_format($incomeTotal, 0, ',', '.') }}</span>
+                                <span class="rounded-full bg-red-100 px-3 py-1 font-semibold text-red-700">Total Pengeluaran: Rp {{ number_format($expenseTotal, 0, ',', '.') }}</span>
+                                <span class="rounded-full bg-blue-100 px-3 py-1 font-semibold text-blue-700">Surplus / Defisit Periode: Rp {{ number_format($periodSurplus, 0, ',', '.') }}</span>
+                            </div>
+                            <p class="text-xs text-gray-500">Bukan saldo kas. Purchasing dihitung sebagai pembentukan persediaan.</p>
                         </div>
                     </div>
 
@@ -231,8 +237,9 @@
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
-                            <p class="text-sm text-gray-600">Belanja Purchasing</p>
+                            <p class="text-sm text-gray-600">Belanja Modal / Pembentukan Stok</p>
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($purchaseExpense, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Pembentukan persediaan, bukan beban laba.</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">Biaya Operasional</p>
