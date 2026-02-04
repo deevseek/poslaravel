@@ -246,6 +246,7 @@ class PosController extends Controller
                     'nominal' => $totalHpp,
                     'note' => 'HPP POS - '.$transaction->invoice_number,
                     'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
                     'source' => 'pos',
                     'reference_id' => $transaction->id,
                     'reference_type' => 'pos',
