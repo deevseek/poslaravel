@@ -212,12 +212,26 @@ async def load_image_payload(
                 payload,
             )
 
-    payload = await request.json()
+    try:
+        content_type = request.headers.get("content-type", "")
+        if content_type.startswith("application/json"):
+            payload = await request.json()
+        else:
+            form = await request.form()
+            payload = dict(form)
+    except Exception:
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = {}
     img = payload.get("image") or payload.get("image_base64")
     if not img:
         return None, JSONResponse({"error": "image required"}, status_code=422), payload
 
-    return image_from_base64(str(img)), None, payload
+    try:
+        return image_from_base64(str(img)), None, payload
+    except Exception:
+        return None, JSONResponse({"error": "invalid_image"}, status_code=400), payload
 
 
 def resolve_employee_id(
