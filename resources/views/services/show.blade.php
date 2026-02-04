@@ -136,19 +136,23 @@
                                         <tr>
                                             <th class="px-3 py-2 text-left text-gray-500 font-bold">Item</th>
                                             <th class="px-3 py-2 text-center text-gray-500 font-bold">Qty</th>
+                                            <th class="px-3 py-2 text-right text-gray-500 font-bold">Harga</th>
                                             <th class="px-3 py-2 text-right text-gray-500 font-bold">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-50 text-gray-700">
                                         @forelse ($service->items as $item)
-                                            <tr>
+                                            <tr data-item-row>
                                                 <td class="px-3 py-2 font-medium">{{ $item->product->name }}</td>
-                                                <td class="px-3 py-2 text-center">{{ $item->quantity }}</td>
-                                                <td class="px-3 py-2 text-right font-bold">Rp{{ number_format($item->total, 0, ',', '.') }}</td>
+                                                <td class="px-3 py-2 text-center" data-item-quantity>{{ $item->quantity }}</td>
+                                                <td class="px-3 py-2 text-right">
+                                                    <input type="number" name="items[{{ $item->id }}][price]" value="{{ old('items.' . $item->id . '.price', $item->price) }}" min="0" class="w-full rounded border-gray-200 text-right text-xs font-semibold" data-item-price />
+                                                </td>
+                                                <td class="px-3 py-2 text-right font-bold" data-item-total>Rp{{ number_format($item->total, 0, ',', '.') }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="3" class="px-3 py-4 text-center text-gray-400 italic">Belum ada sparepart.</td>
+                                                <td colspan="4" class="px-3 py-4 text-center text-gray-400 italic">Belum ada sparepart.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -159,7 +163,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Biaya Jasa (Rp)</label>
-                                <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="w-full rounded-lg border-gray-300 text-sm font-bold" />
+                            <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="w-full rounded-lg border-gray-300 text-sm font-bold" data-service-fee />
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Garansi (Hari)</label>
@@ -169,7 +173,7 @@
 
                         <div class="p-4 bg-gray-900 rounded-xl text-white shadow-lg">
                             <p class="text-[10px] font-bold uppercase text-gray-400 italic mb-1">Estimasi Total Biaya Akhir :</p>
-                            <p class="text-2xl font-black text-blue-400">Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
+                            <p class="text-2xl font-black text-blue-400" data-grand-total>Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
                         </div>
 
                         <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95">Simpan Semua Perubahan</button>
@@ -200,6 +204,57 @@
                         </form>
                     </div>
                 </div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const formatter = new Intl.NumberFormat('id-ID');
+                        const serviceFeeInput = document.querySelector('[data-service-fee]');
+                        const grandTotalEl = document.querySelector('[data-grand-total]');
+                        const rowEls = Array.from(document.querySelectorAll('[data-item-row]'));
+
+                        const parseNumber = (value) => {
+                            const numeric = Number.parseFloat(value);
+                            return Number.isNaN(numeric) ? 0 : numeric;
+                        };
+
+                        const updateTotals = () => {
+                            let itemsTotal = 0;
+
+                            rowEls.forEach((row) => {
+                                const quantityEl = row.querySelector('[data-item-quantity]');
+                                const priceInput = row.querySelector('[data-item-price]');
+                                const totalEl = row.querySelector('[data-item-total]');
+                                if (!quantityEl || !priceInput || !totalEl) {
+                                    return;
+                                }
+
+                                const quantity = parseNumber(quantityEl.textContent.trim());
+                                const price = parseNumber(priceInput.value);
+                                const lineTotal = quantity * price;
+                                itemsTotal += lineTotal;
+                                totalEl.textContent = `Rp${formatter.format(Math.round(lineTotal))}`;
+                            });
+
+                            const serviceFee = serviceFeeInput ? parseNumber(serviceFeeInput.value) : 0;
+                            const grandTotal = itemsTotal + serviceFee;
+                            if (grandTotalEl) {
+                                grandTotalEl.textContent = `Rp ${formatter.format(Math.round(grandTotal))}`;
+                            }
+                        };
+
+                        if (serviceFeeInput) {
+                            serviceFeeInput.addEventListener('input', updateTotals);
+                        }
+
+                        rowEls.forEach((row) => {
+                            const priceInput = row.querySelector('[data-item-price]');
+                            if (priceInput) {
+                                priceInput.addEventListener('input', updateTotals);
+                            }
+                        });
+
+                        updateTotals();
+                    });
+                </script>
 
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-gray-900 mb-4">Status & Transaksi</h2>
