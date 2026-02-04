@@ -136,6 +136,7 @@
                                         <tr>
                                             <th class="px-3 py-2 text-left text-gray-500 font-bold">Item</th>
                                             <th class="px-3 py-2 text-center text-gray-500 font-bold">Qty</th>
+                                            <th class="px-3 py-2 text-right text-gray-500 font-bold">Harga</th>
                                             <th class="px-3 py-2 text-right text-gray-500 font-bold">Total</th>
                                         </tr>
                                     </thead>
@@ -144,11 +145,14 @@
                                             <tr>
                                                 <td class="px-3 py-2 font-medium">{{ $item->product->name }}</td>
                                                 <td class="px-3 py-2 text-center">{{ $item->quantity }}</td>
+                                                <td class="px-3 py-2 text-right">
+                                                    <input type="number" name="items[{{ $item->id }}][price]" value="{{ old('items.' . $item->id . '.price', $item->price) }}" min="0" class="w-full rounded border-gray-200 text-right text-xs font-semibold" />
+                                                </td>
                                                 <td class="px-3 py-2 text-right font-bold">Rp{{ number_format($item->total, 0, ',', '.') }}</td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="3" class="px-3 py-4 text-center text-gray-400 italic">Belum ada sparepart.</td>
+                                                <td colspan="4" class="px-3 py-4 text-center text-gray-400 italic">Belum ada sparepart.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
