@@ -17,6 +17,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -356,147 +357,334 @@ class FinanceController extends Controller
 
         $end = (clone $start)->endOfMonth();
 
-        // Get financial data
         $finances = Finance::whereBetween('recorded_at', [$start, $end])
             ->orderBy('recorded_at')
             ->get();
 
-        // Calculate summary
-        $incomeTotal = Finance::withoutProductAssets()
+        $omsetPos = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->where('source', 'pos')
+            ->sum('nominal');
+        $omsetService = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('category', 'Penjualan')
+            ->where('source', 'service')
+            ->sum('nominal');
+        $totalIncome = $omsetPos + $omsetService;
+
+        $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'pos')
+            ->sum('nominal');
+        $hppService = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'service')
+            ->sum('nominal');
+        $totalHpp = $hppPos + $hppService;
+
+        $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->where('category', '!=', 'HPP')
+            ->where(function ($query) {
+                $query->whereNull('source')
+                    ->orWhere('source', '!=', 'purchase');
+            })
+            ->sum('nominal');
+
+        $grossProfit = $totalIncome - $totalHpp;
+        $netProfit = $grossProfit - $operationalExpense;
+
+        $cashIn = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->where('impact_cash', true)
             ->sum('nominal');
-        $cashExpenseTotal = $finances->where('type', 'expense')->where('impact_cash', true)->sum('nominal');
-        $omsetPos = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'pos')->sum('nominal');
-        $omsetService = $finances->where('type', 'income')->where('category', 'Penjualan')->where('source', 'service')->sum('nominal');
-        $hppPos = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'pos')->sum('nominal');
-        $hppService = $finances->where('type', 'expense')->where('category', 'HPP')->where('source', 'service')->sum('nominal');
-        $purchaseExpense = $finances->where('type', 'expense')->where('source', 'purchase')->sum('nominal');
-        $operationalExpense = $finances->where('type', 'expense')
-            ->whereNotIn('category', ['HPP'])
-            ->where('source', '!=', 'purchase')
+        $purchasingCash = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->where(function ($query) {
+                $query->where('source', 'purchase')
+                    ->orWhere('category', 'Pembelian');
+            })
             ->sum('nominal');
-        $businessExpense = ($hppPos + $hppService) + $operationalExpense;
-        $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
-        $netProfit = $grossProfit - $operationalExpense;
+        $operationalCash = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('impact_cash', true)
+            ->where('category', '!=', 'HPP')
+            ->where(function ($query) {
+                $query->whereNull('source')
+                    ->orWhere('source', '!=', 'purchase');
+            })
+            ->sum('nominal');
+        $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash);
+
+        $cashAccountBalance = CashAccount::where('name', 'Kas Toko')->value('balance') ?? 0;
+        $openingBalance = CashSession::whereBetween('opened_at', [$start, $end])
+            ->orderBy('opened_at')
+            ->value('opening_balance');
+
+        $inventoryValue = (float) Product::where('stock', '>', 0)
+            ->where('cost_price', '>', 0)
+            ->sum(DB::raw('stock * cost_price'));
+        $totalAssets = $cashAccountBalance + $inventoryValue;
+        $totalLiabilities = 0;
+        $equity = $totalAssets - $totalLiabilities;
 
         $storeName = Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER');
         $filename = 'laporan-keuangan-' . $start->format('Y-m-d_His');
 
         $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
 
-        $headerStyle = [
-            'font' => ['bold' => true],
-        ];
-        $bordered = [
-            'borders' => [
-                'allBorders' => [
-                    'borderStyle' => Border::BORDER_THIN,
-                    'color' => ['argb' => '000000'],
-                ],
-            ],
-        ];
-        $currencyFormat = '"Rp "#,##0';
-
-        $sheet->mergeCells('A1:E1');
-        $sheet->setCellValue('A1', 'LAPORAN KEUANGAN');
-        $sheet->getStyle('A1')->applyFromArray($headerStyle);
-        $sheet->getStyle('A1')->getFont()->setSize(14);
-
-        $sheet->mergeCells('A2:E2');
-        $sheet->setCellValue('A2', 'PERIODE: ' . $start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
-
-        $sheet->mergeCells('A3:E3');
-        $sheet->setCellValue('A3', 'Organisasi: ' . $storeName);
-        $sheet->getStyle('A1:A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-
-        $sheet->getColumnDimension('A')->setWidth(35);
-        $sheet->getColumnDimension('B')->setWidth(20);
-        $sheet->getColumnDimension('C')->setWidth(20);
-        $sheet->getColumnDimension('D')->setWidth(20);
-        $sheet->getColumnDimension('E')->setWidth(40);
+        $incomeSheet = $spreadsheet->getActiveSheet();
+        $incomeSheet->setTitle('Laba Rugi');
+        $this->buildSheetHeading($incomeSheet, 'LAPORAN LABA RUGI', $start, $end, $storeName, 'B');
 
         $row = 5;
-        $sheet->mergeCells('A' . $row . ':E' . $row);
-        $sheet->setCellValue('A' . $row, 'RINGKASAN KEUANGAN');
-        $sheet->getStyle('A' . $row)->applyFromArray($headerStyle);
+        $headerRow = $row;
+        $incomeSheet->setCellValue('A' . $row, 'Keterangan');
+        $incomeSheet->setCellValue('B' . $row, 'Nominal');
+        $this->applyHeaderStyle($incomeSheet, 'A' . $row . ':B' . $row);
         $row++;
 
-        $sheet->setCellValue('A' . $row, 'KETERANGAN');
-        $sheet->setCellValue('B' . $row, 'NOMINAL');
-        $sheet->getStyle('A' . $row . ':B' . $row)->applyFromArray($headerStyle);
-        $sheet->getStyle('A' . $row . ':B' . $row)->applyFromArray($bordered);
-        $sheet->getStyle('A' . $row . ':B' . $row)->getFill()
-            ->setFillType(Fill::FILL_SOLID)
-            ->getStartColor()->setARGB('D0E0E3');
-        $sheet->getStyle('A' . $row . ':B' . $row)->getAlignment()
-            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
-            ->setVertical(Alignment::VERTICAL_CENTER);
+        $tableStart = $headerRow;
+        $sectionRows = [];
+
+        $sectionRows[] = $row;
+        $incomeSheet->setCellValue('A' . $row, 'Pendapatan');
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'Omset POS');
+        $incomeSheet->setCellValue('B' . $row, $omsetPos);
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'Omset Service');
+        $incomeSheet->setCellValue('B' . $row, $omsetService);
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'Total Pendapatan');
+        $incomeSheet->setCellValue('B' . $row, $totalIncome);
+        $sectionRows[] = $row;
         $row++;
 
-        $summaryRows = [
-            ['Omset POS', $omsetPos],
-            ['Omset Service', $omsetService],
-            ['Total Pemasukan', $incomeTotal],
-            ['', null],
-            ['HPP POS', $hppPos],
-            ['HPP Service', $hppService],
-            ['Belanja Purchasing', $purchaseExpense],
-            ['Biaya Operasional', $operationalExpense],
-            ['Total Pengeluaran Kas', $cashExpenseTotal],
-            ['Total Beban Usaha', $businessExpense],
-            ['', null],
-            ['Laba Kotor', $grossProfit],
-            ['Laba Bersih', $netProfit],
-        ];
+        $sectionRows[] = $row;
+        $incomeSheet->setCellValue('A' . $row, 'HPP');
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'HPP POS');
+        $incomeSheet->setCellValue('B' . $row, $hppPos);
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'HPP Service');
+        $incomeSheet->setCellValue('B' . $row, $hppService);
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'Total HPP');
+        $incomeSheet->setCellValue('B' . $row, $totalHpp);
+        $sectionRows[] = $row;
+        $row++;
 
-        foreach ($summaryRows as [$label, $value]) {
-            $sheet->setCellValue('A' . $row, $label);
-            if ($value !== null) {
-                $sheet->setCellValue('B' . $row, $value);
-                $sheet->getStyle('B' . $row)->getNumberFormat()->setFormatCode($currencyFormat);
-                $sheet->getStyle('B' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            }
-            if ($label !== '') {
-                $sheet->getStyle('A' . $row . ':B' . $row)->applyFromArray($bordered);
-            }
+        $incomeSheet->setCellValue('A' . $row, 'Laba Kotor');
+        $incomeSheet->setCellValue('B' . $row, $grossProfit);
+        $sectionRows[] = $row;
+        $row++;
+
+        $incomeSheet->setCellValue('A' . $row, 'Biaya Operasional (Beban Usaha)');
+        $incomeSheet->setCellValue('B' . $row, $operationalExpense);
+        $sectionRows[] = $row;
+        $row++;
+
+        $incomeSheet->setCellValue('A' . $row, 'Laba Bersih');
+        $incomeSheet->setCellValue('B' . $row, $netProfit);
+        $sectionRows[] = $row;
+        $row++;
+
+        $tableEnd = $row - 1;
+        $this->applyTableBorders($incomeSheet, 'A' . $tableStart . ':B' . $tableEnd);
+        $this->applyMoneyFormat($incomeSheet, 'B' . ($headerRow + 1) . ':B' . $tableEnd);
+        $incomeSheet->getStyle('A' . ($headerRow + 1) . ':A' . $tableEnd)
+            ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        foreach ($sectionRows as $sectionRow) {
+            $incomeSheet->getStyle('A' . $sectionRow . ':B' . $sectionRow)->getFont()->setBold(true);
+        }
+        $incomeSheet->freezePane('A' . ($headerRow + 1));
+        $this->setAutoWidth($incomeSheet, ['A', 'B']);
+
+        $row += 1;
+        $incomeSheet->mergeCells('A' . $row . ':B' . $row);
+        $incomeSheet->setCellValue('A' . $row, 'Pembelian stok tidak mengurangi laba, hanya mengubah kas menjadi persediaan.');
+        $incomeSheet->getStyle('A' . $row)->getFont()->setItalic(true);
+
+        $cashFlowSheet = new Worksheet($spreadsheet, 'Arus Kas');
+        $spreadsheet->addSheet($cashFlowSheet);
+        $this->buildSheetHeading($cashFlowSheet, 'LAPORAN ARUS KAS', $start, $end, $storeName, 'B');
+
+        $row = 5;
+        $headerRow = $row;
+        $cashFlowSheet->setCellValue('A' . $row, 'Keterangan');
+        $cashFlowSheet->setCellValue('B' . $row, 'Nominal');
+        $this->applyHeaderStyle($cashFlowSheet, 'A' . $row . ':B' . $row);
+        $row++;
+
+        $tableStart = $headerRow;
+        $sectionRows = [];
+
+        $cashFlowSheet->setCellValue('A' . $row, 'Kas Masuk');
+        $cashFlowSheet->setCellValue('B' . $row, $cashIn);
+        $sectionRows[] = $row;
+        $row++;
+
+        $sectionRows[] = $row;
+        $cashFlowSheet->setCellValue('A' . $row, 'Kas Keluar');
+        $row++;
+        $cashFlowSheet->setCellValue('A' . $row, 'Belanja Stok/Purchasing');
+        $cashFlowSheet->setCellValue('B' . $row, $purchasingCash);
+        $row++;
+        $cashFlowSheet->setCellValue('A' . $row, 'Biaya Operasional Kas');
+        $cashFlowSheet->setCellValue('B' . $row, $operationalCash);
+        $row++;
+        $cashFlowSheet->setCellValue('A' . $row, 'Total Kas Keluar');
+        $cashFlowSheet->setCellValue('B' . $row, $purchasingCash + $operationalCash);
+        $sectionRows[] = $row;
+        $row++;
+
+        $cashFlowSheet->setCellValue('A' . $row, 'Kenaikan Kas Bersih');
+        $cashFlowSheet->setCellValue('B' . $row, $netCashIncrease);
+        $sectionRows[] = $row;
+        $row++;
+
+        if ($openingBalance !== null) {
+            $cashFlowSheet->setCellValue('A' . $row, 'Saldo Awal Periode');
+            $cashFlowSheet->setCellValue('B' . $row, $openingBalance);
             $row++;
         }
 
-        $row++;
-        $sheet->mergeCells('A' . $row . ':E' . $row);
-        $sheet->setCellValue('A' . $row, 'DETAIL TRANSAKSI');
-        $sheet->getStyle('A' . $row)->applyFromArray($headerStyle);
+        $cashFlowSheet->setCellValue('A' . $row, 'Saldo Kas Global Saat Ini');
+        $cashFlowSheet->setCellValue('B' . $row, $cashAccountBalance);
+        $sectionRows[] = $row;
         $row++;
 
-        $sheet->setCellValue('A' . $row, 'Tanggal');
-        $sheet->setCellValue('B' . $row, 'Jenis');
-        $sheet->setCellValue('C' . $row, 'Kategori');
-        $sheet->setCellValue('D' . $row, 'Nominal');
-        $sheet->setCellValue('E' . $row, 'Catatan');
-        $sheet->getStyle('A' . $row . ':E' . $row)->applyFromArray($headerStyle);
-        $sheet->getStyle('A' . $row . ':E' . $row)->applyFromArray($bordered);
-        $sheet->getStyle('A' . $row . ':E' . $row)->getFill()
-            ->setFillType(Fill::FILL_SOLID)
-            ->getStartColor()->setARGB('D0E0E3');
-        $sheet->getStyle('A' . $row . ':E' . $row)->getAlignment()
-            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
-            ->setVertical(Alignment::VERTICAL_CENTER);
+        $tableEnd = $row - 1;
+        $this->applyTableBorders($cashFlowSheet, 'A' . $tableStart . ':B' . $tableEnd);
+        $this->applyMoneyFormat($cashFlowSheet, 'B' . ($headerRow + 1) . ':B' . $tableEnd);
+        $cashFlowSheet->getStyle('A' . ($headerRow + 1) . ':A' . $tableEnd)
+            ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        foreach ($sectionRows as $sectionRow) {
+            $cashFlowSheet->getStyle('A' . $sectionRow . ':B' . $sectionRow)->getFont()->setBold(true);
+        }
+        $cashFlowSheet->freezePane('A' . ($headerRow + 1));
+        $this->setAutoWidth($cashFlowSheet, ['A', 'B']);
+
+        $balanceSheet = new Worksheet($spreadsheet, 'Neraca');
+        $spreadsheet->addSheet($balanceSheet);
+        $this->buildSheetHeading($balanceSheet, 'NERACA', $start, $end, $storeName, 'B');
+
+        $row = 5;
+        $headerRow = $row;
+        $balanceSheet->setCellValue('A' . $row, 'Pos');
+        $balanceSheet->setCellValue('B' . $row, 'Nominal');
+        $this->applyHeaderStyle($balanceSheet, 'A' . $row . ':B' . $row);
         $row++;
+
+        $tableStart = $headerRow;
+        $sectionRows = [];
+
+        $sectionRows[] = $row;
+        $balanceSheet->setCellValue('A' . $row, 'ASET');
+        $row++;
+        $balanceSheet->setCellValue('A' . $row, 'Kas');
+        $balanceSheet->setCellValue('B' . $row, $cashAccountBalance);
+        $row++;
+        $balanceSheet->setCellValue('A' . $row, 'Persediaan');
+        $balanceSheet->setCellValue('B' . $row, $inventoryValue);
+        $row++;
+        $balanceSheet->setCellValue('A' . $row, 'TOTAL ASET');
+        $balanceSheet->setCellValue('B' . $row, $totalAssets);
+        $sectionRows[] = $row;
+        $row++;
+
+        $sectionRows[] = $row;
+        $balanceSheet->setCellValue('A' . $row, 'KEWAJIBAN');
+        $row++;
+        $balanceSheet->setCellValue('A' . $row, 'Total Kewajiban');
+        $balanceSheet->setCellValue('B' . $row, $totalLiabilities);
+        $sectionRows[] = $row;
+        $row++;
+
+        $sectionRows[] = $row;
+        $balanceSheet->setCellValue('A' . $row, 'MODAL');
+        $row++;
+        $balanceSheet->setCellValue('A' . $row, 'Modal (Residual)');
+        $balanceSheet->setCellValue('B' . $row, $equity);
+        $sectionRows[] = $row;
+        $row++;
+
+        $tableEnd = $row - 1;
+        $this->applyTableBorders($balanceSheet, 'A' . $tableStart . ':B' . $tableEnd);
+        $this->applyMoneyFormat($balanceSheet, 'B' . ($headerRow + 1) . ':B' . $tableEnd);
+        $balanceSheet->getStyle('A' . ($headerRow + 1) . ':A' . $tableEnd)
+            ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        foreach ($sectionRows as $sectionRow) {
+            $balanceSheet->getStyle('A' . $sectionRow . ':B' . $sectionRow)->getFont()->setBold(true);
+        }
+        $balanceSheet->freezePane('A' . ($headerRow + 1));
+        $this->setAutoWidth($balanceSheet, ['A', 'B']);
+
+        $row += 1;
+        $balanceSheet->mergeCells('A' . $row . ':B' . $row);
+        $balanceSheet->setCellValue('A' . $row, 'Catatan: Modal dihitung residual; jika nanti ada fitur modal setoran/penarikan, gunakan akun modal.');
+        $balanceSheet->getStyle('A' . $row)->getFont()->setItalic(true);
+
+        $detailSheet = new Worksheet($spreadsheet, 'Detail Transaksi');
+        $spreadsheet->addSheet($detailSheet);
+        $this->buildSheetHeading($detailSheet, 'DETAIL TRANSAKSI', $start, $end, $storeName, 'G');
+
+        $row = 5;
+        $headerRow = $row;
+        $detailSheet->setCellValue('A' . $row, 'Tanggal');
+        $detailSheet->setCellValue('B' . $row, 'Jenis');
+        $detailSheet->setCellValue('C' . $row, 'Kategori');
+        $detailSheet->setCellValue('D' . $row, 'Sumber');
+        $detailSheet->setCellValue('E' . $row, 'Dampak (Kas/Laba/Aset)');
+        $detailSheet->setCellValue('F' . $row, 'Nominal');
+        $detailSheet->setCellValue('G' . $row, 'Catatan');
+        $this->applyHeaderStyle($detailSheet, 'A' . $row . ':G' . $row);
+        $row++;
+
+        $tableStart = $headerRow;
 
         foreach ($finances as $finance) {
-            $sheet->setCellValue('A' . $row, $finance->recorded_at->format('d-m-Y'));
-            $sheet->setCellValue('B' . $row, ucfirst($finance->type));
-            $sheet->setCellValue('C' . $row, $finance->category);
-            $sheet->setCellValue('D' . $row, $finance->nominal);
-            $sheet->setCellValue('E' . $row, $finance->note ?? '-');
-            $sheet->getStyle('A' . $row . ':E' . $row)->applyFromArray($bordered);
-            $sheet->getStyle('D' . $row)->getNumberFormat()->setFormatCode($currencyFormat);
-            $sheet->getStyle('D' . $row)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $impactLabel = 'Lainnya';
+            if ($finance->type === 'income' && $finance->impact_cash) {
+                $impactLabel = 'Kas & Laba';
+            } elseif ($finance->type === 'expense' && $finance->category === 'HPP' && !$finance->impact_cash) {
+                $impactLabel = 'Laba';
+            } elseif ($finance->type === 'expense' && $finance->source === 'purchase' && $finance->impact_cash) {
+                $impactLabel = 'Kas & Aset';
+            } elseif ($finance->type === 'expense' && $finance->impact_cash) {
+                $impactLabel = 'Kas & Laba';
+            }
+
+            $detailSheet->setCellValue('A' . $row, $finance->recorded_at->format('d-m-Y'));
+            $detailSheet->setCellValue('B' . $row, ucfirst($finance->type));
+            $detailSheet->setCellValue('C' . $row, $finance->category ?? '-');
+            $detailSheet->setCellValue('D' . $row, $finance->source ?? '-');
+            $detailSheet->setCellValue('E' . $row, $impactLabel);
+            $detailSheet->setCellValue('F' . $row, $finance->nominal);
+            $detailSheet->setCellValue('G' . $row, $finance->note ?? '-');
             $row++;
         }
+
+        $tableEnd = max($row - 1, $headerRow);
+        $this->applyTableBorders($detailSheet, 'A' . $tableStart . ':G' . $tableEnd);
+        if ($tableEnd > $headerRow) {
+            $this->applyMoneyFormat($detailSheet, 'F' . ($headerRow + 1) . ':F' . $tableEnd);
+        }
+        $detailSheet->getStyle('A' . ($headerRow + 1) . ':E' . $tableEnd)
+            ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $detailSheet->getStyle('G' . ($headerRow + 1) . ':G' . $tableEnd)
+            ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $detailSheet->freezePane('A' . ($headerRow + 1));
+        $this->setAutoWidth($detailSheet, ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+
+        $spreadsheet->setActiveSheetIndex(0);
 
         return response()->streamDownload(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);
@@ -504,6 +692,62 @@ class FinanceController extends Controller
         }, $filename . '.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    private function buildSheetHeading(
+        Worksheet $sheet,
+        string $title,
+        Carbon $start,
+        Carbon $end,
+        string $storeName,
+        string $lastColumn
+    ): void {
+        $sheet->mergeCells('A1:' . $lastColumn . '1');
+        $sheet->setCellValue('A1', $title);
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+
+        $sheet->mergeCells('A2:' . $lastColumn . '2');
+        $sheet->setCellValue('A2', 'PERIODE: ' . $start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
+
+        $sheet->mergeCells('A3:' . $lastColumn . '3');
+        $sheet->setCellValue('A3', 'Organisasi: ' . $storeName);
+        $sheet->getStyle('A1:A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+    }
+
+    private function applyHeaderStyle(Worksheet $sheet, string $range): void
+    {
+        $sheet->getStyle($range)->getFont()->setBold(true);
+        $sheet->getStyle($range)->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('D0E0E3');
+        $sheet->getStyle($range)->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setVertical(Alignment::VERTICAL_CENTER);
+    }
+
+    private function applyMoneyFormat(Worksheet $sheet, string $range): void
+    {
+        $sheet->getStyle($range)->getNumberFormat()->setFormatCode('"Rp "#,##0');
+        $sheet->getStyle($range)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+    }
+
+    private function applyTableBorders(Worksheet $sheet, string $range): void
+    {
+        $sheet->getStyle($range)->applyFromArray([
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['argb' => '000000'],
+                ],
+            ],
+        ]);
+    }
+
+    private function setAutoWidth(Worksheet $sheet, array $columns): void
+    {
+        foreach ($columns as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
     }
 
     public function exportPdf(Request $request)
