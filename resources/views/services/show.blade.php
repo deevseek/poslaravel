@@ -1,5 +1,6 @@
 <x-app-layout :title="'Detail Service ' . $service->service_number">
     <div class="space-y-6">
+        {{-- Alert Notifikasi --}}
         @if (session('success'))
             <div class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700 border border-green-200">
                 {{ session('success') }}
@@ -26,6 +27,7 @@
             $grandTotal = $service->service_fee + $totalSpareparts;
         @endphp
 
+        {{-- Header Page --}}
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <h2 class="text-2xl font-bold text-gray-900">Informasi Service</h2>
@@ -39,9 +41,9 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
-            {{-- KOLOM KIRI --}}
+            {{-- KOLOM KIRI (UTAMA) --}}
             <div class="lg:col-span-2 space-y-6">
-                {{-- Detail Informasi --}}
+                {{-- Card Detail Informasi --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                         <div>
@@ -91,28 +93,40 @@
                     </dl>
                 </div>
 
-                {{-- WhatsApp Pelanggan (Pindah ke Sini) --}}
+                {{-- Card WhatsApp Notifikasi (POSISI BARU & UI SIMPEL) --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-lg font-bold text-gray-900 mb-4">WhatsApp Pelanggan</h2>
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-bold text-gray-900">WhatsApp Notifikasi</h2>
+                        @if ($whatsappNotifications['phone'])
+                            <span class="text-xs font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full border border-gray-200">
+                                {{ $whatsappNotifications['phone'] }}
+                            </span>
+                        @endif
+                    </div>
+
                     @if (! $whatsappNotifications['phone'])
                         <p class="text-xs text-gray-500 italic">Nomor HP pelanggan belum terdaftar.</p>
                     @else
-                        <div class="space-y-4">
-                            <div class="rounded-lg bg-gray-50 p-3 border border-gray-100">
-                                <p class="text-[10px] font-bold text-gray-400 uppercase">Kontak Tujuan</p>
-                                <p class="font-bold text-gray-900">{{ $whatsappNotifications['phone'] }}</p>
-                            </div>
-                            
+                        <div class="divide-y divide-gray-100">
                             @foreach ($whatsappNotifications['items'] as $item)
-                                <div class="border border-gray-100 rounded-lg overflow-hidden bg-white shadow-sm">
-                                    <div class="flex items-center justify-between p-3 bg-white border-b border-gray-100">
-                                        <span class="font-bold text-gray-900 text-[11px] uppercase">{{ $item['label'] }}</span>
+                                <div class="py-4 first:pt-0 last:pb-0">
+                                    <div class="flex items-start justify-between gap-4">
+                                        <div class="flex-1">
+                                            <h3 class="text-sm font-bold text-gray-800 mb-1">{{ $item['label'] }}</h3>
+                                            <p class="text-xs text-gray-500 leading-relaxed italic">
+                                                "{{ Str::limit($item['message'], 120) }}"
+                                            </p>
+                                        </div>
                                         @if ($item['link'])
-                                            <a href="{{ $item['link'] }}" target="_blank" class="text-[10px] bg-green-500 text-white px-3 py-1.5 rounded-full font-bold hover:bg-green-600 transition shadow-sm">Kirim WA</a>
+                                            <a href="{{ $item['link'] }}" 
+                                               target="_blank" 
+                                               class="inline-flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-2 text-xs font-bold text-green-700 hover:bg-green-100 transition-colors border border-green-200 shadow-sm whitespace-nowrap">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                                                </svg>
+                                                Kirim WA
+                                            </a>
                                         @endif
-                                    </div>
-                                    <div class="p-3 bg-blue-50/20">
-                                        <p class="text-[11px] text-gray-600 italic whitespace-pre-line leading-relaxed">{{ $item['message'] }}</p>
                                     </div>
                                 </div>
                             @endforeach
@@ -121,10 +135,11 @@
                 </div>
             </div>
 
-            {{-- KOLOM KANAN --}}
+            {{-- KOLOM KANAN (SIDEBAR) --}}
             <div class="space-y-6">
                 
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm overflow-hidden">
+                {{-- Form Update Pengerjaan --}}
+                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-gray-900 mb-4">Update Pengerjaan</h2>
                     
                     <form action="{{ route('services.update', $service) }}" method="POST" class="space-y-4">
@@ -175,29 +190,29 @@
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Biaya Jasa (Rp)</label>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Biaya (Rp)</label>
                                 <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="js-service-fee w-full rounded-lg border-gray-300 text-sm font-bold" />
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Garansi (Hari)</label>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Garansi (Hr)</label>
                                 <input type="number" name="warranty_days" value="{{ old('warranty_days', $service->warranty_days) }}" class="w-full rounded-lg border-gray-300 text-sm" />
                             </div>
                         </div>
 
                         <div class="p-4 bg-gray-900 rounded-xl text-white shadow-lg">
-                            <p class="text-[10px] font-bold uppercase text-gray-400 italic mb-1">Estimasi Total Biaya Akhir :</p>
+                            <p class="text-[10px] font-bold uppercase text-gray-400 italic mb-1">Estimasi Total :</p>
                             <p class="js-estimated-total text-2xl font-black text-blue-400">Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
                         </div>
 
-                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95">Simpan Semua Perubahan</button>
+                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95">Simpan Perubahan</button>
                     </form>
 
+                    {{-- Form Tambah Sparepart --}}
                     <div class="mt-6 pt-6 border-t border-dashed border-gray-300">
-                        <h3 class="text-xs font-bold text-gray-700 uppercase mb-3">Tambah Sparepart Baru</h3>
                         <form action="{{ route('services.items.store', $service) }}" method="POST" class="space-y-3 p-4 bg-blue-50 rounded-xl border border-blue-100">
                             @csrf
                             <div>
-                                <label class="block text-[10px] font-bold text-blue-700 uppercase mb-1">Pilih Produk Sparepart</label>
+                                <label class="block text-[10px] font-bold text-blue-700 uppercase mb-1">Tambah Sparepart Baru</label>
                                 <select name="product_id" class="w-full rounded-lg border-blue-200 text-sm focus:ring-blue-500 focus:border-blue-500">
                                     <option value="">-- Pilih Sparepart --</option>
                                     @foreach ($products as $product)
@@ -205,19 +220,15 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="flex gap-3">
-                                <div class="w-1/3">
-                                    <label class="block text-[10px] font-bold text-blue-700 uppercase mb-1">Jumlah</label>
-                                    <input type="number" name="quantity" value="1" min="1" class="w-full rounded-lg border-blue-200 text-sm" />
-                                </div>
-                                <div class="flex-1 flex items-end">
-                                    <button type="submit" class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold uppercase hover:bg-blue-700 transition">Tambah Item</button>
-                                </div>
+                            <div class="flex gap-2">
+                                <input type="number" name="quantity" value="1" min="1" class="w-20 rounded-lg border-blue-200 text-sm" />
+                                <button type="submit" class="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase hover:bg-blue-700 transition">Tambah</button>
                             </div>
                         </form>
                     </div>
                 </div>
 
+                {{-- Status & Transaksi --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-gray-900 mb-4">Status & Transaksi</h2>
                     <form action="{{ route('services.status', $service) }}" method="POST" class="space-y-4">
@@ -234,22 +245,22 @@
                         
                         <div class="pt-2">
                             @if ($service->transaction)
-                                <a href="{{ route('services.invoice', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-indigo-700 transition active:scale-95">
+                                <a href="{{ route('services.invoice', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-indigo-700 transition">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                     </svg>
-                                    Cetak Invoice #{{ $service->transaction->invoice_number }}
+                                    Invoice #{{ $service->transaction->invoice_number }}
                                 </a>
                             @else
                                 <div class="text-center p-3 border-2 border-dashed border-gray-100 rounded-lg">
-                                    <p class="text-[10px] text-gray-400 font-bold uppercase italic">Invoice tersedia setelah dilakukan pembayaran/transaksi</p>
+                                    <p class="text-[10px] text-gray-400 font-bold uppercase italic text-center">Invoice Belum Tersedia</p>
                                 </div>
                             @endif
                         </div>
                     </form>
                 </div>
 
-                {{-- Tracking Log (Pindah ke Sini) --}}
+                {{-- Card Tracking Log (POSISI BARU) --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-gray-900 mb-6">Tracking Log</h2>
                     <div class="space-y-4">
@@ -260,7 +271,7 @@
                                         <span class="text-gray-400">{{ $log->created_at->format('d M Y H:i') }}</span>
                                         <span class="font-bold text-blue-500 uppercase">{{ $log->user?->name ?? 'Sistem' }}</span>
                                     </div>
-                                    <p class="text-sm text-gray-700">{{ $log->message }}</p>
+                                    <p class="text-sm text-gray-700 leading-snug">{{ $log->message }}</p>
                                 </div>
                             </div>
                         @empty
@@ -268,23 +279,21 @@
                         @endforelse
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
 
+    {{-- Script Kalkulasi --}}
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const serviceFeeInput = document.querySelector('.js-service-fee');
             const itemPriceInputs = Array.from(document.querySelectorAll('.js-item-price'));
             const estimatedTotalEl = document.querySelector('.js-estimated-total');
 
-            if (!serviceFeeInput || itemPriceInputs.length === 0 || !estimatedTotalEl) {
-                return;
-            }
+            if (!serviceFeeInput || !estimatedTotalEl) return;
 
-            const formatRupiah = (value) => {
-                return new Intl.NumberFormat('id-ID').format(value);
-            };
+            const formatRupiah = (value) => new Intl.NumberFormat('id-ID').format(value);
 
             const calculateTotals = () => {
                 const serviceFee = Number(serviceFeeInput.value) || 0;
@@ -298,9 +307,7 @@
                     sparepartTotal += total;
 
                     const totalCell = row?.querySelector('.js-item-total');
-                    if (totalCell) {
-                        totalCell.textContent = `Rp${formatRupiah(total)}`;
-                    }
+                    if (totalCell) totalCell.textContent = `Rp${formatRupiah(total)}`;
                 });
 
                 const grandTotal = serviceFee + sparepartTotal;
