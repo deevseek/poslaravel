@@ -39,7 +39,7 @@
                 <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-semibold text-gray-900">Saldo Kas Toko Saat Ini</h2>
                     <p class="mt-2 text-2xl font-semibold text-gray-900">Rp {{ number_format($cashAccountBalance, 0, ',', '.') }}</p>
-                    <p class="mt-1 text-xs text-gray-500">Saldo kas real, terpisah dari laporan laba.</p>
+                    <p class="mt-1 text-xs text-gray-500">Saldo kas global (carry-over antar hari).</p>
                 </div>
 
                 <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
@@ -77,7 +77,7 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700" for="opening_balance">Saldo awal</label>
                             <input type="number" min="0" step="0.01" id="opening_balance" name="opening_balance" required
-                                value="{{ old('opening_balance', 0) }}"
+                                value="{{ old('opening_balance', $cashAccountBalance) }}"
                                 class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                             @error('opening_balance')
                                 <p class="text-sm text-red-600">{{ $message }}</p>
