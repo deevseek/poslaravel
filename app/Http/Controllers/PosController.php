@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -300,6 +301,51 @@ class PosController extends Controller
             'transaction' => $transaction,
             'store' => $this->storeProfile(),
         ]);
+    }
+
+    public function destroy(Transaction $transaction): RedirectResponse
+    {
+        if (Service::where('transaction_id', $transaction->id)->exists()) {
+            return back()->withErrors([
+                'transaction' => 'Transaksi ini terhubung dengan data service dan tidak dapat dihapus.',
+            ]);
+        }
+
+        DB::transaction(function () use ($transaction) {
+            $transaction->load('items');
+
+            foreach ($transaction->items as $item) {
+                $product = Product::lockForUpdate()->find($item->product_id);
+
+                if (! $product) {
+                    continue;
+                }
+
+                $product->increment('stock', $item->quantity);
+            }
+
+            StockMovement::where('source', 'pos')
+                ->where('reference', $transaction->id)
+                ->delete();
+
+            Warranty::where('type', Warranty::TYPE_PRODUCT)
+                ->where('reference_id', $transaction->id)
+                ->delete();
+
+            Finance::where('reference_type', 'pos')
+                ->where('reference_id', $transaction->id)
+                ->delete();
+
+            $cashAccount = CashAccount::query()->first();
+            if ($cashAccount) {
+                $cashAccount->decrement('balance', $transaction->total);
+            }
+
+            $transaction->items()->delete();
+            $transaction->delete();
+        });
+
+        return back()->with('success', 'Transaksi berhasil dihapus.');
     }
 
     protected function cartItems(): array
