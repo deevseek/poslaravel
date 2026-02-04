@@ -119,6 +119,9 @@ class FinanceController extends Controller
             })
             ->sum('nominal');
 
+        $businessExpense = $totalHpp + $operationalExpense;
+        $stockFormationExpense = $purchaseExpense;
+
         $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
         $netProfit = $grossProfit - $operationalExpense;
 
@@ -155,6 +158,8 @@ class FinanceController extends Controller
             'total_hpp' => $totalHpp,
             'total_expense' => $operationalExpense,
             'purchaseExpense' => $purchaseExpense,
+            'businessExpense' => $businessExpense,
+            'stockFormationExpense' => $stockFormationExpense,
             'gross_profit' => $grossProfit,
             'net_profit' => $netProfit,
             'todayIncome' => $todayIncome,
