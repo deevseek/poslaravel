@@ -245,8 +245,11 @@ class FinanceController extends Controller
             ['name' => 'Kas Toko'],
             ['balance' => 0]
         );
+        $openingBalance = $request->filled('opening_balance')
+            ? $request->input('opening_balance')
+            : $cashAccount->balance;
         $request->merge([
-            'opening_balance' => $request->input('opening_balance', $cashAccount->balance),
+            'opening_balance' => $openingBalance,
         ]);
         $request->validate([
             'opening_balance' => ['required', 'numeric', 'min:0'],
