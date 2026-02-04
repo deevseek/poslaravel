@@ -324,7 +324,7 @@ async def verify_face(
 
     resolved_id, id_error = resolve_employee_id(payload, employee_id, user_id)
     if id_error is not None:
-        resolved_id = None
+        return id_error
 
     gray = to_gray(rgb)
     face, count = extract_single_face(gray)
@@ -343,16 +343,30 @@ async def verify_face(
         return JSONResponse({"error": "model_not_trained"}, status_code=503)
 
     predicted_id, confidence = recognizer.predict(face)
-    matched = confidence <= LBPH_THRESHOLD
-    if resolved_id is not None:
-        matched = matched and predicted_id == resolved_id
+    within_threshold = confidence <= LBPH_THRESHOLD
+    same_person = predicted_id == resolved_id
+    matched = within_threshold and same_person
+
+    if not matched:
+        return JSONResponse(
+            {
+                "success": False,
+                "matched": False,
+                "error": "face_mismatch" if within_threshold else "face_not_matched",
+                "confidence": float(confidence),
+                "user_id": str(predicted_id),
+                "requested_user_id": str(resolved_id),
+                "faces_detected": count,
+            },
+            status_code=401,
+        )
 
     return {
         "success": True,
-        "matched": matched,
+        "matched": True,
         "confidence": float(confidence),
         "user_id": str(predicted_id),
-        "requested_user_id": str(resolved_id) if resolved_id is not None else None,
+        "requested_user_id": str(resolved_id),
         "faces_detected": count,
     }
 
