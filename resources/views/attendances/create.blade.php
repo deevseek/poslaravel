@@ -46,9 +46,9 @@
                                 <div class="flex items-center justify-between p-3 rounded-lg border border-gray-100">
                                     <div class="flex items-center text-xs text-gray-500">
                                         <svg class="w-4 h-4 mr-2 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
-                                        GPS Status:
+                                        GPS:
                                     </div>
-                                    <span id="attendance-location-status" class="text-[10px] font-bold text-gray-400">Mencari lokasi...</span>
+                                    <span id="attendance-location-status" class="text-[10px] font-bold text-gray-400 uppercase">Mencari...</span>
                                 </div>
                             </div>
                         </div>
@@ -72,22 +72,16 @@
                                             <div class="p-2 bg-indigo-50 rounded-lg text-indigo-600">🚀</div>
                                             <span class="text-sm font-bold">Masuk</span>
                                         </div>
-                                        <div class="w-4 h-4 rounded-full border-2 border-gray-200 peer-checked:border-indigo-600 flex items-center justify-center">
-                                            <div class="w-2 h-2 rounded-full bg-indigo-600 opacity-0 peer-checked:opacity-100"></div>
-                                        </div>
                                     </div>
                                     <div class="absolute -inset-px rounded-xl border-2 pointer-events-none border-transparent peer-checked:border-indigo-600"></div>
                                 </label>
 
-                                <label class="relative flex cursor-pointer rounded-xl border bg-white p-4 shadow-sm focus:outline-none transition hover:border-indigo-200">
+                                <label class="relative flex cursor-pointer rounded-xl border bg-white p-4 shadow-sm focus:outline-none transition hover:border-rose-200">
                                     <input type="radio" name="attendance_type" value="checkout" class="sr-only peer" {{ old('attendance_type') === 'checkout' ? 'checked' : '' }}>
                                     <div class="flex w-full items-center justify-between gap-3 peer-checked:text-rose-600">
                                         <div class="flex items-center gap-3">
                                             <div class="p-2 bg-rose-50 rounded-lg text-rose-600">🏠</div>
                                             <span class="text-sm font-bold">Pulang</span>
-                                        </div>
-                                        <div class="w-4 h-4 rounded-full border-2 border-gray-200 peer-checked:border-rose-600 flex items-center justify-center">
-                                            <div class="w-2 h-2 rounded-full bg-rose-600 opacity-0 peer-checked:opacity-100"></div>
                                         </div>
                                     </div>
                                     <div class="absolute -inset-px rounded-xl border-2 pointer-events-none border-transparent peer-checked:border-rose-600"></div>
@@ -98,7 +92,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-gray-100">
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nama Karyawan</label>
-                                <select id="employee_id" name="employee_id" required class="w-full rounded-xl border-gray-200 bg-gray-50 text-sm font-medium focus:ring-indigo-500 focus:border-indigo-500 transition cursor-not-allowed" pointer-events-none>
+                                <select id="employee_id" name="employee_id" required class="w-full rounded-xl border-gray-200 bg-gray-50 text-sm font-medium focus:ring-indigo-500 focus:border-indigo-500 transition">
                                     <option value="">Pilih karyawan</option>
                                     @foreach ($employees as $employee)
                                         <option value="{{ $employee->id }}" {{ old('employee_id') == $employee->id ? 'selected' : '' }}>
@@ -109,22 +103,21 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2 tracking-wide">Tanggal</label>
-                                <input type="date" id="attendance_date" name="attendance_date" value="{{ old('attendance_date', now()->toDateString()) }}" required class="w-full rounded-xl border-gray-200 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Tanggal</label>
+                                <input type="date" id="attendance_date" name="attendance_date" value="{{ old('attendance_date', now()->toDateString()) }}" required class="w-full rounded-xl border-gray-200 text-sm">
                             </div>
 
-                            <div id="time-container">
-                                <label id="time-label" class="block text-xs font-bold text-gray-500 uppercase mb-2 tracking-wide">Waktu</label>
-                                <input type="time" id="check_in_time" name="check_in_time" value="{{ old('check_in_time', now()->format('H:i')) }}" class="w-full rounded-xl border-gray-200 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                                <input type="time" id="check_out_time" name="check_out_time" value="{{ old('check_out_time') }}" class="hidden w-full rounded-xl border-gray-200 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Waktu</label>
+                                <input type="time" id="check_in_time" name="check_in_time" value="{{ old('check_in_time', now()->format('H:i')) }}" class="w-full rounded-xl border-gray-200 text-sm">
+                                <input type="time" id="check_out_time" name="check_out_time" class="hidden w-full rounded-xl border-gray-200 text-sm">
                             </div>
                         </div>
 
                         <div class="pt-6">
-                            <button type="submit" class="w-full py-4 bg-slate-900 hover:bg-black text-white rounded-2xl font-bold shadow-xl transition active:scale-95 flex items-center justify-center">
-                                Simpan Absensi Secara Manual
+                            <button type="submit" class="w-full py-4 bg-slate-900 hover:bg-black text-white rounded-2xl font-bold shadow-xl transition active:scale-95">
+                                Simpan Secara Manual
                             </button>
-                            <p class="text-center mt-4 text-[11px] text-gray-400 italic">Sistem akan menyimpan otomatis jika wajah berhasil diverifikasi.</p>
                         </div>
                     </div>
                 </div>
@@ -138,7 +131,106 @@
     </div>
 
     <script>
-        // ... (Simpan seluruh isi <script> asli Anda di sini) ...
-        // Catatan: Pastikan ID elemen di script sinkron dengan ID elemen HTML baru di atas.
+        const video = document.getElementById('face-recognition-webcam');
+        const statusText = document.getElementById('face-recognition-webcam-status');
+        const captureBtn = document.getElementById('face-recognition-capture');
+        const snapshotInput = document.getElementById('face_recognition_snapshot');
+        const previewImg = document.getElementById('face-recognition-preview');
+        const canvas = document.getElementById('face-recognition-canvas');
+        const form = document.getElementById('attendance-form');
+        const employeeSelect = document.getElementById('employee_id');
+        const detName = document.getElementById('detected-employee-name');
+        const detStatus = document.getElementById('detected-employee-status');
+        const locStatus = document.getElementById('attendance-location-status');
+
+        let isScanning = false;
+
+        // 1. AKTIFKAN KAMERA
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+                .then(stream => {
+                    video.srcObject = stream;
+                    statusText.textContent = "Kamera Aktif - Pindai Otomatis";
+                    startAutoScan(); // Mulai scan otomatis setiap 4 detik
+                })
+                .catch(err => {
+                    console.error(err);
+                    statusText.textContent = "Gagal akses kamera. Periksa izin browser.";
+                });
+        }
+
+        // 2. FUNGSI AMBIL SNAPSHOT
+        function takeSnapshot() {
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            snapshotInput.value = dataUrl;
+            previewImg.src = dataUrl;
+            previewImg.classList.remove('hidden');
+            return dataUrl;
+        }
+
+        // 3. FUNGSI IDENTIFIKASI (AJAX)
+        async function identifyFace() {
+            if (isScanning) return;
+            isScanning = true;
+            detStatus.textContent = "Memverifikasi...";
+
+            const snapshot = takeSnapshot();
+
+            try {
+                const response = await fetch('{{ route("attendances.identify") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        face_recognition_snapshot: snapshot,
+                        attendance_date: document.getElementById('attendance_date').value
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.employee) {
+                    detName.textContent = data.employee.name;
+                    detStatus.textContent = "Wajah dikenali! Menyimpan...";
+                    employeeSelect.value = data.employee.id;
+                    
+                    // Submit otomatis jika berhasil
+                    setTimeout(() => form.submit(), 1500);
+                } else {
+                    detStatus.textContent = data.message || "Wajah tidak dikenali.";
+                    isScanning = false;
+                }
+            } catch (err) {
+                detStatus.textContent = "Gangguan koneksi.";
+                isScanning = false;
+            }
+        }
+
+        function startAutoScan() {
+            setInterval(() => {
+                if (!isScanning) identifyFace();
+            }, 4000);
+        }
+
+        // 4. LOKASI GPS
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('location_latitude').value = pos.coords.latitude;
+                document.getElementById('location_longitude').value = pos.coords.longitude;
+                locStatus.textContent = "AKTIF";
+                locStatus.className = "text-[10px] font-bold text-green-600";
+            }, () => {
+                locStatus.textContent = "NONAKTIF";
+                locStatus.className = "text-[10px] font-bold text-red-600";
+            });
+        }
+
+        captureBtn.addEventListener('click', identifyFace);
     </script>
 </x-app-layout>
