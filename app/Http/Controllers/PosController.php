@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\CashAccount;
+use App\Models\CashSession;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Service;
@@ -174,6 +176,7 @@ class PosController extends Controller
         try {
             $transaction = DB::transaction(function () use ($cartItems, $discount, $subtotal, $total, $customerId, $validated, $paidAmount) {
                 $totalHpp = 0;
+                $session = CashSession::active()->latest('opened_at')->first();
 
                 $transaction = Transaction::create([
                     'invoice_number' => $this->generateInvoiceNumber(),
@@ -229,16 +232,24 @@ class PosController extends Controller
                 }
 
                 Finance::create([
+                    'cash_session_id' => $session?->id,
                     'type' => 'income',
                     'category' => 'Penjualan',
                     'nominal' => $total,
                     'note' => 'Pembayaran POS - '.$transaction->invoice_number,
                     'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => true,
                     'source' => 'pos',
                     'reference_id' => $transaction->id,
                     'reference_type' => 'pos',
                     'created_by' => auth()->id(),
                 ]);
+
+                $cashAccount = CashAccount::query()->firstOrCreate(
+                    ['name' => 'Kas Toko'],
+                    ['balance' => 0]
+                );
+                $cashAccount->increment('balance', $total);
 
                 Finance::create([
                     'type' => 'expense',
