@@ -21,6 +21,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Buat Service', 'slug' => 'service.create'],
             ['name' => 'Perbarui Status Service', 'slug' => 'service.update_status'],
             ['name' => 'Tambah Sparepart Service', 'slug' => 'service.add_sparepart'],
+            ['name' => 'Hapus Service', 'slug' => 'service.delete'],
             ['name' => 'Lihat Inventory', 'slug' => 'inventory.view'],
             ['name' => 'Tambah Inventory', 'slug' => 'inventory.create'],
             ['name' => 'Perbarui Inventory', 'slug' => 'inventory.update'],

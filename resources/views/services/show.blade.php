@@ -35,6 +35,13 @@
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('services.receipt', $service) }}" class="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50">Cetak Tanda Terima</a>
+                @can('service.delete')
+                    <form action="{{ route('services.destroy', $service) }}" method="POST" onsubmit="return confirm('Hapus service ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="rounded-lg bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 border border-red-200 shadow-sm hover:bg-red-100">Hapus Service</button>
+                    </form>
+                @endcan
                 <span class="rounded-lg bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-300">{{ ucfirst($service->status) }}</span>
             </div>
         </div>
