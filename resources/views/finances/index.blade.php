@@ -35,8 +35,15 @@
         @endif
 
         <div class="grid gap-6 lg:grid-cols-3">
-            <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                <h2 class="text-lg font-semibold text-gray-900">Kas Harian</h2>
+            <div class="space-y-6">
+                <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                    <h2 class="text-lg font-semibold text-gray-900">Saldo Kas Toko Saat Ini</h2>
+                    <p class="mt-2 text-2xl font-semibold text-gray-900">Rp {{ number_format($cashAccountBalance, 0, ',', '.') }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Saldo kas real, terpisah dari laporan laba.</p>
+                </div>
+
+                <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                    <h2 class="text-lg font-semibold text-gray-900">Kas Harian</h2>
                 @if ($activeSession)
                     <p class="mt-1 text-sm text-gray-600">Kas dibuka pada {{ $activeSession->opened_at->format('d M Y H:i') }}.</p>
 
@@ -88,7 +95,7 @@
                     </form>
                 @endif
 
-                <div class="mt-6">
+                    <div class="mt-6">
                     <h3 class="text-sm font-semibold text-gray-800">Riwayat Kas Terakhir</h3>
                     <ul class="mt-2 space-y-2 text-sm text-gray-700">
                         @forelse ($recentSessions as $session)
@@ -111,6 +118,7 @@
                         @endforelse
                     </ul>
                 </div>
+            </div>
             </div>
 
             <div class="lg:col-span-2 space-y-6">
