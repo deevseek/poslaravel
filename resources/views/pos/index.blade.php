@@ -110,7 +110,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('pos.checkout') }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
+            <form method="POST" action="{{ route('pos.checkout') }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4" data-subtotal="{{ $subtotal }}">
                 @csrf
                 <div>
                     <label for="customer_id" class="text-sm font-semibold text-gray-700">Customer</label>
@@ -223,4 +223,31 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const checkoutForm = document.querySelector('form[action="{{ route('pos.checkout') }}"]');
+            if (!checkoutForm) {
+                return;
+            }
+
+            const discountInput = checkoutForm.querySelector('#discount');
+            const paidAmountInput = checkoutForm.querySelector('#paid_amount');
+            const subtotal = Number(checkoutForm.dataset.subtotal || 0);
+
+            const updatePaidAmount = () => {
+                if (!discountInput || !paidAmountInput) {
+                    return;
+                }
+
+                const discountValue = Number(discountInput.value || 0);
+                const normalizedDiscount = Math.min(Math.max(discountValue, 0), subtotal);
+                const updatedPaidAmount = Math.max(subtotal - normalizedDiscount, 0);
+                paidAmountInput.value = updatedPaidAmount.toFixed(2);
+            };
+
+            discountInput?.addEventListener('input', updatePaidAmount);
+            updatePaidAmount();
+        });
+    </script>
 </x-app-layout>
