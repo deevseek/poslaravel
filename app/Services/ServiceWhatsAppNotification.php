@@ -54,12 +54,12 @@ class ServiceWhatsAppNotification
             [
                 'key' => 'diagnosis',
                 'label' => 'Notifikasi Diagnosa & Biaya',
-                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya: Rp {$estimatedTotalLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya pergantian sparepart: Rp {$estimatedTotalLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
             ],
             [
                 'key' => 'in_progress',
                 'label' => 'Notifikasi Service Dikerjakan',
-                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya: Rp {$estimatedTotalLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya pergantian sparepart: Rp {$estimatedTotalLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'done',
