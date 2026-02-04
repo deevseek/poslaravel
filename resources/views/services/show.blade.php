@@ -39,7 +39,9 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
+            {{-- KOLOM KIRI --}}
             <div class="lg:col-span-2 space-y-6">
+                {{-- Detail Informasi --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                         <div>
@@ -89,26 +91,37 @@
                     </dl>
                 </div>
 
+                {{-- WhatsApp Pelanggan (Pindah ke Sini) --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-lg font-bold text-gray-900 mb-6">Tracking Log</h2>
-                    <div class="space-y-4">
-                        @forelse ($service->logs as $log)
-                            <div class="flex gap-4">
-                                <div class="flex-1 border-b border-gray-50 pb-3">
-                                    <div class="flex items-center justify-between text-[11px] mb-1">
-                                        <span class="text-gray-400">{{ $log->created_at->format('d M Y H:i') }}</span>
-                                        <span class="font-bold text-blue-500 uppercase">{{ $log->user?->name ?? 'Sistem' }}</span>
-                                    </div>
-                                    <p class="text-sm text-gray-700">{{ $log->message }}</p>
-                                </div>
+                    <h2 class="text-lg font-bold text-gray-900 mb-4">WhatsApp Pelanggan</h2>
+                    @if (! $whatsappNotifications['phone'])
+                        <p class="text-xs text-gray-500 italic">Nomor HP pelanggan belum terdaftar.</p>
+                    @else
+                        <div class="space-y-4">
+                            <div class="rounded-lg bg-gray-50 p-3 border border-gray-100">
+                                <p class="text-[10px] font-bold text-gray-400 uppercase">Kontak Tujuan</p>
+                                <p class="font-bold text-gray-900">{{ $whatsappNotifications['phone'] }}</p>
                             </div>
-                        @empty
-                            <p class="text-sm text-gray-500 italic">Belum ada riwayat aktivitas.</p>
-                        @endforelse
-                    </div>
+                            
+                            @foreach ($whatsappNotifications['items'] as $item)
+                                <div class="border border-gray-100 rounded-lg overflow-hidden bg-white shadow-sm">
+                                    <div class="flex items-center justify-between p-3 bg-white border-b border-gray-100">
+                                        <span class="font-bold text-gray-900 text-[11px] uppercase">{{ $item['label'] }}</span>
+                                        @if ($item['link'])
+                                            <a href="{{ $item['link'] }}" target="_blank" class="text-[10px] bg-green-500 text-white px-3 py-1.5 rounded-full font-bold hover:bg-green-600 transition shadow-sm">Kirim WA</a>
+                                        @endif
+                                    </div>
+                                    <div class="p-3 bg-blue-50/20">
+                                        <p class="text-[11px] text-gray-600 italic whitespace-pre-line leading-relaxed">{{ $item['message'] }}</p>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
 
+            {{-- KOLOM KANAN --}}
             <div class="space-y-6">
                 
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm overflow-hidden">
@@ -222,7 +235,7 @@
                         <div class="pt-2">
                             @if ($service->transaction)
                                 <a href="{{ route('services.invoice', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-indigo-700 transition active:scale-95">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" view6Box="0 0 24 24" stroke="currentColor">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                     </svg>
                                     Cetak Invoice #{{ $service->transaction->invoice_number }}
@@ -236,32 +249,24 @@
                     </form>
                 </div>
 
+                {{-- Tracking Log (Pindah ke Sini) --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-lg font-bold text-gray-900 mb-4">WhatsApp Pelanggan</h2>
-                    @if (! $whatsappNotifications['phone'])
-                        <p class="text-xs text-gray-500 italic">Nomor HP pelanggan belum terdaftar.</p>
-                    @else
-                        <div class="space-y-4">
-                            <div class="rounded-lg bg-gray-50 p-3 border border-gray-100">
-                                <p class="text-[10px] font-bold text-gray-400 uppercase">Kontak Tujuan</p>
-                                <p class="font-bold text-gray-900">{{ $whatsappNotifications['phone'] }}</p>
-                            </div>
-                            
-                            @foreach ($whatsappNotifications['items'] as $item)
-                                <div class="border border-gray-100 rounded-lg overflow-hidden bg-white shadow-sm">
-                                    <div class="flex items-center justify-between p-3 bg-white border-b border-gray-100">
-                                        <span class="font-bold text-gray-900 text-[11px] uppercase">{{ $item['label'] }}</span>
-                                        @if ($item['link'])
-                                            <a href="{{ $item['link'] }}" target="_blank" class="text-[10px] bg-green-500 text-white px-3 py-1.5 rounded-full font-bold hover:bg-green-600 transition shadow-sm">Kirim WA</a>
-                                        @endif
+                    <h2 class="text-lg font-bold text-gray-900 mb-6">Tracking Log</h2>
+                    <div class="space-y-4">
+                        @forelse ($service->logs as $log)
+                            <div class="flex gap-4">
+                                <div class="flex-1 border-b border-gray-50 pb-3">
+                                    <div class="flex items-center justify-between text-[11px] mb-1">
+                                        <span class="text-gray-400">{{ $log->created_at->format('d M Y H:i') }}</span>
+                                        <span class="font-bold text-blue-500 uppercase">{{ $log->user?->name ?? 'Sistem' }}</span>
                                     </div>
-                                    <div class="p-3 bg-blue-50/20">
-                                        <p class="text-[11px] text-gray-600 italic whitespace-pre-line leading-relaxed">{{ $item['message'] }}</p>
-                                    </div>
+                                    <p class="text-sm text-gray-700">{{ $log->message }}</p>
                                 </div>
-                            @endforeach
-                        </div>
-                    @endif
+                            </div>
+                        @empty
+                            <p class="text-sm text-gray-500 italic">Belum ada riwayat aktivitas.</p>
+                        @endforelse
+                    </div>
                 </div>
             </div>
         </div>
