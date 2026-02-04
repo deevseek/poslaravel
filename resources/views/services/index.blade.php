@@ -50,7 +50,7 @@
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perangkat</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Biaya Jasa</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Total Biaya</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Lama Service</th>
@@ -65,11 +65,13 @@
                         $serviceDays = $serviceReceivedAt
                             ? $serviceReceivedAt->copy()->startOfDay()->diffInDays($serviceNow)
                             : null;
+                        $sparepartTotal = (float) ($service->items_sum_total ?? 0);
+                        $totalCost = (float) $service->service_fee + $sparepartTotal;
                     @endphp
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $service->customer->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $service->device }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($service->service_fee, 0, ',', '.') }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($totalCost, 0, ',', '.') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ ucfirst($service->status) }}</span>
                         </td>
