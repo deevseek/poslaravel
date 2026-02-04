@@ -108,6 +108,13 @@
                                     @if ($transaction->customer)
                                         <a href="{{ route('pos.receiver.print', $transaction) }}" class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak Penerima</a>
                                     @endif
+                                    @can('pos.delete')
+                                        <form method="POST" action="{{ route('pos.transactions.destroy', $transaction) }}" onsubmit="return confirm('Hapus transaksi ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Hapus</button>
+                                        </form>
+                                    @endcan
                                 </div>
                             </div>
                         </div>
