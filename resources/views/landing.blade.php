@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'POS Dealer') }} - Solusi POS & Servis Multi Tenant</title>
-    <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">
+    <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">F
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -103,7 +103,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         <div class="flex justify-between items-end pb-6 border-b border-white/5">
                             <div>
                                 <p class="text-[10px] font-bold text-blue-400 uppercase tracking-widest mb-1">Total Pendapatan</p>
-                                <p class="text-3xl font-bold text-white">Rp 12.450.000</p>
+                                <p class="text-3xl font-bold text-white">Rp 124.450.000</p>
                             </div>
                             <span class="text-emerald-400 text-xs font-bold bg-emerald-400/10 px-2 py-1 rounded flex items-center gap-1">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
