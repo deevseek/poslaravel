@@ -279,7 +279,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         </ul>
 
                         <a href="#daftar" class="block w-full py-4 px-6 rounded-xl text-center text-sm font-bold transition shadow-lg
-                            {{ $index == 1 ? 'bg-blue-600 text-white hover:bg-blue-500 shadow-blue-600/20' : 'bg-white/10 text-white hover:bg-white/20' }}">
+                            {{ $index == 2 ? 'bg-blue-600 text-white hover:bg-blue-500 shadow-blue-600/20' : 'bg-white/10 text-white hover:bg-white/20' }}">
                             Pilih Paket Ini
                         </a>
                     </div>
