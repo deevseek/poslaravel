@@ -14,8 +14,9 @@
         </button>
     </div>
 
-    <div class="h-full overflow-y-auto px-4 py-6">
+    <div class="h-full overflow-y-auto px-4 py-6 pb-20">
         <nav class="space-y-6">
+            {{-- MENU UTAMA --}}
             <div class="space-y-1">
                 @feature('dashboard')
                     @permission('dashboard.view')
@@ -103,13 +104,21 @@
                 @endfeature
             </div>
 
-            @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('hrd')
-                || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll'))
+            {{-- MODUL HRD --}}
+            @php
+                $hasHrdFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('hrd');
+                $hasPayrollFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll');
+                $canManageHrd = auth()->user()->can('hrd.manage');
+                $canViewAttendance = auth()->user()->can('attendance.manage') || auth()->user()->can('hrd.manage');
+                $canManagePayroll = auth()->user()->can('payroll.manage');
+            @endphp
+
+            @if(($hasHrdFeature && ($canManageHrd || $canViewAttendance)) || ($hasPayrollFeature && $canManagePayroll))
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
                     <div class="space-y-1">
-                        @feature('hrd')
-                            @permission('hrd.manage')
+                        @if($hasHrdFeature)
+                            @if($canManageHrd)
                                 <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                                     <i class="fas fa-chart-line text-base"></i>
                                     <span>Ringkasan HRD</span>
@@ -118,57 +127,62 @@
                                     <i class="fas fa-id-badge text-base"></i>
                                     <span>Karyawan</span>
                                 </a>
-                            @endpermission
-                            @permission('attendance.manage|hrd.manage')
+                            @endif
+                            
+                            @if($canViewAttendance)
                                 <a href="{{ route('attendances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('attendances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                                     <i class="fas fa-eye text-base"></i>
                                     <span>Absensi</span>
                                 </a>
-                            @endpermission
-                            @permission('hrd.manage')
+                            @endif
+
+                            @if($canManageHrd)
                                 <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                                     <i class="fas fa-user-clock text-base"></i>
                                     <span>Pengaturan HRD</span>
                                 </a>
-                            @endpermission
-                        @endfeature
-                        @feature('payroll')
-                            @permission('payroll.manage')
-                                <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                    <i class="fas fa-file-invoice-dollar text-base"></i>
-                                    <span>Payroll</span>
-                                </a>
-                            @endpermission
-                        @endfeature
+                            @endif
+                        @endif
+
+                        @if($hasPayrollFeature && $canManagePayroll)
+                            <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-file-invoice-dollar text-base"></i>
+                                <span>Payroll</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
             @endif
 
-            @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('users')
-                || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('roles'))
+            {{-- MODUL PENGGUNA --}}
+            @php
+                $hasUserFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('users');
+                $hasRoleFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('roles');
+                $canManageUsers = auth()->user()->can('user.manage');
+                $canManageRoles = auth()->user()->can('role.manage');
+            @endphp
+
+            @if(($hasUserFeature && $canManageUsers) || ($hasRoleFeature && $canManageRoles))
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Pengguna</p>
                     <div class="space-y-1">
-                        @feature('users')
-                            @permission('user.manage')
-                                <a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('users.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                    <i class="fas fa-users text-base"></i>
-                                    <span>Users</span>
-                                </a>
-                            @endpermission
-                        @endfeature
-                        @feature('roles')
-                            @permission('role.manage')
-                                <a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('roles.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                    <i class="fas fa-user-shield text-base"></i>
-                                    <span>Roles & Permissions</span>
-                                </a>
-                            @endpermission
-                        @endfeature
+                        @if($hasUserFeature && $canManageUsers)
+                            <a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('users.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-users text-base"></i>
+                                <span>Users</span>
+                            </a>
+                        @endif
+                        @if($hasRoleFeature && $canManageRoles)
+                            <a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('roles.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-user-shield text-base"></i>
+                                <span>Roles & Permissions</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
             @endif
 
+            {{-- PENGATURAN --}}
             <div class="space-y-1">
                 @feature('settings')
                     @permission('settings.view')
@@ -180,12 +194,13 @@
                 @endfeature
             </div>
 
+            {{-- TENANT (CENTRAL ONLY) --}}
             @if($isCentralDomain)
                 @feature('tenants')
-                    <div class="space-y-2">
-                        <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Tenant</p>
-                        <div class="space-y-1">
-                            @permission('tenant.manage')
+                    @permission('tenant.manage')
+                        <div class="space-y-2">
+                            <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Tenant</p>
+                            <div class="space-y-1">
                                 <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenants.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                                     <i class="fas fa-building text-base"></i>
                                     <span>Daftar Tenant</span>
@@ -198,34 +213,37 @@
                                     <i class="fas fa-box text-base"></i>
                                     <span>Manajemen Paket</span>
                                 </a>
-                            @endpermission
+                            </div>
                         </div>
-                    </div>
+                    @endpermission
                 @endfeature
             @endif
 
+            {{-- GARANSI --}}
             @feature('warranty')
-                <div class="space-y-2">
-                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Garansi</p>
-                    <div class="space-y-1">
-                        @permission('warranty.view')
-                            <a href="{{ route('warranties.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.index') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-shield-alt text-base"></i>
-                                <span>Daftar Garansi</span>
-                            </a>
-                            <a href="{{ route('warranties.reminder') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.reminder') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-bell text-base"></i>
-                                <span>Reminder Garansi</span>
-                            </a>
-                        @endpermission
-                        @permission('warranty.claim')
-                            <a href="{{ route('warranties.create') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.create') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-clipboard-check text-base"></i>
-                                <span>Klaim Garansi</span>
-                            </a>
-                        @endpermission
+                @if(auth()->user()->can('warranty.view') || auth()->user()->can('warranty.claim'))
+                    <div class="space-y-2">
+                        <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Garansi</p>
+                        <div class="space-y-1">
+                            @permission('warranty.view')
+                                <a href="{{ route('warranties.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.index') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-shield-alt text-base"></i>
+                                    <span>Daftar Garansi</span>
+                                </a>
+                                <a href="{{ route('warranties.reminder') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.reminder') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-bell text-base"></i>
+                                    <span>Reminder Garansi</span>
+                                </a>
+                            @endpermission
+                            @permission('warranty.claim')
+                                <a href="{{ route('warranties.create') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.create') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-clipboard-check text-base"></i>
+                                    <span>Klaim Garansi</span>
+                                </a>
+                            @endpermission
+                        </div>
                     </div>
-                </div>
+                @endif
             @endfeature
         </nav>
     </div>
