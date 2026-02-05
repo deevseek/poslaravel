@@ -18,70 +18,88 @@
         <nav class="space-y-6">
             <div class="space-y-1">
                 @feature('dashboard')
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('dashboard') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-chart-line text-base"></i>
-                        <span>Dashboard</span>
-                    </a>
+                    @permission('dashboard.view')
+                        <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('dashboard') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-chart-line text-base"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('pos')
-                    <a href="{{ route('pos.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('pos.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-receipt text-base"></i>
-                        <span>Point of Sales</span>
-                    </a>
+                    @permission('pos.access')
+                        <a href="{{ route('pos.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('pos.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-receipt text-base"></i>
+                            <span>Point of Sales</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('service')
-                    <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('services.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-tools text-base"></i>
-                        <span>Servis</span>
-                    </a>
+                    @permission('service.access')
+                        <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('services.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-tools text-base"></i>
+                            <span>Servis</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('customers')
-                    <a href="{{ route('customers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('customers.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-user text-base"></i>
-                        <span>Customers</span>
-                    </a>
+                    @permission('customer.manage')
+                        <a href="{{ route('customers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('customers.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-user text-base"></i>
+                            <span>Customers</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('suppliers')
-                    <a href="{{ route('suppliers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('suppliers.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-truck text-base"></i>
-                        <span>Suppliers</span>
-                    </a>
+                    @permission('supplier.manage')
+                        <a href="{{ route('suppliers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('suppliers.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-truck text-base"></i>
+                            <span>Suppliers</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('product')
-                    <a href="{{ route('categories.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('categories.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-tags text-base"></i>
-                        <span>Kategori</span>
-                    </a>
-                    <a href="{{ route('products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('products.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-boxes text-base"></i>
-                        <span>Produk</span>
-                    </a>
+                    @permission('inventory.view')
+                        <a href="{{ route('categories.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('categories.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-tags text-base"></i>
+                            <span>Kategori</span>
+                        </a>
+                        <a href="{{ route('products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('products.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-boxes text-base"></i>
+                            <span>Produk</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('purchase')
-                    <a href="{{ route('purchases.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('purchases.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-shopping-cart text-base"></i>
-                        <span>Pembelian</span>
-                    </a>
+                    @permission('purchase.view')
+                        <a href="{{ route('purchases.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('purchases.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-shopping-cart text-base"></i>
+                            <span>Pembelian</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('stock')
-                    <a href="{{ route('stock-movements.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('stock-movements.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-dolly text-base"></i>
-                        <span>Pergerakan Stok</span>
-                    </a>
+                    @permission('inventory.view')
+                        <a href="{{ route('stock-movements.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('stock-movements.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-dolly text-base"></i>
+                            <span>Pergerakan Stok</span>
+                        </a>
+                    @endpermission
                 @endfeature
 
                 @feature('finance')
-                    <a href="{{ route('finances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-coins text-base"></i>
-                        <span>Keuangan</span>
-                    </a>
+                    @permission('finance.view')
+                        <a href="{{ route('finances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-coins text-base"></i>
+                            <span>Keuangan</span>
+                        </a>
+                    @endpermission
                 @endfeature
             </div>
 
@@ -115,10 +133,12 @@
                             @endpermission
                         @endfeature
                         @feature('payroll')
-                            <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-file-invoice-dollar text-base"></i>
-                                <span>Payroll</span>
-                            </a>
+                            @permission('payroll.manage')
+                                <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-file-invoice-dollar text-base"></i>
+                                    <span>Payroll</span>
+                                </a>
+                            @endpermission
                         @endfeature
                     </div>
                 </div>
@@ -130,16 +150,20 @@
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Pengguna</p>
                     <div class="space-y-1">
                         @feature('users')
-                            <a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('users.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-users text-base"></i>
-                                <span>Users</span>
-                            </a>
+                            @permission('user.manage')
+                                <a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('users.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-users text-base"></i>
+                                    <span>Users</span>
+                                </a>
+                            @endpermission
                         @endfeature
                         @feature('roles')
-                            <a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('roles.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-user-shield text-base"></i>
-                                <span>Roles & Permissions</span>
-                            </a>
+                            @permission('role.manage')
+                                <a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('roles.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-user-shield text-base"></i>
+                                    <span>Roles & Permissions</span>
+                                </a>
+                            @endpermission
                         @endfeature
                     </div>
                 </div>
@@ -147,10 +171,12 @@
 
             <div class="space-y-1">
                 @feature('settings')
-                    <a href="{{ route('settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                        <i class="fas fa-cog text-base"></i>
-                        <span>Pengaturan</span>
-                    </a>
+                    @permission('settings.view')
+                        <a href="{{ route('settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-cog text-base"></i>
+                            <span>Pengaturan</span>
+                        </a>
+                    @endpermission
                 @endfeature
             </div>
 
@@ -159,18 +185,20 @@
                     <div class="space-y-2">
                         <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Tenant</p>
                         <div class="space-y-1">
-                            <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenants.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-building text-base"></i>
-                                <span>Daftar Tenant</span>
-                            </a>
-                            <a href="{{ route('tenant-registrations.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenant-registrations.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-file-signature text-base"></i>
-                                <span>Pendaftaran Tenant</span>
-                            </a>
-                            <a href="{{ route('subscription-plans.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('subscription-plans.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                                <i class="fas fa-box text-base"></i>
-                                <span>Manajemen Paket</span>
-                            </a>
+                            @permission('tenant.manage')
+                                <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenants.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-building text-base"></i>
+                                    <span>Daftar Tenant</span>
+                                </a>
+                                <a href="{{ route('tenant-registrations.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenant-registrations.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-file-signature text-base"></i>
+                                    <span>Pendaftaran Tenant</span>
+                                </a>
+                                <a href="{{ route('subscription-plans.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('subscription-plans.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-box text-base"></i>
+                                    <span>Manajemen Paket</span>
+                                </a>
+                            @endpermission
                         </div>
                     </div>
                 @endfeature
@@ -180,18 +208,22 @@
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Garansi</p>
                     <div class="space-y-1">
-                        <a href="{{ route('warranties.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.index') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                            <i class="fas fa-shield-alt text-base"></i>
-                            <span>Daftar Garansi</span>
-                        </a>
-                        <a href="{{ route('warranties.reminder') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.reminder') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                            <i class="fas fa-bell text-base"></i>
-                            <span>Reminder Garansi</span>
-                        </a>
-                        <a href="{{ route('warranties.create') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.create') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
-                            <i class="fas fa-clipboard-check text-base"></i>
-                            <span>Klaim Garansi</span>
-                        </a>
+                        @permission('warranty.view')
+                            <a href="{{ route('warranties.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.index') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-shield-alt text-base"></i>
+                                <span>Daftar Garansi</span>
+                            </a>
+                            <a href="{{ route('warranties.reminder') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.reminder') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-bell text-base"></i>
+                                <span>Reminder Garansi</span>
+                            </a>
+                        @endpermission
+                        @permission('warranty.claim')
+                            <a href="{{ route('warranties.create') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.create') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-clipboard-check text-base"></i>
+                                <span>Klaim Garansi</span>
+                            </a>
+                        @endpermission
                     </div>
                 </div>
             @endfeature
