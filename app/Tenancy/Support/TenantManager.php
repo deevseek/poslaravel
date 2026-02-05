@@ -26,6 +26,13 @@ class TenantManager
         $host = $this->normalizeHost($request->getHost());
         $baseDomains = $this->normalizeDomains(Config::get('tenancy.central_domains', []));
 
+        $tenantIdentifier = $this->resolveTenantIdentifier($request, $baseDomains);
+        if ($tenantIdentifier) {
+            return $this->tenant = Tenant::query()
+                ->where('subdomain', $tenantIdentifier)
+                ->first();
+        }
+
         if ($this->isCentralHost($host, $baseDomains)) {
             return null;
         }
@@ -45,6 +52,13 @@ class TenantManager
                 $builder->orWhere('subdomain', $host);
             })
             ->first();
+    }
+
+    public function hasTenantIdentifier(Request $request): bool
+    {
+        $baseDomains = $this->normalizeDomains(Config::get('tenancy.central_domains', []));
+
+        return (bool) $this->resolveTenantIdentifier($request, $baseDomains);
     }
 
     public function isCentralHost(string $host, ?array $baseDomains = null): bool
@@ -124,6 +138,24 @@ class TenantManager
         }
 
         return null;
+    }
+
+    protected function resolveTenantIdentifier(Request $request, array $baseDomains): ?string
+    {
+        $candidate = $request->header('X-Tenant-Subdomain')
+            ?? $request->header('X-Tenant')
+            ?? $request->query('tenant')
+            ?? $request->query('subdomain');
+
+        if (! is_string($candidate) || trim($candidate) === '') {
+            return null;
+        }
+
+        $candidate = trim($candidate);
+        $host = $this->normalizeHost($candidate);
+        $subdomain = $this->extractSubdomain($host, $baseDomains);
+
+        return $subdomain ?: $host;
     }
 
     protected function normalizeDomains(array $baseDomains): array
