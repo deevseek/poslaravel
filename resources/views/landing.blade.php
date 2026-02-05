@@ -248,7 +248,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
                     @foreach ($plans as $index => $plan)
                     <div class="relative flex flex-col p-8 rounded-3xl border transition duration-300 hover:-translate-y-2
-                        {{ $index == 1 ? 'border-blue-500 bg-[#0B1120] shadow-2xl shadow-blue-900/20 z-10 scale-105' : 'border-white/10 bg-[#0B1120]/50' }}">
+                        {{ $index == 2 ? 'border-blue-500 bg-[#0B1120] shadow-2xl shadow-blue-900/20 z-10 scale-105' : 'border-white/10 bg-[#0B1120]/50' }}">
                         
                         @if($index == 2)
                             <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-4 py-1 rounded-full text-xs font-bold tracking-wide uppercase shadow-lg">
