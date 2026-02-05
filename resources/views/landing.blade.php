@@ -59,8 +59,9 @@
                 </div>
                 
                 <h1 class="text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] mb-6">
-                    Kelola Bisnis Servis <br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-emerald-300">Tanpa Pusing Catatan.</span>
+                    Kelola Bisnis Lebih Kuat <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-emerald-300">Dan Terdepan Karena
+Kesiapan Akan Bertemu Kesempatan.</span>
                 </h1>
                 
                 <p class="text-lg text-slate-400 mb-8 leading-relaxed max-w-2xl">
