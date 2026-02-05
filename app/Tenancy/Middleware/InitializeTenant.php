@@ -19,6 +19,10 @@ class InitializeTenant
 
         if (! $tenant) {
             if ($this->tenantManager->isCentralHost($request->getHost())) {
+                if ($this->tenantManager->hasTenantIdentifier($request)) {
+                    abort(404, 'Tenant not found');
+                }
+
                 return $next($request);
             }
 
