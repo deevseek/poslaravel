@@ -2,32 +2,19 @@
 
 namespace App\Support;
 
-use App\Tenancy\Models\Subscription;
-use App\Tenancy\Support\TenantManager;
-
 class SubscriptionFeatureGate
 {
-    public function __construct(private TenantManager $tenantManager)
+    public function __construct(private SubscriptionFeatureService $featureService)
     {
     }
 
     public function filterPermissionsForTenant(array $permissions): ?array
     {
-        $tenant = $this->tenantManager->current();
+        $planFeatures = $this->featureService->currentFeatures();
 
-        if (! $tenant) {
+        if ($planFeatures === null) {
             return null;
         }
-
-        $subscription = Subscription::query()
-            ->with('plan')
-            ->where('tenant_id', $tenant->id)
-            ->latest('start_date')
-            ->first();
-
-        $planFeatures = $subscription?->plan?->features
-            ?? $tenant->plan?->features
-            ?? [];
 
         $featurePermissions = collect(config('modules.subscription_feature_permissions', []));
 

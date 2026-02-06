@@ -82,20 +82,31 @@ class TenantController extends Controller
     {
         $plans = SubscriptionPlan::orderBy('price')->get();
         $tenant->load('latestSubscription');
+        $featureOptions = config('modules.subscription_features', []);
+        $defaultFeatures = $tenant->feature_overrides
+            ?? $tenant->latestSubscription?->plan?->features
+            ?? $tenant->plan?->features
+            ?? [];
 
-        return view('tenants.edit', compact('tenant', 'plans'));
+        return view('tenants.edit', compact('tenant', 'plans', 'featureOptions', 'defaultFeatures'));
     }
 
     public function update(Request $request, Tenant $tenant): RedirectResponse
     {
+        $featureOptions = config('modules.subscription_features', []);
+        $featureValues = collect($featureOptions)->pluck('value')->all();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::in(['active', 'suspended'])],
             'plan_id' => ['nullable', 'exists:subscription_plans,id'],
             'subscription_end_date' => ['nullable', 'date'],
             'auto_renew' => ['nullable', 'boolean'],
+            'feature_overrides' => ['nullable', 'array'],
+            'feature_overrides.*' => ['string', Rule::in($featureValues)],
         ]);
 
+        $validated['feature_overrides'] = $validated['feature_overrides'] ?? [];
         $tenant->update($validated);
         $this->syncSubscription($tenant, $validated);
 
