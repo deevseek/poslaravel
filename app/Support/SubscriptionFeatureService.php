@@ -49,6 +49,11 @@ class SubscriptionFeatureService
         return in_array($feature, $features, true);
     }
 
+    public function currentFeatures(): ?array
+    {
+        return $this->resolveFeatures();
+    }
+
     private function resolveFeatures(): ?array
     {
         if ($this->featuresResolved) {
@@ -63,6 +68,13 @@ class SubscriptionFeatureService
         }
 
         $subscription = $this->currentSubscription();
+        $featureOverrides = $tenant->feature_overrides;
+
+        if (is_array($featureOverrides)) {
+            $this->cachedFeatures = $featureOverrides;
+
+            return $this->cachedFeatures;
+        }
 
         // Gunakan fitur dari subscription terbaru atau fallback ke paket tenant.
         $this->cachedFeatures = $subscription?->plan?->features

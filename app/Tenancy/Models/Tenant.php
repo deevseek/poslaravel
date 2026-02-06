@@ -18,6 +18,11 @@ class Tenant extends Model
         'database_name',
         'status',
         'plan_id',
+        'feature_overrides',
+    ];
+
+    protected $casts = [
+        'feature_overrides' => 'array',
     ];
 
     public function getConnectionName()

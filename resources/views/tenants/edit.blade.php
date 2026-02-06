@@ -95,6 +95,35 @@
                 </div>
             </div>
 
+            <div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Pengaturan Modul Tenant</label>
+                        <p class="mt-1 text-xs text-gray-500">Aktifkan atau matikan modul untuk tenant ini.</p>
+                    </div>
+                </div>
+                <div class="mt-4 grid gap-3 md:grid-cols-2">
+                    @foreach ($featureOptions as $feature)
+                        @php
+                            $featureValue = $feature['value'];
+                            $featureLabel = $feature['label'];
+                        @endphp
+                        <label class="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
+                            <input type="checkbox" name="feature_overrides[]" value="{{ $featureValue }}"
+                                @checked(in_array($featureValue, old('feature_overrides', $defaultFeatures), true))
+                                class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>{{ $featureLabel }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('feature_overrides')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                @error('feature_overrides.*')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div class="flex items-center justify-end gap-3">
                 <a href="{{ route('tenants.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali</a>
                 <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Perubahan</button>
