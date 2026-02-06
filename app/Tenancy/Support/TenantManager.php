@@ -81,6 +81,14 @@ class TenantManager
         return in_array($subdomain, $centralSubdomains, true);
     }
 
+    public function isRootCentralHost(string $host, ?array $baseDomains = null): bool
+    {
+        $host = $this->normalizeHost($host);
+        $baseDomains = $this->normalizeDomains($baseDomains ?? Config::get('tenancy.central_domains', []));
+
+        return in_array($host, $baseDomains, true);
+    }
+
     public function current(): ?Tenant
     {
         return $this->tenant;
