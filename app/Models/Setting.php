@@ -26,6 +26,9 @@ class Setting extends Model
     public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
     public const TENANT_DEFAULT_STATUS = 'tenant_default_status';
     public const TENANT_DEFAULT_FEATURES = 'tenant_default_features';
+    public const TENANT_PAYMENT_BANK_NAME = 'tenant_payment_bank_name';
+    public const TENANT_PAYMENT_ACCOUNT_NAME = 'tenant_payment_account_name';
+    public const TENANT_PAYMENT_ACCOUNT_NUMBER = 'tenant_payment_account_number';
 
     protected $fillable = [
         'key',
