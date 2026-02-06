@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,14 @@ class SupplierController extends Controller
         return view('suppliers.show', compact('supplier'));
     }
 
+    public function print(Supplier $supplier): View
+    {
+        return view('suppliers.receiver-print', [
+            'supplier' => $supplier,
+            'store' => $this->storeProfile(),
+        ]);
+    }
+
     public function edit(Supplier $supplier): View
     {
         return view('suppliers.edit', compact('supplier'));
@@ -66,5 +75,16 @@ class SupplierController extends Controller
         $supplier->delete();
 
         return redirect()->route('suppliers.index')->with('success', 'Supplier berhasil dihapus.');
+    }
+
+    protected function storeProfile(): array
+    {
+        return [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
     }
 }
