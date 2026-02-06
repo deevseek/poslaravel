@@ -66,7 +66,6 @@
         .print-container[data-format="thermal58"] { font-size: 8.5pt; }
     </style>
 
-    <div class="mx-auto max-w-3xl space-y-6">
         <div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
             <div class="flex gap-2">
                 <button type="button" onclick="setFormat('standard')" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">📄 A4</button>
