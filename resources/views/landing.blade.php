@@ -402,6 +402,34 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Bukti Transfer (Opsional)</label>
                                     <input type="file" name="payment_proof" class="w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 file:cursor-pointer cursor-pointer">
                                 </div>
+                                <div class="md:col-span-2">
+                                    @php
+                                        $hasPaymentAccount = filled($paymentAccount['bank_name'] ?? '')
+                                            || filled($paymentAccount['account_name'] ?? '')
+                                            || filled($paymentAccount['account_number'] ?? '');
+                                    @endphp
+                                    <div class="rounded-xl border border-white/10 bg-[#0B1120] p-4 text-xs text-slate-300">
+                                        <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-3">Rekening Pembayaran</p>
+                                        @if ($hasPaymentAccount)
+                                            <div class="grid gap-2 sm:grid-cols-3">
+                                                <div>
+                                                    <p class="text-[10px] text-slate-500">Nama Bank</p>
+                                                    <p class="text-sm font-semibold text-white">{{ $paymentAccount['bank_name'] ?: '-' }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-[10px] text-slate-500">Nama Pemilik</p>
+                                                    <p class="text-sm font-semibold text-white">{{ $paymentAccount['account_name'] ?: '-' }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-[10px] text-slate-500">Nomor Rekening</p>
+                                                    <p class="text-sm font-semibold text-white">{{ $paymentAccount['account_number'] ?: '-' }}</p>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <p class="text-slate-400">Informasi rekening akan ditampilkan setelah admin memperbarui pengaturan pembayaran.</p>
+                                        @endif
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

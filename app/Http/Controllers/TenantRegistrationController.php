@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\TenantRegistrationApproved;
 use App\Mail\TenantRegistrationReceived;
+use App\Models\Setting;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
@@ -34,8 +35,13 @@ class TenantRegistrationController extends Controller
         }
 
         $plans = SubscriptionPlan::orderBy('price')->get();
+        $paymentAccount = [
+            'bank_name' => Setting::getValue(Setting::TENANT_PAYMENT_BANK_NAME, ''),
+            'account_name' => Setting::getValue(Setting::TENANT_PAYMENT_ACCOUNT_NAME, ''),
+            'account_number' => Setting::getValue(Setting::TENANT_PAYMENT_ACCOUNT_NUMBER, ''),
+        ];
 
-        return view('landing', compact('plans'));
+        return view('landing', compact('plans', 'paymentAccount'));
     }
 
     public function store(Request $request): RedirectResponse

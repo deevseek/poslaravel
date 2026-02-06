@@ -72,6 +72,45 @@
                 @enderror
             </div>
 
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Rekening Pembayaran Landing Page</label>
+                    <p class="mt-1 text-xs text-gray-500">Informasi rekening yang ditampilkan pada metode pembayaran di landing page.</p>
+                </div>
+                <div class="grid gap-4 md:grid-cols-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="payment_bank_name">Nama Bank</label>
+                        <input id="payment_bank_name" name="payment_bank_name" type="text"
+                            value="{{ old('payment_bank_name', $paymentBankName) }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                            placeholder="Contoh: BCA">
+                        @error('payment_bank_name')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="payment_account_name">Nama Pemilik Rekening</label>
+                        <input id="payment_account_name" name="payment_account_name" type="text"
+                            value="{{ old('payment_account_name', $paymentAccountName) }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                            placeholder="Contoh: PT Maju Jaya">
+                        @error('payment_account_name')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="payment_account_number">Nomor Rekening</label>
+                        <input id="payment_account_number" name="payment_account_number" type="text"
+                            value="{{ old('payment_account_number', $paymentAccountNumber) }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                            placeholder="Contoh: 1234567890">
+                        @error('payment_account_number')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            </div>
+
             <div class="flex items-center justify-end gap-3">
                 <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
             </div>
