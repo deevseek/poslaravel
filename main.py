@@ -5,11 +5,11 @@ import os
 import time
 from typing import List, Mapping, Optional, Tuple
 
-import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from insightface.app import FaceAnalysis
 from PIL import Image, ImageOps
 
 # ======================================================
@@ -27,35 +27,16 @@ logger = logging.getLogger("face_recognition_service")
 PROJECT_ROOT = os.getenv("FACE_PROJECT_ROOT", os.getcwd())
 STORAGE_ROOT = os.path.join(PROJECT_ROOT, "storage")
 DATASET_DIR = os.getenv("FACE_DATASET_DIR", os.path.join(STORAGE_ROOT, "face_dataset"))
-TRAINER_PATH = os.getenv(
-    "FACE_TRAINER_PATH",
-    os.path.join(STORAGE_ROOT, "face_recognizer", "trainner.yml"),
-)
-CASCADE_PATH = os.getenv("FACE_CASCADE_PATH", "faceclassifier.xml")
-LBPH_THRESHOLD = float(os.getenv("FACE_LBPH_THRESHOLD", "70"))
+EMBEDDINGS_DIR = os.getenv("FACE_EMBEDDINGS_DIR", os.path.join(STORAGE_ROOT, "face_embeddings"))
+INSIGHTFACE_MODEL = os.getenv("FACE_MODEL_NAME", "buffalo_l")
+SIMILARITY_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.5"))
 MAX_SIDE = int(os.getenv("FACE_MAX_SIDE", "1280"))
 MIN_FACE_SIZE = int(os.getenv("FACE_MIN_SIZE", "80"))
 USE_GPU_ENV = os.getenv("FACE_USE_GPU", "auto").lower()
-
-CUDA_DEVICE_COUNT = 0
-CUDA_DEVICE_NAME = None
-if hasattr(cv2, "cuda"):
-    CUDA_DEVICE_COUNT = cv2.cuda.getCudaEnabledDeviceCount()
-    if CUDA_DEVICE_COUNT > 0 and hasattr(cv2.cuda, "DeviceInfo"):
-        CUDA_DEVICE_NAME = cv2.cuda.DeviceInfo(0).name()
-
-USE_CUDA = CUDA_DEVICE_COUNT > 0 and USE_GPU_ENV in {"1", "true", "yes", "on", "auto"}
-
-logger.info(
-    "CUDA status - requested: %s, available: %s, device_count: %s, device_name: %s",
-    USE_GPU_ENV,
-    USE_CUDA,
-    CUDA_DEVICE_COUNT,
-    CUDA_DEVICE_NAME,
-)
+USE_GPU = USE_GPU_ENV in {"1", "true", "yes", "on", "auto"}
 
 os.makedirs(DATASET_DIR, exist_ok=True)
-os.makedirs(os.path.dirname(TRAINER_PATH), exist_ok=True)
+os.makedirs(EMBEDDINGS_DIR, exist_ok=True)
 
 # ======================================================
 # FASTAPI
@@ -83,7 +64,7 @@ def resize_max(rgb: np.ndarray) -> np.ndarray:
     if max_side <= MAX_SIDE:
         return rgb
     scale = MAX_SIDE / max_side
-    return cv2.resize(rgb, (int(width * scale), int(height * scale)))
+    return np.array(Image.fromarray(rgb).resize((int(width * scale), int(height * scale))))
 
 
 def image_from_upload(upload: UploadFile) -> np.ndarray:
@@ -102,97 +83,97 @@ def image_from_base64(b64: str) -> np.ndarray:
     return resize_max(np.array(img))
 
 
-def load_detector() -> cv2.CascadeClassifier:
-    cascade_path = CASCADE_PATH
-    if not os.path.isfile(cascade_path):
-        default_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
-        cascade_path = default_path if os.path.isfile(default_path) else cascade_path
+def init_face_app() -> Tuple[FaceAnalysis, List[str]]:
+    providers = ["CPUExecutionProvider"]
+    if USE_GPU:
+        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
 
-    detector = cv2.CascadeClassifier(cascade_path)
-    if detector.empty():
-        raise RuntimeError(f"Face cascade not found or invalid: {cascade_path}")
+    try:
+        app = FaceAnalysis(name=INSIGHTFACE_MODEL, providers=providers)
+        app.prepare(ctx_id=0 if USE_GPU else -1, det_size=(640, 640))
+    except Exception as exc:
+        if not USE_GPU:
+            raise
+        logger.warning("Failed to init GPU providers for InsightFace: %s", exc)
+        app = FaceAnalysis(name=INSIGHTFACE_MODEL, providers=["CPUExecutionProvider"])
+        app.prepare(ctx_id=-1, det_size=(640, 640))
 
-    logger.info("Using cascade classifier: %s", cascade_path)
-    return detector
-
-
-def build_recognizer():
-    if not hasattr(cv2, "face"):
-        raise RuntimeError("OpenCV face module not available. Use opencv-contrib-python.")
-    return cv2.face.LBPHFaceRecognizer_create()
-
-
-def detect_faces(gray: np.ndarray) -> Tuple[List[Tuple[int, int, int, int]], int]:
-    faces = detector.detectMultiScale(
-        gray,
-        scaleFactor=1.2,
-        minNeighbors=5,
-        minSize=(MIN_FACE_SIZE, MIN_FACE_SIZE),
-    )
-    return list(faces), len(faces)
-
-
-def extract_single_face(gray: np.ndarray) -> Tuple[Optional[np.ndarray], int]:
-    faces, count = detect_faces(gray)
-    if count != 1:
-        return None, count
-    x, y, w, h = faces[0]
-    return gray[y:y+h, x:x+w], count
-
-
-def get_images_and_labels(path: str) -> Tuple[List[np.ndarray], List[int]]:
-    image_paths = [os.path.join(path, f) for f in os.listdir(path)]
-    face_samples: List[np.ndarray] = []
-    ids: List[int] = []
-
-    for image_path in image_paths:
-        if not os.path.isfile(image_path):
-            continue
+    active_providers: List[str] = []
+    detection_model = app.models.get("detection")
+    if detection_model is not None and hasattr(detection_model, "session"):
         try:
-            image_id = int(os.path.basename(image_path).split(".")[1])
+            active_providers = list(detection_model.session.get_providers())
         except Exception:
-            continue
-
-        try:
-            pil_image = Image.open(image_path).convert("L")
-        except Exception:
-            continue
-
-        image_np = np.array(pil_image, "uint8")
-        faces, _ = detect_faces(image_np)
-
-        for (x, y, w, h) in faces:
-            face_samples.append(image_np[y:y+h, x:x+w])
-            ids.append(image_id)
-
-    return face_samples, ids
+            active_providers = []
+    return app, active_providers
 
 
-def train_recognizer() -> bool:
-    faces, ids = get_images_and_labels(DATASET_DIR)
-    if not faces:
-        return False
-    recognizer = build_recognizer()
-    recognizer.train(faces, np.array(ids))
-    recognizer.save(TRAINER_PATH)
-    return True
+def detect_faces(rgb: np.ndarray) -> List:
+    faces = face_app.get(rgb)
+    filtered = []
+    for face in faces:
+        bbox = face.bbox.astype(int)
+        width = bbox[2] - bbox[0]
+        height = bbox[3] - bbox[1]
+        if width >= MIN_FACE_SIZE and height >= MIN_FACE_SIZE:
+            filtered.append(face)
+    return filtered
 
 
-def load_recognizer():
-    if not os.path.isfile(TRAINER_PATH):
-        return None
-    recognizer = build_recognizer()
-    recognizer.read(TRAINER_PATH)
-    return recognizer
+def extract_single_face(rgb: np.ndarray) -> Tuple[Optional[np.ndarray], int]:
+    faces = detect_faces(rgb)
+    if len(faces) != 1:
+        return None, len(faces)
+    face = faces[0]
+    embedding = np.array(face.embedding, dtype=np.float32)
+    return normalize_embedding(embedding), 1
 
 
-def to_gray(rgb: np.ndarray) -> np.ndarray:
-    if USE_CUDA:
-        gpu = cv2.cuda_GpuMat()
-        gpu.upload(rgb)
-        gpu = cv2.cuda.cvtColor(gpu, cv2.COLOR_RGB2GRAY)
-        return gpu.download()
-    return cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+def crop_face(rgb: np.ndarray, face) -> Image.Image:
+    bbox = face.bbox.astype(int)
+    x1, y1, x2, y2 = bbox
+    x1 = max(x1, 0)
+    y1 = max(y1, 0)
+    x2 = min(x2, rgb.shape[1])
+    y2 = min(y2, rgb.shape[0])
+    cropped = rgb[y1:y2, x1:x2]
+    return Image.fromarray(cropped)
+
+
+def normalize_embedding(embedding: np.ndarray) -> np.ndarray:
+    norm = np.linalg.norm(embedding)
+    if norm == 0:
+        return embedding
+    return embedding / norm
+
+
+def user_embedding_path(user_id: int) -> str:
+    return os.path.join(EMBEDDINGS_DIR, f"user_{user_id}.npz")
+
+
+def load_user_embeddings(user_id: int) -> np.ndarray:
+    path = user_embedding_path(user_id)
+    if not os.path.isfile(path):
+        return np.empty((0, 0), dtype=np.float32)
+    data = np.load(path)
+    embeddings = data.get("embeddings")
+    if embeddings is None:
+        return np.empty((0, 0), dtype=np.float32)
+    return embeddings.astype(np.float32)
+
+
+def save_user_embeddings(user_id: int, embeddings: np.ndarray) -> None:
+    path = user_embedding_path(user_id)
+    np.savez_compressed(path, embeddings=embeddings)
+
+
+def best_similarity(embedding: np.ndarray, candidates: np.ndarray) -> float:
+    if candidates.size == 0:
+        return -1.0
+    candidate_norms = np.linalg.norm(candidates, axis=1, keepdims=True)
+    candidate_norms[candidate_norms == 0] = 1.0
+    normalized = candidates / candidate_norms
+    return float(np.max(normalized @ embedding))
 
 
 async def load_image_payload(
@@ -252,7 +233,12 @@ def resolve_employee_id(
 # ======================================================
 # INIT
 # ======================================================
-detector = load_detector()
+face_app, active_providers = init_face_app()
+logger.info(
+    "InsightFace ready - model: %s, providers: %s",
+    INSIGHTFACE_MODEL,
+    active_providers or ["unknown"],
+)
 
 # ======================================================
 # HEALTH
@@ -261,12 +247,12 @@ detector = load_detector()
 def health():
     return {
         "ok": True,
-        "engine": "opencv-lbph-cuda" if USE_CUDA else "opencv-lbph-cpu",
-        "threshold": LBPH_THRESHOLD,
+        "engine": "insightface",
+        "model": INSIGHTFACE_MODEL,
+        "threshold": SIMILARITY_THRESHOLD,
+        "providers": active_providers or ["unknown"],
         "gpu": {
-            "enabled": USE_CUDA,
-            "device_count": CUDA_DEVICE_COUNT,
-            "device_name": CUDA_DEVICE_NAME,
+            "enabled": USE_GPU,
         },
     }
 
@@ -287,29 +273,35 @@ async def register_face(
     if error is not None:
         return error
 
-    gray = to_gray(rgb)
-    face, count = extract_single_face(gray)
-    if face is None:
+    faces = detect_faces(rgb)
+    if len(faces) != 1:
         return JSONResponse(
             {
                 "error": "face_not_found",
-                "faces_detected": count,
+                "faces_detected": len(faces),
                 "message": "Pastikan foto hanya berisi satu wajah.",
             },
             status_code=422,
         )
 
+    face = faces[0]
+    embedding = normalize_embedding(np.array(face.embedding, dtype=np.float32))
     filename = f"User.{resolved_id}.{now_tag()}.jpg"
     filepath = os.path.join(DATASET_DIR, filename)
-    cv2.imwrite(filepath, face)
-    trained = train_recognizer()
+    crop_face(rgb, face).save(filepath)
+
+    existing_embeddings = load_user_embeddings(resolved_id)
+    if existing_embeddings.size == 0:
+        embeddings = embedding.reshape(1, -1)
+    else:
+        embeddings = np.vstack([existing_embeddings, embedding])
+    save_user_embeddings(resolved_id, embeddings)
 
     return {
         "success": True,
         "registered": True,
         "user_id": str(resolved_id),
-        "faces_detected": count,
-        "trained": trained,
+        "faces_detected": len(faces),
     }
 
 
@@ -340,9 +332,8 @@ async def verify_face(
     if id_error is not None:
         return id_error
 
-    gray = to_gray(rgb)
-    face, count = extract_single_face(gray)
-    if face is None:
+    embedding, count = extract_single_face(rgb)
+    if embedding is None:
         return JSONResponse(
             {
                 "error": "face_not_found",
@@ -352,13 +343,13 @@ async def verify_face(
             status_code=422,
         )
 
-    recognizer = load_recognizer()
-    if recognizer is None:
+    user_embeddings = load_user_embeddings(resolved_id)
+    if user_embeddings.size == 0:
         return JSONResponse({"error": "model_not_trained"}, status_code=503)
 
-    predicted_id, confidence = recognizer.predict(face)
-    within_threshold = confidence <= LBPH_THRESHOLD
-    same_person = predicted_id == resolved_id
+    similarity = best_similarity(embedding, user_embeddings)
+    within_threshold = similarity >= SIMILARITY_THRESHOLD
+    same_person = within_threshold
     matched = within_threshold and same_person
 
     if not matched:
@@ -366,9 +357,9 @@ async def verify_face(
             {
                 "success": False,
                 "matched": False,
-                "error": "face_mismatch" if within_threshold else "face_not_matched",
-                "confidence": float(confidence),
-                "user_id": str(predicted_id),
+                "error": "face_not_matched",
+                "confidence": float(similarity),
+                "user_id": str(resolved_id),
                 "requested_user_id": str(resolved_id),
                 "faces_detected": count,
             },
@@ -378,8 +369,8 @@ async def verify_face(
     return {
         "success": True,
         "matched": True,
-        "confidence": float(confidence),
-        "user_id": str(predicted_id),
+        "confidence": float(similarity),
+        "user_id": str(resolved_id),
         "requested_user_id": str(resolved_id),
         "faces_detected": count,
     }
@@ -395,9 +386,8 @@ async def identify_face(
     if error is not None:
         return error
 
-    gray = to_gray(rgb)
-    face, count = extract_single_face(gray)
-    if face is None:
+    embedding, count = extract_single_face(rgb)
+    if embedding is None:
         return JSONResponse(
             {
                 "error": "face_not_found",
@@ -407,17 +397,31 @@ async def identify_face(
             status_code=422,
         )
 
-    recognizer = load_recognizer()
-    if recognizer is None:
+    user_files = [f for f in os.listdir(EMBEDDINGS_DIR) if f.startswith("user_") and f.endswith(".npz")]
+    if not user_files:
         return JSONResponse({"error": "model_not_trained"}, status_code=503)
 
-    predicted_id, confidence = recognizer.predict(face)
-    matched = confidence <= LBPH_THRESHOLD
+    best_user_id: Optional[int] = None
+    best_score = -1.0
+    for file_name in user_files:
+        try:
+            user_id = int(file_name.split("_", 1)[1].split(".", 1)[0])
+        except (IndexError, ValueError):
+            continue
+        user_embeddings = load_user_embeddings(user_id)
+        if user_embeddings.size == 0:
+            continue
+        score = best_similarity(embedding, user_embeddings)
+        if score > best_score:
+            best_score = score
+            best_user_id = user_id
+
+    matched = best_user_id is not None and best_score >= SIMILARITY_THRESHOLD
 
     return {
         "success": True,
         "matched": matched,
-        "confidence": float(confidence),
-        "user_id": str(predicted_id),
+        "confidence": float(best_score if best_score >= 0 else 0.0),
+        "user_id": str(best_user_id) if best_user_id is not None else None,
         "faces_detected": count,
     }
