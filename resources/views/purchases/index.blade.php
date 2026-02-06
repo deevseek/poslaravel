@@ -62,8 +62,7 @@
                                 <div class="flex flex-col gap-2">
                                     @permission('purchase.print')
                                         <a href="{{ route('purchases.receiver.print', $purchase) }}"
-                                            class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak
-                                            Penerima</a>
+                                            class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak</a>
                                     @endpermission
                                     @permission('purchase.delete')
                                         <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
