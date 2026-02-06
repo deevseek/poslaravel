@@ -69,7 +69,10 @@
                                             onsubmit="return confirm('Yakin ingin menghapus pembelian ini?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
+                                            <button type="submit"
+                                                class="inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-100">
+                                                Hapus
+                                            </button>
                                         </form>
                                     @endpermission
                                 </div>
