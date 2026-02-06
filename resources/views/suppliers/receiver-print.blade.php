@@ -115,13 +115,13 @@
             <table>
                 <tr>
                     <td width="50%">
-                        <div style="font-size: 10pt; margin-bottom: 3px;">[ SUPPLIER ]</div>
+                        <div style="font-size: 10pt; margin-bottom: 3px;">[ PENERIMA ]</div>
                         <div>{{ $supplier->name }}</div>
                         <div style="font-size: 9pt;">{{ $supplier->address ?? '-' }}</div>
                         <div style="font-size: 9pt;">Telp: {{ $supplier->phone ?? '-' }}</div>
                     </td>
                     <td width="50%">
-                        <div style="font-size: 10pt; margin-bottom: 3px;">[ PENERIMA ]</div>
+                        <div style="font-size: 10pt; margin-bottom: 3px;">[ PENGIRIM ]</div>
                         <div>{{ $store['name'] ?? '-' }}</div>
                         <div style="font-size: 9pt;">{{ $store['address'] ?? '-' }}</div>
                         <div style="font-size: 9pt;">Telp: {{ $store['phone'] ?? '-' }}</div>
@@ -141,7 +141,7 @@
                     <col style="width: 5%">
                     <col style="width: 65%">
                 </colgroup>
-                <tr><td>SUPPLIER</td><td>:</td><td>{{ $supplier->name }}</td></tr>
+                <tr><td>PENERIMA</td><td>:</td><td>{{ $supplier->name }}</td></tr>
                 <tr><td>ALAMAT</td><td>:</td><td>{{ $supplier->address ?? '-' }}</td></tr>
                 <tr><td>TELP</td><td>:</td><td>{{ $supplier->phone ?? '-' }}</td></tr>
             </table>
@@ -152,7 +152,7 @@
                     <col style="width: 5%">
                     <col style="width: 65%">
                 </colgroup>
-                <tr><td>PENERIMA</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
+                <tr><td>PENGIRIM</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
                 <tr><td>ALAMAT</td><td>:</td><td>{{ $store['address'] ?? '-' }}</td></tr>
                 <tr><td>TELP</td><td>:</td><td>{{ $store['phone'] ?? '-' }}</td></tr>
             </table>
