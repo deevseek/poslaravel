@@ -23,7 +23,7 @@
         left: 0;
         top: 0;
         width: 100%;
-        padding: 5mm;
+        padding: 5mm 10mm;
         box-sizing: border-box;
     }
     .no-print { display: none !important; }
