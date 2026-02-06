@@ -6,6 +6,13 @@
                 {{ session('success') }}
             </div>
         @endif
+        @if (session('wa_notification_link'))
+            <script>
+                window.addEventListener('load', () => {
+                    window.open(@json(session('wa_notification_link')), '_blank');
+                });
+            </script>
+        @endif
 
         @if ($errors->any())
             <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 border border-red-200">
