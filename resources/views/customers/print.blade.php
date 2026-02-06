@@ -41,7 +41,7 @@
     color: #000;
     line-height: 1.2;
     margin: 0 auto;
-    font-weight: bold; /* Base Bold */
+    font-weight: normal; /* Base Bold */
 }
 
 /* MEMAKSA SEMUA MENJADI BOLD (Konsisten dengan script lain) */
