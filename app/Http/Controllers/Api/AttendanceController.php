@@ -82,7 +82,20 @@ class AttendanceController extends BaseApiResourceController
             'location_longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
 
-        $employee = Employee::find($validated['employee_id']);
+        $authEmployeeId = $request->user()?->employee?->id;
+        if (! $authEmployeeId) {
+            throw ValidationException::withMessages([
+                'employee_id' => 'Akun login belum terhubung dengan data karyawan.',
+            ]);
+        }
+
+        if ((int) $validated['employee_id'] !== (int) $authEmployeeId) {
+            throw ValidationException::withMessages([
+                'face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login',
+            ]);
+        }
+
+        $employee = Employee::find($authEmployeeId);
 
         if (! $employee?->face_recognition_registered_at) {
             throw ValidationException::withMessages([
@@ -97,12 +110,11 @@ class AttendanceController extends BaseApiResourceController
                 ]);
             }
 
-            $verification = $this->faceRecognition->verifyFace(
-                $validated['face_recognition_snapshot'],
-                (string) $employee->id,
+            $identification = $this->faceRecognition->identifyFace(
+                $validated['face_recognition_snapshot']
             );
 
-            $facesDetected = $verification['faces_detected'] ?? null;
+            $facesDetected = $identification['faces_detected'] ?? null;
 
             if ($facesDetected === 0) {
                 throw ValidationException::withMessages([
@@ -116,15 +128,29 @@ class AttendanceController extends BaseApiResourceController
                 ]);
             }
 
-            if (! empty($verification['error'])) {
+            if (! empty($identification['error'])) {
                 throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError($verification['error']),
+                    'face_recognition_snapshot' => $this->mapFaceRecognitionError($identification['error']),
                 ]);
             }
 
-            if (empty($verification['matched'])) {
+            if (empty($identification['matched']) || empty($identification['user_id'])) {
                 throw ValidationException::withMessages([
                     'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
+                ]);
+            }
+
+            $confidenceThreshold = max(0.75, (float) config('attendance.confidence_threshold', 0.8));
+            $confidenceScore = $identification['confidence'] ?? null;
+            if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
+                throw ValidationException::withMessages([
+                    'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
+                ]);
+            }
+
+            if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
+                throw ValidationException::withMessages([
+                    'face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login',
                 ]);
             }
         } catch (FaceApiUnavailableException $exception) {
