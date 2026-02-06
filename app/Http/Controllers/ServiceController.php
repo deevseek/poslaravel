@@ -76,7 +76,7 @@ class ServiceController extends Controller
         return view('services.create', compact('customers'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ServiceWhatsAppNotification $whatsAppNotification): RedirectResponse
     {
         $validated = $request->validate([
             'customer_id' => ['nullable', 'exists:customers,id', 'required_without:customer_name'],
@@ -123,7 +123,23 @@ class ServiceController extends Controller
 
         $service->addLog('Service dibuat');
 
-        return redirect()->route('services.show', $service)->with('success', 'Service berhasil dicatat.');
+        $whatsAppLink = null;
+        $notifications = $whatsAppNotification->forService($service);
+        foreach ($notifications['items'] as $item) {
+            if ($item['key'] === 'created') {
+                $whatsAppLink = $item['link'];
+                break;
+            }
+        }
+
+        $redirect = redirect()->route('services.show', $service)
+            ->with('success', 'Service berhasil dicatat.');
+
+        if ($whatsAppLink) {
+            $redirect->with('wa_notification_link', $whatsAppLink);
+        }
+
+        return $redirect;
     }
 
     public function show(Service $service, ServiceWhatsAppNotification $whatsAppNotification): View
