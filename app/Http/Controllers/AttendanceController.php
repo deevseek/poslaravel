@@ -18,6 +18,9 @@ use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
+    private const OUT_OF_RADIUS_MESSAGE = 'Anda berada di luar radius absensi (maksimal 20 meter).';
+    private const FACE_MISMATCH_MESSAGE = 'Wajah tidak sesuai dengan akun login';
+
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
     )
@@ -77,9 +80,9 @@ class AttendanceController extends Controller
             }
 
             if ((int) $validated['employee_id'] !== (int) $authEmployeeId) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login'])
-                    ->withInput();
+                return redirect()
+                    ->route('attendances.index')
+                    ->with('error', self::FACE_MISMATCH_MESSAGE);
             }
 
             $employee = Employee::find($authEmployeeId);
@@ -135,9 +138,9 @@ class AttendanceController extends Controller
             }
 
             if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login'])
-                    ->withInput();
+                return redirect()
+                    ->route('attendances.index')
+                    ->with('error', self::FACE_MISMATCH_MESSAGE);
             }
         } catch (FaceApiUnavailableException $exception) {
             Log::warning('Face API unavailable during attendance verify.', [
@@ -163,6 +166,12 @@ class AttendanceController extends Controller
             (float) $validated['location_longitude'],
         );
         if ($locationError) {
+            if ($locationError === self::OUT_OF_RADIUS_MESSAGE) {
+                return redirect()
+                    ->route('attendances.index')
+                    ->with('error', $locationError);
+            }
+
             return back()
                 ->withErrors(['location_latitude' => $locationError])
                 ->withInput();
@@ -398,7 +407,7 @@ class AttendanceController extends Controller
         );
 
         if ($distance > 20) {
-            return 'Anda berada di luar radius absensi (maksimal 20 meter).';
+            return self::OUT_OF_RADIUS_MESSAGE;
         }
 
         return null;
