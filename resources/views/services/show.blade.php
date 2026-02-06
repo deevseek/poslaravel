@@ -9,7 +9,11 @@
         @if (session('wa_notification_link'))
             <script>
                 window.addEventListener('load', () => {
-                    window.open(@json(session('wa_notification_link')), '_blank');
+                    const waLink = @json(session('wa_notification_link'));
+                    const waWindow = window.open(waLink, '_blank');
+                    if (!waWindow) {
+                        window.location.href = waLink;
+                    }
                 });
             </script>
         @endif
