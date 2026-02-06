@@ -51,6 +51,8 @@ class CustomerController extends Controller
     // POST /api/v1/customers
     public function store(Request $request)
     {
+        $request->merge($this->normalizedInput($request));
+
         $validated = $request->validate([
             'name' => 'required|string',
             'email' => 'nullable|email|unique:customers',
@@ -66,11 +68,13 @@ class CustomerController extends Controller
     // PATCH /api/v1/customers/{id}
     public function update(Request $request, Customer $customer)
     {
+        $request->merge($this->normalizedInput($request));
+
         $validated = $request->validate([
             'name' => 'sometimes|string',
-            'email' => 'sometimes|email|unique:customers,email,' . $customer->id,
-            'phone' => 'sometimes|string',
-            'address' => 'sometimes|string',
+            'email' => 'sometimes|nullable|email|unique:customers,email,' . $customer->id,
+            'phone' => 'sometimes|nullable|string',
+            'address' => 'sometimes|nullable|string',
         ]);
 
         $customer->update($validated);
@@ -84,5 +88,23 @@ class CustomerController extends Controller
         $customer->delete();
 
         return response()->json(['message' => 'Deleted.']);
+    }
+
+    private function normalizedInput(Request $request): array
+    {
+        $input = collect($request->all())
+            ->only(['name', 'email', 'phone', 'address'])
+            ->all();
+
+        foreach ($input as $key => $value) {
+            if (!is_string($value)) {
+                continue;
+            }
+
+            $value = trim($value);
+            $input[$key] = $value === '' ? null : $value;
+        }
+
+        return $input;
     }
 }
