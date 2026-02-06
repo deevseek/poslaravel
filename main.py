@@ -1,4 +1,6 @@
 import base64
+import importlib
+import importlib.util
 import io
 import logging
 import os
@@ -9,7 +11,6 @@ import numpy as np
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from insightface.app import FaceAnalysis
 from PIL import Image, ImageOps
 
 # ======================================================
@@ -83,19 +84,34 @@ def image_from_base64(b64: str) -> np.ndarray:
     return resize_max(np.array(img))
 
 
-def init_face_app() -> Tuple[FaceAnalysis, List[str]]:
+def load_face_analysis():
+    if importlib.util.find_spec("insightface.app") is None:
+        return None
+    module = importlib.import_module("insightface.app")
+    return module.FaceAnalysis
+
+
+def init_face_app() -> Tuple[Optional[object], List[str], Optional[str]]:
+    face_analysis_cls = load_face_analysis()
+    if face_analysis_cls is None:
+        return (
+            None,
+            [],
+            "InsightFace module not found. Install with: pip install insightface",
+        )
+
     providers = ["CPUExecutionProvider"]
     if USE_GPU:
         providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
 
     try:
-        app = FaceAnalysis(name=INSIGHTFACE_MODEL, providers=providers)
+        app = face_analysis_cls(name=INSIGHTFACE_MODEL, providers=providers)
         app.prepare(ctx_id=0 if USE_GPU else -1, det_size=(640, 640))
     except Exception as exc:
         if not USE_GPU:
             raise
         logger.warning("Failed to init GPU providers for InsightFace: %s", exc)
-        app = FaceAnalysis(name=INSIGHTFACE_MODEL, providers=["CPUExecutionProvider"])
+        app = face_analysis_cls(name=INSIGHTFACE_MODEL, providers=["CPUExecutionProvider"])
         app.prepare(ctx_id=-1, det_size=(640, 640))
 
     active_providers: List[str] = []
@@ -105,7 +121,19 @@ def init_face_app() -> Tuple[FaceAnalysis, List[str]]:
             active_providers = list(detection_model.session.get_providers())
         except Exception:
             active_providers = []
-    return app, active_providers
+    return app, active_providers, None
+
+
+def ensure_face_engine() -> Optional[JSONResponse]:
+    if face_app is not None:
+        return None
+    return JSONResponse(
+        {
+            "error": "insightface_unavailable",
+            "message": face_app_error or "InsightFace is not available.",
+        },
+        status_code=503,
+    )
 
 
 def detect_faces(rgb: np.ndarray) -> List:
@@ -233,12 +261,15 @@ def resolve_employee_id(
 # ======================================================
 # INIT
 # ======================================================
-face_app, active_providers = init_face_app()
-logger.info(
-    "InsightFace ready - model: %s, providers: %s",
-    INSIGHTFACE_MODEL,
-    active_providers or ["unknown"],
-)
+face_app, active_providers, face_app_error = init_face_app()
+if face_app is None:
+    logger.error("InsightFace unavailable: %s", face_app_error)
+else:
+    logger.info(
+        "InsightFace ready - model: %s, providers: %s",
+        INSIGHTFACE_MODEL,
+        active_providers or ["unknown"],
+    )
 
 # ======================================================
 # HEALTH
@@ -248,12 +279,14 @@ def health():
     return {
         "ok": True,
         "engine": "insightface",
+        "available": face_app is not None,
         "model": INSIGHTFACE_MODEL,
         "threshold": SIMILARITY_THRESHOLD,
         "providers": active_providers or ["unknown"],
         "gpu": {
             "enabled": USE_GPU,
         },
+        "error": face_app_error,
     }
 
 
@@ -265,6 +298,9 @@ async def register_face(
     employee_id: Optional[str] = Form(None),
     user_id: Optional[str] = Form(None),
 ):
+    error = ensure_face_engine()
+    if error is not None:
+        return error
     rgb, error, payload = await load_image_payload(request, image)
     if error is not None:
         return error
@@ -324,6 +360,9 @@ async def verify_face(
     employee_id: Optional[str] = Form(None),
     user_id: Optional[str] = Form(None),
 ):
+    error = ensure_face_engine()
+    if error is not None:
+        return error
     rgb, error, payload = await load_image_payload(request, image)
     if error is not None:
         return error
@@ -382,6 +421,9 @@ async def identify_face(
     request: Request,
     image: Optional[UploadFile] = File(None),
 ):
+    error = ensure_face_engine()
+    if error is not None:
+        return error
     rgb, error, payload = await load_image_payload(request, image)
     if error is not None:
         return error
