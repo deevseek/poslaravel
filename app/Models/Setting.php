@@ -38,4 +38,21 @@ class Setting extends Model
     {
         return static::updateOrCreate(['key' => $key], ['value' => (string) $value]);
     }
+
+    public static function getNumericValue(string $key): ?float
+    {
+        $value = static::getValue($key);
+
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)) {
+            $normalized = str_replace(',', '.', trim($value));
+
+            return is_numeric($normalized) ? (float) $normalized : null;
+        }
+
+        return is_numeric($value) ? (float) $value : null;
+    }
 }
