@@ -100,8 +100,6 @@
             </div>
 
             <div class="thermal-only">
-                <div class="text-center" style="font-size: 11pt;">CETAK ALAMAT CUSTOMER</div>
-                <div class="text-center" style="font-size: 9pt;">{{ now()->format('d/m/Y H:i') }}</div>
                 <div class="line-double"></div>
                 <table>
                     <colgroup>
