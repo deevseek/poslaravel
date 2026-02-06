@@ -36,7 +36,7 @@
         .receiver-container {
             font-family: 'Courier New', Courier, monospace;
             font-size: 10pt;
-            font-weight: bold;
+            font-weight: normal;
             line-height: 1.2;
             color: #000;
             margin: 0 auto;
