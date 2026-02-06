@@ -196,6 +196,20 @@ class PurchaseController extends Controller
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dihapus.');
     }
 
+    public function printReceiver(Purchase $purchase): View
+    {
+        $purchase->load('supplier');
+
+        if (! $purchase->supplier) {
+            abort(404);
+        }
+
+        return view('purchases.receiver-print', [
+            'purchase' => $purchase,
+            'store' => $this->storeProfile(),
+        ]);
+    }
+
     protected function generateInvoiceNumber(): string
     {
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'PB');
@@ -204,5 +218,16 @@ class PurchaseController extends Controller
         $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
 
         return $prefix . '-' . $date . '-' . str_pad((string) $countToday, $padding, '0', STR_PAD_LEFT);
+    }
+
+    protected function storeProfile(): array
+    {
+        return [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
     }
 }

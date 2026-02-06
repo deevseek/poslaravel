@@ -59,14 +59,21 @@
                                 </ul>
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
-                                @permission('purchase.delete')
-                                    <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
-                                        onsubmit="return confirm('Yakin ingin menghapus pembelian ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
-                                    </form>
-                                @endpermission
+                                <div class="flex flex-col gap-2">
+                                    @permission('purchase.print')
+                                        <a href="{{ route('purchases.receiver.print', $purchase) }}"
+                                            class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak
+                                            Penerima</a>
+                                    @endpermission
+                                    @permission('purchase.delete')
+                                        <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
+                                            onsubmit="return confirm('Yakin ingin menghapus pembelian ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-red-600 hover:text-red-700">Hapus</button>
+                                        </form>
+                                    @endpermission
+                                </div>
                             </td>
                         </tr>
                     @empty
