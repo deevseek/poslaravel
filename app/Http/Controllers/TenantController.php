@@ -122,6 +122,21 @@ class TenantController extends Controller
         $tenantConnection = config('tenancy.tenant_connection', 'tenant');
         $previousDefaultConnection = config('database.default');
         $previousTenantDatabase = config("database.connections.{$tenantConnection}.database");
+        $centralConnection = config('tenancy.central_connection', $previousDefaultConnection);
+        $centralDatabase = config("database.connections.{$centralConnection}.database");
+        $tenantDatabase = $tenant->database_name;
+
+        if (! $tenantDatabase) {
+            return redirect()
+                ->route('tenants.index')
+                ->withErrors(['general' => 'Database tenant tidak ditemukan. Reset dibatalkan.']);
+        }
+
+        if ($centralDatabase && $tenantDatabase === $centralDatabase) {
+            return redirect()
+                ->route('tenants.index')
+                ->withErrors(['general' => 'Database tenant sama dengan database pusat. Reset dibatalkan untuk mencegah penghapusan data pusat.']);
+        }
 
         try {
             $tenantManager->switchToTenantConnection($tenant);
