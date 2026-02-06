@@ -57,14 +57,9 @@ class AttendanceController extends Controller
                 'required',
                 'exists:employees,id',
             ],
-            'attendance_date' => ['required', 'date'],
+            'attendance_date' => ['required_if:attendance_type,checkin', 'date'],
             'check_in_time' => ['required_if:attendance_type,checkin', 'nullable', 'date_format:H:i'],
-            'check_out_time' => [
-                'required_if:attendance_type,checkout',
-                'nullable',
-                'date_format:H:i',
-                'prohibited_if:attendance_type,checkin',
-            ],
+            'check_out_time' => ['nullable', 'date_format:H:i', 'prohibited_if:attendance_type,checkin'],
             'note' => ['nullable', 'string', 'max:500'],
             'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
             'location_latitude' => ['required', 'numeric', 'between:-90,90'],
@@ -177,8 +172,12 @@ class AttendanceController extends Controller
                 ->withInput();
         }
 
+        $attendanceDate = $validated['attendance_type'] === 'checkout'
+            ? Carbon::today()->toDateString()
+            : $validated['attendance_date'];
+
         $attendance = Attendance::where('employee_id', $employee->id)
-            ->where('attendance_date', $validated['attendance_date'])
+            ->where('attendance_date', $attendanceDate)
             ->first();
 
         $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
@@ -187,29 +186,23 @@ class AttendanceController extends Controller
         $workEndTime = Carbon::createFromFormat('H:i', $workEnd);
 
         if ($validated['attendance_type'] === 'checkout') {
-            if (! $attendance) {
+            if (! $attendance || ! $attendance->check_in_time) {
                 return back()
-                    ->withErrors(['employee_id' => 'Belum ada data check-in untuk karyawan dan tanggal tersebut.'])
+                    ->withErrors(['employee_id' => 'Anda belum melakukan check-in'])
                     ->withInput();
             }
 
             if ($attendance->check_out_time) {
                 return back()
-                    ->withErrors(['check_out_time' => 'Checkout untuk karyawan dan tanggal tersebut sudah tercatat.'])
+                    ->withErrors(['check_out_time' => 'Anda sudah melakukan check-out hari ini'])
                     ->withInput();
             }
 
             $checkIn = Carbon::parse($attendance->check_in_time);
-            $checkOut = Carbon::parse($validated['check_out_time']);
-
-            if ($checkOut->lessThan($checkIn)) {
-                return back()
-                    ->withErrors(['check_out_time' => 'Jam check-out harus setelah jam check-in.'])
-                    ->withInput();
-            }
+            $checkOut = Carbon::now();
 
             $attendance->update([
-                'check_out_time' => $validated['check_out_time'],
+                'check_out_time' => $checkOut->format('H:i'),
                 'status' => $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime),
                 'late_minutes' => $attendance->late_minutes ?? $this->calculateLateMinutes($checkIn, $workStartTime),
                 'note' => $validated['note'] ?? $attendance->note,
