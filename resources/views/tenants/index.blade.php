@@ -65,6 +65,65 @@
         </div>
     </div>
 
+    <div class="mb-6 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-semibold text-gray-900">Filter Tenant</h2>
+                <p class="text-sm text-gray-600">Cari tenant berdasarkan nama, subdomain, status, atau paket.</p>
+            </div>
+            <span class="text-sm text-gray-500">
+                Menampilkan {{ $tenants->total() }} tenant
+            </span>
+        </div>
+
+        <form method="GET" action="{{ route('tenants.index') }}" class="mt-4 grid gap-4 md:grid-cols-4">
+            <div>
+                <label for="search" class="text-xs font-semibold uppercase text-gray-500">Pencarian</label>
+                <input
+                    id="search"
+                    name="search"
+                    type="text"
+                    value="{{ $filters['search'] ?? '' }}"
+                    placeholder="Nama atau subdomain"
+                    class="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+            </div>
+            <div>
+                <label for="status" class="text-xs font-semibold uppercase text-gray-500">Status</label>
+                <select
+                    id="status"
+                    name="status"
+                    class="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                >
+                    <option value="">Semua Status</option>
+                    <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                    <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>Ditangguhkan</option>
+                </select>
+            </div>
+            <div>
+                <label for="plan_id" class="text-xs font-semibold uppercase text-gray-500">Paket</label>
+                <select
+                    id="plan_id"
+                    name="plan_id"
+                    class="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                >
+                    <option value="">Semua Paket</option>
+                    @foreach ($plans as $plan)
+                        <option value="{{ $plan->id }}" @selected(($filters['plan_id'] ?? '') == $plan->id)>{{ $plan->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                    Terapkan Filter
+                </button>
+                <a href="{{ route('tenants.index') }}" class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
