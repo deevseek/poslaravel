@@ -240,9 +240,23 @@
                     }
 
                     detName.textContent = data.employee.name;
+                    const attendanceType = document.querySelector('input[name="attendance_type"]:checked')?.value;
+
+                    if (data.already_attended && attendanceType === 'checkin') {
+                        detStatus.textContent = "Anda sudah melakukan absensi hari ini.";
+                        isScanning = false;
+                        return;
+                    }
+
+                    if (data.has_checked_out && attendanceType === 'checkout') {
+                        detStatus.textContent = "Anda sudah melakukan checkout hari ini.";
+                        isScanning = false;
+                        return;
+                    }
+
                     detStatus.textContent = "Wajah dikenali! Menyimpan...";
                     employeeSelect.value = data.employee.id;
-                    
+
                     // Submit otomatis jika berhasil
                     setTimeout(() => form.submit(), 1500);
                 } else {
