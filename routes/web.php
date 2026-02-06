@@ -111,9 +111,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('purchases', 'index')->name('purchases.index')->middleware(['feature:purchase', 'can:purchase.view']);
         Route::get('purchases/create', 'create')->name('purchases.create')->middleware(['feature:purchase', 'can:purchase.create']);
         Route::post('purchases', 'store')->name('purchases.store')->middleware(['feature:purchase', 'can:purchase.create']);
-        Route::get('purchases/{purchase}/receiver-print', 'printReceiver')
-            ->name('purchases.receiver.print')
-            ->middleware(['feature:purchase', 'can:purchase.print']);
         Route::delete('purchases/{purchase}', 'destroy')->name('purchases.destroy')->middleware(['feature:purchase', 'can:purchase.delete']);
     });
 

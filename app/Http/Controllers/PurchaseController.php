@@ -196,19 +196,6 @@ class PurchaseController extends Controller
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dihapus.');
     }
 
-    public function printReceiver(Purchase $purchase): View
-    {
-        $purchase->load('supplier');
-
-        if (! $purchase->supplier) {
-            abort(404);
-        }
-
-        return view('purchases.receiver-print', [
-            'purchase' => $purchase,
-        ]);
-    }
-
     protected function generateInvoiceNumber(): string
     {
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'PB');

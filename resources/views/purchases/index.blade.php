@@ -60,10 +60,6 @@
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
                                 <div class="flex flex-col gap-2">
-                                    @permission('purchase.print')
-                                        <a href="{{ route('purchases.receiver.print', $purchase) }}"
-                                            class="inline-flex w-full items-center justify-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-100">Cetak</a>
-                                    @endpermission
                                     @permission('purchase.delete')
                                         <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
                                             onsubmit="return confirm('Yakin ingin menghapus pembelian ini?')">
