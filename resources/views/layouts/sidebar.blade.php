@@ -195,9 +195,9 @@
             </div>
 
             {{-- TENANT (CENTRAL ONLY) --}}
-            @if($isCentralDomain)
-                @feature('tenants')
-                    @permission('tenant.manage')
+            @feature('tenants')
+                @permission('tenant.manage')
+                    @if($isCentralDomain)
                         <div class="space-y-2">
                             <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Tenant</p>
                             <div class="space-y-1">
@@ -215,9 +215,13 @@
                                 </a>
                             </div>
                         </div>
-                    @endpermission
-                @endfeature
-            @endif
+                    @else
+                        <div class="px-4 py-3 text-xs text-slate-400">
+                            Modul tenant hanya tersedia di domain pusat.
+                        </div>
+                    @endif
+                @endpermission
+            @endfeature
 
             {{-- GARANSI --}}
             @feature('warranty')
