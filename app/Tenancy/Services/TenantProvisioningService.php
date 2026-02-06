@@ -2,6 +2,7 @@
 
 namespace App\Tenancy\Services;
 
+use App\Models\Setting;
 use App\Models\Role;
 use App\Models\User;
 use App\Tenancy\Models\Subscription;
@@ -24,6 +25,15 @@ class TenantProvisioningService
     public function provision(array $payload): Tenant
     {
         $centralConnection = Config::get('tenancy.central_connection', 'mysql');
+        $settings = Setting::on($centralConnection)
+            ->whereIn('key', [
+                Setting::TENANT_DEFAULT_PLAN_ID,
+                Setting::TENANT_DEFAULT_STATUS,
+                Setting::TENANT_DEFAULT_FEATURES,
+            ])->pluck('value', 'key');
+        $featureOverrides = $payload['feature_overrides'] ?? $this->resolveDefaultFeatures($settings);
+        $planId = $payload['plan_id'] ?? $this->resolveDefaultPlan($settings);
+        $status = $this->resolveDefaultStatus($settings);
         $subdomain = Str::slug($payload['subdomain']);
         $databaseName = $this->makeDatabaseName($subdomain, $centralConnection);
 
@@ -31,16 +41,17 @@ class TenantProvisioningService
         $this->runMigrations($databaseName);
         $this->seedTenant($databaseName, $payload, $centralConnection);
 
-        return DB::connection($centralConnection)->transaction(function () use ($payload, $databaseName, $subdomain) {
+        return DB::connection($centralConnection)->transaction(function () use ($payload, $databaseName, $subdomain, $planId, $status, $featureOverrides) {
             $tenant = Tenant::create([
                 'name' => $payload['name'],
                 'subdomain' => $subdomain,
                 'database_name' => $databaseName,
-                'status' => 'active',
-                'plan_id' => $payload['plan_id'] ?? null,
+                'status' => $payload['status'] ?? $status,
+                'plan_id' => $planId,
+                'feature_overrides' => $featureOverrides,
             ]);
 
-            $this->attachSubscription($tenant, $payload['plan_id'] ?? null);
+            $this->attachSubscription($tenant, $planId);
 
             return $tenant;
         });
@@ -154,5 +165,40 @@ class TenantProvisioningService
 
             throw new RuntimeException($message);
         }
+    }
+
+    protected function resolveDefaultStatus($settings): string
+    {
+        $status = $settings[Setting::TENANT_DEFAULT_STATUS] ?? 'active';
+
+        if (! in_array($status, ['active', 'suspended'], true)) {
+            return 'active';
+        }
+
+        return $status;
+    }
+
+    protected function resolveDefaultPlan($settings): ?int
+    {
+        $planId = $settings[Setting::TENANT_DEFAULT_PLAN_ID] ?? null;
+
+        if ($planId === null || $planId === '') {
+            return null;
+        }
+
+        return (int) $planId;
+    }
+
+    protected function resolveDefaultFeatures($settings): ?array
+    {
+        $rawFeatures = $settings[Setting::TENANT_DEFAULT_FEATURES] ?? null;
+
+        if ($rawFeatures === null || $rawFeatures === '') {
+            return null;
+        }
+
+        $decoded = json_decode($rawFeatures, true);
+
+        return is_array($decoded) ? $decoded : null;
     }
 }
