@@ -17,7 +17,7 @@ class CentralDomain
      */
     public function handle(Request $request, Closure $next)
     {
-        if (! $this->tenantManager->isCentralHost($request->getHost())) {
+        if (! $this->tenantManager->isRootCentralHost($request->getHost())) {
             abort(403);
         }
 

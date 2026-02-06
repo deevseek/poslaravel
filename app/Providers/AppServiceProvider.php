@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
             database_path('migrations/central'),
         ]);
 
-        $isCentralDomain = app(TenantManager::class)->isCentralHost(request()->getHost());
+        $isCentralDomain = app(TenantManager::class)->isRootCentralHost(request()->getHost());
 
         View::share('isCentralDomain', $isCentralDomain);
 
