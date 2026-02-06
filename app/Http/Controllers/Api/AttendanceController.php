@@ -348,18 +348,18 @@ class AttendanceController extends BaseApiResourceController
 
     private function validateAttendanceLocation(float $userLatitude, float $userLongitude): ?string
     {
-        $storeLatitude = Setting::getValue(Setting::STORE_LATITUDE);
-        $storeLongitude = Setting::getValue(Setting::STORE_LONGITUDE);
+        $storeLatitude = Setting::getNumericValue(Setting::STORE_LATITUDE);
+        $storeLongitude = Setting::getNumericValue(Setting::STORE_LONGITUDE);
 
-        if (! is_numeric($storeLatitude) || ! is_numeric($storeLongitude)) {
+        if ($storeLatitude === null || $storeLongitude === null) {
             return 'Lokasi toko belum dikonfigurasi.';
         }
 
         $distance = $this->haversineDistance(
             $userLatitude,
             $userLongitude,
-            (float) $storeLatitude,
-            (float) $storeLongitude,
+            $storeLatitude,
+            $storeLongitude,
         );
 
         if ($distance > 20) {

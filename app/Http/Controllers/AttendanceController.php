@@ -43,8 +43,8 @@ class AttendanceController extends Controller
 
         $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
         $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
-        $storeLatitude = Setting::getValue(Setting::STORE_LATITUDE);
-        $storeLongitude = Setting::getValue(Setting::STORE_LONGITUDE);
+        $storeLatitude = Setting::getNumericValue(Setting::STORE_LATITUDE);
+        $storeLongitude = Setting::getNumericValue(Setting::STORE_LONGITUDE);
 
         return view('attendances.create', compact('employees', 'workStart', 'workEnd', 'storeLatitude', 'storeLongitude'));
     }
@@ -392,18 +392,18 @@ class AttendanceController extends Controller
 
     private function validateAttendanceLocation(float $userLatitude, float $userLongitude): ?string
     {
-        $storeLatitude = Setting::getValue(Setting::STORE_LATITUDE);
-        $storeLongitude = Setting::getValue(Setting::STORE_LONGITUDE);
+        $storeLatitude = Setting::getNumericValue(Setting::STORE_LATITUDE);
+        $storeLongitude = Setting::getNumericValue(Setting::STORE_LONGITUDE);
 
-        if (! is_numeric($storeLatitude) || ! is_numeric($storeLongitude)) {
+        if ($storeLatitude === null || $storeLongitude === null) {
             return 'Lokasi toko belum dikonfigurasi.';
         }
 
         $distance = $this->haversineDistance(
             $userLatitude,
             $userLongitude,
-            (float) $storeLatitude,
-            (float) $storeLongitude,
+            $storeLatitude,
+            $storeLongitude,
         );
 
         if ($distance > 20) {

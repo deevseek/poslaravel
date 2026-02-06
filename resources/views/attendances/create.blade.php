@@ -142,8 +142,8 @@
         const detName = document.getElementById('detected-employee-name');
         const detStatus = document.getElementById('detected-employee-status');
         const locStatus = document.getElementById('attendance-location-status');
-        const storeLatitude = {{ is_numeric($storeLatitude) ? (float) $storeLatitude : 'null' }};
-        const storeLongitude = {{ is_numeric($storeLongitude) ? (float) $storeLongitude : 'null' }};
+        const storeLatitude = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
+        const storeLongitude = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
         const maxDistance = 20;
 
         let isScanning = false;
