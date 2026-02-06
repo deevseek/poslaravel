@@ -162,6 +162,13 @@ class RolesAndPermissionsSeeder extends Seeder
                     'report.view',
                 ])->pluck('id'),
             ],
+            'pengelolaan-tenant' => [
+                'name' => 'Pengelolaan Tenant',
+                'description' => 'Mengelola pengaturan dan data tenant di domain pusat',
+                'permissions' => $permissions->only([
+                    'tenant.manage',
+                ])->pluck('id'),
+            ],
         ];
 
         foreach ($roles as $slug => $roleData) {
