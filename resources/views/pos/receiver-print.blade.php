@@ -108,37 +108,9 @@
     </div>
 
     <div class="receiver-container" data-format="standard" id="receiverBox">
-        {{-- HEADER --}}
-        <table>
-            <tr>
-                <td class="store-identity">
-                    @php
-                        $logo = $store['logo']
-                            ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo']))
-                            : null;
-                    @endphp
-                    @if($logo)
-                        <img src="{{ $logo }}" class="header-logo">
-                    @endif
-                    <div style="font-size: 13pt; line-height: 1;">{{ strtoupper($store['name'] ?? 'TOKO') }}</div>
-                    <div style="font-size: 9pt; margin-top: 4px;">
-                        {{ $store['address'] ?? '-' }}<br>
-                        Telp/WA: {{ $store['phone'] ?? '-' }}
-                    </div>
-                </td>
-                <td width="40%" class="text-right standard-only">
-                    <div style="font-size: 14pt;">PENERIMA</div>
-                    <div style="font-size: 9pt;">
-                        NO: {{ $transaction->invoice_number }}<br>
-                        TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}
-                    </div>
-                </td>
-            </tr>
-        </table>
-
         {{-- Info Khusus Thermal --}}
         <div class="thermal-only text-center" style="margin-top:10px; border-top:2pt dashed #000; padding-top:5px;">
-            <div style="font-size: 11pt;">CETAK PENERIMA #{{ $transaction->invoice_number }}</div>
+            <div style="font-size: 11pt;">PENERIMA #{{ $transaction->invoice_number }}</div>
             <div>TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
         </div>
 
