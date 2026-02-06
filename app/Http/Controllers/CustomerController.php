@@ -15,10 +15,24 @@ class CustomerController extends Controller
 {
     use CsvXlsxImportTrait;
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $customers = Customer::orderBy('name')->paginate(10);
-        return view('customers.index', compact('customers'));
+        $search = $request->query('search');
+
+        $customers = Customer::query()
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%')
+                        ->orWhere('phone', 'like', '%' . $search . '%')
+                        ->orWhere('address', 'like', '%' . $search . '%');
+                });
+            })
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('customers.index', compact('customers', 'search'));
     }
 
     public function create(): View

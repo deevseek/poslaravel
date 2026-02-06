@@ -59,6 +59,30 @@
         </div>
     @endpermission
 
+    <form action="{{ route('customers.index') }}" method="GET" class="mb-4">
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="w-full sm:w-80">
+                <label for="customer-search" class="sr-only">Cari customer</label>
+                <input
+                    id="customer-search"
+                    name="search"
+                    type="text"
+                    value="{{ $search }}"
+                    placeholder="Cari nama, email, telepon, atau alamat"
+                    class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                />
+            </div>
+            <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-gray-800">
+                Cari
+            </button>
+            @if ($search)
+                <a href="{{ route('customers.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
+                    Reset
+                </a>
+            @endif
+        </div>
+    </form>
+
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
