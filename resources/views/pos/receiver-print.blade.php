@@ -109,10 +109,6 @@
 
     <div class="receiver-container" data-format="standard" id="receiverBox">
         {{-- Info Khusus Thermal --}}
-        <div class="thermal-only text-center" style="margin-top:10px; border-top:2pt dashed #000; padding-top:5px;">
-            <div style="font-size: 11pt;">PENERIMA #{{ $transaction->invoice_number }}</div>
-            <div>TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
-        </div>
 
         <div class="line-double"></div>
 
@@ -134,6 +130,10 @@
                     </td>
                 </tr>
             </table>
+            <div class="line-dashed"></div>
+            <div class="text-center" style="font-size: 9pt; margin-top: 8px;">
+                DICETAK: {{ now()->format('d/m/Y H:i') }}
+            </div>
         </div>
 
         <div class="thermal-only">
