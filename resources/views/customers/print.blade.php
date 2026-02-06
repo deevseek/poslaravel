@@ -47,7 +47,7 @@
         .receiver-container th,
         .receiver-container div,
         .receiver-container span {
-            font-weight: bold !important;
+            font-weight: normaal !important;
         }
 
         table { width: 100%; border-collapse: collapse; }
