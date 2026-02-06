@@ -69,7 +69,20 @@ class AttendanceController extends Controller
         ]);
 
         try {
-            $employee = Employee::find($validated['employee_id']);
+            $authEmployeeId = $request->user()?->employee?->id;
+            if (! $authEmployeeId) {
+                return back()
+                    ->withErrors(['employee_id' => 'Akun login belum terhubung dengan data karyawan.'])
+                    ->withInput();
+            }
+
+            if ((int) $validated['employee_id'] !== (int) $authEmployeeId) {
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login'])
+                    ->withInput();
+            }
+
+            $employee = Employee::find($authEmployeeId);
 
             if (! $employee->face_recognition_registered_at) {
                 return back()
@@ -83,12 +96,11 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
-            $verification = $this->faceRecognition->verifyFace(
-                $validated['face_recognition_snapshot'],
-                (string) $employee->id,
+            $identification = $this->faceRecognition->identifyFace(
+                $validated['face_recognition_snapshot']
             );
 
-            $facesDetected = $verification['faces_detected'] ?? null;
+            $facesDetected = $identification['faces_detected'] ?? null;
 
             if ($facesDetected === 0) {
                 return back()
@@ -102,15 +114,29 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
-            if (! empty($verification['error'])) {
+            if (! empty($identification['error'])) {
                 return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError($verification['error'])])
+                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError($identification['error'])])
                     ->withInput();
             }
 
-            if (empty($verification['matched'])) {
+            if (empty($identification['matched']) || empty($identification['user_id'])) {
                 return back()
                     ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched')])
+                    ->withInput();
+            }
+
+            $confidenceThreshold = max(0.75, (float) config('attendance.confidence_threshold', 0.8));
+            $confidenceScore = $identification['confidence'] ?? null;
+            if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched')])
+                    ->withInput();
+            }
+
+            if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
+                return back()
+                    ->withErrors(['face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login'])
                     ->withInput();
             }
         } catch (FaceApiUnavailableException $exception) {
