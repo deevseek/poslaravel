@@ -67,17 +67,17 @@
     </style>
 
     <div class="mx-auto max-w-3xl space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4 print-actions">
-            <div>
-                <h1 class="text-2xl font-semibold text-gray-900">Cetak Alamat Customer</h1>
-                <p class="text-gray-600">Gunakan untuk label pengiriman.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
+        <div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
+            <div class="flex gap-2">
                 <button type="button" onclick="setFormat('standard')" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">📄 A4</button>
                 <button type="button" onclick="setFormat('thermal80')" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">🧾 Thermal 80mm</button>
                 <button type="button" onclick="setFormat('thermal58')" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">🧾 Thermal 58mm</button>
                 <a href="{{ route('customers.show', $customer) }}" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Kembali</a>
                 <button type="button" onclick="window.print()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Cetak</button>
+            </div>
+            <div class="flex items-center gap-4">
+            <div class="text-xs text-yellow-400 font-bold italic text-right">
+                *Margins: NONE<br>*Headers: OFF
             </div>
         </div>
 
