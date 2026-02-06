@@ -20,12 +20,31 @@ use Throwable;
 
 class TenantController extends Controller
 {
-    public function index(TenantManager $tenantManager): View
+    public function index(Request $request, TenantManager $tenantManager): View
     {
-        $tenants = Tenant::with(['plan', 'latestSubscription'])->latest()->paginate(10);
+        $filters = $request->only(['search', 'status', 'plan_id']);
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : null;
+        $status = $filters['status'] ?? null;
+        $planId = $filters['plan_id'] ?? null;
+
+        $tenantsQuery = Tenant::with(['plan', 'latestSubscription'])
+            ->when($search, function ($query, string $search): void {
+                $query->where(function ($subQuery) use ($search): void {
+                    $subQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('subdomain', 'like', "%{$search}%")
+                        ->orWhere('database_name', 'like', "%{$search}%");
+                });
+            })
+            ->when($status, fn ($query, string $status) => $query->where('status', $status))
+            ->when($planId, fn ($query, string $planId) => $query->where('plan_id', $planId))
+            ->latest();
+
+        $tenants = $tenantsQuery->paginate(10)->appends($filters);
+        $plans = SubscriptionPlan::orderBy('price')->get();
         $activeTenantsForUser = $this->resolveActiveTenantsForUser(Auth::id(), $tenantManager);
 
-        return view('tenants.index', compact('tenants', 'activeTenantsForUser'));
+        return view('tenants.index', compact('tenants', 'activeTenantsForUser', 'plans', 'filters'));
     }
 
     public function create(): View
