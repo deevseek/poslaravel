@@ -40,8 +40,10 @@ class AttendanceController extends Controller
 
         $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
         $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
+        $storeLatitude = Setting::getValue(Setting::STORE_LATITUDE);
+        $storeLongitude = Setting::getValue(Setting::STORE_LONGITUDE);
 
-        return view('attendances.create', compact('employees', 'workStart', 'workEnd'));
+        return view('attendances.create', compact('employees', 'workStart', 'workEnd', 'storeLatitude', 'storeLongitude'));
     }
 
     public function store(Request $request): RedirectResponse

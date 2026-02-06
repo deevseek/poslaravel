@@ -142,8 +142,12 @@
         const detName = document.getElementById('detected-employee-name');
         const detStatus = document.getElementById('detected-employee-status');
         const locStatus = document.getElementById('attendance-location-status');
+        const storeLatitude = {{ is_numeric($storeLatitude) ? (float) $storeLatitude : 'null' }};
+        const storeLongitude = {{ is_numeric($storeLongitude) ? (float) $storeLongitude : 'null' }};
+        const maxDistance = 20;
 
         let isScanning = false;
+        let isWithinRadius = false;
 
         // 1. AKTIFKAN KAMERA
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -172,6 +176,33 @@
             return dataUrl;
         }
 
+        function updateLocationStatus(message, className, withinRadius = false) {
+            locStatus.textContent = message;
+            locStatus.className = className;
+            isWithinRadius = withinRadius;
+        }
+
+        function haversineDistance(latFrom, lonFrom, latTo, lonTo) {
+            const earthRadius = 6371000;
+            const latFromRad = (latFrom * Math.PI) / 180;
+            const latToRad = (latTo * Math.PI) / 180;
+            const latDelta = ((latTo - latFrom) * Math.PI) / 180;
+            const lonDelta = ((lonTo - lonFrom) * Math.PI) / 180;
+
+            const angle =
+                2 *
+                Math.asin(
+                    Math.sqrt(
+                        Math.pow(Math.sin(latDelta / 2), 2) +
+                            Math.cos(latFromRad) *
+                                Math.cos(latToRad) *
+                                Math.pow(Math.sin(lonDelta / 2), 2)
+                    )
+                );
+
+            return angle * earthRadius;
+        }
+
         // 3. FUNGSI IDENTIFIKASI (AJAX)
         async function identifyFace() {
             if (isScanning) return;
@@ -196,6 +227,18 @@
                 const data = await response.json();
 
                 if (response.ok && data.employee) {
+                    if (!isWithinRadius) {
+                        detStatus.textContent = "Lokasi Anda di luar radius absensi.";
+                        isScanning = false;
+                        return;
+                    }
+
+                    if (employeeSelect.value && employeeSelect.value !== String(data.employee.id)) {
+                        detStatus.textContent = "Wajah terdeteksi bukan pemilik akun yang dipilih.";
+                        isScanning = false;
+                        return;
+                    }
+
                     detName.textContent = data.employee.name;
                     detStatus.textContent = "Wajah dikenali! Menyimpan...";
                     employeeSelect.value = data.employee.id;
@@ -223,12 +266,28 @@
             navigator.geolocation.getCurrentPosition(pos => {
                 document.getElementById('location_latitude').value = pos.coords.latitude;
                 document.getElementById('location_longitude').value = pos.coords.longitude;
-                locStatus.textContent = "AKTIF";
-                locStatus.className = "text-[10px] font-bold text-green-600";
+                if (storeLatitude === null || storeLongitude === null) {
+                    updateLocationStatus("BELUM DIATUR", "text-[10px] font-bold text-orange-600", false);
+                    return;
+                }
+
+                const distance = haversineDistance(
+                    pos.coords.latitude,
+                    pos.coords.longitude,
+                    storeLatitude,
+                    storeLongitude
+                );
+
+                if (distance > maxDistance) {
+                    updateLocationStatus("DI LUAR RADIUS", "text-[10px] font-bold text-red-600", false);
+                } else {
+                    updateLocationStatus("DALAM RADIUS", "text-[10px] font-bold text-green-600", true);
+                }
             }, () => {
-                locStatus.textContent = "NONAKTIF";
-                locStatus.className = "text-[10px] font-bold text-red-600";
+                updateLocationStatus("NONAKTIF", "text-[10px] font-bold text-red-600", false);
             });
+        } else {
+            updateLocationStatus("NONAKTIF", "text-[10px] font-bold text-red-600", false);
         }
 
         captureBtn.addEventListener('click', identifyFace);
