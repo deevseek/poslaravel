@@ -1,4 +1,4 @@
-<x-app-layout title="Cetak Penerima Supplier">
+<x-app-layout title="Cetak Supplier">
     <style>
         /* =================================================
             PRINT SETUP - SAMA DENGAN INVOICE
