@@ -206,7 +206,6 @@ class PurchaseController extends Controller
 
         return view('purchases.receiver-print', [
             'purchase' => $purchase,
-            'store' => $this->storeProfile(),
         ]);
     }
 
@@ -220,14 +219,4 @@ class PurchaseController extends Controller
         return $prefix . '-' . $date . '-' . str_pad((string) $countToday, $padding, '0', STR_PAD_LEFT);
     }
 
-    protected function storeProfile(): array
-    {
-        return [
-            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
-            'address' => Setting::getValue(Setting::STORE_ADDRESS),
-            'phone' => Setting::getValue(Setting::STORE_PHONE),
-            'hours' => Setting::getValue(Setting::STORE_HOURS),
-            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
-        ];
-    }
 }

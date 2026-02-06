@@ -1,4 +1,4 @@
-<x-app-layout title="Cetak Penerima Pembelian">
+<x-app-layout title="Cetak Pembelian Supplier">
     <style>
         /* =================================================
             PRINT SETUP - SAMA DENGAN INVOICE
@@ -110,7 +110,7 @@
     <div class="receiver-container" data-format="standard" id="receiverBox">
         <div class="line-double"></div>
 
-        {{-- DETAIL PENGIRIM & PENERIMA --}}
+        {{-- DETAIL PENGIRIM --}}
         <div class="standard-only">
             <table>
                 <tr>
@@ -119,12 +119,6 @@
                         <div>{{ $purchase->supplier->name }}</div>
                         <div style="font-size: 9pt;">{{ $purchase->supplier->address ?? '-' }}</div>
                         <div style="font-size: 9pt;">Telp: {{ $purchase->supplier->phone ?? '-' }}</div>
-                    </td>
-                    <td width="50%">
-                        <div style="font-size: 10pt; margin-bottom: 3px;">[ PENERIMA ]</div>
-                        <div>{{ $store['name'] ?? '-' }}</div>
-                        <div style="font-size: 9pt;">{{ $store['address'] ?? '-' }}</div>
-                        <div style="font-size: 9pt;">Telp: {{ $store['phone'] ?? '-' }}</div>
                     </td>
                 </tr>
             </table>
@@ -144,17 +138,6 @@
                 <tr><td>PENGIRIM</td><td>:</td><td>{{ $purchase->supplier->name }}</td></tr>
                 <tr><td>ALAMAT</td><td>:</td><td>{{ $purchase->supplier->address ?? '-' }}</td></tr>
                 <tr><td>TELP</td><td>:</td><td>{{ $purchase->supplier->phone ?? '-' }}</td></tr>
-            </table>
-            <div class="line-dashed"></div>
-            <table>
-                <colgroup>
-                    <col style="width: 30%">
-                    <col style="width: 5%">
-                    <col style="width: 65%">
-                </colgroup>
-                <tr><td>PENERIMA</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
-                <tr><td>ALAMAT</td><td>:</td><td>{{ $store['address'] ?? '-' }}</td></tr>
-                <tr><td>TELP</td><td>:</td><td>{{ $store['phone'] ?? '-' }}</td></tr>
             </table>
             <div class="line-dashed"></div>
             <div class="text-center" style="font-size: 9pt; margin-top: 8px;">

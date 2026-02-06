@@ -62,6 +62,9 @@ Route::middleware(['auth'])->group(function () {
         ->name('customers.print');
     Route::resource('customers', CustomerController::class)
         ->middleware(['feature:customers', 'can:customer.manage']);
+    Route::get('suppliers/{supplier}/print', [SupplierController::class, 'print'])
+        ->middleware(['feature:suppliers', 'can:supplier.manage'])
+        ->name('suppliers.print');
     Route::resource('suppliers', SupplierController::class)
         ->middleware(['feature:suppliers', 'can:supplier.manage']);
 
