@@ -1,0 +1,80 @@
+<x-app-layout title="Pengaturan Tenant">
+    <div class="mb-6">
+        <h1 class="text-2xl font-semibold text-gray-900">Pengaturan Tenant</h1>
+        <p class="text-gray-600">Atur default paket, status, dan modul yang aktif untuk tenant baru.</p>
+    </div>
+
+    <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        @if (session('success'))
+            <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <form action="{{ route('tenant-settings.update') }}" method="POST" class="space-y-6">
+            @csrf
+
+            <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" for="default_plan_id">Paket Default</label>
+                    <select id="default_plan_id" name="default_plan_id"
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="">Ikuti pilihan paket saat provisioning</option>
+                        @foreach ($plans as $plan)
+                            <option value="{{ $plan->id }}" @selected(old('default_plan_id', $defaultPlanId) == $plan->id)>
+                                {{ $plan->name }} - {{ number_format($plan->price, 0, ',', '.') }}/{{ $plan->billing_cycle }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('default_plan_id')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" for="default_status">Status Default</label>
+                    <select id="default_status" name="default_status" required
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="active" @selected(old('default_status', $defaultStatus) === 'active')>Aktif</option>
+                        <option value="suspended" @selected(old('default_status', $defaultStatus) === 'suspended')>Ditangguhkan</option>
+                    </select>
+                    @error('default_status')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Fitur Modul Default</label>
+                        <p class="mt-1 text-xs text-gray-500">Pilih modul yang otomatis aktif untuk tenant baru.</p>
+                    </div>
+                </div>
+                <div class="mt-4 grid gap-3 md:grid-cols-2">
+                    @foreach ($featureOptions as $feature)
+                        @php
+                            $featureValue = $feature['value'];
+                            $featureLabel = $feature['label'];
+                        @endphp
+                        <label class="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
+                            <input type="checkbox" name="default_features[]" value="{{ $featureValue }}"
+                                @checked(in_array($featureValue, old('default_features', $selectedFeatures), true))
+                                class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>{{ $featureLabel }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('default_features')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                @error('default_features.*')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="flex items-center justify-end gap-3">
+                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
+            </div>
+        </form>
+    </div>
+</x-app-layout>

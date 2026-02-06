@@ -23,6 +23,9 @@ class Setting extends Model
     public const STORE_LONGITUDE = 'store_longitude';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
+    public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
+    public const TENANT_DEFAULT_STATUS = 'tenant_default_status';
+    public const TENANT_DEFAULT_FEATURES = 'tenant_default_features';
 
     protected $fillable = [
         'key',

@@ -20,6 +20,7 @@ use App\Http\Controllers\WarrantyController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SubscriptionPlanController;
 use App\Http\Controllers\TenantController;
+use App\Http\Controllers\TenantSettingController;
 use App\Http\Controllers\TenantRegistrationController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
@@ -218,6 +219,11 @@ Route::middleware(['auth'])->group(function () {
 
         Route::resource('subscription-plans', SubscriptionPlanController::class)
             ->except(['show']);
+
+        Route::get('tenant-settings', [TenantSettingController::class, 'index'])
+            ->name('tenant-settings.index');
+        Route::post('tenant-settings', [TenantSettingController::class, 'update'])
+            ->name('tenant-settings.update');
     });
 
 Route::resource('roles', RoleController::class)

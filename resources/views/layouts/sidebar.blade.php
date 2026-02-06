@@ -213,6 +213,10 @@
                                     <i class="fas fa-box text-base"></i>
                                     <span>Manajemen Paket</span>
                                 </a>
+                                <a href="{{ route('tenant-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenant-settings.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                    <i class="fas fa-sliders-h text-base"></i>
+                                    <span>Pengaturan Tenant</span>
+                                </a>
                             </div>
                         </div>
                     @else
