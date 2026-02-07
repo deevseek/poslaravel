@@ -104,6 +104,9 @@ Route::middleware(['auth'])->group(function () {
             ->middleware(['feature:service', 'can:service.delete']);
         Route::post('services/{service}/status', 'updateStatus')->name('services.status')->middleware(['feature:service', 'can:service.update_status']);
         Route::post('services/{service}/items', 'addItem')->name('services.items.store')->middleware(['feature:service', 'can:service.add_sparepart']);
+        Route::delete('services/{service}/items/{item}', 'deleteItem')
+            ->name('services.items.destroy')
+            ->middleware(['feature:service', 'can:service.add_sparepart']);
         Route::get('services/{service}/receipt', 'receipt')->name('services.receipt')->middleware(['feature:service', 'can:service.access']);
         Route::get('services/{service}/invoice', 'invoice')->name('services.invoice')->middleware(['feature:service', 'can:service.access']);
     });

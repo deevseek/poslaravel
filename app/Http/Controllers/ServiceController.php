@@ -303,6 +303,44 @@ class ServiceController extends Controller
         return back()->with('success', 'Sparepart ditambahkan.');
     }
 
+    public function deleteItem(Request $request, Service $service, ServiceItem $item): RedirectResponse
+    {
+        if ($service->id !== $item->service_id) {
+            abort(404);
+        }
+
+        if ($service->status === Service::STATUS_BATAL) {
+            return back()->with('error', 'Sparepart tidak dapat dihapus karena service sudah dibatalkan.');
+        }
+
+        DB::transaction(function () use ($service, $item) {
+            $item->loadMissing('product');
+            $product = Product::lockForUpdate()->findOrFail($item->product_id);
+            $itemTotal = (float) $item->total;
+            $unitHpp = (float) ($item->hpp ?? $product->cost_price ?? 0);
+            $itemHppTotal = $unitHpp * (int) $item->quantity;
+
+            StockMovement::create([
+                'product_id' => $product->id,
+                'type' => StockMovement::TYPE_IN,
+                'source' => 'service',
+                'reference' => $service->id,
+                'quantity' => $item->quantity,
+                'note' => 'Pengembalian sparepart dari service ' . $service->service_number,
+            ]);
+
+            if ($service->status === Service::STATUS_DIAMBIL) {
+                $this->adjustServiceTransactionAfterItemRemoval($service, $item, $itemTotal, $itemHppTotal);
+            }
+
+            $item->delete();
+
+            $service->addLog('Menghapus sparepart: ' . $product->name . ' x ' . $item->quantity);
+        });
+
+        return back()->with('success', 'Sparepart dihapus.');
+    }
+
     public function updateStatus(Request $request, Service $service): RedirectResponse
     {
         $validated = $request->validate([
@@ -536,6 +574,90 @@ class ServiceController extends Controller
             ['balance' => 0]
         );
         $cashAccount->increment('balance', $cancelFee);
+    }
+
+    protected function adjustServiceTransactionAfterItemRemoval(
+        Service $service,
+        ServiceItem $item,
+        float $itemTotal,
+        float $itemHppTotal
+    ): void {
+        $service->loadMissing('transaction.items');
+        $transaction = $service->transaction;
+
+        if (! $transaction) {
+            return;
+        }
+
+        $transactionItem = $transaction->items()
+            ->where('product_id', $item->product_id)
+            ->where('price', $item->price)
+            ->where('quantity', $item->quantity)
+            ->first();
+
+        if (! $transactionItem) {
+            $transactionItem = $transaction->items()
+                ->where('product_id', $item->product_id)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        if ($transactionItem) {
+            $transactionItem->delete();
+        }
+
+        $transaction->update([
+            'subtotal' => max(0, (float) $transaction->subtotal - $itemTotal),
+            'total' => max(0, (float) $transaction->total - $itemTotal),
+            'paid_amount' => max(0, (float) $transaction->paid_amount - $itemTotal),
+            'change_amount' => 0,
+        ]);
+
+        $income = Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->where('type', 'income')
+            ->where('note', 'like', 'Pembayaran Service -%')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($income) {
+            $updatedNominal = max(0, (float) $income->nominal - $itemTotal);
+
+            if ($updatedNominal > 0) {
+                $income->update(['nominal' => $updatedNominal]);
+            } else {
+                $income->delete();
+            }
+        }
+
+        $cashAccount = CashAccount::query()->firstOrCreate(
+            ['name' => 'Kas Toko'],
+            ['balance' => 0]
+        );
+        $cashAccount->update([
+            'balance' => max(0, (float) $cashAccount->balance - $itemTotal),
+        ]);
+
+        if ($itemHppTotal > 0) {
+            $expense = Finance::where('reference_type', 'service')
+                ->where('reference_id', $service->id)
+                ->where('type', 'expense')
+                ->where('category', 'HPP')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($expense) {
+                $updatedNominal = max(0, (float) $expense->nominal - $itemHppTotal);
+
+                if ($updatedNominal > 0) {
+                    $expense->update(['nominal' => $updatedNominal]);
+                } else {
+                    $expense->delete();
+                }
+            }
+        }
+
+        $service->addLog('Pendapatan service diperbarui karena penghapusan sparepart.');
     }
 
     protected function createTransaction(Service $service): void
