@@ -124,6 +124,18 @@ Route::middleware(['auth'])->group(function () {
     Route::post('stock-movements', [StockMovementController::class, 'store'])
         ->middleware(['feature:stock', 'can:inventory.adjust_stock'])
         ->name('stock-movements.store');
+    Route::get('stock-movements/opname', [StockMovementController::class, 'opname'])
+        ->middleware(['feature:stock', 'can:inventory.view', 'role:admin,gudang'])
+        ->name('stock-movements.opname');
+    Route::post('stock-movements/opname', [StockMovementController::class, 'storeOpnameDraft'])
+        ->middleware(['feature:stock', 'can:inventory.adjust_stock', 'role:admin,gudang'])
+        ->name('stock-movements.opname.store');
+    Route::post('stock-movements/opname/{stockOpname}/finalize', [StockMovementController::class, 'finalizeOpname'])
+        ->middleware(['feature:stock', 'can:inventory.adjust_stock', 'role:admin,gudang'])
+        ->name('stock-movements.opname.finalize');
+    Route::get('stock-movements/opname/{stockOpname}', [StockMovementController::class, 'showOpnameReport'])
+        ->middleware(['feature:stock', 'can:inventory.view', 'role:admin,gudang'])
+        ->name('stock-movements.opname.report');
 
     Route::controller(FinanceController::class)->group(function () {
         Route::get('finances', 'index')->name('finances.index')->middleware(['feature:finance', 'can:finance.view']);

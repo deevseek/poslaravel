@@ -6,6 +6,17 @@
         </div>
     </div>
 
+    <div class="mb-6 flex flex-wrap gap-3 border-b border-gray-200">
+        <a href="{{ route('stock-movements.index') }}"
+            class="border-b-2 px-4 py-2 text-sm font-semibold {{ request()->routeIs('stock-movements.index') ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600 hover:text-gray-900' }}">
+            Riwayat Pergerakan
+        </a>
+        <a href="{{ route('stock-movements.opname') }}"
+            class="border-b-2 px-4 py-2 text-sm font-semibold {{ request()->routeIs('stock-movements.opname*') ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-600 hover:text-gray-900' }}">
+            Stock Opname
+        </a>
+    </div>
+
     @if (session('success'))
         <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
             {{ session('success') }}
