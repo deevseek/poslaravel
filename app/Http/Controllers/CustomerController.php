@@ -58,7 +58,18 @@ class CustomerController extends Controller
 
     public function show(Customer $customer): View
     {
-        return view('customers.show', compact('customer'));
+        $services = $customer->services()
+            ->withSum('items', 'total')
+            ->latest('received_at')
+            ->latest()
+            ->get();
+
+        $transactions = $customer->transactions()
+            ->with('items.product')
+            ->latest()
+            ->get();
+
+        return view('customers.show', compact('customer', 'services', 'transactions'));
     }
 
     public function print(Customer $customer): View
