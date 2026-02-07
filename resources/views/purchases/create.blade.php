@@ -77,9 +77,16 @@
                         <div class="rounded-lg border border-gray-200 p-3" data-item-row>
                             <div class="grid gap-3 md:grid-cols-3 md:items-end">
                                 <div>
+                                    <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_search">Cari Produk</label>
+                                    <input type="text" id="items_{{ $index }}_product_search" placeholder="Ketik nama produk..."
+                                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                        data-product-search>
+                                </div>
+                                <div>
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_id">Produk</label>
                                     <select id="items_{{ $index }}_product_id" name="items[{{ $index }}][product_id]" required
-                                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                        data-product-select>
                                         <option value="">Pilih produk</option>
                                         @foreach ($products as $product)
                                             <option value="{{ $product->id }}" @selected($item['product_id'] == $product->id)>{{ $product->name }} (Stok: {{ $product->stock }})</option>
@@ -135,9 +142,16 @@
         <div class="rounded-lg border border-gray-200 p-3" data-item-row>
             <div class="grid gap-3 md:grid-cols-3 md:items-end">
                 <div>
+                    <label class="block text-sm text-gray-700">Cari Produk</label>
+                    <input type="text" placeholder="Ketik nama produk..."
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        data-product-search>
+                </div>
+                <div>
                     <label class="block text-sm text-gray-700">Produk</label>
                     <select name="items[__INDEX__][product_id]" required
-                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        data-product-select>
                         <option value="">Pilih produk</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}">{{ $product->name }} (Stok: {{ $product->stock }})</option>
@@ -169,11 +183,42 @@
 
             let itemIndex = itemsContainer.querySelectorAll('[data-item-row]').length;
 
+            const setupProductSearch = (row) => {
+                const searchInput = row.querySelector('[data-product-search]');
+                const productSelect = row.querySelector('[data-product-select]');
+
+                if (!searchInput || !productSelect) {
+                    return;
+                }
+
+                const filterOptions = () => {
+                    const keyword = searchInput.value.trim().toLowerCase();
+                    [...productSelect.options].forEach((option, index) => {
+                        if (index === 0) {
+                            option.hidden = false;
+                            return;
+                        }
+
+                        const optionText = option.text.toLowerCase();
+                        option.hidden = keyword.length > 0 && !optionText.includes(keyword);
+                    });
+                };
+
+                searchInput.addEventListener('input', filterOptions);
+                filterOptions();
+            };
+
+            itemsContainer.querySelectorAll('[data-item-row]').forEach((row) => {
+                setupProductSearch(row);
+            });
+
             addButton?.addEventListener('click', () => {
                 const newRow = document.createElement('div');
                 newRow.innerHTML = template.replace(/__INDEX__/g, itemIndex);
                 itemIndex++;
-                itemsContainer.appendChild(newRow.firstElementChild);
+                const rowElement = newRow.firstElementChild;
+                itemsContainer.appendChild(rowElement);
+                setupProductSearch(rowElement);
             });
 
             itemsContainer?.addEventListener('click', (event) => {
