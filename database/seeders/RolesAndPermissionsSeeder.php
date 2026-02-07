@@ -74,6 +74,20 @@ class RolesAndPermissionsSeeder extends Seeder
                 'description' => 'Pengelola sistem dengan akses penuh',
                 'permissions' => $allPermissions,
             ],
+            'gudang' => [
+                'name' => 'Gudang',
+                'description' => 'Petugas gudang untuk kontrol stok dan opname',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'inventory.view',
+                    'inventory.create',
+                    'inventory.update',
+                    'inventory.delete',
+                    'inventory.adjust_stock',
+                    'purchase.view',
+                    'report.view',
+                ])->pluck('id'),
+            ],
             'kasir' => [
                 'name' => 'Kasir',
                 'description' => 'Fokus pada transaksi kasir dan pencatatan keuangan',
