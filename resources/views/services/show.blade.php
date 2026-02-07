@@ -184,6 +184,7 @@
                                             <th class="px-3 py-2 text-center text-gray-500 font-bold">Qty</th>
                                             <th class="px-3 py-2 text-right text-gray-500 font-bold">Harga</th>
                                             <th class="px-3 py-2 text-right text-gray-500 font-bold">Total</th>
+                                            <th class="px-3 py-2 text-center text-gray-500 font-bold">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-50 text-gray-700">
@@ -195,10 +196,22 @@
                                                     <input type="number" name="items[{{ $item->id }}][price]" value="{{ old('items.' . $item->id . '.price', $item->price) }}" min="0" class="js-item-price w-full rounded border-gray-200 text-right text-xs font-semibold" />
                                                 </td>
                                                 <td class="js-item-total px-3 py-2 text-right font-bold">Rp{{ number_format($item->total, 0, ',', '.') }}</td>
+                                                <td class="px-3 py-2 text-center">
+                                                    @if ($service->status !== \App\Models\Service::STATUS_BATAL)
+                                                        <button type="submit"
+                                                            form="delete-item-{{ $item->id }}"
+                                                            onclick="return confirm('Hapus sparepart ini dari service?')"
+                                                            class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase text-red-600 hover:bg-red-100">
+                                                            Hapus
+                                                        </button>
+                                                    @else
+                                                        <span class="text-[10px] text-gray-400 italic">Tidak tersedia</span>
+                                                    @endif
+                                                </td>
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="4" class="px-3 py-4 text-center text-gray-400 italic">Belum ada sparepart.</td>
+                                                <td colspan="5" class="px-3 py-4 text-center text-gray-400 italic">Belum ada sparepart.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -224,6 +237,15 @@
 
                         <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95">Simpan Perubahan</button>
                     </form>
+
+                    @if ($service->status !== \App\Models\Service::STATUS_BATAL)
+                        @foreach ($service->items as $item)
+                            <form id="delete-item-{{ $item->id }}" action="{{ route('services.items.destroy', [$service, $item]) }}" method="POST" class="hidden">
+                                @csrf
+                                @method('DELETE')
+                            </form>
+                        @endforeach
+                    @endif
 
                     {{-- Form Tambah Sparepart --}}
                     <div class="mt-6 pt-6 border-t border-dashed border-gray-300">
