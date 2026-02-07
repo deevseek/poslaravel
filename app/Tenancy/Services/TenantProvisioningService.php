@@ -9,6 +9,7 @@ use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
+use App\Tenancy\Services\TenantFaceRecognitionManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,10 @@ use Throwable;
 
 class TenantProvisioningService
 {
-    public function __construct(private TenantManager $tenantManager)
+    public function __construct(
+        private TenantManager $tenantManager,
+        private TenantFaceRecognitionManager $faceRecognitionManager
+    )
     {
     }
 
@@ -41,7 +45,7 @@ class TenantProvisioningService
         $this->runMigrations($databaseName);
         $this->seedTenant($databaseName, $payload, $centralConnection);
 
-        return DB::connection($centralConnection)->transaction(function () use ($payload, $databaseName, $subdomain, $planId, $status, $featureOverrides) {
+        $tenant = DB::connection($centralConnection)->transaction(function () use ($payload, $databaseName, $subdomain, $planId, $status, $featureOverrides) {
             $tenant = Tenant::create([
                 'name' => $payload['name'],
                 'subdomain' => $subdomain,
@@ -55,6 +59,10 @@ class TenantProvisioningService
 
             return $tenant;
         });
+
+        $this->faceRecognitionManager->createForTenant($tenant);
+
+        return $tenant;
     }
 
     protected function createTenantDatabase(string $databaseName, string $centralConnection): void
