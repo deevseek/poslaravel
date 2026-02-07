@@ -77,7 +77,14 @@ class PosController extends Controller
 
         $product = Product::findOrFail($validated['product_id']);
         $cart = session('cart', []);
-        $newQuantity = ($cart[$product->id] ?? 0) + $validated['quantity'];
+        $existingItem = $cart[$product->id] ?? null;
+        $currentQuantity = is_array($existingItem)
+            ? (int) ($existingItem['quantity'] ?? 0)
+            : (int) $existingItem;
+        $currentPrice = is_array($existingItem)
+            ? (float) ($existingItem['price'] ?? $product->price)
+            : (float) $product->price;
+        $newQuantity = $currentQuantity + $validated['quantity'];
 
         if ($newQuantity > $product->stock) {
             return back()->withErrors([
@@ -85,7 +92,10 @@ class PosController extends Controller
             ]);
         }
 
-        $cart[$product->id] = $newQuantity;
+        $cart[$product->id] = [
+            'quantity' => $newQuantity,
+            'price' => $currentPrice,
+        ];
         session(['cart' => $cart]);
 
         return back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
@@ -95,6 +105,7 @@ class PosController extends Controller
     {
         $validated = $request->validate([
             'quantity' => 'required|integer|min:1',
+            'price' => 'required|numeric|min:0',
         ]);
 
         if ($validated['quantity'] > $product->stock) {
@@ -110,7 +121,10 @@ class PosController extends Controller
             ]);
         }
 
-        $cart[$product->id] = $validated['quantity'];
+        $cart[$product->id] = [
+            'quantity' => $validated['quantity'],
+            'price' => $validated['price'],
+        ];
         session(['cart' => $cart]);
 
         return back()->with('success', 'Keranjang diperbarui.');
@@ -199,7 +213,7 @@ class PosController extends Controller
                         ]);
                     }
 
-                    $lineTotal = $product->price * $item['quantity'];
+                    $lineTotal = $item['price'] * $item['quantity'];
                     $hpp = $product->cost_price ?? 0;
                     $subtotalHpp = $hpp * $item['quantity'];
 
@@ -207,7 +221,7 @@ class PosController extends Controller
                         'transaction_id' => $transaction->id,
                         'product_id' => $product->id,
                         'quantity' => $item['quantity'],
-                        'price' => $product->price,
+                        'price' => $item['price'],
                         'hpp' => $hpp,
                         'subtotal_hpp' => $subtotalHpp,
                         'total' => $lineTotal,
@@ -360,18 +374,25 @@ class PosController extends Controller
         $items = [];
         $subtotal = 0;
 
-        foreach ($cart as $productId => $quantity) {
+        foreach ($cart as $productId => $cartItem) {
             $product = $products->get($productId);
 
             if (! $product) {
                 continue;
             }
 
-            $lineTotal = $product->price * $quantity;
+            $quantity = is_array($cartItem)
+                ? (int) ($cartItem['quantity'] ?? 0)
+                : (int) $cartItem;
+            $price = is_array($cartItem)
+                ? (float) ($cartItem['price'] ?? $product->price)
+                : (float) $product->price;
+            $lineTotal = $price * $quantity;
 
             $items[] = [
                 'product' => $product,
                 'quantity' => $quantity,
+                'price' => $price,
                 'subtotal' => $lineTotal,
             ];
 

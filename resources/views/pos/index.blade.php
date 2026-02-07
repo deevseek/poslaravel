@@ -144,14 +144,15 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div>
                                     <p class="text-sm font-semibold text-gray-900">{{ $item['product']->name }}</p>
-                                    <p class="text-xs text-gray-500">Rp {{ number_format($item['product']->price, 0, ',', '.') }} x {{ $item['quantity'] }}</p>
+                                    <p class="text-xs text-gray-500">Rp {{ number_format($item['price'], 0, ',', '.') }} x {{ $item['quantity'] }}</p>
                                     <p class="text-sm font-semibold text-blue-600">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <form method="POST" action="{{ route('pos.cart.update', $item['product']) }}" class="flex items-center gap-2">
+                                    <form method="POST" action="{{ route('pos.cart.update', $item['product']) }}" class="flex flex-wrap items-center gap-2">
                                         @csrf
                                         @method('PATCH')
                                         <input type="number" name="quantity" value="{{ $item['quantity'] }}" min="1" class="w-16 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                        <input type="number" name="price" value="{{ $item['price'] }}" min="0" step="0.01" class="w-24 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                                         <button type="submit" class="rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200">Update</button>
                                     </form>
                                     <form method="POST" action="{{ route('pos.cart.remove', $item['product']) }}">
