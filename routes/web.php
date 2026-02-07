@@ -133,6 +133,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('stock-movements/opname/{stockOpname}/finalize', [StockMovementController::class, 'finalizeOpname'])
         ->middleware(['feature:stock', 'can:inventory.adjust_stock', 'role:admin,gudang'])
         ->name('stock-movements.opname.finalize');
+    Route::get('stock-movements/stock-opname/{stockOpname}/print', [StockMovementController::class, 'printOpnameReport'])
+        ->middleware(['feature:stock', 'can:inventory.view', 'role:admin,gudang'])
+        ->name('stock-movements.opname.print');
     Route::get('stock-movements/opname/{stockOpname}', [StockMovementController::class, 'showOpnameReport'])
         ->middleware(['feature:stock', 'can:inventory.view', 'role:admin,gudang'])
         ->name('stock-movements.opname.report');
