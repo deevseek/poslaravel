@@ -17,11 +17,44 @@ use Illuminate\View\View;
 
 class PurchaseController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $purchases = Purchase::with(['supplier', 'items.product'])->latest()->paginate(10);
+        $suppliers = Supplier::orderBy('name')->get();
+        $query = Purchase::with(['supplier', 'items.product'])->latest();
 
-        return view('purchases.index', compact('purchases'));
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+
+            $query->where(function ($builder) use ($search) {
+                $builder->where('invoice_number', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', function ($supplierQuery) use ($search) {
+                        $supplierQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('items.product', function ($productQuery) use ($search) {
+                        $productQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($request->filled('payment_status')) {
+            $query->where('payment_status', $request->input('payment_status'));
+        }
+
+        if ($request->filled('supplier_id')) {
+            $query->where('supplier_id', $request->input('supplier_id'));
+        }
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('purchase_date', '>=', $request->input('date_from'));
+        }
+
+        if ($request->filled('date_to')) {
+            $query->whereDate('purchase_date', '<=', $request->input('date_to'));
+        }
+
+        $purchases = $query->paginate(10)->withQueryString();
+
+        return view('purchases.index', compact('purchases', 'suppliers'));
     }
 
     public function create(): View

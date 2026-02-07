@@ -22,8 +22,65 @@
     @endif
 
     <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold text-gray-900">Riwayat Pembelian</h2>
+        <div class="flex flex-col gap-4 mb-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-900">Riwayat Pembelian</h2>
+            </div>
+            <form method="GET" action="{{ route('purchases.index') }}" class="grid gap-3 md:grid-cols-5">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-gray-600">Cari</label>
+                    <input type="text" name="search" value="{{ request('search') }}"
+                        placeholder="Invoice, supplier, atau produk"
+                        class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600">Supplier</label>
+                    <select name="supplier_id"
+                        class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                        <option value="">Semua Supplier</option>
+                        @foreach ($suppliers as $supplier)
+                            <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>
+                                {{ $supplier->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600">Status</label>
+                    <select name="payment_status"
+                        class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                        <option value="">Semua Status</option>
+                        <option value="{{ \App\Models\Purchase::STATUS_PAID }}" @selected(request('payment_status') === \App\Models\Purchase::STATUS_PAID)>
+                            Lunas
+                        </option>
+                        <option value="{{ \App\Models\Purchase::STATUS_DEBT }}" @selected(request('payment_status') === \App\Models\Purchase::STATUS_DEBT)>
+                            Hutang
+                        </option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600">Dari</label>
+                        <input type="date" name="date_from" value="{{ request('date_from') }}"
+                            class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600">Sampai</label>
+                        <input type="date" name="date_to" value="{{ request('date_to') }}"
+                            class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    </div>
+                </div>
+                <div class="flex items-end gap-2 md:col-span-5">
+                    <button type="submit"
+                        class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+                        Terapkan
+                    </button>
+                    <a href="{{ route('purchases.index') }}"
+                        class="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
+                        Reset
+                    </a>
+                </div>
+            </form>
         </div>
 
         <div class="overflow-hidden rounded-lg border border-gray-100">
