@@ -7,6 +7,8 @@ use App\Models\StockMovement;
 use App\Models\StockOpname;
 use App\Models\StockOpnameItem;
 use App\Models\StockOpnameLog;
+use App\Models\Setting;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -197,5 +199,58 @@ class StockMovementController extends Controller
         return view('stock-movements.opname-report', [
             'stockOpname' => $stockOpname,
         ]);
+    }
+
+    public function printOpnameReport(StockOpname $stockOpname)
+    {
+        if ($stockOpname->status !== StockOpname::STATUS_FINAL) {
+            return redirect()
+                ->back()
+                ->withErrors(['stock_opname' => 'Laporan hanya bisa dicetak untuk stock opname final.']);
+        }
+
+        $stockOpname->load(['items.product', 'user']);
+
+        $store = $this->buildStoreProfile();
+        $store['logo_path'] = $this->resolveLogoPath($store['logo'] ?? null);
+
+        $pdf = Pdf::loadView('stock-movements.opname-report-pdf', [
+            'stockOpname' => $stockOpname,
+            'store' => $store,
+            'printedAt' => now(),
+        ])->setPaper('a4', 'portrait');
+
+        $filename = $stockOpname->document_number
+            ? 'laporan-stock-opname-' . $stockOpname->document_number . '.pdf'
+            : 'laporan-stock-opname.pdf';
+
+        return $pdf->stream($filename);
+    }
+
+    private function buildStoreProfile(): array
+    {
+        return [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'email' => Setting::getValue(Setting::STORE_EMAIL),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
+    }
+
+    private function resolveLogoPath(?string $logoPath): ?string
+    {
+        if (! $logoPath) {
+            return null;
+        }
+
+        if (is_file($logoPath)) {
+            return $logoPath;
+        }
+
+        $normalized = ltrim($logoPath, '/');
+        $candidate = public_path($normalized);
+
+        return is_file($candidate) ? $candidate : null;
     }
 }

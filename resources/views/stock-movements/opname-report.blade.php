@@ -4,9 +4,15 @@
             <h1 class="text-2xl font-semibold text-gray-900">Laporan Stock Opname</h1>
             <p class="text-gray-600">Dokumen resmi rekonsiliasi stok fisik dan sistem.</p>
         </div>
-        <div class="text-right">
+        <div class="text-right space-y-2">
             <div class="text-sm text-gray-500">Nomor Dokumen</div>
             <div class="text-lg font-semibold text-gray-900">{{ $stockOpname->document_number ?? 'DRAFT' }}</div>
+            @if ($stockOpname->status === 'final')
+                <a href="{{ route('stock-movements.opname.print', $stockOpname) }}" target="_blank"
+                    class="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
+                    Cetak PDF
+                </a>
+            @endif
         </div>
     </div>
 
