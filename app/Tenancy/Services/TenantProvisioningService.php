@@ -9,7 +9,6 @@ use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
-use App\Tenancy\Services\TenantFaceRecognitionManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +18,7 @@ use Throwable;
 
 class TenantProvisioningService
 {
-    public function __construct(
-        private TenantManager $tenantManager,
-        private TenantFaceRecognitionManager $faceRecognitionManager
-    )
+    public function __construct(private TenantManager $tenantManager)
     {
     }
 
@@ -59,8 +55,6 @@ class TenantProvisioningService
 
             return $tenant;
         });
-
-        $this->faceRecognitionManager->createForTenant($tenant);
 
         return $tenant;
     }
