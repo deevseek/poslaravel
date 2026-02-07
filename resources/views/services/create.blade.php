@@ -9,6 +9,13 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Customer</label>
+                    <input
+                        id="customer-search"
+                        type="text"
+                        class="mb-2 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500"
+                        placeholder="Cari customer..."
+                        autocomplete="off"
+                    />
                     <select name="customer_id" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
                         <option value="">Pilih customer</option>
                         @foreach ($customers as $customer)
@@ -134,4 +141,33 @@
             </form>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('customer-search');
+            const customerSelect = document.querySelector('select[name="customer_id"]');
+
+            if (!searchInput || !customerSelect) {
+                return;
+            }
+
+            const allOptions = Array.from(customerSelect.options);
+
+            const filterOptions = () => {
+                const keyword = searchInput.value.trim().toLowerCase();
+
+                allOptions.forEach((option) => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const label = option.textContent?.toLowerCase() ?? '';
+                    option.hidden = keyword.length > 0 && !label.includes(keyword);
+                });
+            };
+
+            searchInput.addEventListener('input', filterOptions);
+        });
+    </script>
 </x-app-layout>
