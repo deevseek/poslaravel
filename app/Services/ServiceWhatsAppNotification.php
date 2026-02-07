@@ -82,6 +82,7 @@ class ServiceWhatsAppNotification
 
         $notifications = array_map(function (array $item) use ($phone) {
             $item['link'] = $this->whatsApp->buildLink($phone, $item['message']);
+            $item['web_link'] = $this->whatsApp->buildWebLink($phone, $item['message']);
 
             return $item;
         }, $messages);

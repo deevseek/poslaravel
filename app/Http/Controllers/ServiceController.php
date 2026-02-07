@@ -127,7 +127,7 @@ class ServiceController extends Controller
         $notifications = $whatsAppNotification->forService($service);
         foreach ($notifications['items'] as $item) {
             if ($item['key'] === 'created') {
-                $whatsAppLink = $item['link'];
+                $whatsAppLink = $item['web_link'] ?? $item['link'];
                 break;
             }
         }

@@ -33,4 +33,15 @@ class WhatsAppService
 
         return 'https://wa.me/' . $normalized . '?text=' . urlencode($message);
     }
+
+    public function buildWebLink(?string $phone, string $message): ?string
+    {
+        $normalized = $this->normalizePhone($phone);
+
+        if (! $normalized) {
+            return null;
+        }
+
+        return 'https://web.whatsapp.com/send?phone=' . $normalized . '&text=' . urlencode($message);
+    }
 }
