@@ -179,13 +179,26 @@
             <form method="POST" action="{{ route('pos.checkout') }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4" data-subtotal="{{ $subtotal }}">
                 @csrf
                 <div>
-                    <label for="customer_id" class="text-sm font-semibold text-gray-700">Customer</label>
-                    <select id="customer_id" name="customer_id" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <label for="customer_search" class="text-sm font-semibold text-gray-700">Customer</label>
+                    <input
+                        type="text"
+                        id="customer_search"
+                        placeholder="Cari nama / email / nomor HP..."
+                        class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    />
+                    <select id="customer_id" name="customer_id" class="mt-2 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                         <option value="">Tanpa customer</option>
                         @foreach ($customers as $customer)
-                            <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
+                            <option
+                                value="{{ $customer->id }}"
+                                data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '')) }}"
+                                @selected(old('customer_id') == $customer->id)
+                            >
+                                {{ $customer->name }}
+                            </option>
                         @endforeach
                     </select>
+                    <p class="mt-1 text-xs text-gray-500">Gunakan pencarian untuk mempercepat pemilihan customer.</p>
                 </div>
 
                 <div class="space-y-3 rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3">
@@ -250,6 +263,25 @@
 
             discountInput?.addEventListener('input', updatePaidAmount);
             updatePaidAmount();
+
+            const customerSearchInput = checkoutForm.querySelector('#customer_search');
+            const customerSelect = checkoutForm.querySelector('#customer_id');
+            if (customerSearchInput && customerSelect) {
+                const filterCustomerOptions = () => {
+                    const keyword = customerSearchInput.value.trim().toLowerCase();
+                    Array.from(customerSelect.options).forEach((option) => {
+                        if (option.value === '') {
+                            option.hidden = false;
+                            return;
+                        }
+                        const searchValue = option.dataset.search || option.text.toLowerCase();
+                        option.hidden = keyword.length > 0 && !searchValue.includes(keyword);
+                    });
+                };
+
+                customerSearchInput.addEventListener('input', filterCustomerOptions);
+                filterCustomerOptions();
+            }
         });
     </script>
 </x-app-layout>
