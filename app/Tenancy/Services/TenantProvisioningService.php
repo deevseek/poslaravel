@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
+use App\Tenancy\Support\TenantMigrationSynchronizer;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
@@ -71,6 +72,9 @@ class TenantProvisioningService
         Config::set('database.connections.tenant.database', $databaseName);
         DB::purge('tenant');
         DB::reconnect('tenant');
+
+        $synchronizer = new TenantMigrationSynchronizer();
+        $synchronizer->syncExistingTables('tenant', Config::get('tenancy.tenant_migrations_paths', []));
 
         $this->callArtisanOrFail('migrate', [
             '--database' => 'tenant',

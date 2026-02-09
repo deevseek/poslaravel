@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Tenancy\Models\Tenant;
+use App\Tenancy\Support\TenantMigrationSynchronizer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
@@ -26,6 +27,9 @@ class TenantMigrateCommand extends Command
 
             Config::set('database.connections.tenant.database', $tenant->database_name);
             DB::purge('tenant');
+
+            $synchronizer = new TenantMigrationSynchronizer();
+            $synchronizer->syncExistingTables('tenant', Config::get('tenancy.tenant_migrations_paths', []));
 
             Artisan::call('migrate' . ($this->option('fresh') ? ':fresh' : ''), [
                 '--database' => 'tenant',
