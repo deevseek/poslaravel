@@ -253,10 +253,21 @@
                             @csrf
                             <div>
                                 <label class="block text-[10px] font-bold text-blue-700 uppercase mb-1">Tambah Sparepart Baru</label>
-                                <select name="product_id" class="w-full rounded-lg border-blue-200 text-sm focus:ring-blue-500 focus:border-blue-500">
+                                <input
+                                    type="text"
+                                    id="sparepart_search"
+                                    placeholder="Cari sparepart..."
+                                    class="mb-2 w-full rounded-lg border-blue-200 text-sm focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <select name="product_id" id="sparepart_select" class="w-full rounded-lg border-blue-200 text-sm focus:ring-blue-500 focus:border-blue-500">
                                     <option value="">-- Pilih Sparepart --</option>
                                     @foreach ($products as $product)
-                                        <option value="{{ $product->id }}">{{ $product->name }} (Stok: {{ $product->stock }})</option>
+                                        <option
+                                            value="{{ $product->id }}"
+                                            data-search="{{ strtolower($product->name.' '.($product->sku ?? '')) }}"
+                                        >
+                                            {{ $product->name }} (Stok: {{ $product->stock }})
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
@@ -330,12 +341,15 @@
             const serviceFeeInput = document.querySelector('.js-service-fee');
             const itemPriceInputs = Array.from(document.querySelectorAll('.js-item-price'));
             const estimatedTotalEl = document.querySelector('.js-estimated-total');
-
-            if (!serviceFeeInput || !estimatedTotalEl) return;
+            const sparepartSearchInput = document.getElementById('sparepart_search');
+            const sparepartSelect = document.getElementById('sparepart_select');
 
             const formatRupiah = (value) => new Intl.NumberFormat('id-ID').format(value);
 
             const calculateTotals = () => {
+                if (!serviceFeeInput || !estimatedTotalEl) {
+                    return;
+                }
                 const serviceFee = Number(serviceFeeInput.value) || 0;
                 let sparepartTotal = 0;
 
@@ -354,9 +368,26 @@
                 estimatedTotalEl.textContent = `Rp ${formatRupiah(grandTotal)}`;
             };
 
-            serviceFeeInput.addEventListener('input', calculateTotals);
-            itemPriceInputs.forEach((input) => input.addEventListener('input', calculateTotals));
-            calculateTotals();
+            if (serviceFeeInput && estimatedTotalEl) {
+                serviceFeeInput.addEventListener('input', calculateTotals);
+                itemPriceInputs.forEach((input) => input.addEventListener('input', calculateTotals));
+                calculateTotals();
+            }
+
+            if (sparepartSearchInput && sparepartSelect) {
+                const options = Array.from(sparepartSelect.options);
+                sparepartSearchInput.addEventListener('input', (event) => {
+                    const keyword = event.target.value.toLowerCase().trim();
+                    options.forEach((option, index) => {
+                        if (index === 0) {
+                            option.hidden = false;
+                            return;
+                        }
+                        const searchable = option.dataset.search ?? option.textContent ?? '';
+                        option.hidden = keyword !== '' && !searchable.toLowerCase().includes(keyword);
+                    });
+                });
+            }
         });
     </script>
 </x-app-layout>
