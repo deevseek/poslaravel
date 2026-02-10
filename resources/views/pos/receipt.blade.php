@@ -221,6 +221,13 @@
         </tr>
     </table>
 
+    <table width="100%" class="standard-only" style="margin-top: 12mm;">
+        <tr>
+            <td width="50%" class="text-center" style="font-size: 10pt;">HORMAT KAMI,<br><br><br><br>( ADMIN )</td>
+            <td width="50%" class="text-center" style="font-size: 10pt;">CUSTOMER,<br><br><br><br>( {{ strtoupper($transaction->customer->name ?? 'NAMA CUSTOMER') }} )</td>
+        </tr>
+    </table>
+
     <div class="text-center" style="margin-top: 10mm; font-size: 10pt;">
         --- TERIMA KASIH TELAH BERBELANJA ---
         <div class="thermal-only" style="font-size: 8pt; margin-top: 6px;">
