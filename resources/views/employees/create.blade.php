@@ -132,7 +132,7 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 Face Recognition
                             </h2>
-                            <p class="mt-1 text-xs text-gray-500">Wajib untuk absensi biometrik.</p>
+                            <p class="mt-1 text-xs text-gray-500">{{ $faceRecognitionEnabled ? 'Foto akan dipakai untuk registrasi identifikasi wajah.' : 'Face recognition nonaktif: foto hanya disimpan ke server tanpa identifikasi.' }}</p>
                         </div>
 
                         <div class="space-y-4">
@@ -155,7 +155,7 @@
                             </div>
 
                             <button type="button" id="face-recognition-capture" disabled class="w-full rounded-md bg-gray-300 px-3 py-2 text-sm font-semibold text-white shadow-sm cursor-not-allowed transition-all">
-                                Ambil Foto Wajah
+                                {{ $faceRecognitionEnabled ? 'Ambil Foto Wajah' : 'Ambil Foto (Simpan Server)' }}
                             </button>
 
                             <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot" value="{{ old('face_recognition_snapshot') }}">
