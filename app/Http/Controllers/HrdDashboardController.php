@@ -92,15 +92,17 @@ class HrdDashboardController extends Controller
         $shiftSchedules = Setting::getShiftSchedules();
         $rows = $attendances->map(function (Attendance $attendance) use ($shiftSchedules) {
             $shiftNumber = (int) ($attendance->shift_number ?? 1);
-            $schedule = $shiftSchedules[$shiftNumber] ?? [];
-            $scheduleStart = (string) data_get($schedule, 'start', '08:00');
-            $scheduleEnd = (string) data_get($schedule, 'end', '17:00');
+            $schedule = $shiftSchedules[$shiftNumber] ?? ['start' => '08:00', 'end' => '17:00'];
 
-            $workStart = $this->parseTime($scheduleStart) ?? Carbon::createFromFormat('H:i', '08:00');
-            $workEnd = $this->parseTime($scheduleEnd) ?? Carbon::createFromFormat('H:i', '17:00');
+            $workStart = Carbon::createFromFormat('H:i', (string) $schedule['start']);
+            $workEnd = Carbon::createFromFormat('H:i', (string) $schedule['end']);
 
-            $checkIn = $this->parseTime($attendance->check_in_time);
-            $checkOut = $this->parseTime($attendance->check_out_time);
+            $checkIn = $attendance->check_in_time
+                ? Carbon::createFromFormat('H:i', $attendance->check_in_time)
+                : null;
+            $checkOut = $attendance->check_out_time
+                ? Carbon::createFromFormat('H:i', $attendance->check_out_time)
+                : null;
 
             if ($checkOut && $workEnd->lessThanOrEqualTo($workStart)) {
                 $workEnd->addDay();
@@ -142,7 +144,7 @@ class HrdDashboardController extends Controller
             'email' => Setting::getValue(Setting::STORE_EMAIL),
         ];
 
-        $pdf = Pdf::loadView('hrd.attendance-report-pdf', [
+        $pdf = Pdf::loadView('attendances.report-pdf', [
             'report' => $report,
             'store' => $store,
             'rows' => $rows,
@@ -153,23 +155,6 @@ class HrdDashboardController extends Controller
         $periodSlug = str_replace([' ', '/'], '-', $periodSlug);
 
         return $pdf->stream('laporan-absensi-' . $periodSlug . '.pdf');
-    }
-
-    private function parseTime(?string $time): ?Carbon
-    {
-        if (! $time) {
-            return null;
-        }
-
-        try {
-            return Carbon::createFromFormat('H:i', $time);
-        } catch (\Throwable) {
-            try {
-                return Carbon::createFromFormat('H:i:s', $time);
-            } catch (\Throwable) {
-                return null;
-            }
-        }
     }
 
     private function buildAttendanceReportData(Request $request): array

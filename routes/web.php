@@ -168,6 +168,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('attendances/identify', [AttendanceController::class, 'identify'])
         ->middleware(['feature:hrd', 'can:attendance.manage'])
         ->name('attendances.identify');
+    Route::get('attendances/print/report', [AttendanceController::class, 'printReport'])
+        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->name('attendances.print.report');
     Route::resource('attendances', AttendanceController::class)
         ->only(['index', 'create', 'store', 'show'])
         ->middleware(['feature:hrd', 'can:attendance.manage']);
