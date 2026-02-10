@@ -40,7 +40,7 @@
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <p class="text-xs uppercase text-gray-500">Jam Kerja</p>
                 <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $workStart }} - {{ $workEnd }}</p>
-                <p class="mt-1 text-xs text-gray-500">Gunakan untuk perhitungan absensi.</p>
+                <p class="mt-1 text-xs text-gray-500">Jumlah shift aktif: {{ $shiftCount }}.</p>
             </div>
         </div>
 

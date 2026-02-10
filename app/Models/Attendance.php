@@ -19,10 +19,12 @@ class Attendance extends Model
         'status',
         'late_minutes',
         'note',
+        'shift_number',
     ];
 
     protected $casts = [
         'attendance_date' => 'date',
+        'shift_number' => 'integer',
     ];
 
     public function employee(): BelongsTo

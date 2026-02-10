@@ -108,6 +108,20 @@
                             </div>
 
                             <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Shift</label>
+                                <select id="shift_number" name="shift_number" required class="w-full rounded-xl border-gray-200 text-sm">
+                                    @for ($shift = 1; $shift <= $shiftCount; $shift++)
+                                        @php
+                                            $schedule = $shiftSchedules[$shift] ?? ['start' => '-', 'end' => '-'];
+                                        @endphp
+                                        <option value="{{ $shift }}" {{ (int) old('shift_number', 1) === $shift ? 'selected' : '' }}>
+                                            Shift {{ $shift }} ({{ $schedule['start'] }} - {{ $schedule['end'] }})
+                                        </option>
+                                    @endfor
+                                </select>
+                            </div>
+
+                            <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Waktu</label>
                                 <input type="time" id="check_in_time" name="check_in_time" value="{{ old('check_in_time', now()->format('H:i')) }}" class="w-full rounded-xl border-gray-200 text-sm">
                                 <input type="time" id="check_out_time" name="check_out_time" class="hidden w-full rounded-xl border-gray-200 text-sm">

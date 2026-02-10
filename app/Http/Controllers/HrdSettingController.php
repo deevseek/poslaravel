@@ -19,8 +19,15 @@ class HrdSettingController extends Controller
     public function index(): View
     {
         $keys = [
+            Setting::HRD_SHIFT_COUNT,
             Setting::HRD_WORK_START,
             Setting::HRD_WORK_END,
+            Setting::HRD_SHIFT_1_START,
+            Setting::HRD_SHIFT_1_END,
+            Setting::HRD_SHIFT_2_START,
+            Setting::HRD_SHIFT_2_END,
+            Setting::HRD_SHIFT_3_START,
+            Setting::HRD_SHIFT_3_END,
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
@@ -29,18 +36,37 @@ class HrdSettingController extends Controller
         return view('hrd.settings', [
             'settings' => $settings,
             'faceRecognitionStatus' => $faceRecognitionStatus,
+            'shiftCount' => Setting::configuredShiftCount(),
+            'shiftSchedules' => Setting::getShiftSchedules(),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            Setting::HRD_WORK_START => ['required', 'date_format:H:i'],
-            Setting::HRD_WORK_END => ['required', 'date_format:H:i', 'after:'.Setting::HRD_WORK_START],
+            Setting::HRD_SHIFT_COUNT => ['required', 'integer', 'between:1,3'],
+            Setting::HRD_SHIFT_1_START => ['required', 'date_format:H:i'],
+            Setting::HRD_SHIFT_1_END => ['required', 'date_format:H:i', 'different:'.Setting::HRD_SHIFT_1_START],
+            Setting::HRD_SHIFT_2_START => ['required_if:'.Setting::HRD_SHIFT_COUNT.',2,3', 'nullable', 'date_format:H:i'],
+            Setting::HRD_SHIFT_2_END => ['required_if:'.Setting::HRD_SHIFT_COUNT.',2,3', 'nullable', 'date_format:H:i', 'different:'.Setting::HRD_SHIFT_2_START],
+            Setting::HRD_SHIFT_3_START => ['required_if:'.Setting::HRD_SHIFT_COUNT.',3', 'nullable', 'date_format:H:i'],
+            Setting::HRD_SHIFT_3_END => ['required_if:'.Setting::HRD_SHIFT_COUNT.',3', 'nullable', 'date_format:H:i', 'different:'.Setting::HRD_SHIFT_3_START],
         ]);
 
-        foreach ($validated as $key => $value) {
-            Setting::setValue($key, $value);
+        $shiftCount = (int) $validated[Setting::HRD_SHIFT_COUNT];
+
+        Setting::setValue(Setting::HRD_SHIFT_COUNT, $shiftCount);
+        Setting::setValue(Setting::HRD_WORK_START, $validated[Setting::HRD_SHIFT_1_START]);
+        Setting::setValue(Setting::HRD_WORK_END, $validated[Setting::HRD_SHIFT_1_END]);
+
+        for ($shift = 1; $shift <= 3; $shift++) {
+            $startKey = constant(Setting::class.'::HRD_SHIFT_'.$shift.'_START');
+            $endKey = constant(Setting::class.'::HRD_SHIFT_'.$shift.'_END');
+
+            if ($shift <= $shiftCount) {
+                Setting::setValue($startKey, $validated[$startKey]);
+                Setting::setValue($endKey, $validated[$endKey]);
+            }
         }
 
         return redirect()

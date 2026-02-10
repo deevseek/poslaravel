@@ -33,8 +33,10 @@ class HrdDashboardController extends Controller
             ->whereNotNull('check_out_time')
             ->count();
 
-        $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
-        $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
+        $shiftCount = Setting::configuredShiftCount();
+        $shiftSchedules = Setting::getShiftSchedules();
+        $workStart = $shiftSchedules[1]['start'];
+        $workEnd = $shiftSchedules[1]['end'];
 
         $faceRecognitionStatus = $this->faceRecognition->statusSummary();
 
@@ -47,6 +49,7 @@ class HrdDashboardController extends Controller
             'checkedOutToday' => $checkedOutToday,
             'workStart' => $workStart,
             'workEnd' => $workEnd,
+            'shiftCount' => $shiftCount,
             'faceRecognitionStatus' => $faceRecognitionStatus,
         ]);
     }

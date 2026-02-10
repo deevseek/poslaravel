@@ -41,12 +41,12 @@ class AttendanceController extends Controller
     {
         $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
 
-        $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
-        $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
+        $shiftCount = Setting::configuredShiftCount();
+        $shiftSchedules = Setting::getShiftSchedules();
         $storeLatitude = Setting::getNumericValue(Setting::STORE_LATITUDE);
         $storeLongitude = Setting::getNumericValue(Setting::STORE_LONGITUDE);
 
-        return view('attendances.create', compact('employees', 'workStart', 'workEnd', 'storeLatitude', 'storeLongitude'));
+        return view('attendances.create', compact('employees', 'shiftCount', 'shiftSchedules', 'storeLatitude', 'storeLongitude'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -58,6 +58,7 @@ class AttendanceController extends Controller
                 'exists:employees,id',
             ],
             'attendance_date' => ['required_if:attendance_type,checkin', 'date'],
+            'shift_number' => ['required', 'integer', Rule::in([1, 2, 3])],
             'check_in_time' => ['required_if:attendance_type,checkin', 'nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i', 'prohibited_if:attendance_type,checkin'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -178,12 +179,12 @@ class AttendanceController extends Controller
 
         $attendance = Attendance::where('employee_id', $employee->id)
             ->where('attendance_date', $attendanceDate)
+            ->where('shift_number', (int) $validated['shift_number'])
             ->first();
 
-        $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
-        $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
-        $workStartTime = Carbon::createFromFormat('H:i', $workStart);
-        $workEndTime = Carbon::createFromFormat('H:i', $workEnd);
+        $shiftSchedule = $this->resolveShiftSchedule((int) $validated['shift_number']);
+        $workStartTime = Carbon::createFromFormat('H:i', $shiftSchedule['start']);
+        $workEndTime = Carbon::createFromFormat('H:i', $shiftSchedule['end']);
 
         if ($validated['attendance_type'] === 'checkout') {
             if (! $attendance || ! $attendance->check_in_time) {
@@ -213,7 +214,7 @@ class AttendanceController extends Controller
 
         if ($attendance) {
             return back()
-                ->withErrors(['employee_id' => 'Absensi untuk karyawan dan tanggal tersebut sudah ada.'])
+                ->withErrors(['employee_id' => 'Absensi untuk karyawan, tanggal, dan shift tersebut sudah ada.'])
                 ->withInput();
         }
 
@@ -230,6 +231,7 @@ class AttendanceController extends Controller
             'status' => $status,
             'late_minutes' => $lateMinutes,
             'note' => $validated['note'] ?? null,
+            'shift_number' => (int) $validated['shift_number'],
         ]);
 
         return redirect()->route('attendances.index')->with('success', 'Absensi berhasil dicatat dengan metode face recognition via webcam.');
@@ -346,6 +348,18 @@ class AttendanceController extends Controller
         }
     }
 
+
+    private function resolveShiftSchedule(int $shiftNumber): array
+    {
+        $shiftCount = Setting::configuredShiftCount();
+
+        if ($shiftNumber < 1 || $shiftNumber > $shiftCount) {
+            abort(422, 'Shift yang dipilih tidak tersedia.');
+        }
+
+        return Setting::getShiftSchedules()[$shiftNumber];
+    }
+
     private function mapFaceRecognitionError(?string $error, ?string $fallback = null): string
     {
         return match ($error) {
@@ -368,6 +382,14 @@ class AttendanceController extends Controller
         }
 
         if ($checkOut) {
+            if ($workEndTime->lessThanOrEqualTo($workStartTime)) {
+                $workEndTime->addDay();
+
+                if ($checkOut->lessThan($checkIn)) {
+                    $checkOut = $checkOut->copy()->addDay();
+                }
+            }
+
             return $checkOut->lessThan($workEndTime) ? 'Pulang cepat' : 'Hadir';
         }
 
