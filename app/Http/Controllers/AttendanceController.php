@@ -113,6 +113,7 @@ class AttendanceController extends Controller
             'address' => Setting::getValue(Setting::STORE_ADDRESS),
             'phone' => Setting::getValue(Setting::STORE_PHONE),
             'email' => Setting::getValue(Setting::STORE_EMAIL),
+            'logo_path' => $this->resolveLogoPath(Setting::getValue(Setting::STORE_LOGO_PATH)),
         ];
 
         $pdf = Pdf::loadView('attendances.report-pdf', [
@@ -183,6 +184,22 @@ class AttendanceController extends Controller
             'selectedMonth' => $selectedMonth,
             'employeeId' => $employeeId,
         ];
+    }
+
+    private function resolveLogoPath(?string $logoPath): ?string
+    {
+        if (! $logoPath) {
+            return null;
+        }
+
+        if (is_file($logoPath)) {
+            return $logoPath;
+        }
+
+        $normalized = ltrim($logoPath, '/');
+        $candidate = public_path($normalized);
+
+        return is_file($candidate) ? $candidate : null;
     }
 
     public function create(): View

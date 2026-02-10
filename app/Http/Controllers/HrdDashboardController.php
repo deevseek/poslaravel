@@ -142,6 +142,7 @@ class HrdDashboardController extends Controller
             'address' => Setting::getValue(Setting::STORE_ADDRESS),
             'phone' => Setting::getValue(Setting::STORE_PHONE),
             'email' => Setting::getValue(Setting::STORE_EMAIL),
+            'logo_path' => $this->resolveLogoPath(Setting::getValue(Setting::STORE_LOGO_PATH)),
         ];
 
         $pdf = Pdf::loadView('attendances.report-pdf', [
@@ -155,6 +156,22 @@ class HrdDashboardController extends Controller
         $periodSlug = str_replace([' ', '/'], '-', $periodSlug);
 
         return $pdf->stream('laporan-absensi-' . $periodSlug . '.pdf');
+    }
+
+    private function resolveLogoPath(?string $logoPath): ?string
+    {
+        if (! $logoPath) {
+            return null;
+        }
+
+        if (is_file($logoPath)) {
+            return $logoPath;
+        }
+
+        $normalized = ltrim($logoPath, '/');
+        $candidate = public_path($normalized);
+
+        return is_file($candidate) ? $candidate : null;
     }
 
     private function parseTimeValue(string $value): Carbon
