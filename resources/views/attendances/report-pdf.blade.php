@@ -8,6 +8,8 @@
         * { box-sizing: border-box; }
         body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10px; color: #111; }
         .header-table, .info-table, .detail-table, .footer-table { width: 100%; border-collapse: collapse; }
+        .logo-cell { width: 64px; vertical-align: top; }
+        .store-logo { width: 56px; height: 56px; object-fit: contain; }
         .store-name { font-size: 16px; font-weight: bold; }
         .store-meta { font-size: 10px; color: #444; line-height: 1.35; }
         .divider { border-bottom: 1px solid #333; margin: 8px 0 10px; }
@@ -24,6 +26,11 @@
 <body>
     <table class="header-table">
         <tr>
+            @if (!empty($store['logo_path']))
+                <td class="logo-cell">
+                    <img src="{{ $store['logo_path'] }}" alt="{{ $store['name'] ?? config('app.name') }}" class="store-logo">
+                </td>
+            @endif
             <td>
                 <div class="store-name">{{ $store['name'] ?? config('app.name') }}</div>
                 <div class="store-meta">
