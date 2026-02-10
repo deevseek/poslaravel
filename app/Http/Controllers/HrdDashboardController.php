@@ -144,7 +144,7 @@ class HrdDashboardController extends Controller
             'email' => Setting::getValue(Setting::STORE_EMAIL),
         ];
 
-        $pdf = Pdf::loadView('hrd.attendance-report-pdf', [
+        $pdf = Pdf::loadView('attendances.report-pdf', [
             'report' => $report,
             'store' => $store,
             'rows' => $rows,

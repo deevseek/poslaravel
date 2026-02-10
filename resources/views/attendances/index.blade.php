@@ -1,15 +1,64 @@
 <x-app-layout title="HRD - Absensi">
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Absensi Pegawai</h1>
             <p class="text-gray-600">Pantau kehadiran harian dengan metode face recognition melalui kamera/webcam.</p>
         </div>
         @permission('hrd.manage|attendance.manage')
-            <a href="{{ route('attendances.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
-                ➕
-                <span>Catat Absensi</span>
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('attendances.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+                    ➕
+                    <span>Catat Absensi</span>
+                </a>
+                <a href="{{ route('attendances.print.report', request()->query()) }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
+                    🖨️
+                    <span>Print/PDF</span>
+                </a>
+            </div>
         @endpermission
+    </div>
+
+    <div class="mb-5 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+        <form method="GET" action="{{ route('attendances.index') }}" class="grid grid-cols-1 gap-4 md:grid-cols-12">
+            <div class="md:col-span-2">
+                <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Periode</label>
+                <select name="period_type" onchange="this.form.submit()" class="w-full rounded-lg border-gray-300 text-sm">
+                    <option value="harian" {{ $report['periodType'] === 'harian' ? 'selected' : '' }}>Harian</option>
+                    <option value="mingguan" {{ $report['periodType'] === 'mingguan' ? 'selected' : '' }}>Mingguan</option>
+                    <option value="bulanan" {{ $report['periodType'] === 'bulanan' ? 'selected' : '' }}>Bulanan</option>
+                </select>
+            </div>
+
+            <div class="md:col-span-3 {{ $report['periodType'] !== 'harian' ? 'hidden' : '' }}">
+                <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Tanggal</label>
+                <input type="date" name="date" value="{{ $report['selectedDate'] }}" class="w-full rounded-lg border-gray-300 text-sm">
+            </div>
+
+            <div class="md:col-span-3 {{ $report['periodType'] !== 'mingguan' ? 'hidden' : '' }}">
+                <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Minggu</label>
+                <input type="week" name="week" value="{{ $report['selectedWeek'] }}" class="w-full rounded-lg border-gray-300 text-sm">
+            </div>
+
+            <div class="md:col-span-3 {{ $report['periodType'] !== 'bulanan' ? 'hidden' : '' }}">
+                <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Bulan</label>
+                <input type="month" name="month" value="{{ $report['selectedMonth'] }}" class="w-full rounded-lg border-gray-300 text-sm">
+            </div>
+
+            <div class="md:col-span-3">
+                <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Karyawan</label>
+                <select name="employee_id" class="w-full rounded-lg border-gray-300 text-sm">
+                    <option value="">Semua Karyawan</option>
+                    @foreach ($employees as $employee)
+                        <option value="{{ $employee->id }}" {{ (int) $report['employeeId'] === (int) $employee->id ? 'selected' : '' }}>{{ $employee->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="md:col-span-1 flex items-end">
+                <button type="submit" class="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700">Filter</button>
+            </div>
+        </form>
+        <p class="mt-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ $report['periodLabel'] }}</p>
     </div>
 
     @if (session('success'))
