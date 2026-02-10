@@ -43,10 +43,43 @@ class AttendanceController extends Controller
 
         $shiftCount = Setting::configuredShiftCount();
         $shiftSchedules = Setting::getShiftSchedules();
+        $currentShiftNumber = $this->detectCurrentShift($shiftSchedules, $shiftCount);
         $storeLatitude = Setting::getNumericValue(Setting::STORE_LATITUDE);
         $storeLongitude = Setting::getNumericValue(Setting::STORE_LONGITUDE);
 
-        return view('attendances.create', compact('employees', 'shiftCount', 'shiftSchedules', 'storeLatitude', 'storeLongitude'));
+        return view('attendances.create', compact('employees', 'shiftCount', 'shiftSchedules', 'currentShiftNumber', 'storeLatitude', 'storeLongitude'));
+    }
+
+    private function detectCurrentShift(array $shiftSchedules, int $shiftCount): int
+    {
+        $now = Carbon::now();
+
+        for ($shift = 1; $shift <= $shiftCount; $shift++) {
+            $schedule = $shiftSchedules[$shift] ?? null;
+
+            if (! is_array($schedule) || ! isset($schedule['start'], $schedule['end'])) {
+                continue;
+            }
+
+            $startTime = Carbon::createFromFormat('H:i', (string) $schedule['start']);
+            $endTime = Carbon::createFromFormat('H:i', (string) $schedule['end']);
+            $start = $now->copy()->setTimeFrom($startTime);
+            $end = $now->copy()->setTimeFrom($endTime);
+
+            if ($end->lessThanOrEqualTo($start)) {
+                $end->addDay();
+
+                if ($now->lessThan($start)) {
+                    $start->subDay();
+                }
+            }
+
+            if ($now->betweenIncluded($start, $end)) {
+                return $shift;
+            }
+        }
+
+        return 1;
     }
 
     public function store(Request $request): RedirectResponse
