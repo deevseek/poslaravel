@@ -65,7 +65,8 @@
             <tr>
                 <th style="width: 3%;">No</th>
                 <th style="width: 9%;">Tanggal</th>
-                <th style="width: 15%;">Karyawan</th>
+                <th style="width: 9%;">Hari</th>
+                <th style="width: 14%;">Karyawan</th>
                 <th style="width: 5%;">Shift</th>
                 <th style="width: 8%;">Jam Masuk</th>
                 <th style="width: 8%;">Jam Pulang</th>
@@ -81,6 +82,7 @@
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
                     <td class="text-center">{{ $row['date']->format('d-m-Y') }}</td>
+                    <td class="text-center">{{ $row['date']->locale('id')->isoFormat('dddd') }}</td>
                     <td>{{ $row['employee_name'] }}</td>
                     <td class="text-center">{{ $row['shift_number'] }}</td>
                     <td class="text-center">{{ $row['check_in_time'] }}</td>
@@ -93,7 +95,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" class="text-center">Tidak ada data absensi pada periode ini.</td>
+                    <td colspan="12" class="text-center">Tidak ada data absensi pada periode ini.</td>
                 </tr>
             @endforelse
         </tbody>
