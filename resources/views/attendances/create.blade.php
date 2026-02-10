@@ -114,7 +114,7 @@
                                         @php
                                             $schedule = $shiftSchedules[$shift] ?? ['start' => '-', 'end' => '-'];
                                         @endphp
-                                        <option value="{{ $shift }}" {{ (int) old('shift_number', 1) === $shift ? 'selected' : '' }}>
+                                        <option value="{{ $shift }}" {{ (int) old('shift_number', $currentShiftNumber ?? 1) === $shift ? 'selected' : '' }}>
                                             Shift {{ $shift }} ({{ $schedule['start'] }} - {{ $schedule['end'] }})
                                         </option>
                                     @endfor
