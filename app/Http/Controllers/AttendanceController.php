@@ -20,6 +20,7 @@ class AttendanceController extends Controller
 {
     private const OUT_OF_RADIUS_MESSAGE = 'Anda berada di luar radius absensi (maksimal 20 meter).';
     private const FACE_MISMATCH_MESSAGE = 'Wajah tidak sesuai dengan akun login';
+    private const MAX_EARLY_CHECKIN_MINUTES = 30;
 
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
@@ -252,6 +253,15 @@ class AttendanceController extends Controller
         }
 
         $checkIn = Carbon::createFromFormat('H:i', $validated['check_in_time']);
+
+        if ($checkIn->lessThan($workStartTime->copy()->subMinutes(self::MAX_EARLY_CHECKIN_MINUTES))) {
+            return back()
+                ->withErrors([
+                    'check_in_time' => 'Check-in maksimal '.self::MAX_EARLY_CHECKIN_MINUTES.' menit sebelum jam mulai shift.',
+                ])
+                ->withInput();
+        }
+
         $lateMinutes = $this->calculateLateMinutes($checkIn, $workStartTime);
         $status = $lateMinutes > 0 ? 'Terlambat' : 'Hadir';
 
