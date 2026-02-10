@@ -2,7 +2,7 @@
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Pengaturan HRD</h1>
-            <p class="text-gray-600">Atur jam kerja standar untuk perhitungan absensi karyawan.</p>
+            <p class="text-gray-600">Atur jumlah shift (1-3) dan jam kerja untuk perhitungan absensi karyawan.</p>
         </div>
     </div>
 
@@ -11,32 +11,50 @@
             <form action="{{ route('hrd-settings.update') }}" method="POST" class="space-y-5">
                 @csrf
 
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::HRD_SHIFT_COUNT }}">Jumlah Shift</label>
+                    <select id="{{ App\Models\Setting::HRD_SHIFT_COUNT }}" name="{{ App\Models\Setting::HRD_SHIFT_COUNT }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                        @for ($i = 1; $i <= 3; $i++)
+                            <option value="{{ $i }}" {{ (int) old(App\Models\Setting::HRD_SHIFT_COUNT, $shiftCount) === $i ? 'selected' : '' }}>{{ $i }} Shift</option>
+                        @endfor
+                    </select>
+                    @error(App\Models\Setting::HRD_SHIFT_COUNT)
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::HRD_WORK_START }}">Jam Masuk Kerja</label>
-                        <input type="time" id="{{ App\Models\Setting::HRD_WORK_START }}"
-                            name="{{ App\Models\Setting::HRD_WORK_START }}"
-                            value="{{ old(App\Models\Setting::HRD_WORK_START, $settings[App\Models\Setting::HRD_WORK_START] ?? '09:00') }}"
-                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
-                        @error(App\Models\Setting::HRD_WORK_START)
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::HRD_WORK_END }}">Jam Pulang Kerja</label>
-                        <input type="time" id="{{ App\Models\Setting::HRD_WORK_END }}"
-                            name="{{ App\Models\Setting::HRD_WORK_END }}"
-                            value="{{ old(App\Models\Setting::HRD_WORK_END, $settings[App\Models\Setting::HRD_WORK_END] ?? '17:00') }}"
-                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
-                        @error(App\Models\Setting::HRD_WORK_END)
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @for ($shift = 1; $shift <= 3; $shift++)
+                        @php
+                            $startKey = constant(App\Models\Setting::class.'::HRD_SHIFT_'.$shift.'_START');
+                            $endKey = constant(App\Models\Setting::class.'::HRD_SHIFT_'.$shift.'_END');
+                            $isVisible = (int) old(App\Models\Setting::HRD_SHIFT_COUNT, $shiftCount) >= $shift;
+                            $defaultStart = $shiftSchedules[$shift]['start'] ?? '09:00';
+                            $defaultEnd = $shiftSchedules[$shift]['end'] ?? '17:00';
+                        @endphp
+                        <div class="space-y-4 rounded-lg border border-gray-200 p-4 shift-group" data-shift="{{ $shift }}" style="{{ $isVisible ? '' : 'display: none;' }}">
+                            <p class="text-sm font-semibold text-gray-800">Shift {{ $shift }}</p>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600" for="{{ $startKey }}">Jam Masuk</label>
+                                <input type="time" id="{{ $startKey }}" name="{{ $startKey }}" value="{{ old($startKey, $settings[$startKey] ?? $defaultStart) }}" class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                @error($startKey)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600" for="{{ $endKey }}">Jam Pulang</label>
+                                <input type="time" id="{{ $endKey }}" name="{{ $endKey }}" value="{{ old($endKey, $settings[$endKey] ?? $defaultEnd) }}" class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                @error($endKey)
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+                    @endfor
                 </div>
 
                 <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
                     <p class="font-semibold">Integrasi Absensi</p>
-                    <p class="text-xs text-blue-600">Jam masuk menentukan status terlambat, sedangkan jam pulang dipakai untuk mendeteksi pulang cepat.</p>
+                    <p class="text-xs text-blue-600">Absensi akan menggunakan jadwal shift yang dipilih saat check-in/check-out, termasuk shift malam lintas hari.</p>
                 </div>
 
                 <div class="flex justify-end">
@@ -78,4 +96,21 @@
             </div>
         </div>
     </div>
+
+    <script>
+        const shiftCountSelect = document.getElementById('{{ App\Models\Setting::HRD_SHIFT_COUNT }}');
+        const shiftGroups = document.querySelectorAll('.shift-group');
+
+        function syncShiftFields() {
+            const count = Number(shiftCountSelect.value || 1);
+
+            shiftGroups.forEach(group => {
+                const shift = Number(group.dataset.shift);
+                group.style.display = shift <= count ? '' : 'none';
+            });
+        }
+
+        shiftCountSelect.addEventListener('change', syncShiftFields);
+        syncShiftFields();
+    </script>
 </x-app-layout>

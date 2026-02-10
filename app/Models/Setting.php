@@ -23,6 +23,13 @@ class Setting extends Model
     public const STORE_LONGITUDE = 'store_longitude';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
+    public const HRD_SHIFT_COUNT = 'hrd_shift_count';
+    public const HRD_SHIFT_1_START = 'hrd_shift_1_start';
+    public const HRD_SHIFT_1_END = 'hrd_shift_1_end';
+    public const HRD_SHIFT_2_START = 'hrd_shift_2_start';
+    public const HRD_SHIFT_2_END = 'hrd_shift_2_end';
+    public const HRD_SHIFT_3_START = 'hrd_shift_3_start';
+    public const HRD_SHIFT_3_END = 'hrd_shift_3_end';
     public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
     public const TENANT_DEFAULT_STATUS = 'tenant_default_status';
     public const TENANT_DEFAULT_FEATURES = 'tenant_default_features';
@@ -60,5 +67,35 @@ class Setting extends Model
         }
 
         return is_numeric($value) ? (float) $value : null;
+    }
+
+    public static function configuredShiftCount(): int
+    {
+        $count = (int) static::getValue(static::HRD_SHIFT_COUNT, 1);
+
+        return min(max($count, 1), 3);
+    }
+
+    public static function getShiftSchedules(): array
+    {
+        $defaults = [
+            1 => ['start' => '09:00', 'end' => '17:00'],
+            2 => ['start' => '17:00', 'end' => '23:00'],
+            3 => ['start' => '23:00', 'end' => '07:00'],
+        ];
+
+        $shifts = [];
+
+        for ($shift = 1; $shift <= 3; $shift++) {
+            $startKey = constant(static::class.'::HRD_SHIFT_'.$shift.'_START');
+            $endKey = constant(static::class.'::HRD_SHIFT_'.$shift.'_END');
+
+            $shifts[$shift] = [
+                'start' => static::getValue($startKey, $defaults[$shift]['start']),
+                'end' => static::getValue($endKey, $defaults[$shift]['end']),
+            ];
+        }
+
+        return $shifts;
     }
 }

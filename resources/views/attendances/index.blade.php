@@ -29,6 +29,7 @@
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Tanggal</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Karyawan</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Shift</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Check-in</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Check-out</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Metode</th>
@@ -45,6 +46,7 @@
                             <p>{{ $attendance->employee?->name ?? '-' }}</p>
                             <p class="text-xs text-gray-500">{{ $attendance->employee?->user?->name ?? '-' }}</p>
                         </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">Shift {{ $attendance->shift_number ?? 1 }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $attendance->check_in_time }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $attendance->check_out_time ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm">
@@ -73,7 +75,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data absensi.</td>
+                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data absensi.</td>
                     </tr>
                 @endforelse
             </tbody>

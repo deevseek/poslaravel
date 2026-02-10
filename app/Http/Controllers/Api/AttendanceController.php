@@ -69,6 +69,7 @@ class AttendanceController extends BaseApiResourceController
             'attendance_type' => ['required', Rule::in(['checkin', 'checkout'])],
             'employee_id' => ['required', 'exists:employees,id'],
             'attendance_date' => ['required_if:attendance_type,checkin', 'date'],
+            'shift_number' => ['required', 'integer', Rule::in([1, 2, 3])],
             'check_in_time' => ['required_if:attendance_type,checkin', 'nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i', 'prohibited_if:attendance_type,checkin'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -184,12 +185,12 @@ class AttendanceController extends BaseApiResourceController
 
         $attendance = Attendance::where('employee_id', $employee->id)
             ->where('attendance_date', $attendanceDate)
+            ->where('shift_number', (int) $validated['shift_number'])
             ->first();
 
-        $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
-        $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
-        $workStartTime = Carbon::createFromFormat('H:i', $workStart);
-        $workEndTime = Carbon::createFromFormat('H:i', $workEnd);
+        $shiftSchedule = $this->resolveShiftSchedule((int) $validated['shift_number']);
+        $workStartTime = Carbon::createFromFormat('H:i', $shiftSchedule['start']);
+        $workEndTime = Carbon::createFromFormat('H:i', $shiftSchedule['end']);
 
         if ($validated['attendance_type'] === 'checkout') {
             if (! $attendance || ! $attendance->check_in_time) {
@@ -222,7 +223,7 @@ class AttendanceController extends BaseApiResourceController
 
         if ($attendance) {
             throw ValidationException::withMessages([
-                'employee_id' => 'Absensi untuk karyawan dan tanggal tersebut sudah ada.',
+                'employee_id' => 'Absensi untuk karyawan, tanggal, dan shift tersebut sudah ada.',
             ]);
         }
 
@@ -239,6 +240,7 @@ class AttendanceController extends BaseApiResourceController
             'status' => $status,
             'late_minutes' => $lateMinutes,
             'note' => $validated['note'] ?? null,
+            'shift_number' => (int) $validated['shift_number'],
         ]);
 
         return response()->json([
@@ -262,6 +264,7 @@ class AttendanceController extends BaseApiResourceController
         $validated = $request->validate([
             'employee_id' => ['sometimes', 'exists:employees,id'],
             'attendance_date' => ['sometimes', 'date'],
+            'shift_number' => ['sometimes', 'integer', Rule::in([1, 2, 3])],
             'check_in_time' => ['nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i'],
             'method' => ['sometimes', 'string', 'max:50'],
@@ -284,10 +287,9 @@ class AttendanceController extends BaseApiResourceController
         }
 
         if ($attendance->check_in_time) {
-            $workStart = Setting::getValue(Setting::HRD_WORK_START, '09:00');
-            $workEnd = Setting::getValue(Setting::HRD_WORK_END, '17:00');
-            $workStartTime = Carbon::createFromFormat('H:i', $workStart);
-            $workEndTime = Carbon::createFromFormat('H:i', $workEnd);
+            $shiftSchedule = $this->resolveShiftSchedule((int) ($attendance->shift_number ?? 1));
+            $workStartTime = Carbon::createFromFormat('H:i', $shiftSchedule['start']);
+            $workEndTime = Carbon::createFromFormat('H:i', $shiftSchedule['end']);
             $checkIn = Carbon::parse($attendance->check_in_time);
             $checkOut = $attendance->check_out_time ? Carbon::parse($attendance->check_out_time) : null;
 
@@ -300,6 +302,20 @@ class AttendanceController extends BaseApiResourceController
         return response()->json([
             'data' => $attendance->fresh('employee.user'),
         ]);
+    }
+
+
+    private function resolveShiftSchedule(int $shiftNumber): array
+    {
+        $shiftCount = Setting::configuredShiftCount();
+
+        if ($shiftNumber < 1 || $shiftNumber > $shiftCount) {
+            throw ValidationException::withMessages([
+                'shift_number' => 'Shift yang dipilih tidak tersedia.',
+            ]);
+        }
+
+        return Setting::getShiftSchedules()[$shiftNumber];
     }
 
     private function mapFaceRecognitionError(?string $error, ?string $fallback = null): string
@@ -324,6 +340,14 @@ class AttendanceController extends BaseApiResourceController
         }
 
         if ($checkOut) {
+            if ($workEndTime->lessThanOrEqualTo($workStartTime)) {
+                $workEndTime->addDay();
+
+                if ($checkOut->lessThan($checkIn)) {
+                    $checkOut = $checkOut->copy()->addDay();
+                }
+            }
+
             return $checkOut->lessThan($workEndTime) ? 'Pulang cepat' : 'Hadir';
         }
 

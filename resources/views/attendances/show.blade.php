@@ -27,6 +27,10 @@
                 <p class="mt-1 text-sm font-semibold text-gray-900">{{ $attendance->attendance_date->format('d M Y') }}</p>
             </div>
             <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                <p class="text-xs font-semibold uppercase text-gray-500">Shift</p>
+                <p class="mt-1 text-sm font-semibold text-gray-900">Shift {{ $attendance->shift_number ?? 1 }}</p>
+            </div>
+            <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                 <p class="text-xs font-semibold uppercase text-gray-500">Check-in</p>
                 <p class="mt-1 text-sm font-semibold text-gray-900">{{ $attendance->check_in_time }}</p>
             </div>
