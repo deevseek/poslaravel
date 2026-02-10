@@ -135,11 +135,11 @@
                                 </svg>
                                 Face Recognition
                             </h2>
-                            <p class="mt-1 text-xs text-gray-500">Perbarui data biometrik jika diperlukan.</p>
+                            <p class="mt-1 text-xs text-gray-500">{{ $faceRecognitionEnabled ? 'Perbarui data biometrik jika diperlukan.' : 'Face recognition nonaktif: foto hanya disimpan ke server tanpa identifikasi.' }}</p>
                         </div>
 
                         <div class="mb-4 text-center">
-                            @if ($employee->face_recognition_registered_at)
+                            @if ($faceRecognitionEnabled && $employee->face_recognition_registered_at)
                                 <span class="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
                                     Terdaftar: {{ \Carbon\Carbon::parse($employee->face_recognition_registered_at)->format('d M Y') }}
                                 </span>
@@ -167,7 +167,7 @@
                             </div>
 
                             <button type="button" id="face-recognition-capture" disabled class="w-full rounded-md bg-gray-300 px-3 py-2 text-sm font-semibold text-white shadow-sm cursor-not-allowed transition-all">
-                                Ambil Foto Baru
+                                {{ $faceRecognitionEnabled ? 'Ambil Foto Baru' : 'Ambil Foto Baru (Simpan Server)' }}
                             </button>
 
                             <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot" value="{{ old('face_recognition_snapshot') }}">
@@ -208,7 +208,7 @@
                             
                             <div class="flex items-center gap-2">
                                 <input type="checkbox" id="reset_face_recognition" name="reset_face_recognition" value="1" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600" {{ old('reset_face_recognition') ? 'checked' : '' }}>
-                                <label for="reset_face_recognition" class="text-xs text-gray-600 cursor-pointer">Reset/Hapus Wajah Saat Ini</label>
+                                <label for="reset_face_recognition" class="text-xs text-gray-600 cursor-pointer">{{ $faceRecognitionEnabled ? 'Reset/Hapus Wajah Saat Ini' : 'Hapus Data Identifikasi Wajah' }}</label>
                             </div>
 
                             <div class="flex items-center gap-2">
@@ -256,7 +256,7 @@
                         videoElement.play();
                         placeholderElement.classList.add('hidden');
                         
-                        statusElement.textContent = 'Kamera siap. Klik "Ambil Foto Baru" untuk update.';
+                        statusElement.textContent = 'Kamera siap. Klik "{{ $faceRecognitionEnabled ? 'Ambil Foto Baru' : 'Ambil Foto Baru (Simpan Server)' }}" untuk update.';
                         statusElement.className = 'text-xs text-green-600 font-bold mb-2';
                         
                         captureButton.disabled = false;

@@ -48,7 +48,9 @@ class AttendanceController extends Controller
         $storeLatitude = Setting::getNumericValue(Setting::STORE_LATITUDE);
         $storeLongitude = Setting::getNumericValue(Setting::STORE_LONGITUDE);
 
-        return view('attendances.create', compact('employees', 'shiftCount', 'shiftSchedules', 'currentShiftNumber', 'storeLatitude', 'storeLongitude'));
+        $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
+
+        return view('attendances.create', compact('employees', 'shiftCount', 'shiftSchedules', 'currentShiftNumber', 'storeLatitude', 'storeLongitude', 'faceRecognitionEnabled'));
     }
 
     private function detectCurrentShift(array $shiftSchedules, int $shiftCount): int
@@ -96,7 +98,7 @@ class AttendanceController extends Controller
             'check_in_time' => ['required_if:attendance_type,checkin', 'nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i', 'prohibited_if:attendance_type,checkin'],
             'note' => ['nullable', 'string', 'max:500'],
-            'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
+            'face_recognition_snapshot' => [Setting::faceRecognitionEnabled() ? 'required' : 'nullable', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
             'location_latitude' => ['required', 'numeric', 'between:-90,90'],
             'location_longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
@@ -117,21 +119,24 @@ class AttendanceController extends Controller
 
             $employee = Employee::find($authEmployeeId);
 
-            if (! $employee->face_recognition_registered_at) {
+            $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
+
+            if ($faceRecognitionEnabled && ! $employee->face_recognition_registered_at) {
                 return back()
                     ->withErrors(['employee_id' => 'Pengenalan wajah karyawan belum terdaftar. Silakan daftar terlebih dahulu di profil karyawan.'])
                     ->withInput();
             }
 
-            if (! $this->faceRecognition->health()) {
+            if ($faceRecognitionEnabled && ! $this->faceRecognition->health()) {
                 return back()
                     ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('unavailable')])
                     ->withInput();
             }
 
-            $identification = $this->faceRecognition->identifyFace(
-                $validated['face_recognition_snapshot']
-            );
+            if ($faceRecognitionEnabled) {
+                $identification = $this->faceRecognition->identifyFace(
+                    $validated['face_recognition_snapshot']
+                );
 
             $facesDetected = $identification['faces_detected'] ?? null;
 
@@ -171,6 +176,7 @@ class AttendanceController extends Controller
                 return redirect()
                     ->route('attendances.index')
                     ->with('error', self::FACE_MISMATCH_MESSAGE);
+            }
             }
         } catch (FaceApiUnavailableException $exception) {
             Log::warning('Face API unavailable during attendance verify.', [
@@ -243,7 +249,7 @@ class AttendanceController extends Controller
                 'note' => $validated['note'] ?? $attendance->note,
             ]);
 
-            return redirect()->route('attendances.index')->with('success', 'Checkout berhasil dicatat dengan metode face recognition via webcam.');
+            return redirect()->route('attendances.index')->with('success', 'Checkout berhasil dicatat dengan metode '.(Setting::faceRecognitionEnabled() ? 'face recognition via webcam.' : 'foto tanpa identifikasi wajah.'));
         }
 
         if ($attendance) {
@@ -270,14 +276,14 @@ class AttendanceController extends Controller
             'attendance_date' => $validated['attendance_date'],
             'check_in_time' => $validated['check_in_time'],
             'check_out_time' => null,
-            'method' => 'face_recognition',
+            'method' => Setting::faceRecognitionEnabled() ? 'face_recognition' : 'photo',
             'status' => $status,
             'late_minutes' => $lateMinutes,
             'note' => $validated['note'] ?? null,
             'shift_number' => (int) $validated['shift_number'],
         ]);
 
-        return redirect()->route('attendances.index')->with('success', 'Absensi berhasil dicatat dengan metode face recognition via webcam.');
+        return redirect()->route('attendances.index')->with('success', 'Absensi berhasil dicatat dengan metode '.(Setting::faceRecognitionEnabled() ? 'face recognition via webcam.' : 'foto tanpa identifikasi wajah.'));
     }
 
     public function show(Attendance $attendance): View
@@ -289,6 +295,14 @@ class AttendanceController extends Controller
 
     public function identify(Request $request): JsonResponse
     {
+        if (! Setting::faceRecognitionEnabled()) {
+            return response()->json([
+                'matched' => false,
+                'error' => 'disabled',
+                'message' => 'Face recognition sedang dinonaktifkan untuk tenant ini.',
+            ], 422);
+        }
+
         $validated = $request->validate([
             'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
             'attendance_date' => ['nullable', 'date'],

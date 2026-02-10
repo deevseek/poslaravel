@@ -30,6 +30,7 @@ class Setting extends Model
     public const HRD_SHIFT_2_END = 'hrd_shift_2_end';
     public const HRD_SHIFT_3_START = 'hrd_shift_3_start';
     public const HRD_SHIFT_3_END = 'hrd_shift_3_end';
+    public const HRD_FACE_RECOGNITION_ENABLED = 'hrd_face_recognition_enabled';
     public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
     public const TENANT_DEFAULT_STATUS = 'tenant_default_status';
     public const TENANT_DEFAULT_FEATURES = 'tenant_default_features';
@@ -97,5 +98,14 @@ class Setting extends Model
         }
 
         return $shifts;
+    }
+
+    public static function faceRecognitionEnabled(): bool
+    {
+        return filter_var(
+            static::getValue(static::HRD_FACE_RECOGNITION_ENABLED, '1'),
+            FILTER_VALIDATE_BOOL,
+            FILTER_NULL_ON_FAILURE,
+        ) ?? true;
     }
 }

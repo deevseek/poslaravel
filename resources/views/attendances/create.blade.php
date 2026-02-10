@@ -2,8 +2,8 @@
     <div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-                <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Presensi Biometrik</h1>
-                <p class="mt-1 text-sm text-gray-500">Silakan menghadap kamera untuk verifikasi wajah otomatis.</p>
+                <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">{{ $faceRecognitionEnabled ? 'Presensi Biometrik' : 'Presensi Foto' }}</h1>
+                <p class="mt-1 text-sm text-gray-500">{{ $faceRecognitionEnabled ? 'Silakan menghadap kamera untuk verifikasi wajah otomatis.' : 'Face recognition sedang nonaktif. Foto hanya sebagai dokumentasi absensi akun login.' }}</p>
             </div>
             <a href="{{ route('attendances.index') }}" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500 transition">
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
@@ -33,14 +33,14 @@
                         <div class="p-6">
                             <button type="button" id="face-recognition-capture" class="w-full flex justify-center items-center py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-lg shadow-indigo-100 transition-all active:scale-95">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
-                                Scan Ulang Wajah
+                                {{ $faceRecognitionEnabled ? 'Scan Ulang Wajah' : 'Ambil Foto Absensi' }}
                             </button>
 
                             <div class="mt-6 space-y-4">
                                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
                                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Hasil Deteksi</p>
-                                    <h4 id="detected-employee-name" class="text-base font-bold text-slate-900 italic">Menunggu pindaian...</h4>
-                                    <p id="detected-employee-status" class="mt-1 text-xs text-slate-500 leading-relaxed">Posisikan wajah Anda tepat di tengah kotak kamera.</p>
+                                    <h4 id="detected-employee-name" class="text-base font-bold text-slate-900 italic">{{ $faceRecognitionEnabled ? 'Menunggu pindaian...' : 'Verifikasi wajah dinonaktifkan' }}</h4>
+                                    <p id="detected-employee-status" class="mt-1 text-xs text-slate-500 leading-relaxed">{{ $faceRecognitionEnabled ? 'Posisikan wajah Anda tepat di tengah kotak kamera.' : 'Tekan tombol Ambil Foto lalu simpan absensi.' }}</p>
                                 </div>
 
                                 <div class="flex items-center justify-between p-3 rounded-lg border border-gray-100">
@@ -159,6 +159,7 @@
         const storeLatitude = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
         const storeLongitude = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
         const maxDistance = 20;
+        const faceRecognitionEnabled = @json($faceRecognitionEnabled);
 
         let isScanning = false;
         let isWithinRadius = false;
@@ -168,8 +169,12 @@
             navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
                 .then(stream => {
                     video.srcObject = stream;
-                    statusText.textContent = "Kamera Aktif - Pindai Otomatis";
-                    startAutoScan(); // Mulai scan otomatis setiap 4 detik
+                    statusText.textContent = faceRecognitionEnabled
+                        ? "Kamera Aktif - Pindai Otomatis"
+                        : "Kamera Aktif - Face Recognition Nonaktif";
+                    if (faceRecognitionEnabled) {
+                        startAutoScan(); // Mulai scan otomatis setiap 4 detik
+                    }
                 })
                 .catch(err => {
                     console.error(err);
@@ -220,10 +225,17 @@
         // 3. FUNGSI IDENTIFIKASI (AJAX)
         async function identifyFace() {
             if (isScanning) return;
-            isScanning = true;
-            detStatus.textContent = "Memverifikasi...";
 
             const snapshot = takeSnapshot();
+
+            if (!faceRecognitionEnabled) {
+                detStatus.textContent = "Foto berhasil diambil. Silakan simpan absensi.";
+                detName.textContent = employeeSelect.options[employeeSelect.selectedIndex]?.text || 'Akun login';
+                return;
+            }
+
+            isScanning = true;
+            detStatus.textContent = "Memverifikasi...";
 
             try {
                 const response = await fetch('{{ route("attendances.identify") }}', {
@@ -319,5 +331,9 @@
         }
 
         captureBtn.addEventListener('click', identifyFace);
+
+        if (!faceRecognitionEnabled) {
+            detStatus.textContent = "Face recognition nonaktif. Absensi memakai akun login.";
+        }
     </script>
 </x-app-layout>
