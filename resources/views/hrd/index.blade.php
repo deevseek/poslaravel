@@ -44,6 +44,60 @@
             </div>
         </div>
 
+        <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">Laporan Absensi Karyawan (PDF/Print)</h2>
+                    <p class="mt-1 text-sm text-gray-500">Cetak laporan absensi harian, mingguan, atau bulanan dari ringkasan HRD.</p>
+                </div>
+                <a href="{{ route('hrd.attendance-report.print', request()->query()) }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
+                    <i class="fas fa-print text-sm"></i>
+                    <span>Print / PDF</span>
+                </a>
+            </div>
+
+            <form method="GET" action="{{ route('hrd.index') }}" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-2">
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Periode</label>
+                    <select name="period_type" onchange="this.form.submit()" class="w-full rounded-lg border-gray-300 text-sm">
+                        <option value="harian" {{ $report['periodType'] === 'harian' ? 'selected' : '' }}>Harian</option>
+                        <option value="mingguan" {{ $report['periodType'] === 'mingguan' ? 'selected' : '' }}>Mingguan</option>
+                        <option value="bulanan" {{ $report['periodType'] === 'bulanan' ? 'selected' : '' }}>Bulanan</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-3 {{ $report['periodType'] !== 'harian' ? 'hidden' : '' }}">
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Tanggal</label>
+                    <input type="date" name="date" value="{{ $report['selectedDate'] }}" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+
+                <div class="md:col-span-3 {{ $report['periodType'] !== 'mingguan' ? 'hidden' : '' }}">
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Minggu</label>
+                    <input type="week" name="week" value="{{ $report['selectedWeek'] }}" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+
+                <div class="md:col-span-3 {{ $report['periodType'] !== 'bulanan' ? 'hidden' : '' }}">
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Bulan</label>
+                    <input type="month" name="month" value="{{ $report['selectedMonth'] }}" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Karyawan</label>
+                    <select name="employee_id" class="w-full rounded-lg border-gray-300 text-sm">
+                        <option value="">Semua Karyawan</option>
+                        @foreach ($reportEmployees as $employee)
+                            <option value="{{ $employee->id }}" {{ (int) $report['employeeId'] === (int) $employee->id ? 'selected' : '' }}>{{ $employee->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="md:col-span-1 flex items-end">
+                    <button type="submit" class="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700">Filter</button>
+                </div>
+            </form>
+            <p class="mt-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ $report['periodLabel'] }}</p>
+        </div>
+
         <div class="grid gap-4 lg:grid-cols-3">
             <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-2">
                 <h2 class="text-lg font-semibold text-gray-900">{{ $faceRecognitionEnabled ? 'Integrasi Face Recognition' : 'Mode Absensi Foto' }}</h2>
