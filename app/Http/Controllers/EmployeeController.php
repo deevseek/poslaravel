@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\FaceRecognitionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -31,8 +34,9 @@ class EmployeeController extends Controller
     public function create(): View
     {
         $karyawanUsers = $this->getKaryawanUsers();
+        $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
 
-        return view('employees.create', compact('karyawanUsers'));
+        return view('employees.create', compact('karyawanUsers', 'faceRecognitionEnabled'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -57,8 +61,29 @@ class EmployeeController extends Controller
         unset($validated['face_recognition_snapshot']);
 
         $employee = Employee::create($validated);
+        $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
 
         if (! empty($request->input('face_recognition_snapshot'))) {
+            if (! $faceRecognitionEnabled) {
+                try {
+                    $scanPath = $this->storeFaceSnapshot((string) $request->input('face_recognition_snapshot'));
+                } catch (\InvalidArgumentException $exception) {
+                    $employee->delete();
+
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $exception->getMessage()])
+                        ->withInput();
+                }
+
+                $employee->update([
+                    'face_recognition_scan_path' => $scanPath,
+                    'face_recognition_signature' => null,
+                    'face_recognition_registered_at' => null,
+                ]);
+
+                return redirect()->route('employees.index')->with('success', 'Data karyawan berhasil ditambahkan.');
+            }
+
             try {
                 $registration = $this->faceRecognition->registerFace(
                     (string) $request->input('face_recognition_snapshot'),
@@ -123,8 +148,9 @@ class EmployeeController extends Controller
     public function edit(Employee $employee): View
     {
         $karyawanUsers = $this->getKaryawanUsers($employee);
+        $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
 
-        return view('employees.edit', compact('employee', 'karyawanUsers'));
+        return view('employees.edit', compact('employee', 'karyawanUsers', 'faceRecognitionEnabled'));
     }
 
     public function update(Request $request, Employee $employee): RedirectResponse
@@ -149,8 +175,13 @@ class EmployeeController extends Controller
         $validated['is_active'] = (bool) ($validated['is_active'] ?? false);
         $resetFaceRecognition = ! empty($validated['reset_face_recognition']);
         $removeFaceRecognitionScan = ! empty($validated['remove_face_recognition_scan']);
+        $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
 
         if ($resetFaceRecognition || $removeFaceRecognitionScan) {
+            if ($employee->face_recognition_scan_path) {
+                Storage::disk('public')->delete($employee->face_recognition_scan_path);
+            }
+
             $validated['face_recognition_scan_path'] = null;
             $validated['face_recognition_signature'] = null;
             $validated['face_recognition_registered_at'] = null;
@@ -162,42 +193,59 @@ class EmployeeController extends Controller
         }
 
         if (! empty($validated['face_recognition_snapshot'])) {
-            try {
-                $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
+            if (! $faceRecognitionEnabled) {
+                if ($employee->face_recognition_scan_path) {
+                    Storage::disk('public')->delete($employee->face_recognition_scan_path);
+                }
 
-                $facesDetected = $registration['faces_detected'] ?? null;
-
-                if ($facesDetected === 0) {
+                try {
+                    $validated['face_recognition_scan_path'] = $this->storeFaceSnapshot((string) $validated['face_recognition_snapshot']);
+                } catch (\InvalidArgumentException $exception) {
                     return back()
-                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected')])
+                        ->withErrors(['face_recognition_snapshot' => $exception->getMessage()])
                         ->withInput();
                 }
 
-                if ($facesDetected !== null && $facesDetected > 1) {
-                    return back()
-                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
-                        ->withInput();
-                }
+                $validated['face_recognition_signature'] = null;
+                $validated['face_recognition_registered_at'] = null;
+            } else {
+                try {
+                    $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
 
-                if (! empty($registration['error']) || empty($registration['registered'])) {
+                    $facesDetected = $registration['faces_detected'] ?? null;
+
+                    if ($facesDetected === 0) {
+                        return back()
+                            ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected')])
+                            ->withInput();
+                    }
+
+                    if ($facesDetected !== null && $facesDetected > 1) {
+                        return back()
+                            ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
+                            ->withInput();
+                    }
+
+                    if (! empty($registration['error']) || empty($registration['registered'])) {
+                        return back()
+                            ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
+                                $registration['error'] ?? null,
+                                'Registrasi wajah gagal diproses.',
+                            )])
+                            ->withInput();
+                    }
+                } catch (FaceApiUnavailableException | FaceApiBadResponseException $exception) {
                     return back()
                         ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
-                            $registration['error'] ?? null,
-                            'Registrasi wajah gagal diproses.',
+                            null,
+                            $exception->getMessage(),
                         )])
                         ->withInput();
                 }
-            } catch (FaceApiUnavailableException | FaceApiBadResponseException $exception) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError(
-                        null,
-                        $exception->getMessage(),
-                    )])
-                    ->withInput();
+                $validated['face_recognition_scan_path'] = null;
+                $validated['face_recognition_signature'] = null;
+                $validated['face_recognition_registered_at'] = now();
             }
-            $validated['face_recognition_scan_path'] = null;
-            $validated['face_recognition_signature'] = null;
-            $validated['face_recognition_registered_at'] = now();
         }
 
         unset($validated['face_recognition_snapshot'], $validated['reset_face_recognition'], $validated['remove_face_recognition_scan']);
@@ -212,6 +260,27 @@ class EmployeeController extends Controller
         $employee->delete();
 
         return redirect()->route('employees.index')->with('success', 'Data karyawan berhasil dihapus.');
+    }
+
+
+    private function storeFaceSnapshot(string $snapshot): string
+    {
+        if (! preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $snapshot, $matches)) {
+            throw new \InvalidArgumentException('Format snapshot tidak valid.');
+        }
+
+        $extension = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+        $base64Data = substr($snapshot, strpos($snapshot, ',') + 1);
+        $binaryData = base64_decode($base64Data, true);
+
+        if ($binaryData === false) {
+            throw new \InvalidArgumentException('Snapshot tidak dapat diproses.');
+        }
+
+        $path = 'face-recognition/scans/'.date('Y/m').'/'.Str::uuid().'.'.$extension;
+        Storage::disk('public')->put($path, $binaryData);
+
+        return $path;
     }
 
     private function mapFaceRecognitionError(?string $error, ?string $fallback = null): string
