@@ -82,7 +82,7 @@
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
                     <td class="text-center">{{ $row['date']->format('d-m-Y') }}</td>
-                    <td class="text-center">{{ $row['date']->locale('id')->isoFormat('dddd') }}</td>
+                    <td class="text-center">{{ $row['date']->translatedFormat('l') }}</td>
                     <td>{{ $row['employee_name'] }}</td>
                     <td class="text-center">{{ $row['shift_number'] }}</td>
                     <td class="text-center">{{ $row['check_in_time'] }}</td>
