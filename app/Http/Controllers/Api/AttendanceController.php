@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Log;
 
 class AttendanceController extends BaseApiResourceController
 {
+    private const MAX_EARLY_CHECKIN_MINUTES = 30;
+
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
     )
@@ -228,6 +230,13 @@ class AttendanceController extends BaseApiResourceController
         }
 
         $checkIn = Carbon::createFromFormat('H:i', $validated['check_in_time']);
+
+        if ($checkIn->lessThan($workStartTime->copy()->subMinutes(self::MAX_EARLY_CHECKIN_MINUTES))) {
+            throw ValidationException::withMessages([
+                'check_in_time' => 'Check-in maksimal '.self::MAX_EARLY_CHECKIN_MINUTES.' menit sebelum jam mulai shift.',
+            ]);
+        }
+
         $lateMinutes = $this->calculateLateMinutes($checkIn, $workStartTime);
         $status = $lateMinutes > 0 ? 'Terlambat' : 'Hadir';
 
