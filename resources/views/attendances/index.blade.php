@@ -9,11 +9,6 @@
                 <a href="{{ route('attendances.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
                     ➕
                     <span>Catat Absensi</span>
-                </a>
-                <a href="{{ route('attendances.print.report', request()->query()) }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
-                    🖨️
-                    <span>Print/PDF</span>
-                </a>
             </div>
         @endpermission
     </div>
