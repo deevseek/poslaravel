@@ -28,6 +28,7 @@ class HrdSettingController extends Controller
             Setting::HRD_SHIFT_2_END,
             Setting::HRD_SHIFT_3_START,
             Setting::HRD_SHIFT_3_END,
+            Setting::HRD_FACE_RECOGNITION_ENABLED,
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
@@ -51,6 +52,7 @@ class HrdSettingController extends Controller
             Setting::HRD_SHIFT_2_END => ['required_if:'.Setting::HRD_SHIFT_COUNT.',2,3', 'nullable', 'date_format:H:i', 'different:'.Setting::HRD_SHIFT_2_START],
             Setting::HRD_SHIFT_3_START => ['required_if:'.Setting::HRD_SHIFT_COUNT.',3', 'nullable', 'date_format:H:i'],
             Setting::HRD_SHIFT_3_END => ['required_if:'.Setting::HRD_SHIFT_COUNT.',3', 'nullable', 'date_format:H:i', 'different:'.Setting::HRD_SHIFT_3_START],
+            Setting::HRD_FACE_RECOGNITION_ENABLED => ['nullable', 'boolean'],
         ]);
 
         $shiftCount = (int) $validated[Setting::HRD_SHIFT_COUNT];
@@ -58,6 +60,11 @@ class HrdSettingController extends Controller
         Setting::setValue(Setting::HRD_SHIFT_COUNT, $shiftCount);
         Setting::setValue(Setting::HRD_WORK_START, $validated[Setting::HRD_SHIFT_1_START]);
         Setting::setValue(Setting::HRD_WORK_END, $validated[Setting::HRD_SHIFT_1_END]);
+
+        Setting::setValue(
+            Setting::HRD_FACE_RECOGNITION_ENABLED,
+            ! empty($validated[Setting::HRD_FACE_RECOGNITION_ENABLED]) ? '1' : '0'
+        );
 
         for ($shift = 1; $shift <= 3; $shift++) {
             $startKey = constant(Setting::class.'::HRD_SHIFT_'.$shift.'_START');
