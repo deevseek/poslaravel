@@ -156,6 +156,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('hrd', [HrdDashboardController::class, 'index'])
         ->middleware(['feature:hrd', 'can:hrd.manage'])
         ->name('hrd.index');
+    Route::get('hrd/attendance-report/print', [HrdDashboardController::class, 'printAttendanceReport'])
+        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->name('hrd.attendance-report.print');
     Route::get('hrd/settings', [HrdSettingController::class, 'index'])
         ->middleware(['feature:hrd', 'can:hrd.manage'])
         ->name('hrd-settings.index');
