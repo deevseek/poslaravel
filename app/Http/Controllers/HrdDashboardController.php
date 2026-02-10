@@ -94,14 +94,14 @@ class HrdDashboardController extends Controller
             $shiftNumber = (int) ($attendance->shift_number ?? 1);
             $schedule = $shiftSchedules[$shiftNumber] ?? ['start' => '08:00', 'end' => '17:00'];
 
-            $workStart = Carbon::createFromFormat('H:i', (string) $schedule['start']);
-            $workEnd = Carbon::createFromFormat('H:i', (string) $schedule['end']);
+            $workStart = $this->parseTimeValue((string) $schedule['start']);
+            $workEnd = $this->parseTimeValue((string) $schedule['end']);
 
             $checkIn = $attendance->check_in_time
-                ? Carbon::createFromFormat('H:i', $attendance->check_in_time)
+                ? $this->parseTimeValue((string) $attendance->check_in_time)
                 : null;
             $checkOut = $attendance->check_out_time
-                ? Carbon::createFromFormat('H:i', $attendance->check_out_time)
+                ? $this->parseTimeValue((string) $attendance->check_out_time)
                 : null;
 
             if ($checkOut && $workEnd->lessThanOrEqualTo($workStart)) {
@@ -155,6 +155,19 @@ class HrdDashboardController extends Controller
         $periodSlug = str_replace([' ', '/'], '-', $periodSlug);
 
         return $pdf->stream('laporan-absensi-' . $periodSlug . '.pdf');
+    }
+
+    private function parseTimeValue(string $value): Carbon
+    {
+        foreach (['H:i:s', 'H:i'] as $format) {
+            try {
+                return Carbon::createFromFormat($format, $value);
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return Carbon::parse($value);
     }
 
     private function buildAttendanceReportData(Request $request): array

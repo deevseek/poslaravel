@@ -191,8 +191,8 @@ class AttendanceController extends BaseApiResourceController
             ->first();
 
         $shiftSchedule = $this->resolveShiftSchedule((int) $validated['shift_number']);
-        $workStartTime = Carbon::createFromFormat('H:i', $shiftSchedule['start']);
-        $workEndTime = Carbon::createFromFormat('H:i', $shiftSchedule['end']);
+        $workStartTime = $this->parseTimeValue((string) $shiftSchedule['start']);
+        $workEndTime = $this->parseTimeValue((string) $shiftSchedule['end']);
 
         if ($validated['attendance_type'] === 'checkout') {
             if (! $attendance || ! $attendance->check_in_time) {
@@ -207,7 +207,7 @@ class AttendanceController extends BaseApiResourceController
                 ]);
             }
 
-            $checkIn = Carbon::parse($attendance->check_in_time);
+            $checkIn = $this->parseTimeValue((string) $attendance->check_in_time);
             $checkOut = Carbon::now();
 
             $attendance->update([
@@ -229,7 +229,7 @@ class AttendanceController extends BaseApiResourceController
             ]);
         }
 
-        $checkIn = Carbon::createFromFormat('H:i', $validated['check_in_time']);
+        $checkIn = $this->parseTimeValue((string) $validated['check_in_time']);
 
         if ($checkIn->lessThan($workStartTime->copy()->subMinutes(self::MAX_EARLY_CHECKIN_MINUTES))) {
             throw ValidationException::withMessages([
@@ -285,8 +285,8 @@ class AttendanceController extends BaseApiResourceController
         $attendance->fill($validated);
 
         if ($attendance->check_in_time && $attendance->check_out_time) {
-            $checkIn = Carbon::parse($attendance->check_in_time);
-            $checkOut = Carbon::parse($attendance->check_out_time);
+            $checkIn = $this->parseTimeValue((string) $attendance->check_in_time);
+            $checkOut = $this->parseTimeValue((string) $attendance->check_out_time);
 
             if ($checkOut->lessThan($checkIn)) {
                 throw ValidationException::withMessages([
@@ -297,10 +297,10 @@ class AttendanceController extends BaseApiResourceController
 
         if ($attendance->check_in_time) {
             $shiftSchedule = $this->resolveShiftSchedule((int) ($attendance->shift_number ?? 1));
-            $workStartTime = Carbon::createFromFormat('H:i', $shiftSchedule['start']);
-            $workEndTime = Carbon::createFromFormat('H:i', $shiftSchedule['end']);
-            $checkIn = Carbon::parse($attendance->check_in_time);
-            $checkOut = $attendance->check_out_time ? Carbon::parse($attendance->check_out_time) : null;
+            $workStartTime = $this->parseTimeValue((string) $shiftSchedule['start']);
+            $workEndTime = $this->parseTimeValue((string) $shiftSchedule['end']);
+            $checkIn = $this->parseTimeValue((string) $attendance->check_in_time);
+            $checkOut = $attendance->check_out_time ? $this->parseTimeValue((string) $attendance->check_out_time) : null;
 
             $attendance->late_minutes = $this->calculateLateMinutes($checkIn, $workStartTime);
             $attendance->status = $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime);
@@ -340,6 +340,19 @@ class AttendanceController extends BaseApiResourceController
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
+    }
+
+    private function parseTimeValue(string $value): Carbon
+    {
+        foreach (['H:i:s', 'H:i'] as $format) {
+            try {
+                return Carbon::createFromFormat($format, $value);
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return Carbon::parse($value);
     }
 
     private function resolveStatus(Carbon $checkIn, ?Carbon $checkOut, Carbon $workStartTime, Carbon $workEndTime): string

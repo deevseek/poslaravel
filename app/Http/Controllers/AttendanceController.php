@@ -65,14 +65,14 @@ class AttendanceController extends Controller
             $shiftNumber = (int) ($attendance->shift_number ?? 1);
             $schedule = $shiftSchedules[$shiftNumber] ?? ['start' => '08:00', 'end' => '17:00'];
 
-            $workStart = Carbon::createFromFormat('H:i', (string) $schedule['start']);
-            $workEnd = Carbon::createFromFormat('H:i', (string) $schedule['end']);
+            $workStart = $this->parseTimeValue((string) $schedule['start']);
+            $workEnd = $this->parseTimeValue((string) $schedule['end']);
 
             $checkIn = $attendance->check_in_time
-                ? Carbon::createFromFormat('H:i', $attendance->check_in_time)
+                ? $this->parseTimeValue((string) $attendance->check_in_time)
                 : null;
             $checkOut = $attendance->check_out_time
-                ? Carbon::createFromFormat('H:i', $attendance->check_out_time)
+                ? $this->parseTimeValue((string) $attendance->check_out_time)
                 : null;
 
             if ($checkOut && $workEnd->lessThanOrEqualTo($workStart)) {
@@ -211,8 +211,8 @@ class AttendanceController extends Controller
                 continue;
             }
 
-            $startTime = Carbon::createFromFormat('H:i', (string) $schedule['start']);
-            $endTime = Carbon::createFromFormat('H:i', (string) $schedule['end']);
+            $startTime = $this->parseTimeValue((string) $schedule['start']);
+            $endTime = $this->parseTimeValue((string) $schedule['end']);
             $start = $now->copy()->setTimeFrom($startTime);
             $end = $now->copy()->setTimeFrom($endTime);
 
@@ -370,8 +370,8 @@ class AttendanceController extends Controller
             ->first();
 
         $shiftSchedule = $this->resolveShiftSchedule((int) $validated['shift_number']);
-        $workStartTime = Carbon::createFromFormat('H:i', $shiftSchedule['start']);
-        $workEndTime = Carbon::createFromFormat('H:i', $shiftSchedule['end']);
+        $workStartTime = $this->parseTimeValue((string) $shiftSchedule['start']);
+        $workEndTime = $this->parseTimeValue((string) $shiftSchedule['end']);
 
         if ($validated['attendance_type'] === 'checkout') {
             if (! $attendance || ! $attendance->check_in_time) {
@@ -405,7 +405,7 @@ class AttendanceController extends Controller
                 ->withInput();
         }
 
-        $checkIn = Carbon::createFromFormat('H:i', $validated['check_in_time']);
+        $checkIn = $this->parseTimeValue((string) $validated['check_in_time']);
 
         if ($checkIn->lessThan($workStartTime->copy()->subMinutes(self::MAX_EARLY_CHECKIN_MINUTES))) {
             return back()
@@ -577,6 +577,19 @@ class AttendanceController extends Controller
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
+    }
+
+    private function parseTimeValue(string $value): Carbon
+    {
+        foreach (['H:i:s', 'H:i'] as $format) {
+            try {
+                return Carbon::createFromFormat($format, $value);
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return Carbon::parse($value);
     }
 
     private function resolveStatus(Carbon $checkIn, ?Carbon $checkOut, Carbon $workStartTime, Carbon $workEndTime): string
