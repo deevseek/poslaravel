@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Exceptions\FaceApiBadResponseException;
 use App\Exceptions\FaceApiUnavailableException;
 use App\Services\FaceRecognitionService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
@@ -28,14 +29,160 @@ class AttendanceController extends Controller
     {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $report = $this->buildAttendanceReportData($request);
+
         $attendances = Attendance::with('employee.user')
+            ->whereBetween('attendance_date', [$report['startDate']->toDateString(), $report['endDate']->toDateString()])
+            ->when($report['employeeId'], fn ($query) => $query->where('employee_id', $report['employeeId']))
             ->orderByDesc('attendance_date')
             ->orderByDesc('check_in_time')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('attendances.index', compact('attendances'));
+        $employees = Employee::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('attendances.index', compact('attendances', 'employees', 'report'));
+    }
+
+    public function printReport(Request $request)
+    {
+        $report = $this->buildAttendanceReportData($request);
+
+        $attendances = Attendance::with('employee.user')
+            ->whereBetween('attendance_date', [$report['startDate']->toDateString(), $report['endDate']->toDateString()])
+            ->when($report['employeeId'], fn ($query) => $query->where('employee_id', $report['employeeId']))
+            ->orderBy('attendance_date')
+            ->orderBy('employee_id')
+            ->orderBy('check_in_time')
+            ->get();
+
+        $shiftSchedules = Setting::getShiftSchedules();
+        $reportRows = $attendances->map(function (Attendance $attendance) use ($shiftSchedules) {
+            $shiftNumber = (int) ($attendance->shift_number ?? 1);
+            $schedule = $shiftSchedules[$shiftNumber] ?? ['start' => '08:00', 'end' => '17:00'];
+
+            $workStart = Carbon::createFromFormat('H:i', (string) $schedule['start']);
+            $workEnd = Carbon::createFromFormat('H:i', (string) $schedule['end']);
+
+            $checkIn = $attendance->check_in_time
+                ? Carbon::createFromFormat('H:i', $attendance->check_in_time)
+                : null;
+            $checkOut = $attendance->check_out_time
+                ? Carbon::createFromFormat('H:i', $attendance->check_out_time)
+                : null;
+
+            if ($checkOut && $workEnd->lessThanOrEqualTo($workStart)) {
+                $workEnd->addDay();
+                if ($checkIn && $checkOut->lessThan($checkIn)) {
+                    $checkOut = $checkOut->copy()->addDay();
+                }
+            }
+
+            $lateMinutes = $checkIn && $checkIn->greaterThan($workStart)
+                ? $workStart->diffInMinutes($checkIn)
+                : 0;
+
+            $earlyMinutes = $checkOut && $checkOut->lessThan($workEnd)
+                ? $checkOut->diffInMinutes($workEnd)
+                : 0;
+
+            $overtimeMinutes = $checkOut && $checkOut->greaterThan($workEnd)
+                ? $workEnd->diffInMinutes($checkOut)
+                : 0;
+
+            return [
+                'date' => $attendance->attendance_date,
+                'employee_name' => $attendance->employee?->name ?? '-',
+                'shift_number' => $shiftNumber,
+                'check_in_time' => $attendance->check_in_time ?? '-',
+                'check_out_time' => $attendance->check_out_time ?? '-',
+                'status' => $attendance->status ?? '-',
+                'late_minutes' => $lateMinutes,
+                'early_minutes' => $earlyMinutes,
+                'overtime_minutes' => $overtimeMinutes,
+                'note' => $attendance->note ?: '-',
+            ];
+        });
+
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'email' => Setting::getValue(Setting::STORE_EMAIL),
+        ];
+
+        $pdf = Pdf::loadView('attendances.report-pdf', [
+            'report' => $report,
+            'store' => $store,
+            'rows' => $reportRows,
+            'printedAt' => now(),
+        ])->setPaper('a4', 'landscape');
+
+        $periodSlug = strtolower($report['periodLabel']);
+        $periodSlug = str_replace([' ', '/'], '-', $periodSlug);
+
+        return $pdf->stream('laporan-absensi-' . $periodSlug . '.pdf');
+    }
+
+    private function buildAttendanceReportData(Request $request): array
+    {
+        $periodType = (string) $request->query('period_type', 'harian');
+        if (! in_array($periodType, ['harian', 'mingguan', 'bulanan'], true)) {
+            $periodType = 'harian';
+        }
+
+        $employeeId = $request->filled('employee_id') ? (int) $request->query('employee_id') : null;
+
+        $selectedDate = $request->filled('date')
+            ? Carbon::parse((string) $request->query('date'))
+            : now();
+
+        $selectedWeek = (string) $request->query('week', now()->format('o-\\WW'));
+        $selectedMonth = (string) $request->query('month', now()->format('Y-m'));
+
+        $startDate = $selectedDate->copy()->startOfDay();
+        $endDate = $selectedDate->copy()->endOfDay();
+        $periodLabel = 'Harian ' . $selectedDate->translatedFormat('d M Y');
+
+        if ($periodType === 'mingguan') {
+            if (preg_match('/^(\\d{4})-W(\\d{2})$/', $selectedWeek, $matches)) {
+                $startDate = Carbon::now()->setISODate((int) $matches[1], (int) $matches[2])->startOfWeek();
+                $endDate = $startDate->copy()->endOfWeek();
+            } else {
+                $startDate = now()->startOfWeek();
+                $endDate = now()->endOfWeek();
+                $selectedWeek = now()->format('o-\\WW');
+            }
+            $periodLabel = 'Mingguan ' . $startDate->translatedFormat('d M Y') . ' - ' . $endDate->translatedFormat('d M Y');
+        }
+
+        if ($periodType === 'bulanan') {
+            try {
+                $monthDate = Carbon::createFromFormat('Y-m', $selectedMonth);
+            } catch (\Throwable) {
+                $monthDate = now();
+                $selectedMonth = $monthDate->format('Y-m');
+            }
+
+            $startDate = $monthDate->copy()->startOfMonth();
+            $endDate = $monthDate->copy()->endOfMonth();
+            $periodLabel = 'Bulanan ' . $monthDate->translatedFormat('F Y');
+        }
+
+        return [
+            'periodType' => $periodType,
+            'periodLabel' => $periodLabel,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'selectedDate' => $selectedDate->toDateString(),
+            'selectedWeek' => $selectedWeek,
+            'selectedMonth' => $selectedMonth,
+            'employeeId' => $employeeId,
+        ];
     }
 
     public function create(): View
