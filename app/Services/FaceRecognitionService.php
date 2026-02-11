@@ -1017,7 +1017,7 @@ class FaceRecognitionService
             ];
         }
 
-        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image, $matches) === 1) {
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/i', trim($image), $matches) === 1) {
             $extension = match ($matches[1]) {
                 'jpeg', 'jpg' => 'jpg',
                 'webp' => 'webp',
@@ -1040,8 +1040,14 @@ class FaceRecognitionService
 
     private function normalizeBase64Image(string $image): string
     {
-        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image) === 1) {
-            return substr($image, strpos($image, ',') + 1);
+        $image = trim($image);
+
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/i', $image) === 1) {
+            return $image;
+        }
+
+        if (base64_decode($image, true) !== false) {
+            return 'data:image/jpeg;base64,' . $image;
         }
 
         return $image;
@@ -1054,7 +1060,7 @@ class FaceRecognitionService
 
     private function looksLikeBase64Image(string $image): bool
     {
-        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/', $image) === 1) {
+        if (preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,/i', trim($image)) === 1) {
             return true;
         }
 
