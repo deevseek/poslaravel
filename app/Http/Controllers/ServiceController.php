@@ -459,13 +459,9 @@ class ServiceController extends Controller
         $warranty = $claim->warranty;
         if ($warranty) {
             $claimsUsed = $warranty->claims_used + 1;
-            $status = $warranty->max_claims !== null && $claimsUsed < $warranty->max_claims
-                ? Warranty::STATUS_ACTIVE
-                : Warranty::STATUS_CLAIMED;
-
             $warranty->update([
                 'claims_used' => $claimsUsed,
-                'status' => $status,
+                'status' => $warranty->statusAfterClaimUsage($claimsUsed),
             ]);
         }
     }
