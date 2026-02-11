@@ -291,11 +291,53 @@ class FaceRecognitionService
      ===================================================== */
     public function identifyFace(string $base64Image): array
     {
-        $response = $this->isBase64Endpoint($this->identifyPath)
-            ? $this->postBase64Json($this->identifyPath, $base64Image, [], true)
-            : $this->postMultipart($this->identifyPath, $base64Image, [], true);
+        $useBase64 = $this->isBase64Endpoint($this->identifyPath);
+        $fallbackPath = $useBase64 ? $this->stripBase64Suffix($this->identifyPath) : $this->identifyPath;
+        $fallbackPath = $fallbackPath !== $this->identifyPath ? $fallbackPath : null;
 
-        return $this->normalizePayload($response, 'identify');
+        try {
+            $response = $useBase64
+                ? $this->postBase64Json($this->identifyPath, $base64Image, [], true)
+                : $this->postMultipart($this->identifyPath, $base64Image, [], true);
+        } catch (FaceApiBadResponseException $exception) {
+            if (
+                $useBase64
+                && $fallbackPath !== null
+                && $this->isMethodNotAllowedException($exception)
+            ) {
+                $response = $this->postMultipart($fallbackPath, $base64Image, [], true);
+            } elseif (! $useBase64 && $this->looksLikeBase64Image($base64Image)) {
+                $response = $this->postBase64Json($this->identifyPath, $base64Image, [], true);
+            } else {
+                throw $exception;
+            }
+        }
+
+        $normalized = $this->normalizePayload($response, 'identify');
+
+        if (
+            $useBase64
+            && $fallbackPath !== null
+            && $this->shouldRetryWithMultipart($normalized)
+        ) {
+            $normalized = $this->normalizePayload(
+                $this->postMultipart($fallbackPath, $base64Image, [], true),
+                'identify'
+            );
+        }
+
+        if (
+            ! $useBase64
+            && $this->looksLikeBase64Image($base64Image)
+            && $this->shouldRetryWithBase64($normalized)
+        ) {
+            $normalized = $this->normalizePayload(
+                $this->postBase64Json($this->identifyPath, $base64Image, [], true),
+                'identify'
+            );
+        }
+
+        return $normalized;
     }
 
     /* =====================================================
