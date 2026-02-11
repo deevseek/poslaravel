@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Tenancy\Services\TenantAuthLogService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,17 +17,20 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, TenantAuthLogService $tenantAuthLogService): RedirectResponse
     {
         $request->authenticate();
+        $tenantAuthLogService->record('login', Auth::user(), $request, 'web');
 
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, TenantAuthLogService $tenantAuthLogService): RedirectResponse
     {
+        $tenantAuthLogService->record('logout', Auth::guard('web')->user(), $request, 'web');
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

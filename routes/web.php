@@ -233,6 +233,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('tenants.sync-roles');
         Route::post('tenants/{tenant}/reset-database', [TenantController::class, 'resetDatabase'])
             ->name('tenants.reset-database');
+        Route::get('tenants/auth-logs/feed', [TenantController::class, 'authLogsFeed'])
+            ->name('tenants.auth-logs.feed');
 
         Route::get('tenant-registrations', [TenantRegistrationController::class, 'index'])
             ->name('tenant-registrations.index');
