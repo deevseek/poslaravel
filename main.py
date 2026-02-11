@@ -1,48 +1,50 @@
-import base64
-import importlib
-import importlib.util
-import io
-import logging
+# ==========================================================
+# main.py — Face Recognition Service
+# ArcFace (InsightFace) + GPU CUDA + Multi-Embedding (AVG/KNN)
+# Laravel-compatible contract (Employee + Attendance)
+# ==========================================================
+
 import os
+import re
 import time
-from typing import List, Mapping, Optional, Tuple
+import json
+import base64
+import threading
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
-from fastapi import FastAPI, File, Form, Request, UploadFile
+import cv2
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from PIL import Image, ImageOps
+from pydantic import BaseModel
 
-# ======================================================
-# LOGGING
-# ======================================================
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
-logger = logging.getLogger("face_recognition_service")
+# ==========================================================
+# CONFIG (ENV)
+# ==========================================================
+FACE_EMBED_DIR = "./storage/face_embeddings"
 
-# ======================================================
-# CONFIG
-# ======================================================
-PROJECT_ROOT = os.getenv("FACE_PROJECT_ROOT", os.getcwd())
-STORAGE_ROOT = os.path.join(PROJECT_ROOT, "storage")
-DATASET_DIR = os.getenv("FACE_DATASET_DIR", os.path.join(STORAGE_ROOT, "face_dataset"))
-EMBEDDINGS_DIR = os.getenv("FACE_EMBEDDINGS_DIR", os.path.join(STORAGE_ROOT, "face_embeddings"))
-INSIGHTFACE_MODEL = os.getenv("FACE_MODEL_NAME", "buffalo_l")
-SIMILARITY_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.5"))
-MAX_SIDE = int(os.getenv("FACE_MAX_SIDE", "1280"))
-MIN_FACE_SIZE = int(os.getenv("FACE_MIN_SIZE", "80"))
-USE_GPU_ENV = os.getenv("FACE_USE_GPU", "auto").lower()
-USE_GPU = USE_GPU_ENV in {"1", "true", "yes", "on", "auto"}
+FACE_MODEL_NAME = "buffalo_l"   # ArcFace backbone
+INSIGHTFACE_CTX_ID = 0          # 0 = GPU, -1 = CPU
+DET_SIZE = (640, 640)
 
-os.makedirs(DATASET_DIR, exist_ok=True)
-os.makedirs(EMBEDDINGS_DIR, exist_ok=True)
+MATCH_MODE = os.getenv("FACE_MATCH_MODE", "avg")  # avg | knn
+KNN_K = int(os.getenv("FACE_KNN_K", "3"))
 
-# ======================================================
+SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.35"))
+MAX_FACES = 1
+
+CACHE_MAX_EMB = 30
+CACHE_REFRESH_SEC = 10
+
+RATE_LIMIT_WINDOW = 2.0   # seconds
+RATE_LIMIT_MAX = 1        # req / window
+
+os.makedirs(FACE_EMBED_DIR, exist_ok=True)
+
+# ==========================================================
 # FASTAPI
-# ======================================================
-app = FastAPI(title="Face Recognition Service")
+# ==========================================================
+app = FastAPI(title="face_recognition_service")
 
 app.add_middleware(
     CORSMiddleware,
@@ -51,419 +53,193 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ======================================================
-# UTIL
-# ======================================================
-
-def now_tag() -> str:
-    return time.strftime("%Y%m%d_%H%M%S")
-
-
-def resize_max(rgb: np.ndarray) -> np.ndarray:
-    height, width = rgb.shape[:2]
-    max_side = max(height, width)
-    if max_side <= MAX_SIDE:
-        return rgb
-    scale = MAX_SIDE / max_side
-    return np.array(Image.fromarray(rgb).resize((int(width * scale), int(height * scale))))
-
-
-def image_from_upload(upload: UploadFile) -> np.ndarray:
-    raw = upload.file.read()
-    img = Image.open(io.BytesIO(raw))
-    img = ImageOps.exif_transpose(img).convert("RGB")
-    return resize_max(np.array(img))
-
-
-def image_from_base64(b64: str) -> np.ndarray:
-    if "," in b64:
-        b64 = b64.split(",", 1)[1]
-    data = base64.b64decode(b64)
-    img = Image.open(io.BytesIO(data))
-    img = ImageOps.exif_transpose(img).convert("RGB")
-    return resize_max(np.array(img))
-
-
-def load_face_analysis():
-    if importlib.util.find_spec("insightface.app") is None:
-        return None
-    module = importlib.import_module("insightface.app")
-    return module.FaceAnalysis
-
-
-def init_face_app() -> Tuple[Optional[object], List[str], Optional[str]]:
-    face_analysis_cls = load_face_analysis()
-    if face_analysis_cls is None:
-        return (
-            None,
-            [],
-            "InsightFace module not found. Install with: pip install insightface",
-        )
-
-    providers = ["CPUExecutionProvider"]
-    if USE_GPU:
-        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
-
-    try:
-        app = face_analysis_cls(name=INSIGHTFACE_MODEL, providers=providers)
-        app.prepare(ctx_id=0 if USE_GPU else -1, det_size=(640, 640))
-    except Exception as exc:
-        if not USE_GPU:
-            raise
-        logger.warning("Failed to init GPU providers for InsightFace: %s", exc)
-        app = face_analysis_cls(name=INSIGHTFACE_MODEL, providers=["CPUExecutionProvider"])
-        app.prepare(ctx_id=-1, det_size=(640, 640))
-
-    active_providers: List[str] = []
-    detection_model = app.models.get("detection")
-    if detection_model is not None and hasattr(detection_model, "session"):
-        try:
-            active_providers = list(detection_model.session.get_providers())
-        except Exception:
-            active_providers = []
-    return app, active_providers, None
-
-
-def ensure_face_engine() -> Optional[JSONResponse]:
-    if face_app is not None:
-        return None
-    return JSONResponse(
-        {
-            "error": "insightface_unavailable",
-            "message": face_app_error or "InsightFace is not available.",
-        },
-        status_code=503,
+# ==========================================================
+# LOAD INSIGHTFACE (ARCFACE + GPU)
+# ==========================================================
+INSIGHTFACE_READY = True
+try:
+    from insightface.app import FaceAnalysis
+    face_app = FaceAnalysis(
+        name=FACE_MODEL_NAME,
+        providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
     )
+    face_app.prepare(ctx_id=INSIGHTFACE_CTX_ID, det_size=DET_SIZE)
+except Exception as e:
+    INSIGHTFACE_READY = False
+    face_app = None
+    INIT_ERROR = str(e)
 
+# ==========================================================
+# UTILS
+# ==========================================================
+DATA_URL_RE = re.compile(r"^data:image\/(png|jpeg|jpg|webp);base64,")
 
-def detect_faces(rgb: np.ndarray) -> List:
-    faces = face_app.get(rgb)
-    filtered = []
-    for face in faces:
-        bbox = face.bbox.astype(int)
-        width = bbox[2] - bbox[0]
-        height = bbox[3] - bbox[1]
-        if width >= MIN_FACE_SIZE and height >= MIN_FACE_SIZE:
-            filtered.append(face)
-    return filtered
+def decode_image(data_url: str) -> np.ndarray:
+    if not DATA_URL_RE.match(data_url):
+        raise ValueError("invalid_image")
+    raw = base64.b64decode(data_url.split(",")[1])
+    img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise ValueError("invalid_image")
+    return img
 
+def cosine_sim(a: np.ndarray, b: np.ndarray) -> float:
+    a = a / np.linalg.norm(a)
+    b = b / np.linalg.norm(b)
+    return max(0.0, min(float(np.dot(a, b)), 1.0))
 
-def extract_single_face(rgb: np.ndarray) -> Tuple[Optional[np.ndarray], int]:
-    faces = detect_faces(rgb)
-    if len(faces) != 1:
-        return None, len(faces)
-    face = faces[0]
-    embedding = np.array(face.embedding, dtype=np.float32)
-    return normalize_embedding(embedding), 1
+def emp_dir(emp_id: int) -> str:
+    d = os.path.join(FACE_EMBED_DIR, str(emp_id))
+    os.makedirs(d, exist_ok=True)
+    return d
 
+# ==========================================================
+# CACHE
+# ==========================================================
+EMBED_CACHE: Dict[int, List[np.ndarray]] = {}
+CACHE_LOCK = threading.Lock()
+LAST_REFRESH = 0.0
 
-def crop_face(rgb: np.ndarray, face) -> Image.Image:
-    bbox = face.bbox.astype(int)
-    x1, y1, x2, y2 = bbox
-    x1 = max(x1, 0)
-    y1 = max(y1, 0)
-    x2 = min(x2, rgb.shape[1])
-    y2 = min(y2, rgb.shape[0])
-    cropped = rgb[y1:y2, x1:x2]
-    return Image.fromarray(cropped)
+def refresh_cache(force=False):
+    global LAST_REFRESH
+    now = time.time()
+    if not force and now - LAST_REFRESH < CACHE_REFRESH_SEC:
+        return
 
+    with CACHE_LOCK:
+        EMBED_CACHE.clear()
+        for emp_id in os.listdir(FACE_EMBED_DIR):
+            if not emp_id.isdigit():
+                continue
+            path = os.path.join(FACE_EMBED_DIR, emp_id)
+            embs = []
+            for f in sorted(os.listdir(path), reverse=True):
+                if f.endswith(".npy"):
+                    embs.append(np.load(os.path.join(path, f)))
+                if len(embs) >= CACHE_MAX_EMB:
+                    break
+            if embs:
+                EMBED_CACHE[int(emp_id)] = embs
+        LAST_REFRESH = now
 
-def normalize_embedding(embedding: np.ndarray) -> np.ndarray:
-    norm = np.linalg.norm(embedding)
-    if norm == 0:
-        return embedding
-    return embedding / norm
+refresh_cache(force=True)
 
+# ==========================================================
+# RATE LIMIT
+# ==========================================================
+RATE_BUCKET: Dict[str, List[float]] = {}
+RATE_LOCK = threading.Lock()
 
-def user_embedding_path(user_id: int) -> str:
-    return os.path.join(EMBEDDINGS_DIR, f"user_{user_id}.npz")
+def rate_limit(request: Request):
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    with RATE_LOCK:
+        arr = [t for t in RATE_BUCKET.get(ip, []) if now - t < RATE_LIMIT_WINDOW]
+        if len(arr) >= RATE_LIMIT_MAX:
+            return True
+        arr.append(now)
+        RATE_BUCKET[ip] = arr
+    return False
 
+# ==========================================================
+# REQUEST MODELS
+# ==========================================================
+class FacePayload(BaseModel):
+    face_recognition_snapshot: Optional[str] = None
+    image: Optional[str] = None
 
-def load_user_embeddings(user_id: int) -> np.ndarray:
-    path = user_embedding_path(user_id)
-    if not os.path.isfile(path):
-        return np.empty((0, 0), dtype=np.float32)
-    data = np.load(path)
-    embeddings = data.get("embeddings")
-    if embeddings is None:
-        return np.empty((0, 0), dtype=np.float32)
-    return embeddings.astype(np.float32)
+class RegisterPayload(FacePayload):
+    user_id: int   # employee.id
 
-
-def save_user_embeddings(user_id: int, embeddings: np.ndarray) -> None:
-    path = user_embedding_path(user_id)
-    np.savez_compressed(path, embeddings=embeddings)
-
-
-def best_similarity(embedding: np.ndarray, candidates: np.ndarray) -> float:
-    if candidates.size == 0:
-        return -1.0
-    candidate_norms = np.linalg.norm(candidates, axis=1, keepdims=True)
-    candidate_norms[candidate_norms == 0] = 1.0
-    normalized = candidates / candidate_norms
-    return float(np.max(normalized @ embedding))
-
-
-async def load_image_payload(
-    request: Request,
-    image: Optional[UploadFile],
-) -> Tuple[Optional[np.ndarray], Optional[JSONResponse], Mapping]:
-
-    payload: Mapping = {}
-
-    if image is not None:
-        try:
-            return image_from_upload(image), None, payload
-        except Exception:
-            return (
-                None,
-                JSONResponse({"error": "invalid_image"}, status_code=400),
-                payload,
-            )
-
-    try:
-        content_type = request.headers.get("content-type", "")
-        if content_type.startswith("application/json"):
-            payload = await request.json()
-        else:
-            form = await request.form()
-            payload = dict(form)
-    except Exception:
-        try:
-            payload = await request.json()
-        except Exception:
-            payload = {}
-    img = payload.get("image") or payload.get("image_base64")
-    if not img:
-        return None, JSONResponse({"error": "image required"}, status_code=422), payload
-
-    try:
-        return image_from_base64(str(img)), None, payload
-    except Exception:
-        return None, JSONResponse({"error": "invalid_image"}, status_code=400), payload
-
-
-def resolve_employee_id(
-    payload: Mapping,
-    employee_id: Optional[str],
-    user_id: Optional[str],
-) -> Tuple[Optional[int], Optional[JSONResponse]]:
-    raw_id = employee_id or user_id or payload.get("employee_id") or payload.get("user_id")
-    if raw_id is None:
-        return None, JSONResponse({"error": "employee_id required"}, status_code=422)
-
-    try:
-        return int(str(raw_id)), None
-    except (TypeError, ValueError):
-        return None, JSONResponse({"error": "employee_id must be numeric"}, status_code=422)
-
-
-# ======================================================
-# INIT
-# ======================================================
-face_app, active_providers, face_app_error = init_face_app()
-if face_app is None:
-    logger.error("InsightFace unavailable: %s", face_app_error)
-else:
-    logger.info(
-        "InsightFace ready - model: %s, providers: %s",
-        INSIGHTFACE_MODEL,
-        active_providers or ["unknown"],
-    )
-
-# ======================================================
-# HEALTH
-# ======================================================
+# ==========================================================
+# ENDPOINTS
+# ==========================================================
 @app.get("/health")
 def health():
     return {
-        "ok": True,
-        "engine": "insightface",
-        "available": face_app is not None,
-        "model": INSIGHTFACE_MODEL,
-        "threshold": SIMILARITY_THRESHOLD,
-        "providers": active_providers or ["unknown"],
-        "gpu": {
-            "enabled": USE_GPU,
-        },
-        "error": face_app_error,
+        "ok": INSIGHTFACE_READY,
+        "model": FACE_MODEL_NAME,
+        "gpu": INSIGHTFACE_CTX_ID == 0,
+        "match_mode": MATCH_MODE,
+        "cached_users": len(EMBED_CACHE),
     }
 
-
-@app.post("/register-face-base64")
 @app.post("/register-face")
-async def register_face(
-    request: Request,
-    image: Optional[UploadFile] = File(None),
-    employee_id: Optional[str] = Form(None),
-    user_id: Optional[str] = Form(None),
-):
-    error = ensure_face_engine()
-    if error is not None:
-        return error
-    rgb, error, payload = await load_image_payload(request, image)
-    if error is not None:
-        return error
+def register_face(payload: RegisterPayload, request: Request):
+    if rate_limit(request):
+        return {"registered": False, "error": "unavailable"}
 
-    resolved_id, error = resolve_employee_id(payload, employee_id, user_id)
-    if error is not None:
-        return error
+    if not INSIGHTFACE_READY:
+        return {"registered": False, "error": "unavailable"}
 
-    faces = detect_faces(rgb)
-    if len(faces) != 1:
-        return JSONResponse(
-            {
-                "error": "face_not_found",
-                "faces_detected": len(faces),
-                "message": "Pastikan foto hanya berisi satu wajah.",
-            },
-            status_code=422,
-        )
+    data = payload.face_recognition_snapshot or payload.image
+    try:
+        img = decode_image(data)
+    except Exception:
+        return {"registered": False, "error": "invalid_image"}
 
-    face = faces[0]
-    embedding = normalize_embedding(np.array(face.embedding, dtype=np.float32))
-    filename = f"User.{resolved_id}.{now_tag()}.jpg"
-    filepath = os.path.join(DATASET_DIR, filename)
-    crop_face(rgb, face).save(filepath)
+    faces = face_app.get(img)
+    if len(faces) == 0:
+        return {"registered": False, "faces_detected": 0, "error": "no_face_detected"}
+    if len(faces) > MAX_FACES:
+        return {"registered": False, "faces_detected": len(faces), "error": "multiple_faces_detected"}
 
-    existing_embeddings = load_user_embeddings(resolved_id)
-    if existing_embeddings.size == 0:
-        embeddings = embedding.reshape(1, -1)
-    else:
-        embeddings = np.vstack([existing_embeddings, embedding])
-    save_user_embeddings(resolved_id, embeddings)
+    emb = faces[0].embedding
+    np.save(os.path.join(emp_dir(payload.user_id), f"emb_{int(time.time())}.npy"), emb)
 
-    return {
-        "success": True,
-        "registered": True,
-        "user_id": str(resolved_id),
-        "faces_detected": len(faces),
-    }
+    refresh_cache(force=True)
 
+    return {"registered": True, "faces_detected": 1}
 
-@app.get("/register-face-base64")
-@app.get("/register-face")
-def register_face_help():
-    return {
-        "success": False,
-        "error": "method_not_allowed",
-        "message": "Gunakan metode POST dengan payload gambar untuk /register-face.",
-        "required_fields": ["image (file or base64)", "employee_id"],
-    }
-
-
-@app.post("/verify-face-base64")
-@app.post("/verify-face")
-async def verify_face(
-    request: Request,
-    image: Optional[UploadFile] = File(None),
-    employee_id: Optional[str] = Form(None),
-    user_id: Optional[str] = Form(None),
-):
-    error = ensure_face_engine()
-    if error is not None:
-        return error
-    rgb, error, payload = await load_image_payload(request, image)
-    if error is not None:
-        return error
-
-    resolved_id, id_error = resolve_employee_id(payload, employee_id, user_id)
-    if id_error is not None:
-        return id_error
-
-    embedding, count = extract_single_face(rgb)
-    if embedding is None:
-        return JSONResponse(
-            {
-                "error": "face_not_found",
-                "faces_detected": count,
-                "message": "Pastikan foto hanya berisi satu wajah.",
-            },
-            status_code=422,
-        )
-
-    user_embeddings = load_user_embeddings(resolved_id)
-    if user_embeddings.size == 0:
-        return JSONResponse({"error": "model_not_trained"}, status_code=503)
-
-    similarity = best_similarity(embedding, user_embeddings)
-    within_threshold = similarity >= SIMILARITY_THRESHOLD
-    same_person = within_threshold
-    matched = within_threshold and same_person
-
-    if not matched:
-        return JSONResponse(
-            {
-                "success": False,
-                "matched": False,
-                "error": "face_not_matched",
-                "confidence": float(similarity),
-                "user_id": str(resolved_id),
-                "requested_user_id": str(resolved_id),
-                "faces_detected": count,
-            },
-            status_code=401,
-        )
-
-    return {
-        "success": True,
-        "matched": True,
-        "confidence": float(similarity),
-        "user_id": str(resolved_id),
-        "requested_user_id": str(resolved_id),
-        "faces_detected": count,
-    }
-
-
-@app.post("/identify-face-base64")
 @app.post("/identify-face")
-async def identify_face(
-    request: Request,
-    image: Optional[UploadFile] = File(None),
-):
-    error = ensure_face_engine()
-    if error is not None:
-        return error
-    rgb, error, payload = await load_image_payload(request, image)
-    if error is not None:
-        return error
+def identify_face(payload: FacePayload, request: Request):
+    if rate_limit(request):
+        return {"matched": False, "error": "unavailable"}
 
-    embedding, count = extract_single_face(rgb)
-    if embedding is None:
-        return JSONResponse(
-            {
-                "error": "face_not_found",
-                "faces_detected": count,
-                "message": "Pastikan foto hanya berisi satu wajah.",
-            },
-            status_code=422,
+    if not INSIGHTFACE_READY:
+        return {"matched": False, "error": "unavailable"}
+
+    data = payload.face_recognition_snapshot or payload.image
+    try:
+        img = decode_image(data)
+    except Exception:
+        return {"matched": False, "error": "invalid_image"}
+
+    faces = face_app.get(img)
+    if len(faces) == 0:
+        return {"matched": False, "faces_detected": 0, "error": "no_face_detected"}
+    if len(faces) > MAX_FACES:
+        return {"matched": False, "faces_detected": len(faces), "error": "multiple_faces_detected"}
+
+    probe = faces[0].embedding
+
+    best_id = None
+    best_score = 0.0
+
+    refresh_cache()
+
+    for emp_id, embs in EMBED_CACHE.items():
+        scores = [cosine_sim(probe, e) for e in embs]
+        score = (
+            sum(sorted(scores, reverse=True)[:KNN_K]) / min(len(scores), KNN_K)
+            if MATCH_MODE == "knn"
+            else sum(scores) / len(scores)
         )
-
-    user_files = [f for f in os.listdir(EMBEDDINGS_DIR) if f.startswith("user_") and f.endswith(".npz")]
-    if not user_files:
-        return JSONResponse({"error": "model_not_trained"}, status_code=503)
-
-    best_user_id: Optional[int] = None
-    best_score = -1.0
-    for file_name in user_files:
-        try:
-            user_id = int(file_name.split("_", 1)[1].split(".", 1)[0])
-        except (IndexError, ValueError):
-            continue
-        user_embeddings = load_user_embeddings(user_id)
-        if user_embeddings.size == 0:
-            continue
-        score = best_similarity(embedding, user_embeddings)
         if score > best_score:
             best_score = score
-            best_user_id = user_id
+            best_id = emp_id
 
-    matched = best_user_id is not None and best_score >= SIMILARITY_THRESHOLD
+    if best_id is None or best_score < SIM_THRESHOLD:
+        return {
+            "matched": False,
+            "faces_detected": 1,
+            "confidence": best_score,
+            "error": "not_matched",
+        }
 
     return {
-        "success": True,
-        "matched": matched,
-        "confidence": float(best_score if best_score >= 0 else 0.0),
-        "user_id": str(best_user_id) if best_user_id is not None else None,
-        "faces_detected": count,
+        "matched": True,
+        "faces_detected": 1,
+        "user_id": best_id,
+        "confidence": best_score,
     }
