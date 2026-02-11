@@ -138,20 +138,78 @@ document.addEventListener('DOMContentLoaded', () => {
     const employeeSelect = document.getElementById('employee_id');
     const form = document.getElementById('attendance-form');
 
+    const latInput = document.getElementById('location_latitude');
+    const lngInput = document.getElementById('location_longitude');
+
     const faceRecognitionEnabled = @json($faceRecognitionEnabled);
+    const storeLat = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
+    const storeLng = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
+    const MAX_RADIUS = 20; // meter
 
-    let stream = null;
     let isScanning = false;
+    let isWithinRadius = false;
+    let gpsReady = false;
 
-    /* CAMERA */
+    /* ================= GEO LOCATION ================= */
+    function haversine(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = v => v * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                  Math.sin(dLon / 2) ** 2;
+
+        return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function initGPS() {
+        if (!navigator.geolocation) {
+            statusText.textContent = 'GPS tidak didukung browser';
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(pos => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+
+            latInput.value = lat;
+            lngInput.value = lng;
+            gpsReady = true;
+
+            if (storeLat === null || storeLng === null) {
+                statusText.textContent = 'Lokasi toko belum dikonfigurasi';
+                isWithinRadius = false;
+                return;
+            }
+
+            const distance = haversine(lat, lng, storeLat, storeLng);
+
+            if (distance <= MAX_RADIUS) {
+                statusText.textContent = 'DALAM RADIUS ABSENSI';
+                statusText.className = 'bg-green-600 text-white text-xs px-3 py-2 rounded-lg text-center';
+                isWithinRadius = true;
+            } else {
+                statusText.textContent = 'DI LUAR RADIUS ABSENSI';
+                statusText.className = 'bg-red-600 text-white text-xs px-3 py-2 rounded-lg text-center';
+                isWithinRadius = false;
+            }
+
+        }, () => {
+            statusText.textContent = 'GPS tidak aktif';
+            isWithinRadius = false;
+        });
+    }
+
+    /* ================= CAMERA ================= */
     navigator.mediaDevices.getUserMedia({ video: true })
         .then(s => {
-            stream = s;
             video.srcObject = s;
             video.onloadedmetadata = () => {
                 video.play();
-                statusText.textContent = 'Kamera aktif';
                 drawOverlay();
+                initGPS();
                 if (faceRecognitionEnabled) autoScan();
             };
         })
@@ -159,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
             statusText.textContent = 'Gagal akses kamera';
         });
 
-    /* OVERLAY */
+    /* ================= OVERLAY ================= */
     function drawOverlay() {
         overlay.width = video.videoWidth;
         overlay.height = video.videoHeight;
@@ -182,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
         requestAnimationFrame(drawOverlay);
     }
 
-    /* SNAPSHOT */
+    /* ================= SNAPSHOT ================= */
     function takeSnapshot() {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
@@ -190,7 +248,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.drawImage(video, 0, 0);
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-
         if (!dataUrl.startsWith('data:image/jpeg;base64,')) {
             throw new Error('Format foto tidak valid');
         }
@@ -201,19 +258,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return dataUrl;
     }
 
-    /* IDENTIFY */
+    /* ================= IDENTIFY ================= */
     async function identify() {
         if (isScanning) return;
+        if (!gpsReady || !isWithinRadius) {
+            detStatus.textContent = 'Lokasi belum valid';
+            return;
+        }
+
         isScanning = true;
 
         try {
             const snap = takeSnapshot();
-
-            if (!faceRecognitionEnabled) {
-                detStatus.textContent = 'Foto diambil';
-                isScanning = false;
-                return;
-            }
 
             detStatus.textContent = 'Memverifikasi wajah...';
 
@@ -236,9 +292,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             detName.textContent = data.employee.name;
             employeeSelect.value = data.employee.id;
-            detStatus.textContent = 'Wajah dikenali';
+            detStatus.textContent = 'Absensi diproses...';
 
-            setTimeout(() => form.submit(), 1200);
+            setTimeout(() => form.submit(), 800);
 
         } catch (e) {
             detStatus.textContent = e.message;
