@@ -153,11 +153,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const MAX_RADIUS = 20; // meter
 
     let isScanning = false;
+    let isSubmitting = false;
     let isWithinRadius = false;
     let gpsReady = false;
+    let autoScanTimer = null;
 
     function redirectToIndex() {
+        stopAutoScan();
         window.location.href = attendanceIndexUrl;
+    }
+
+    function stopAutoScan() {
+        if (autoScanTimer) {
+            clearInterval(autoScanTimer);
+            autoScanTimer = null;
+        }
     }
 
     function setAttendanceType(type) {
@@ -281,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* ================= IDENTIFY ================= */
     async function identify() {
-        if (isScanning) return;
+        if (isScanning || isSubmitting) return;
         if (!gpsReady || !isWithinRadius) {
             detStatus.textContent = 'Lokasi belum valid';
             setTimeout(redirectToIndex, 1200);
@@ -342,8 +352,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             detStatus.textContent = 'Absensi diproses...';
+            isSubmitting = true;
+            isScanning = false;
+            stopAutoScan();
 
             setTimeout(() => form.submit(), 800);
+            return;
 
         } catch (e) {
             detStatus.textContent = 'Terjadi gangguan, kembali ke daftar absensi...';
@@ -354,8 +368,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function autoScan() {
-        setInterval(() => {
-            if (!isScanning) identify();
+        if (autoScanTimer) return;
+
+        autoScanTimer = setInterval(() => {
+            if (!isScanning && !isSubmitting) {
+                identify();
+            }
         }, 4000);
     }
 
