@@ -138,6 +138,9 @@
                         <div class="space-y-4">
                             <div class="relative w-full aspect-square bg-gray-900 rounded-lg overflow-hidden border-2 border-dashed border-gray-300 flex items-center justify-center">
                                 <video id="face-recognition-webcam" class="absolute inset-0 w-full h-full object-cover transform -scale-x-100" autoplay playsinline muted></video>
+
+                                {{-- OVERLAY FRAME (MESIN FACE RECOGNITION) --}}
+                                <canvas id="face-recognition-overlay" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
                                 
                                 <div id="camera-placeholder" class="text-center p-4 z-10 flex flex-col items-center justify-center h-full w-full bg-gray-100">
                                     <svg class="h-10 w-10 text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -195,42 +198,110 @@
             const canvasElement = document.getElementById('face-recognition-canvas');
             const retryButton = document.getElementById('btn-retry-camera');
 
-            // 1. Fungsi Menyalakan Kamera (Robust Version)
+            // Overlay Canvas
+            const overlayCanvas = document.getElementById('face-recognition-overlay');
+            const overlayCtx = overlayCanvas.getContext('2d');
+
+            let streamRef = null;
+            let overlayAnimId = null;
+
+            const stopCamera = () => {
+                if (streamRef) {
+                    streamRef.getTracks().forEach(t => t.stop());
+                    streamRef = null;
+                }
+                if (overlayAnimId) {
+                    cancelAnimationFrame(overlayAnimId);
+                    overlayAnimId = null;
+                }
+            };
+
+            // Draw "mesin absensi" frame overlay
+            const drawFaceFrame = () => {
+                if (!videoElement.videoWidth || !videoElement.videoHeight) {
+                    overlayAnimId = requestAnimationFrame(drawFaceFrame);
+                    return;
+                }
+
+                // sync canvas size with actual video pixels
+                overlayCanvas.width = videoElement.videoWidth;
+                overlayCanvas.height = videoElement.videoHeight;
+
+                const w = overlayCanvas.width;
+                const h = overlayCanvas.height;
+
+                overlayCtx.clearRect(0, 0, w, h);
+
+                // frame proportions
+                const frameW = w * 0.60;
+                const frameH = h * 0.70;
+                const x = (w - frameW) / 2;
+                const y = (h - frameH) / 2;
+
+                // Dark overlay around frame
+                overlayCtx.fillStyle = 'rgba(0,0,0,0.45)';
+                overlayCtx.fillRect(0, 0, w, h);
+
+                // Clear middle
+                overlayCtx.clearRect(x, y, frameW, frameH);
+
+                // Frame border
+                overlayCtx.strokeStyle = '#00ff99';
+                overlayCtx.lineWidth = 3;
+                overlayCtx.strokeRect(x, y, frameW, frameH);
+
+                // Optional: center guide line
+                overlayCtx.strokeStyle = 'rgba(255,255,255,0.35)';
+                overlayCtx.lineWidth = 1;
+                overlayCtx.beginPath();
+                overlayCtx.moveTo(w / 2, y);
+                overlayCtx.lineTo(w / 2, y + frameH);
+                overlayCtx.stroke();
+
+                overlayAnimId = requestAnimationFrame(drawFaceFrame);
+            };
+
+            // 1. Fungsi Menyalakan Kamera (Robust)
             const startCamera = async () => {
                 statusElement.textContent = 'Menghubungkan ke kamera...';
                 statusElement.className = 'text-xs text-gray-500 mb-2';
                 retryButton.classList.add('hidden');
-                
+
+                stopCamera(); // reset jika sebelumnya ada stream
+
                 try {
-                    // PENTING: Gunakan constraints sederhana { video: true } untuk kompatibilitas maksimal
-                    // Jangan paksakan width/height ideal jika sering error
                     const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-                    
+                    streamRef = stream;
+
                     videoElement.srcObject = stream;
-                    
+
                     videoElement.onloadedmetadata = () => {
                         videoElement.play();
-                        placeholderElement.classList.add('hidden'); // Sembunyikan loading
-                        
-                        // Update UI Sukses
-                        statusElement.textContent = 'Kamera aktif. Silakan ambil foto.';
+                        placeholderElement.classList.add('hidden');
+
+                        statusElement.textContent = 'Arahkan wajah ke dalam kotak';
                         statusElement.className = 'text-xs text-green-600 font-bold mb-2';
-                        
-                        // Aktifkan tombol capture
+
                         captureButton.disabled = false;
                         captureButton.classList.remove('bg-gray-300', 'cursor-not-allowed');
                         captureButton.classList.add('bg-blue-600', 'hover:bg-blue-500');
+
+                        // start overlay animation
+                        drawFaceFrame();
                     };
 
                 } catch (err) {
                     console.error("Camera Error:", err);
+
                     placeholderElement.classList.remove('hidden');
                     captureButton.disabled = true;
                     captureButton.classList.add('bg-gray-300', 'cursor-not-allowed');
-                    captureButton.classList.remove('bg-blue-600');
-                    retryButton.classList.remove('hidden'); // Munculkan tombol retry
+                    captureButton.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+                    retryButton.classList.remove('hidden');
 
-                    // Pesan Error User-Friendly
+                    // clear overlay
+                    overlayCtx.clearRect(0, 0, overlayCanvas.width || 0, overlayCanvas.height || 0);
+
                     let msg = 'Gagal akses kamera.';
                     if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
                         msg = 'Kamera sedang digunakan aplikasi lain (Zoom/Meet/OBS). Tutup aplikasi tersebut lalu klik "Coba Muat Ulang".';
@@ -239,7 +310,7 @@
                     } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
                         msg = 'Perangkat kamera tidak ditemukan.';
                     }
-                    
+
                     statusElement.textContent = msg;
                     statusElement.className = 'text-xs text-red-600 font-bold mb-2 leading-tight';
                 }
@@ -247,7 +318,7 @@
 
             // 2. Fungsi Capture Foto
             const captureSnapshot = () => {
-                if (!videoElement.srcObject || !videoElement.videoWidth) return;
+                if (!videoElement.srcObject || !videoElement.videoWidth || !videoElement.videoHeight) return;
 
                 const width = videoElement.videoWidth;
                 const height = videoElement.videoHeight;
@@ -255,21 +326,29 @@
                 canvasElement.width = width;
                 canvasElement.height = height;
                 const context = canvasElement.getContext('2d');
-                
-                // Gambar video ke canvas (normal, tidak mirror, agar data asli benar)
+
+                // Capture tanpa mirror (data asli)
                 context.drawImage(videoElement, 0, 0, width, height);
 
+                // WAJIB: dataURL dengan prefix agar lolos regex Laravel
                 const dataUrl = canvasElement.toDataURL('image/jpeg', 0.85);
+
+                // Debug prefix
+                console.log('snapshot prefix:', dataUrl.substring(0, 30));
+
                 snapshotInput.value = dataUrl;
-                
-                // Tampilkan preview
+
+                // Preview
                 previewImage.src = dataUrl;
                 previewContainer.classList.remove('hidden');
-                
-                // Feedback visual
+
+                // Feedback
                 statusElement.textContent = 'Foto berhasil diambil!';
+                statusElement.className = 'text-xs text-green-600 font-bold mb-2';
+
                 setTimeout(() => {
-                    statusElement.textContent = 'Kamera aktif.';
+                    statusElement.textContent = 'Arahkan wajah ke dalam kotak';
+                    statusElement.className = 'text-xs text-green-600 font-bold mb-2';
                 }, 2000);
             };
 
@@ -284,7 +363,7 @@
                 startCamera();
             });
 
-            // 4. Inisialisasi awal
+            // 4. Init
             if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
                 startCamera();
             } else {
@@ -292,11 +371,16 @@
                 statusElement.className = 'text-xs text-red-600 font-bold';
             }
 
-            // Tampilkan foto lama jika ada (saat validasi gagal)
+            // Restore preview if old snapshot exists (validation failed)
             if (snapshotInput.value) {
                 previewImage.src = snapshotInput.value;
                 previewContainer.classList.remove('hidden');
             }
+
+            // Stop camera when leaving page (cleanup)
+            window.addEventListener('beforeunload', () => {
+                stopCamera();
+            });
         });
     </script>
 </x-app-layout>
