@@ -75,7 +75,7 @@ class Warranty extends Model
 
     public function canBeClaimed(): bool
     {
-        if ($this->status !== self::STATUS_ACTIVE) {
+        if (! in_array($this->status, [self::STATUS_ACTIVE, self::STATUS_CLAIMED], true)) {
             return false;
         }
 
@@ -84,6 +84,17 @@ class Warranty extends Model
         }
 
         return $this->claims_used < $this->max_claims;
+    }
+
+    public function statusAfterClaimUsage(int $claimsUsed): string
+    {
+        if ($this->max_claims === null) {
+            return self::STATUS_ACTIVE;
+        }
+
+        return $claimsUsed < $this->max_claims
+            ? self::STATUS_ACTIVE
+            : self::STATUS_CLAIMED;
     }
 
     public function lockForService(): void
