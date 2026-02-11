@@ -785,14 +785,21 @@ class ServiceController extends Controller
 
     protected function generateInvoiceNumber(): string
     {
+        $today = now()->toDateString();
         $date = now()->format('Ymd');
-        $count = Transaction::whereDate('transactions.created_at', now()->toDateString())
-            ->whereIn('transactions.id', Service::select('transaction_id')->whereNotNull('transaction_id'))
-            ->count() + 1;
         $prefix = Setting::getValue(Setting::SERVICE_TRANSACTION_PREFIX, 'SRV');
         $padding = (int) Setting::getValue(Setting::SERVICE_TRANSACTION_PADDING, 4);
 
-        return $prefix . '-' . $date . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
+        $lastNumber = (int) Transaction::query()
+            ->whereDate('transactions.created_at', $today)
+            ->whereIn('transactions.id', Service::select('transaction_id')->whereNotNull('transaction_id'))
+            ->where('transactions.invoice_number', 'like', $prefix . '-' . $date . '-%')
+            ->selectRaw("MAX(CAST(SUBSTRING_INDEX(transactions.invoice_number, '-', -1) AS UNSIGNED)) as last_number")
+            ->value('last_number');
+
+        $nextNumber = $lastNumber + 1;
+
+        return $prefix . '-' . $date . '-' . str_pad((string) $nextNumber, $padding, '0', STR_PAD_LEFT);
     }
 
     public function receipt(Service $service): View
