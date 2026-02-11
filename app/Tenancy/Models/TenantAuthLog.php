@@ -10,6 +10,11 @@ class TenantAuthLog extends Model
 {
     use HasFactory;
 
+    public function getConnectionName()
+    {
+        return config('tenancy.central_connection', 'mysql');
+    }
+
     protected $fillable = [
         'tenant_id',
         'tenant_user_id',
