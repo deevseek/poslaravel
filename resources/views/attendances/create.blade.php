@@ -137,18 +137,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const detStatus = document.getElementById('detected-employee-status');
     const employeeSelect = document.getElementById('employee_id');
     const form = document.getElementById('attendance-form');
+    const attendanceTypeInputs = form.querySelectorAll('input[name="attendance_type"]');
+    const attendanceDateInput = form.querySelector('input[name="attendance_date"]');
+    const checkInTimeInput = form.querySelector('input[name="check_in_time"]');
+    const shiftInput = form.querySelector('select[name="shift_number"]');
 
     const latInput = document.getElementById('location_latitude');
     const lngInput = document.getElementById('location_longitude');
 
     const faceRecognitionEnabled = @json($faceRecognitionEnabled);
+    const attendanceIndexUrl = '{{ route("attendances.index") }}';
     const storeLat = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
     const storeLng = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
+    const currentShiftNumber = {{ $currentShiftNumber }};
     const MAX_RADIUS = 20; // meter
 
     let isScanning = false;
     let isWithinRadius = false;
     let gpsReady = false;
+
+    function redirectToIndex() {
+        window.location.href = attendanceIndexUrl;
+    }
+
+    function setAttendanceType(type) {
+        attendanceTypeInputs.forEach(input => {
+            input.checked = input.value === type;
+        });
+    }
+
+    function formatCurrentTime() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
 
     /* ================= GEO LOCATION ================= */
     function haversine(lat1, lon1, lat2, lon2) {
@@ -263,6 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isScanning) return;
         if (!gpsReady || !isWithinRadius) {
             detStatus.textContent = 'Lokasi belum valid';
+            setTimeout(redirectToIndex, 1200);
             return;
         }
 
@@ -279,25 +301,53 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
-                body: JSON.stringify({ face_recognition_snapshot: snap })
+                body: JSON.stringify({
+                    face_recognition_snapshot: snap,
+                    attendance_date: attendanceDateInput?.value || null,
+                })
             });
 
             const data = await res.json();
 
             if (!res.ok || !data.employee) {
-                detStatus.textContent = 'Wajah tidak dikenali';
+                detStatus.textContent = data?.message || 'Verifikasi gagal, kembali ke daftar absensi...';
+                setTimeout(redirectToIndex, 1200);
+                isScanning = false;
+                return;
+            }
+
+            if (data.already_attended && data.has_checked_out) {
+                detStatus.textContent = 'Absensi hari ini sudah lengkap, kembali ke daftar absensi...';
+                setTimeout(redirectToIndex, 1200);
                 isScanning = false;
                 return;
             }
 
             detName.textContent = data.employee.name;
             employeeSelect.value = data.employee.id;
+
+            const shouldCheckout = Boolean(data.already_attended) && !Boolean(data.has_checked_out);
+            setAttendanceType(shouldCheckout ? 'checkout' : 'checkin');
+
+            if (attendanceDateInput && !attendanceDateInput.value) {
+                attendanceDateInput.value = new Date().toISOString().slice(0, 10);
+            }
+
+            if (shiftInput && !shiftInput.value) {
+                shiftInput.value = String(currentShiftNumber);
+            }
+
+            if (!shouldCheckout && checkInTimeInput) {
+                checkInTimeInput.value = formatCurrentTime();
+            }
+
             detStatus.textContent = 'Absensi diproses...';
 
             setTimeout(() => form.submit(), 800);
 
         } catch (e) {
-            detStatus.textContent = e.message;
+            detStatus.textContent = 'Terjadi gangguan, kembali ke daftar absensi...';
+            setTimeout(redirectToIndex, 1200);
         }
 
         isScanning = false;
