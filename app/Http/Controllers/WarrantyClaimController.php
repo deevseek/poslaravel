@@ -126,17 +126,18 @@ class WarrantyClaimController extends Controller
             $warrantyClaim->warranty->lockForService();
 
             if (! $warrantyClaim->service) {
+                $warranty = $warrantyClaim->warranty;
                 $service = Service::create([
-                    'customer_id' => $warrantyClaim->warranty->customer_id,
+                    'customer_id' => $warranty->customer_id,
                     'warranty_claim_id' => $warrantyClaim->id,
-                    'device' => sprintf(
-                        'Garansi %s #%s',
-                        $warrantyClaim->warranty->type,
-                        $warrantyClaim->warranty->reference_id
-                    ),
+                    'device' => $this->warrantyDeviceLabel($warranty),
+                    'model' => '-',
+                    'serial_number' => '-',
+                    'accessories' => '-',
                     'complaint' => $validated['problem_description']
                         ?? $warrantyClaim->technician_notes
-                        ?? 'Klaim garansi',
+                        ?? '',
+                    'deposit' => 0,
                     'status' => Service::STATUS_DIKERJAKAN,
                     'received_at' => now(),
                 ]);
@@ -242,5 +243,32 @@ class WarrantyClaimController extends Controller
         });
 
         return back()->with('success', 'Klaim garansi ditutup.');
+    }
+
+    private function warrantyDeviceLabel(Warranty $warranty): string
+    {
+        $description = trim((string) $warranty->description);
+        $baseLabel = 'GARANSI ' . strtoupper($warranty->type);
+
+        if ($description === '') {
+            return $baseLabel;
+        }
+
+        if ($warranty->type === Warranty::TYPE_PRODUCT) {
+            $description = preg_replace('/^Garansi produk\s*/i', '', $description) ?? $description;
+            $description = preg_replace('/\s*\(Qty:.*\)$/i', '', $description) ?? $description;
+        }
+
+        if ($warranty->type === Warranty::TYPE_SERVICE) {
+            $description = preg_replace('/^Garansi layanan untuk\s*/i', '', $description) ?? $description;
+        }
+
+        $description = trim($description);
+
+        if ($description === '') {
+            return $baseLabel;
+        }
+
+        return $baseLabel . ' ' . strtoupper($description);
     }
 }
