@@ -124,6 +124,108 @@
         </form>
     </div>
 
+
+    <div
+        class="mb-6 rounded-lg border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm"
+        x-data="tenantAuthRealtime({
+            feedUrl: '{{ route('tenants.auth-logs.feed') }}',
+            initialLogs: @js($tenantAuthLogs->map(function ($log) {
+                return [
+                    'id' => $log->id,
+                    'tenant' => [
+                        'id' => $log->tenant?->id,
+                        'name' => $log->tenant?->name,
+                        'subdomain' => $log->tenant?->subdomain,
+                    ],
+                    'user' => [
+                        'id' => $log->tenant_user_id,
+                        'name' => $log->user_name,
+                        'email' => $log->user_email,
+                    ],
+                    'event' => $log->event,
+                    'event_label' => $log->event === 'login' ? 'Login' : 'Logout',
+                    'guard' => $log->guard,
+                    'ip_address' => $log->ip_address,
+                    'occurred_at' => optional($log->occurred_at)->toIso8601String(),
+                    'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
+                ];
+            })->values()->all())
+        })"
+        x-init="start()"
+    >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-semibold text-gray-900">Log Login/Logout Tenant (Real-time)</h2>
+                <p class="text-sm text-gray-600">Pantau aktivitas login dan logout user dari seluruh tenant aktif.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    @click="toggleNotifications()"
+                    class="inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                    :class="notificationsEnabled ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-white text-gray-700'"
+                >
+                    <span x-text="notificationsEnabled ? 'Notifikasi ON' : 'Notifikasi OFF'"></span>
+                </button>
+                <span class="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+                    Update tiap 10 detik
+                </span>
+            </div>
+        </div>
+
+        <template x-if="toasts.length">
+            <div class="mt-4 space-y-2">
+                <template x-for="toast in toasts" :key="toast.id">
+                    <div class="rounded-lg border px-3 py-2 text-sm" :class="toast.event === 'login' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'">
+                        <span class="font-semibold" x-text="toast.message"></span>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <div class="mt-4 overflow-hidden rounded-lg border border-indigo-100 bg-white">
+            <div class="max-h-80 overflow-auto">
+                <table class="min-w-full divide-y divide-indigo-100 text-sm">
+                    <thead class="bg-indigo-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Waktu</th>
+                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Tenant</th>
+                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">User</th>
+                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Event</th>
+                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Guard/IP</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-indigo-50">
+                        <template x-for="log in logs" :key="log.id">
+                            <tr>
+                                <td class="px-4 py-2 text-gray-600" x-text="log.occurred_at_human || '-' "></td>
+                                <td class="px-4 py-2 text-gray-700">
+                                    <div class="font-semibold" x-text="log.tenant?.name || '-' "></div>
+                                    <div class="text-xs text-gray-500" x-text="log.tenant?.subdomain || '-' "></div>
+                                </td>
+                                <td class="px-4 py-2 text-gray-700">
+                                    <div class="font-semibold" x-text="log.user?.name || 'User tidak diketahui'"></div>
+                                    <div class="text-xs text-gray-500" x-text="log.user?.email || '-' "></div>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold"
+                                          :class="log.event === 'login' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+                                          x-text="log.event_label || log.event"></span>
+                                </td>
+                                <td class="px-4 py-2 text-xs text-gray-500">
+                                    <div x-text="(log.guard || '-') + ' / ' + (log.ip_address || '-')"></div>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr x-show="!logs.length">
+                            <td colspan="5" class="px-4 py-4 text-center text-sm text-gray-500">Belum ada log login/logout tenant.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
@@ -202,4 +304,82 @@
     <div class="mt-4">
         {{ $tenants->links() }}
     </div>
+
+    <script>
+        function tenantAuthRealtime({ feedUrl, initialLogs = [] }) {
+            return {
+                feedUrl,
+                logs: initialLogs,
+                seenIds: new Set(initialLogs.map((log) => log.id)),
+                pollHandle: null,
+                notificationsEnabled: false,
+                toasts: [],
+                start() {
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        this.notificationsEnabled = true;
+                    }
+
+                    this.pollHandle = setInterval(() => this.fetchUpdates(), 10000);
+                },
+                async fetchUpdates() {
+                    try {
+                        const latest = this.logs[0]?.occurred_at;
+                        const url = latest ? `${this.feedUrl}?since=${encodeURIComponent(latest)}` : this.feedUrl;
+                        const response = await fetch(url, {
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                Accept: 'application/json',
+                            },
+                        });
+
+                        if (!response.ok) {
+                            return;
+                        }
+
+                        const payload = await response.json();
+                        const incoming = Array.isArray(payload.logs) ? payload.logs : [];
+                        const fresh = incoming.filter((log) => !this.seenIds.has(log.id));
+
+                        if (!fresh.length) {
+                            return;
+                        }
+
+                        fresh.forEach((log) => {
+                            this.seenIds.add(log.id);
+                            const message = `[${log.tenant?.name || '-'}] ${log.user?.name || 'User'} ${log.event === 'login' ? 'login' : 'logout'}`;
+                            this.toasts.unshift({ id: `${log.id}-${Date.now()}`, event: log.event, message });
+                            this.toasts = this.toasts.slice(0, 5);
+
+                            if (this.notificationsEnabled && 'Notification' in window) {
+                                new Notification('Aktivitas Tenant', {
+                                    body: message,
+                                    tag: `tenant-auth-${log.id}`,
+                                });
+                            }
+                        });
+
+                        this.logs = [...fresh, ...this.logs].slice(0, 120);
+                    } catch (error) {
+                        console.error(error);
+                    }
+                },
+                async toggleNotifications() {
+                    if (!('Notification' in window)) {
+                        return;
+                    }
+
+                    if (Notification.permission === 'default') {
+                        const permission = await Notification.requestPermission();
+                        this.notificationsEnabled = permission === 'granted';
+                        return;
+                    }
+
+                    this.notificationsEnabled = Notification.permission === 'granted'
+                        ? !this.notificationsEnabled
+                        : false;
+                },
+            };
+        }
+    </script>
+
 </x-app-layout>

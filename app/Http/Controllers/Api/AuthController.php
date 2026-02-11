@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\Services\TenantAuthLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,7 +12,7 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, TenantAuthLogService $tenantAuthLogService): JsonResponse
     {
         $validated = $request->validate([
             'email' => ['required', 'email'],
@@ -31,6 +32,8 @@ class AuthController extends Controller
             'api_token' => hash('sha256', $token),
         ])->save();
 
+        $tenantAuthLogService->record('login', $user, $request, 'api');
+
         return response()->json([
             'token' => $token,
             'token_type' => 'Bearer',
@@ -45,9 +48,11 @@ class AuthController extends Controller
         ]);
     }
 
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request, TenantAuthLogService $tenantAuthLogService): JsonResponse
     {
         $user = $request->user();
+
+        $tenantAuthLogService->record('logout', $user, $request, 'api');
 
         if ($user) {
             $user->forceFill(['api_token' => null])->save();

@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Http\JsonResponse;
+use App\Tenancy\Models\TenantAuthLog;
 use Illuminate\View\View;
 use Throwable;
 
@@ -43,8 +45,13 @@ class TenantController extends Controller
         $tenants = $tenantsQuery->paginate(10)->appends($filters);
         $plans = SubscriptionPlan::orderBy('price')->get();
         $activeTenantsForUser = $this->resolveActiveTenantsForUser(Auth::id(), $tenantManager);
+        $tenantAuthLogs = TenantAuthLog::query()
+            ->with('tenant:id,name,subdomain')
+            ->latest('occurred_at')
+            ->limit(60)
+            ->get();
 
-        return view('tenants.index', compact('tenants', 'activeTenantsForUser', 'plans', 'filters'));
+        return view('tenants.index', compact('tenants', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs'));
     }
 
     public function create(): View
@@ -212,6 +219,60 @@ class TenantController extends Controller
         return redirect()
             ->route('tenants.index')
             ->with('success', "Database tenant {$tenant->name} berhasil direset.");
+    }
+
+    public function authLogsFeed(Request $request): JsonResponse
+    {
+        $sinceInput = $request->query('since');
+        $perTenant = max(5, min((int) $request->query('per_tenant', 15), 50));
+
+        $since = null;
+        if (is_string($sinceInput) && trim($sinceInput) !== '') {
+            try {
+                $since = Carbon::parse($sinceInput);
+            } catch (Throwable) {
+                $since = null;
+            }
+        }
+
+        $tenantIds = Tenant::query()
+            ->when($request->filled('tenant_id'), fn ($query) => $query->where('id', $request->query('tenant_id')))
+            ->pluck('id');
+
+        $logs = TenantAuthLog::query()
+            ->with('tenant:id,name,subdomain')
+            ->whereIn('tenant_id', $tenantIds)
+            ->when($since, fn ($query) => $query->where('occurred_at', '>=', $since))
+            ->latest('occurred_at')
+            ->limit($tenantIds->count() * $perTenant)
+            ->get()
+            ->sortByDesc('occurred_at')
+            ->values();
+
+        return response()->json([
+            'server_time' => now()->toIso8601String(),
+            'logs' => $logs->map(function (TenantAuthLog $log) {
+                return [
+                    'id' => $log->id,
+                    'tenant' => [
+                        'id' => $log->tenant?->id,
+                        'name' => $log->tenant?->name,
+                        'subdomain' => $log->tenant?->subdomain,
+                    ],
+                    'user' => [
+                        'id' => $log->tenant_user_id,
+                        'name' => $log->user_name,
+                        'email' => $log->user_email,
+                    ],
+                    'event' => $log->event,
+                    'event_label' => $log->event === 'login' ? 'Login' : 'Logout',
+                    'guard' => $log->guard,
+                    'ip_address' => $log->ip_address,
+                    'occurred_at' => optional($log->occurred_at)->toIso8601String(),
+                    'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
+                ];
+            })->all(),
+        ]);
     }
 
     protected function syncSubscription(Tenant $tenant, array $validated): void
