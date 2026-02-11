@@ -13,7 +13,7 @@
             {{-- ================= LEFT : CAMERA ================= --}}
             <div class="space-y-4">
 
-                <div class="relative aspect-video rounded-xl overflow-hidden bg-black">
+                <div class="relative aspect-square rounded-xl overflow-hidden bg-black">
 
                     <video id="face-recognition-webcam"
                            class="absolute inset-0 w-full h-full object-cover transform -scale-x-100"
