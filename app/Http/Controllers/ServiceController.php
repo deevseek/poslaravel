@@ -21,6 +21,7 @@ use App\Models\WarrantyClaim;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
@@ -659,22 +660,46 @@ class ServiceController extends Controller
     protected function createTransaction(Service $service): void
     {
         DB::transaction(function () use ($service) {
+            $service = Service::query()->lockForUpdate()->findOrFail($service->id);
+
+            if ($service->transaction_id) {
+                return;
+            }
+
             $items = $service->items()->with('product')->get();
             $itemsTotal = $items->sum('total');
             $subtotal = $itemsTotal + (float) $service->service_fee;
             $totalHpp = 0;
             $session = CashSession::active()->latest('opened_at')->first();
 
-            $transaction = Transaction::create([
-                'invoice_number' => $this->generateInvoiceNumber(),
-                'customer_id' => $service->customer_id,
-                'subtotal' => $subtotal,
-                'discount' => 0,
-                'total' => $subtotal,
-                'payment_method' => 'cash',
-                'paid_amount' => $subtotal,
-                'change_amount' => 0,
-            ]);
+            $maxAttempts = 5;
+            $attempt = 0;
+
+            do {
+                $attempt++;
+
+                try {
+                    $transaction = Transaction::create([
+                        'invoice_number' => $this->generateInvoiceNumber(),
+                        'customer_id' => $service->customer_id,
+                        'subtotal' => $subtotal,
+                        'discount' => 0,
+                        'total' => $subtotal,
+                        'payment_method' => 'cash',
+                        'paid_amount' => $subtotal,
+                        'change_amount' => 0,
+                    ]);
+
+                    break;
+                } catch (QueryException $exception) {
+                    if (
+                        $attempt >= $maxAttempts
+                        || ! str_contains((string) $exception->getMessage(), 'transactions_invoice_number_unique')
+                    ) {
+                        throw $exception;
+                    }
+                }
+            } while ($attempt < $maxAttempts);
 
             foreach ($items as $item) {
                 $hpp = $item->hpp ?? $item->product?->cost_price ?? 0;
@@ -799,7 +824,13 @@ class ServiceController extends Controller
 
         $nextNumber = $lastNumber + 1;
 
-        return $prefix . '-' . $date . '-' . str_pad((string) $nextNumber, $padding, '0', STR_PAD_LEFT);
+        do {
+            $invoiceNumber = $prefix . '-' . $date . '-' . str_pad((string) $nextNumber, $padding, '0', STR_PAD_LEFT);
+            $exists = Transaction::query()->where('invoice_number', $invoiceNumber)->exists();
+            $nextNumber++;
+        } while ($exists);
+
+        return $invoiceNumber;
     }
 
     public function receipt(Service $service): View
