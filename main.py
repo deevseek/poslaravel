@@ -164,7 +164,9 @@ def health():
         "cached_users": len(EMBED_CACHE),
     }
 
+# ===== REGISTER FACE =====
 @app.post("/register-face")
+@app.post("/register-face-base64")  # ⬅️ TAMBAHKAN INI
 def register_face(payload: RegisterPayload, request: Request):
     if rate_limit(request):
         return {"registered": False, "error": "unavailable"}
@@ -189,7 +191,11 @@ def register_face(payload: RegisterPayload, request: Request):
 
     refresh_cache(force=True)
 
-    return {"registered": True, "faces_detected": 1}
+    return {
+        "registered": True,
+        "faces_detected": 1
+    }
+
 
 @app.post("/identify-face")
 def identify_face(payload: FacePayload, request: Request):
