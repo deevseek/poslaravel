@@ -24,7 +24,7 @@ from pydantic import BaseModel
 FACE_EMBED_DIR = "./storage/face_embeddings"
 
 FACE_MODEL_NAME = "buffalo_l"   # ArcFace backbone
-INSIGHTFACE_CTX_ID = 0          # 0 = GPU, -1 = CPU
+INSIGHTFACE_CTX_ID = int(os.getenv("FACE_INSIGHT_CTX_ID", "0"))  # 0 = GPU, -1 = CPU
 DET_SIZE = (640, 640)
 
 MATCH_MODE = os.getenv("FACE_MATCH_MODE", "avg")  # avg | knn
@@ -57,17 +57,61 @@ app.add_middleware(
 # LOAD INSIGHTFACE (ARCFACE + GPU)
 # ==========================================================
 INSIGHTFACE_READY = True
-try:
-    from insightface.app import FaceAnalysis
-    face_app = FaceAnalysis(
+FACE_APP_LOCK = threading.Lock()
+CURRENT_CTX_ID = INSIGHTFACE_CTX_ID
+
+
+def create_face_app(ctx_id: int):
+    app_instance = FaceAnalysis(
         name=FACE_MODEL_NAME,
         providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
     )
-    face_app.prepare(ctx_id=INSIGHTFACE_CTX_ID, det_size=DET_SIZE)
+    app_instance.prepare(ctx_id=ctx_id, det_size=DET_SIZE)
+    return app_instance
+
+
+try:
+    from insightface.app import FaceAnalysis
+    face_app = create_face_app(INSIGHTFACE_CTX_ID)
 except Exception as e:
     INSIGHTFACE_READY = False
     face_app = None
     INIT_ERROR = str(e)
+
+
+def should_fallback_to_cpu(error: Exception) -> bool:
+    msg = str(error).lower()
+    return any(
+        key in msg
+        for key in [
+            "cuda",
+            "cudnn",
+            "execution provider",
+            "onnxruntimeerror",
+        ]
+    )
+
+
+def detect_faces(img: np.ndarray):
+    global face_app, CURRENT_CTX_ID
+
+    if face_app is None:
+        raise RuntimeError("insightface_not_ready")
+
+    try:
+        return face_app.get(img)
+    except Exception as e:
+        if CURRENT_CTX_ID != 0 or not should_fallback_to_cpu(e):
+            raise
+
+        with FACE_APP_LOCK:
+            if CURRENT_CTX_ID == -1:
+                return face_app.get(img)
+
+            face_app = create_face_app(-1)
+            CURRENT_CTX_ID = -1
+
+        return face_app.get(img)
 
 # ==========================================================
 # UTILS
@@ -159,7 +203,8 @@ def health():
     return {
         "ok": INSIGHTFACE_READY,
         "model": FACE_MODEL_NAME,
-        "gpu": INSIGHTFACE_CTX_ID == 0,
+        "gpu": CURRENT_CTX_ID == 0,
+        "ctx_id": CURRENT_CTX_ID,
         "match_mode": MATCH_MODE,
         "cached_users": len(EMBED_CACHE),
     }
@@ -180,7 +225,11 @@ def register_face(payload: RegisterPayload, request: Request):
     except Exception:
         return {"registered": False, "error": "invalid_image"}
 
-    faces = face_app.get(img)
+    try:
+        faces = detect_faces(img)
+    except Exception:
+        return {"registered": False, "error": "unavailable"}
+
     if len(faces) == 0:
         return {"registered": False, "faces_detected": 0, "error": "no_face_detected"}
     if len(faces) > MAX_FACES:
@@ -211,7 +260,10 @@ def identify_face(payload: FacePayload, request: Request):
     except Exception:
         return {"matched": False, "error": "invalid_image"}
 
-    faces = face_app.get(img)
+    try:
+        faces = detect_faces(img)
+    except Exception:
+        return {"matched": False, "error": "unavailable"}
     if len(faces) == 0:
         return {"matched": False, "faces_detected": 0, "error": "no_face_detected"}
     if len(faces) > MAX_FACES:
