@@ -247,6 +247,7 @@ def register_face(payload: RegisterPayload, request: Request):
 
 
 @app.post("/identify-face")
+@app.post("/identify-face-base64")
 def identify_face(payload: FacePayload, request: Request):
     if rate_limit(request):
         return {"matched": False, "error": "unavailable"}
