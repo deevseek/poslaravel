@@ -19,7 +19,11 @@
                     <select name="customer_id" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
                         <option value="">Pilih customer</option>
                         @foreach ($customers as $customer)
-                            <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
+                            <option
+                                value="{{ $customer->id }}"
+                                data-phone="{{ strtolower($customer->phone ?? '') }}"
+                                @selected(old('customer_id') == $customer->id)
+                            >{{ $customer->name }}</option>
                         @endforeach
                     </select>
                     @error('customer_id')
@@ -155,6 +159,7 @@
 
             const filterOptions = () => {
                 const keyword = searchInput.value.trim().toLowerCase();
+                const normalizedKeyword = keyword.replace(/\D/g, '');
 
                 allOptions.forEach((option) => {
                     if (!option.value) {
@@ -163,7 +168,12 @@
                     }
 
                     const label = option.textContent?.toLowerCase() ?? '';
-                    option.hidden = keyword.length > 0 && !label.includes(keyword);
+                    const phone = option.dataset.phone ?? '';
+                    const normalizedPhone = phone.replace(/\D/g, '');
+                    const matchesName = label.includes(keyword);
+                    const matchesPhone = normalizedKeyword.length > 0 && normalizedPhone.includes(normalizedKeyword);
+
+                    option.hidden = keyword.length > 0 && !matchesName && !matchesPhone;
                 });
             };
 
