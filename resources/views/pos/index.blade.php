@@ -194,7 +194,7 @@
                                 data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '')) }}"
                                 @selected(old('customer_id') == $customer->id)
                             >
-                                {{ $customer->name }}
+                                {{ $customer->name }} - {{ $customer->phone ?? '-' }}
                             </option>
                         @endforeach
                     </select>
