@@ -13,7 +13,7 @@
                         id="customer-search"
                         type="text"
                         class="mb-2 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500"
-                        placeholder="Cari customer..."
+                        placeholder="Cari nama atau nomor telepon customer..."
                         autocomplete="off"
                     />
                     <select name="customer_id" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
@@ -23,7 +23,7 @@
                                 value="{{ $customer->id }}"
                                 data-phone="{{ strtolower($customer->phone ?? '') }}"
                                 @selected(old('customer_id') == $customer->id)
-                            >{{ $customer->name }}</option>
+                            >{{ $customer->name }}{{ $customer->phone ? ' - ' . $customer->phone : '' }}</option>
                         @endforeach
                     </select>
                     @error('customer_id')
