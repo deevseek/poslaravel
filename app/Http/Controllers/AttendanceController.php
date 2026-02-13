@@ -22,6 +22,8 @@ class AttendanceController extends Controller
     private const OUT_OF_RADIUS_MESSAGE = 'Anda berada di luar radius absensi (maksimal 20 meter).';
     private const FACE_MISMATCH_MESSAGE = 'Wajah tidak sesuai dengan akun login';
     private const MAX_EARLY_CHECKIN_MINUTES = 30;
+    private const FACE_VERIFICATION_SESSION_KEY = 'attendance.face_verified';
+    private const FACE_VERIFICATION_TTL_SECONDS = 120;
 
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
@@ -297,7 +299,17 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
+            $verifiedByRecentIdentify = false;
+
             if ($faceRecognitionEnabled) {
+                $verifiedByRecentIdentify = $this->consumeRecentFaceVerification(
+                    $request,
+                    $authEmployeeId,
+                    (int) $validated['employee_id'],
+                );
+            }
+
+            if ($faceRecognitionEnabled && ! $verifiedByRecentIdentify) {
                 $identification = $this->faceRecognition->identifyFace(
                     $validated['face_recognition_snapshot']
                 );
@@ -523,6 +535,12 @@ class AttendanceController extends Controller
                 ], 422);
             }
 
+            $request->session()->put(self::FACE_VERIFICATION_SESSION_KEY, [
+                'employee_id' => (int) $employee->id,
+                'verified_at' => now()->timestamp,
+                'confidence' => $identification['confidence'] ?? null,
+            ]);
+
             $alreadyAttended = false;
             $hasCheckedOut = false;
             if (! empty($validated['attendance_date'])) {
@@ -677,5 +695,24 @@ class AttendanceController extends Controller
         ));
 
         return $angle * $earthRadius;
+    }
+
+    private function consumeRecentFaceVerification(Request $request, int $authEmployeeId, int $selectedEmployeeId): bool
+    {
+        $verified = $request->session()->pull(self::FACE_VERIFICATION_SESSION_KEY);
+
+        if (! is_array($verified)) {
+            return false;
+        }
+
+        $verifiedEmployeeId = (int) ($verified['employee_id'] ?? 0);
+        $verifiedAt = (int) ($verified['verified_at'] ?? 0);
+        $ageSeconds = now()->timestamp - $verifiedAt;
+
+        if ($verifiedEmployeeId <= 0 || $verifiedAt <= 0 || $ageSeconds > self::FACE_VERIFICATION_TTL_SECONDS) {
+            return false;
+        }
+
+        return $verifiedEmployeeId === $authEmployeeId && $verifiedEmployeeId === $selectedEmployeeId;
     }
 }
