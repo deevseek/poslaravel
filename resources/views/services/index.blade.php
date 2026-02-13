@@ -12,6 +12,21 @@
 
     <form action="{{ route('services.index') }}" method="GET" class="mb-4">
         <div class="flex flex-wrap items-center gap-3">
+            <div class="w-full sm:w-52">
+                <label for="service-status" class="sr-only">Filter status</label>
+                <select
+                    id="service-status"
+                    name="status"
+                    class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                >
+                    <option value="">Semua status</option>
+                    @foreach ($statuses as $serviceStatus)
+                        <option value="{{ $serviceStatus }}" @selected($status === $serviceStatus)>
+                            {{ ucfirst($serviceStatus) }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
             <div class="w-full sm:w-80">
                 <label for="service-search" class="sr-only">Cari service</label>
                 <input
@@ -26,7 +41,7 @@
             <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-gray-800">
                 Cari
             </button>
-            @if ($search)
+            @if ($search || $status)
                 <a href="{{ route('services.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
                     Reset
                 </a>
