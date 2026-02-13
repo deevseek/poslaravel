@@ -30,10 +30,9 @@ class ServiceWhatsAppNotification
         $serialNumber = $service->serial_number ?: '-';
         $accessories = $service->accessories ?: '-';
         $deposit = $service->deposit > 0 ? $this->formatCurrency((float) $service->deposit) : '0';
-        $serviceFeeLabel = $this->formatCurrency($serviceFee);
         $storePhoneLabel = $storePhone ?: '-';
-        $estimatedTotalLabel = $this->formatCurrency($totalService);
         $diagnosisCostLabel = $this->buildDiagnosisCostLabel($serviceFee, $sparepartTotal, $totalService);
+        $inProgressCostLabel = $this->buildInProgressCostLabel($serviceFee, $sparepartTotal, $totalService);
 
         $diagnosis = $service->diagnosis ?: '-';
         $notes = $service->notes ?: '-';
@@ -60,7 +59,7 @@ class ServiceWhatsAppNotification
             [
                 'key' => 'in_progress',
                 'label' => 'Notifikasi Service Dikerjakan',
-                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya pergantian sparepart: Rp {$estimatedTotalLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate service {$serviceNumber}: perangkat sedang dikerjakan.\n\nRingkasan\n- Diagnosa: {$diagnosis}\n- {$inProgressCostLabel}\n- Status: Dikerjakan\n\nKami akan mengabari setelah selesai.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'done',
@@ -109,6 +108,23 @@ class ServiceWhatsAppNotification
     {
         if ($serviceFee > 0 && $sparepartTotal > 0) {
             return 'Total estimasi biaya (jasa + sparepart): Rp ' . $this->formatCurrency($totalService);
+        }
+
+        if ($serviceFee > 0) {
+            return 'Biaya jasa: Rp ' . $this->formatCurrency($serviceFee);
+        }
+
+        if ($sparepartTotal > 0) {
+            return 'Biaya sparepart: Rp ' . $this->formatCurrency($sparepartTotal);
+        }
+
+        return 'Biaya: Rp 0';
+    }
+
+    private function buildInProgressCostLabel(float $serviceFee, float $sparepartTotal, float $totalService): string
+    {
+        if ($serviceFee > 0 && $sparepartTotal > 0) {
+            return 'Total biaya (jasa + sparepart): Rp ' . $this->formatCurrency($totalService);
         }
 
         if ($serviceFee > 0) {
