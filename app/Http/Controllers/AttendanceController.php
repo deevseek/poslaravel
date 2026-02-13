@@ -418,6 +418,23 @@ class AttendanceController extends Controller
             $checkIn = Carbon::parse($attendance->check_in_time);
             $checkOut = Carbon::now();
 
+            $minimumCheckoutTime = $workEndTime->copy();
+            if ($minimumCheckoutTime->lessThanOrEqualTo($workStartTime)) {
+                $minimumCheckoutTime->addDay();
+
+                if ($checkOut->lessThan($workStartTime)) {
+                    $checkOut = $checkOut->copy()->addDay();
+                }
+            }
+
+            if ($checkOut->lessThan($minimumCheckoutTime)) {
+                return back()
+                    ->withErrors([
+                        'check_out_time' => 'Checkout hanya bisa dilakukan mulai jam '. $minimumCheckoutTime->format('H:i') .'.',
+                    ])
+                    ->withInput();
+            }
+
             $attendance->update([
                 'check_out_time' => $checkOut->format('H:i'),
                 'status' => $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime),
