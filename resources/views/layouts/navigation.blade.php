@@ -9,7 +9,9 @@
             <span>{{ config('app.name') }}</span>
         </div>
         <div class="hidden items-center gap-4 text-sm font-medium text-slate-600 md:flex">
-            <a href="{{ route('dashboard') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-100 hover:text-slate-900' }}">Dashboard</a>
+            @if(! auth()->user()?->hasRole(['karyawan', 'teknisi']))
+                <a href="{{ route('dashboard') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-100 hover:text-slate-900' }}">Dashboard</a>
+            @endif
             <a href="{{ route('customers.index') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('customers.*') ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-100 hover:text-slate-900' }}">Customers</a>
             <a href="{{ route('suppliers.index') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('suppliers.*') ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-100 hover:text-slate-900' }}">Suppliers</a>
         </div>
