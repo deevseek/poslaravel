@@ -425,7 +425,10 @@ class AttendanceController extends Controller
                 'note' => $validated['note'] ?? $attendance->note,
             ]);
 
-            return redirect()->route('attendances.index')->with('success', 'Checkout berhasil dicatat dengan metode '.(Setting::faceRecognitionEnabled() ? 'face recognition via webcam.' : 'foto tanpa identifikasi wajah.'));
+            return redirect()
+                ->route('attendances.index')
+                ->with('success', 'Checkout berhasil dicatat dengan metode '.(Setting::faceRecognitionEnabled() ? 'face recognition via webcam.' : 'foto tanpa identifikasi wajah.'))
+                ->with('attendance_dialog', 'Terima Kasih sudah Check out, Hati Hati dalam perjalanan Pulang');
         }
 
         if ($attendance) {
@@ -459,7 +462,10 @@ class AttendanceController extends Controller
             'shift_number' => (int) $validated['shift_number'],
         ]);
 
-        return redirect()->route('attendances.index')->with('success', 'Absensi berhasil dicatat dengan metode '.(Setting::faceRecognitionEnabled() ? 'face recognition via webcam.' : 'foto tanpa identifikasi wajah.'));
+        return redirect()
+            ->route('attendances.index')
+            ->with('success', 'Absensi berhasil dicatat dengan metode '.(Setting::faceRecognitionEnabled() ? 'face recognition via webcam.' : 'foto tanpa identifikasi wajah.'))
+            ->with('attendance_dialog', 'Terima kasih sudah absen semoga pekerjaan hari ini menyenangkan.');
     }
 
     public function show(Attendance $attendance): View

@@ -66,6 +66,14 @@
         </div>
     @endif
 
+    @if (session('attendance_dialog'))
+        <script>
+            window.addEventListener('DOMContentLoaded', () => {
+                alert(@json(session('attendance_dialog')));
+            });
+        </script>
+    @endif
+
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
