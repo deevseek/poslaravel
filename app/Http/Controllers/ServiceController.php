@@ -32,6 +32,8 @@ class ServiceController extends Controller
     public function index(Request $request): View
     {
         $search = $request->query('search');
+        $status = $request->query('status');
+        $status = in_array($status, Service::STATUSES, true) ? $status : null;
         $serviceNumber = null;
 
         if ($search !== null) {
@@ -50,6 +52,9 @@ class ServiceController extends Controller
 
         $services = Service::with('customer')
             ->withSum('items', 'total')
+            ->when($status, function ($query, $status) {
+                $query->where('status', $status);
+            })
             ->when($search, function ($query) use ($search, $serviceNumber) {
                 $query->where(function ($query) use ($search) {
                     $query->where('device', 'like', '%' . $search . '%')
@@ -67,7 +72,12 @@ class ServiceController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('services.index', compact('services', 'search'));
+        return view('services.index', [
+            'services' => $services,
+            'search' => $search,
+            'status' => $status,
+            'statuses' => Service::STATUSES,
+        ]);
     }
 
     public function create(): View
