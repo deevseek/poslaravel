@@ -33,6 +33,7 @@ class ServiceWhatsAppNotification
         $serviceFeeLabel = $this->formatCurrency($serviceFee);
         $storePhoneLabel = $storePhone ?: '-';
         $estimatedTotalLabel = $this->formatCurrency($totalService);
+        $diagnosisCostLabel = $this->buildDiagnosisCostLabel($serviceFee, $sparepartTotal, $totalService);
 
         $diagnosis = $service->diagnosis ?: '-';
         $notes = $service->notes ?: '-';
@@ -54,7 +55,7 @@ class ServiceWhatsAppNotification
             [
                 'key' => 'diagnosis',
                 'label' => 'Notifikasi Diagnosa & Biaya',
-                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- Biaya jasa: Rp {$serviceFeeLabel}\n- Estimasi biaya pergantian sparepart: Rp {$estimatedTotalLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
+                'message' => "Halo {$service->customer->name},\n\nUpdate diagnosa/biaya untuk service {$serviceNumber}.\n\nDetail Diagnosa\n- Diagnosa: {$diagnosis}\n- Catatan: {$notes}\n- {$diagnosisCostLabel}\n- DP diterima: Rp {$deposit}\n\nKontak toko: {$storePhoneLabel}\nJika ada pertanyaan, silakan hubungi kami.\n\n{$storeName}",
             ],
             [
                 'key' => 'in_progress',
@@ -102,5 +103,22 @@ class ServiceWhatsAppNotification
     private function formatCurrency(float $amount): string
     {
         return number_format($amount, 0, ',', '.');
+    }
+
+    private function buildDiagnosisCostLabel(float $serviceFee, float $sparepartTotal, float $totalService): string
+    {
+        if ($serviceFee > 0 && $sparepartTotal > 0) {
+            return 'Total estimasi biaya (jasa + sparepart): Rp ' . $this->formatCurrency($totalService);
+        }
+
+        if ($serviceFee > 0) {
+            return 'Biaya jasa: Rp ' . $this->formatCurrency($serviceFee);
+        }
+
+        if ($sparepartTotal > 0) {
+            return 'Biaya sparepart: Rp ' . $this->formatCurrency($sparepartTotal);
+        }
+
+        return 'Biaya: Rp 0';
     }
 }
