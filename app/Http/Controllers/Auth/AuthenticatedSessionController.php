@@ -27,7 +27,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         if ($user?->hasRole('teknisi')) {
-            return redirect()->to('/service');
+            return redirect()->route('services.index');
         }
 
         if ($user?->hasRole('karyawan')) {
