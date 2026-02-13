@@ -20,9 +20,15 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request, TenantAuthLogService $tenantAuthLogService): RedirectResponse
     {
         $request->authenticate();
-        $tenantAuthLogService->record('login', Auth::user(), $request, 'web');
+        $user = Auth::user();
+
+        $tenantAuthLogService->record('login', $user, $request, 'web');
 
         $request->session()->regenerate();
+
+        if ($user?->hasRole('teknisi')) {
+            return redirect()->to('/service');
+        }
 
         return redirect()->intended(route('dashboard'));
     }
