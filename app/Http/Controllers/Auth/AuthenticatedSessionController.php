@@ -30,6 +30,10 @@ class AuthenticatedSessionController extends Controller
             return redirect()->to('/service');
         }
 
+        if ($user?->hasRole('karyawan')) {
+            return redirect()->to('/attendances');
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 

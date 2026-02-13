@@ -34,6 +34,30 @@ class LoginRedirectTest extends TestCase
         $response->assertRedirect('/service');
     }
 
+
+    public function test_karyawan_redirected_to_attendances_after_login(): void
+    {
+        $role = Role::create([
+            'name' => 'Karyawan',
+            'slug' => 'karyawan',
+        ]);
+
+        $user = User::create([
+            'name' => 'Karyawan User',
+            'email' => 'karyawan@example.com',
+            'password' => 'password',
+        ]);
+
+        $user->roles()->attach($role);
+
+        $response = $this->post('/login', [
+            'email' => 'karyawan@example.com',
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect('/attendances');
+    }
+
     public function test_non_teknisi_still_redirected_to_dashboard(): void
     {
         User::create([
