@@ -76,10 +76,14 @@
             placeholder="Cari nama atau SKU produk..."
             class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
         />
+        <select name="refund_scope" class="rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            <option value="">Semua Produk</option>
+            <option value="warranty_refund" @selected(($refundScope ?? request('refund_scope')) === 'warranty_refund')>Ada Refund Garansi</option>
+        </select>
         <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
             Cari
         </button>
-        @if (request('search'))
+        @if (request('search') || request('refund_scope'))
             <a href="{{ route('products.index') }}" class="text-sm font-semibold text-gray-600 hover:text-gray-800">Reset</a>
         @endif
     </form>
@@ -98,6 +102,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Harga</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Mode Harga</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Stok</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Refund Garansi</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                 </tr>
             </thead>
@@ -133,6 +138,13 @@
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $product->stock }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
+                            @if (($product->warranty_refund_service_count ?? 0) > 0)
+                                <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">{{ (int) $product->warranty_refund_service_count }} service / {{ (int) ($product->warranty_refund_quantity ?? 0) }} qty</span>
+                            @else
+                                <span class="text-xs text-gray-400">-</span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="flex items-center justify-end gap-2">
                                 @can('inventory.view')
                                     <a href="{{ route('products.show', $product) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
@@ -152,7 +164,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data produk.</td>
+                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data produk.</td>
                     </tr>
                 @endforelse
             </tbody>

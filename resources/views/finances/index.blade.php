@@ -249,6 +249,10 @@
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                            <p class="text-sm text-gray-600">HPP Garansi Service</p>
+                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">Belanja Modal / Pembentukan Stok</p>
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($purchaseExpense, 0, ',', '.') }}</p>
                             <p class="mt-1 text-xs text-gray-500">Pembentukan persediaan, bukan beban laba.</p>

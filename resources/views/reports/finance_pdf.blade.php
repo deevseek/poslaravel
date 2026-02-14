@@ -160,6 +160,10 @@
             <td class="indent">HPP Service</td>
             <td class="text-right">{{ $formatRupiah($hppService) }}</td>
         </tr>
+        <tr>
+            <td class="indent">HPP Garansi Service</td>
+            <td class="text-right">{{ $formatRupiah($hppWarranty ?? 0) }}</td>
+        </tr>
         <tr class="subtotal">
             <td class="indent">Total HPP</td>
             <td class="text-right">{{ $formatRupiah($totalHpp) }}</td>
@@ -297,7 +301,7 @@
                 $impactLabel = 'Lainnya';
                 if ($finance->type === 'income' && $finance->impact_cash) {
                     $impactLabel = 'Kas & Laba';
-                } elseif ($finance->type === 'expense' && $finance->category === 'HPP') {
+                } elseif ($finance->type === 'expense' && in_array($finance->category, ['HPP', 'HPP Garansi'], true)) {
                     $impactLabel = 'Laba';
                 } elseif ($finance->type === 'expense' && $finance->source === 'purchase') {
                     $impactLabel = 'Kas & Aset';

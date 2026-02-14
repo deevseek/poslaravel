@@ -29,6 +29,9 @@ use Illuminate\View\View;
 
 class ServiceController extends Controller
 {
+    private const WARRANTY_REFUND_NOTE_PREFIX = 'Refund sparepart garansi';
+    private const SERVICE_RETURN_NOTE_PREFIX = 'Pengembalian sparepart dari service';
+
     public function index(Request $request): View
     {
         $search = $request->query('search');
@@ -285,27 +288,70 @@ class ServiceController extends Controller
                     ]);
                 }
 
-                $lineTotal = $product->price * $validated['quantity'];
+                $quantity = (int) $validated['quantity'];
+                $unitPrice = (float) $product->price;
+                $hpp = (float) ($product->cost_price ?? 0);
+                $warrantyReplacementQty = $this->resolveWarrantyReplacementQuantity($service, $product->id, $quantity);
 
-                ServiceItem::create([
-                    'service_id' => $service->id,
-                    'product_id' => $product->id,
-                    'quantity' => $validated['quantity'],
-                    'price' => $product->price,
-                    'total' => $lineTotal,
-                    'hpp' => $product->cost_price ?? 0,
-                ]);
+                if ($warrantyReplacementQty > 0) {
+                    ServiceItem::create([
+                        'service_id' => $service->id,
+                        'product_id' => $product->id,
+                        'quantity' => $warrantyReplacementQty,
+                        'price' => 0,
+                        'total' => 0,
+                        'hpp' => $hpp,
+                    ]);
+
+                    StockMovement::create([
+                        'product_id' => $product->id,
+                        'type' => StockMovement::TYPE_IN,
+                        'source' => 'service',
+                        'reference' => $service->id,
+                        'quantity' => $warrantyReplacementQty,
+                        'note' => sprintf(
+                            '%s (service %s) x %d',
+                            self::WARRANTY_REFUND_NOTE_PREFIX,
+                            $service->service_number,
+                            $warrantyReplacementQty
+                        ),
+                    ]);
+                }
+
+                $chargedQty = $quantity - $warrantyReplacementQty;
+                if ($chargedQty > 0) {
+                    $lineTotal = $unitPrice * $chargedQty;
+
+                    ServiceItem::create([
+                        'service_id' => $service->id,
+                        'product_id' => $product->id,
+                        'quantity' => $chargedQty,
+                        'price' => $unitPrice,
+                        'total' => $lineTotal,
+                        'hpp' => $hpp,
+                    ]);
+                }
 
                 StockMovement::create([
                     'product_id' => $product->id,
                     'type' => StockMovement::TYPE_OUT,
                     'source' => 'service',
                     'reference' => $service->id,
-                    'quantity' => $validated['quantity'],
+                    'quantity' => $quantity,
                     'note' => 'Penggunaan untuk service ' . $service->service_number,
                 ]);
 
-                $service->addLog('Menambahkan sparepart: ' . $product->name . ' x ' . $validated['quantity']);
+                if ($warrantyReplacementQty > 0) {
+                    $service->addLog(sprintf(
+                        'Garansi: refund sparepart %s x %d ke inventory dan pasang sparepart pengganti tanpa biaya.',
+                        $product->name,
+                        $warrantyReplacementQty
+                    ));
+                }
+
+                if ($chargedQty > 0) {
+                    $service->addLog(sprintf('Menambahkan sparepart: %s x %d', $product->name, $chargedQty));
+                }
             });
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
@@ -495,6 +541,7 @@ class ServiceController extends Controller
                 ->where('reference', $service->id)
                 ->where('product_id', $item->product_id)
                 ->where('type', StockMovement::TYPE_IN)
+                ->where('note', 'like', self::SERVICE_RETURN_NOTE_PREFIX . '%')
                 ->exists();
 
             if ($exists) {
@@ -507,9 +554,42 @@ class ServiceController extends Controller
                 'source' => 'service',
                 'reference' => $service->id,
                 'quantity' => $item->quantity,
-                'note' => 'Pengembalian sparepart dari service ' . $service->service_number,
+                'note' => self::SERVICE_RETURN_NOTE_PREFIX . ' ' . $service->service_number,
             ]);
         }
+    }
+
+    protected function resolveWarrantyReplacementQuantity(Service $service, int $productId, int $requestedQty): int
+    {
+        if (! $service->warranty_claim_id) {
+            return 0;
+        }
+
+        $service->loadMissing('warrantyClaim.warranty');
+        $warranty = $service->warrantyClaim?->warranty;
+
+        if (! $warranty || $warranty->type !== Warranty::TYPE_SERVICE || ! $warranty->reference_id) {
+            return 0;
+        }
+
+        $previousQty = (int) ServiceItem::query()
+            ->where('service_id', $warranty->reference_id)
+            ->where('product_id', $productId)
+            ->sum('quantity');
+
+        if ($previousQty <= 0) {
+            return 0;
+        }
+
+        $alreadyRefundedQty = (int) StockMovement::query()
+            ->where('source', 'service')
+            ->where('reference', $service->id)
+            ->where('product_id', $productId)
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', self::WARRANTY_REFUND_NOTE_PREFIX . '%')
+            ->sum('quantity');
+
+        return max(0, min($requestedQty, $previousQty - $alreadyRefundedQty));
     }
 
     protected function removeServiceFinanceRecords(Service $service): void
@@ -646,10 +726,12 @@ class ServiceController extends Controller
         ]);
 
         if ($itemHppTotal > 0) {
+            $expenseCategory = $this->resolveServiceItemHppCategory($service, $item);
+
             $expense = Finance::where('reference_type', 'service')
                 ->where('reference_id', $service->id)
                 ->where('type', 'expense')
-                ->where('category', 'HPP')
+                ->where('category', $expenseCategory)
                 ->orderByDesc('id')
                 ->first();
 
@@ -680,6 +762,7 @@ class ServiceController extends Controller
             $itemsTotal = $items->sum('total');
             $subtotal = $itemsTotal + (float) $service->service_fee;
             $totalHpp = 0;
+            $totalWarrantyHpp = 0;
             $session = CashSession::active()->latest('opened_at')->first();
 
             $maxAttempts = 5;
@@ -714,7 +797,12 @@ class ServiceController extends Controller
             foreach ($items as $item) {
                 $hpp = $item->hpp ?? $item->product?->cost_price ?? 0;
                 $subtotalHpp = $hpp * $item->quantity;
-                $totalHpp += $subtotalHpp;
+
+                if ($service->warranty_claim_id && (float) $item->price <= 0) {
+                    $totalWarrantyHpp += $subtotalHpp;
+                } else {
+                    $totalHpp += $subtotalHpp;
+                }
 
                 TransactionItem::create([
                     'transaction_id' => $transaction->id,
@@ -794,7 +882,31 @@ class ServiceController extends Controller
                     'created_by' => auth()->id(),
                 ]);
             }
+
+            if ($totalWarrantyHpp > 0) {
+                Finance::create([
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'expense',
+                    'category' => 'HPP Garansi',
+                    'nominal' => $totalWarrantyHpp,
+                    'note' => 'HPP Garansi Service - ' . $transaction->invoice_number,
+                    'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
+            }
         });
+    }
+
+    protected function resolveServiceItemHppCategory(Service $service, ServiceItem $item): string
+    {
+        if ($service->warranty_claim_id && (float) $item->price <= 0) {
+            return 'HPP Garansi';
+        }
+
+        return 'HPP';
     }
 
     protected function createServiceWarranty(Service $service): void

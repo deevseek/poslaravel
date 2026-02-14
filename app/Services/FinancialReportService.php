@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class FinancialReportService
 {
+    private const HPP_CATEGORIES = ['HPP', 'HPP Garansi'];
+
     public function buildPdfData(Carbon $start, Carbon $end): array
     {
         $finances = Finance::whereBetween('recorded_at', [$start, $end])
@@ -39,12 +41,17 @@ class FinancialReportService
             ->where('category', 'HPP')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalHpp = $hppPos + $hppService;
+        $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP Garansi')
+            ->where('source', 'service')
+            ->sum('nominal');
+        $totalHpp = $hppPos + $hppService + $hppWarranty;
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->where('category', '!=', 'HPP')
+            ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -66,7 +73,7 @@ class FinancialReportService
         $operationalCash = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->where('category', '!=', 'HPP')
+            ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -91,6 +98,7 @@ class FinancialReportService
             'totalIncome' => $totalIncome,
             'hppPos' => $hppPos,
             'hppService' => $hppService,
+            'hppWarranty' => $hppWarranty,
             'totalHpp' => $totalHpp,
             'operationalExpense' => $operationalExpense,
             'grossProfit' => $grossProfit,
