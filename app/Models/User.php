@@ -73,6 +73,10 @@ class User extends Authenticatable
 
     public function hasAnyPermission(string|array $permissions): bool
     {
+        if ($this->hasRole(['owner', 'admin'])) {
+            return true;
+        }
+
         $permissions = is_array($permissions) ? $permissions : [$permissions];
         $userPermissions = $this->allPermissions()->pluck('slug');
 
@@ -81,6 +85,10 @@ class User extends Authenticatable
 
     public function hasPermission(string|array $permissions): bool
     {
+        if ($this->hasRole(['owner', 'admin'])) {
+            return true;
+        }
+
         $permissions = is_array($permissions) ? $permissions : [$permissions];
         $userPermissions = $this->allPermissions()->pluck('slug');
 
