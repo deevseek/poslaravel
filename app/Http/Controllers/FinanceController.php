@@ -24,6 +24,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class FinanceController extends Controller
 {
+    private const HPP_CATEGORIES = ['HPP', 'HPP Garansi'];
+
     public function index(Request $request): View
     {
         $month = $request->input('month', now()->format('Y-m'));
@@ -108,7 +110,13 @@ class FinanceController extends Controller
             ->where('source', 'service')
             ->sum('nominal');
 
-        $totalHpp = $hppPos + $hppService;
+        $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP Garansi')
+            ->where('source', 'service')
+            ->sum('nominal');
+
+        $totalHpp = $hppPos + $hppService + $hppWarranty;
 
         $purchaseExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -117,7 +125,7 @@ class FinanceController extends Controller
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
-            ->where('category', '!=', 'HPP')
+            ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -127,7 +135,7 @@ class FinanceController extends Controller
         $businessExpense = $totalHpp + $operationalExpense;
         $stockFormationExpense = $purchaseExpense;
 
-        $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
+        $grossProfit = ($omsetPos + $omsetService) - $totalHpp;
         $netProfit = $grossProfit - $operationalExpense;
 
         $today = now()->toDateString();
@@ -164,8 +172,10 @@ class FinanceController extends Controller
             'total_income' => $totalIncome,
             'posHpp' => $hppPos,
             'serviceHpp' => $hppService,
+            'warrantyHpp' => $hppWarranty,
             'hpp_pos' => $hppPos,
             'hpp_service' => $hppService,
+            'hpp_warranty' => $hppWarranty,
             'total_hpp' => $totalHpp,
             'total_expense' => $operationalExpense,
             'purchaseExpense' => $purchaseExpense,
@@ -215,7 +225,7 @@ class FinanceController extends Controller
         ]);
 
         $session = CashSession::active()->latest('opened_at')->first();
-        $impactCash = $type === 'income' || strcasecmp($validated['category'], 'HPP') !== 0;
+        $impactCash = $type === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true);
 
         DB::transaction(function () use ($session, $type, $validated, $impactCash): void {
             Finance::create([
@@ -384,12 +394,17 @@ class FinanceController extends Controller
             ->where('category', 'HPP')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalHpp = $hppPos + $hppService;
+        $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP Garansi')
+            ->where('source', 'service')
+            ->sum('nominal');
+        $totalHpp = $hppPos + $hppService + $hppWarranty;
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->where('category', '!=', 'HPP')
+            ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -415,7 +430,7 @@ class FinanceController extends Controller
         $operationalCash = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->where('category', '!=', 'HPP')
+            ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -476,6 +491,9 @@ class FinanceController extends Controller
         $row++;
         $incomeSheet->setCellValue('A' . $row, 'HPP Service');
         $incomeSheet->setCellValue('B' . $row, $hppService);
+        $row++;
+        $incomeSheet->setCellValue('A' . $row, 'HPP Garansi Service');
+        $incomeSheet->setCellValue('B' . $row, $hppWarranty);
         $row++;
         $incomeSheet->setCellValue('A' . $row, 'Total HPP');
         $incomeSheet->setCellValue('B' . $row, $totalHpp);
@@ -655,7 +673,7 @@ class FinanceController extends Controller
             $impactLabel = 'Lainnya';
             if ($finance->type === 'income' && $finance->impact_cash) {
                 $impactLabel = 'Kas & Laba';
-            } elseif ($finance->type === 'expense' && $finance->category === 'HPP' && !$finance->impact_cash) {
+            } elseif ($finance->type === 'expense' && in_array($finance->category, self::HPP_CATEGORIES, true) && !$finance->impact_cash) {
                 $impactLabel = 'Laba';
             } elseif ($finance->type === 'expense' && $finance->source === 'purchase' && $finance->impact_cash) {
                 $impactLabel = 'Kas & Aset';

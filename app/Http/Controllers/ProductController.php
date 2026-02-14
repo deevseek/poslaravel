@@ -10,6 +10,7 @@ use App\Models\StockMovement;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -23,18 +24,34 @@ class ProductController extends Controller
     public function index(): View
     {
         $search = request('search');
+        $refundScope = request('refund_scope');
 
         $products = Product::with('category')
+            ->withCount(['stockMovements as warranty_refund_service_count' => function ($query) {
+                $query->where('type', StockMovement::TYPE_IN)
+                    ->where('note', 'like', 'Refund sparepart garansi%')
+                    ->select(DB::raw('COUNT(DISTINCT reference)'));
+            }])
+            ->withSum(['stockMovements as warranty_refund_quantity' => function ($query) {
+                $query->where('type', StockMovement::TYPE_IN)
+                    ->where('note', 'like', 'Refund sparepart garansi%');
+            }], 'quantity')
             ->when($search, function ($query) use ($search) {
                 $like = '%' . mb_strtolower(trim($search)) . '%';
                 $query->whereRaw('LOWER(name) LIKE ?', [$like])
                       ->orWhereRaw('LOWER(sku) LIKE ?', [$like]);
             })
+            ->when($refundScope === 'warranty_refund', function ($query) {
+                $query->whereHas('stockMovements', function ($builder) {
+                    $builder->where('type', StockMovement::TYPE_IN)
+                        ->where('note', 'like', 'Refund sparepart garansi%');
+                });
+            })
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('products.index', compact('products'));
+        return view('products.index', compact('products', 'refundScope'));
     }
 
     public function create(): View
@@ -90,11 +107,29 @@ class ProductController extends Controller
             },
         ]);
 
+        $warrantyRefundMovements = $product->stockMovements()
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', 'Refund sparepart garansi%')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $warrantyRefundCount = (int) $product->stockMovements()
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', 'Refund sparepart garansi%')
+            ->distinct('reference')
+            ->count('reference');
+
+        $warrantyRefundQty = (int) $product->stockMovements()
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', 'Refund sparepart garansi%')
+            ->sum('quantity');
+
         $barcodeValue = $product->sku ?: 'PROD-' . $product->id;
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
-        return view('products.show', compact('product', 'barcodeUrl', 'qrUrl', 'barcodeValue'));
+        return view('products.show', compact('product', 'barcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));
     }
 
     public function update(Request $request, Product $product): RedirectResponse

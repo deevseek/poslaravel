@@ -50,15 +50,23 @@
                         <dd class="mt-1 text-gray-700">Rp {{ number_format($product->price, 0, ',', '.') }}</dd>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div>
                         <dt class="text-sm font-medium text-gray-500">Stok</dt>
                         <dd class="mt-1 text-xl font-semibold text-gray-900">{{ $product->stock }}</dd>
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500">Dibuat</dt>
-                        <dd class="mt-1 text-gray-700">{{ $product->created_at->format('d M Y H:i') }}</dd>
+                        <dt class="text-sm font-medium text-gray-500">Refund Garansi (Transaksi)</dt>
+                        <dd class="mt-1 text-xl font-semibold text-amber-700">{{ $warrantyRefundCount ?? 0 }}</dd>
                     </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Refund Garansi (Qty)</dt>
+                        <dd class="mt-1 text-xl font-semibold text-amber-700">{{ $warrantyRefundQty ?? 0 }}</dd>
+                    </div>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Dibuat</dt>
+                    <dd class="mt-1 text-gray-700">{{ $product->created_at->format('d M Y H:i') }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Deskripsi</dt>
@@ -98,6 +106,28 @@
                 </div>
             </div>
 
+
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-6 shadow-sm">
+                <h2 class="text-lg font-semibold text-amber-900">Riwayat Refund Garansi</h2>
+                <p class="text-sm text-amber-800 mb-4">Pergerakan stok masuk dari penggantian sparepart garansi.</p>
+
+                <ul class="space-y-3">
+                    @forelse ($warrantyRefundMovements as $movement)
+                        <li class="rounded-lg border border-amber-100 bg-white px-4 py-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-semibold text-gray-900">{{ $movement->created_at->format('d M Y H:i') }}</span>
+                                <span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-700">+{{ $movement->quantity }}</span>
+                            </div>
+                            <p class="mt-1 text-sm text-gray-600">{{ $movement->note }}</p>
+                        </li>
+                    @empty
+                        <li class="rounded-lg border border-dashed border-amber-200 px-4 py-6 text-center text-sm text-amber-700">
+                            Belum ada refund garansi untuk produk ini.
+                        </li>
+                    @endforelse
+                </ul>
+            </div>
+
             <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-semibold text-gray-900">Pergerakan Stok Terbaru</h2>
                 <p class="text-sm text-gray-600 mb-4">Catatan stok terbaru untuk produk ini.</p>
@@ -112,6 +142,9 @@
                                 </span>
                             </div>
                             <p class="mt-1 text-sm text-gray-700">Jumlah: {{ $movement->quantity }}</p>
+                            @if (str_starts_with((string) $movement->note, 'Refund sparepart garansi'))
+                                <p class="mt-1"><span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-700">Refund Garansi</span></p>
+                            @endif
                             @if ($movement->note)
                                 <p class="text-sm text-gray-500">Catatan: {{ $movement->note }}</p>
                             @endif
