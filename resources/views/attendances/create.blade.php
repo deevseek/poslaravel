@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const storeLat = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
     const storeLng = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
     const currentShiftNumber = {{ $currentShiftNumber }};
-    const MAX_RADIUS = 20; // meter
+    const MAX_RADIUS = 100; // meter
 
     let isScanning = false;
     let isSubmitting = false;
