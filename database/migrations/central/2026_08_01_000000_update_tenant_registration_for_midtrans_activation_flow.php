@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('tenant_registrations', function (Blueprint $table) {
-            $table->text('address')->nullable()->after('phone');
-        });
+        if (! Schema::hasColumn('tenant_registrations', 'address')) {
+            Schema::table('tenant_registrations', function (Blueprint $table) {
+                $table->text('address')->nullable()->after('phone');
+            });
+        }
 
         DB::statement("ALTER TABLE tenant_registrations MODIFY COLUMN status ENUM('pending', 'approved', 'pending_payment', 'paid', 'active', 'rejected') NOT NULL DEFAULT 'pending'");
 
@@ -43,8 +45,10 @@ return new class extends Migration {
 
         DB::statement("ALTER TABLE tenant_registrations MODIFY COLUMN status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending'");
 
-        Schema::table('tenant_registrations', function (Blueprint $table) {
-            $table->dropColumn('address');
-        });
+        if (Schema::hasColumn('tenant_registrations', 'address')) {
+            Schema::table('tenant_registrations', function (Blueprint $table) {
+                $table->dropColumn('address');
+            });
+        }
     }
 };
