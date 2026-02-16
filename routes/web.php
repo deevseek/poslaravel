@@ -58,6 +58,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('settings', [SettingController::class, 'update'])
         ->middleware(['feature:settings', 'can:settings.update'])
         ->name('settings.update');
+    Route::post('settings/subscription/renew', [SettingController::class, 'renewSubscription'])
+        ->middleware(['feature:settings', 'can:settings.update'])
+        ->name('settings.subscription.renew');
 
     Route::post('customers/import', [CustomerController::class, 'importCsv'])
         ->middleware(['feature:customers', 'can:customer.manage'])

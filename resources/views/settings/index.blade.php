@@ -6,6 +6,47 @@
         </div>
     </div>
 
+
+    @if (isset($tenant) && $tenant)
+        @php
+            $isExpired = $subscription?->end_date ? $subscription->end_date->isPast() : true;
+        @endphp
+        <div class="mt-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">Status Langganan</h2>
+                    <p class="mt-1 text-sm text-gray-600">Pantau masa berlaku langganan subdomain Anda.</p>
+                    <div class="mt-4 space-y-1 text-sm text-gray-700">
+                        <p><span class="font-medium">Paket:</span> {{ $subscription?->plan?->name ?? $tenant->plan?->name ?? '-' }}</p>
+                        <p><span class="font-medium">Status:</span>
+                            @if ($isExpired)
+                                <span class="font-semibold text-red-600">Kadaluarsa</span>
+                            @else
+                                <span class="font-semibold text-emerald-600">Aktif</span>
+                            @endif
+                        </p>
+                        <p><span class="font-medium">Berakhir:</span> {{ $subscription?->end_date?->translatedFormat('d F Y H:i') ?? '-' }}</p>
+                        @if ($latestPayment)
+                            <p><span class="font-medium">Pembayaran terakhir:</span> {{ strtoupper($latestPayment->status) }} ({{ $latestPayment->created_at?->format('d M Y H:i') }})</p>
+                        @endif
+                    </div>
+                </div>
+
+                @if ($isExpired)
+                    <form action="{{ route('settings.subscription.renew') }}" method="POST" class="sm:ml-6">
+                        @csrf
+                        <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-700">
+                            Perpanjang Langganan (Midtrans)
+                        </button>
+                    </form>
+                @endif
+            </div>
+            @error('subscription')
+                <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+    @endif
+
     <div class="mt-6">
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             <form action="{{ route('settings.update') }}" method="POST" class="space-y-5" enctype="multipart/form-data">

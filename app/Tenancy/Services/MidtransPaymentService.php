@@ -3,6 +3,8 @@
 namespace App\Tenancy\Services;
 
 use App\Models\Setting;
+use App\Tenancy\Models\SubscriptionPlan;
+use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -36,6 +38,58 @@ class MidtransPaymentService
                 'id' => (string) $registration->plan_id,
                 'name' => $this->resolveItemName($registration),
                 'price' => (int) round((float) $registration->payment_amount),
+                'quantity' => 1,
+            ]],
+        ];
+
+        if ($finishRedirectUrl = $this->finishRedirectUrl()) {
+            $payload['callbacks'] = [
+                'finish' => $finishRedirectUrl,
+            ];
+        }
+
+        $response = $this->snapRequest()
+            ->post('/snap/v1/transactions', $payload)
+            ->throw()
+            ->json();
+
+        $token = $response['token'] ?? null;
+        $redirectUrl = $response['redirect_url'] ?? null;
+
+        if (! filled($redirectUrl) && filled($token)) {
+            $redirectUrl = $this->buildRedirectUrlFromToken($token);
+        }
+
+        return [
+            'order_id' => $orderId,
+            'token' => $token,
+            'redirect_url' => $redirectUrl,
+            'payload' => $response,
+        ];
+    }
+
+    public function createSubscriptionRenewalTransaction(
+        Tenant $tenant,
+        SubscriptionPlan $plan,
+        int $grossAmount,
+        string $orderId,
+        ?string $customerEmail = null,
+        ?string $customerPhone = null,
+    ): array {
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => $grossAmount,
+            ],
+            'customer_details' => [
+                'first_name' => trim(Str::limit($tenant->name ?: 'Tenant', 50, '')),
+                'email' => $customerEmail,
+                'phone' => $customerPhone,
+            ],
+            'item_details' => [[
+                'id' => 'plan-'.$plan->id,
+                'name' => trim(Str::limit('Perpanjangan - '.$plan->name, 50, '')),
+                'price' => $grossAmount,
                 'quantity' => 1,
             ]],
         ];

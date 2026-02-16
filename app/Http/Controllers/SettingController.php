@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Tenancy\Models\TenantSubscriptionPayment;
+use App\Tenancy\Services\MidtransPaymentService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SettingController extends Controller
 {
-    public function index(): View
+    public function index(TenantManager $tenantManager): View
     {
         $keys = [
             Setting::STORE_NAME,
@@ -26,7 +30,16 @@ class SettingController extends Controller
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
 
-        return view('settings.index', compact('settings'));
+        $tenant = $tenantManager->current();
+        $subscription = $tenant?->latestSubscription()->with('plan')->first();
+        $latestPayment = $tenant
+            ? TenantSubscriptionPayment::query()
+                ->where('tenant_id', $tenant->id)
+                ->latest()
+                ->first()
+            : null;
+
+        return view('settings.index', compact('settings', 'tenant', 'subscription', 'latestPayment'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -82,5 +95,75 @@ class SettingController extends Controller
         }
 
         return back()->with('success', 'Pengaturan berhasil diperbarui.');
+    }
+
+    public function renewSubscription(Request $request, TenantManager $tenantManager, MidtransPaymentService $midtrans): RedirectResponse
+    {
+        $tenant = $tenantManager->current() ?? $tenantManager->resolve($request);
+
+        if (! $tenant) {
+            return back()->withErrors(['subscription' => 'Tenant tidak ditemukan untuk domain ini.']);
+        }
+
+        $subscription = $tenant->latestSubscription()->with('plan')->first();
+        $plan = $subscription?->plan ?: $tenant->plan;
+
+        if (! $plan) {
+            return back()->withErrors(['subscription' => 'Paket langganan tenant belum ditentukan.']);
+        }
+
+        if (! $midtrans->isEnabled()) {
+            return back()->withErrors(['subscription' => 'Pembayaran Midtrans belum tersedia.']);
+        }
+
+        $amount = (int) round((float) $plan->price);
+        $orderId = $this->generateRenewalOrderId($tenant->id);
+
+        $payment = TenantSubscriptionPayment::create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription?->id,
+            'plan_id' => $plan->id,
+            'order_id' => $orderId,
+            'amount' => $amount,
+            'status' => 'pending',
+        ]);
+
+        try {
+            $transaction = $midtrans->createSubscriptionRenewalTransaction(
+                tenant: $tenant,
+                plan: $plan,
+                grossAmount: $amount,
+                orderId: $orderId,
+                customerEmail: auth()->user()?->email,
+                customerPhone: Setting::getValue(Setting::STORE_PHONE),
+            );
+
+            $payment->update([
+                'snap_token' => $transaction['token'] ?? null,
+                'redirect_url' => $transaction['redirect_url'] ?? null,
+                'payment_payload' => $transaction['payload'] ?? null,
+                'transaction_status' => 'pending',
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+            $payment->delete();
+
+            return back()->withErrors(['subscription' => 'Gagal membuat transaksi Midtrans untuk perpanjangan.']);
+        }
+
+        if (! $payment->redirect_url) {
+            return back()->withErrors(['subscription' => 'URL pembayaran Midtrans tidak tersedia.']);
+        }
+
+        return redirect()->away($payment->redirect_url);
+    }
+
+    protected function generateRenewalOrderId(int $tenantId): string
+    {
+        do {
+            $orderId = 'TENANT-RENEW-'.$tenantId.'-'.strtoupper(Str::random(8));
+        } while (TenantSubscriptionPayment::where('order_id', $orderId)->exists());
+
+        return $orderId;
     }
 }
