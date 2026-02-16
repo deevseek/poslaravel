@@ -110,4 +110,48 @@ class MidtransPaymentServiceTest extends TestCase
 
         Http::assertSent(fn ($request) => $request->url() === 'https://api.midtrans.com/v2/ORDER-123/status');
     }
+
+    public function test_create_transaction_limits_midtrans_fields_to_avoid_validation_error(): void
+    {
+        $service = new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => false,
+                    Setting::MIDTRANS_SERVER_KEY => 'server-key',
+                    default => $default,
+                };
+            }
+        };
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/redirect/123',
+            ], 200),
+        ]);
+
+        $registration = new TenantRegistration([
+            'id' => 1,
+            'name' => str_repeat('Nama Tenant Sangat Panjang ', 4),
+            'admin_name' => str_repeat('Nama Admin Sangat Panjang ', 4),
+            'email' => 'demo@example.com',
+            'phone' => '08123456789',
+            'plan_id' => 1,
+            'payment_amount' => 150000,
+        ]);
+
+        $service->createTransaction($registration);
+
+        Http::assertSent(function ($request) {
+            $itemName = data_get($request->data(), 'item_details.0.name');
+            $firstName = data_get($request->data(), 'customer_details.first_name');
+
+            return is_string($itemName)
+                && is_string($firstName)
+                && strlen($itemName) <= 50
+                && strlen($firstName) <= 50;
+        });
+    }
 }
