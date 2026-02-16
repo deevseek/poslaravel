@@ -460,7 +460,10 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                  <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-blue-600 to-cyan-400 text-white shadow-lg shadow-blue-500/20">
                     <span class="font-bold text-xs">PD</span>
                 </div>
-                <p class="text-sm font-semibold text-slate-300">{{ config('app.name') }}</p>
+                <div>
+                    <p class="text-sm font-semibold text-slate-300">{{ config('app.name') }}</p>
+                    <p class="text-xs text-slate-500">0812-2636-362 · JL. Imam Bonjol No. 11 Demak</p>
+                </div>
             </div>
             <p class="text-xs text-slate-500">&copy; {{ date('Y') }}. Dibuat dengan sepenuh hati untuk pejuang bisnis.</p>
         </div>
