@@ -178,13 +178,13 @@ Route::middleware(['auth'])->group(function () {
 
 
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])
-        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->middleware(['feature:hrd', 'role:hrd,karyawan'])
         ->name('leave-requests.index');
     Route::get('leave-requests/create', [LeaveRequestController::class, 'create'])
-        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->middleware(['feature:hrd', 'role:karyawan'])
         ->name('leave-requests.create');
     Route::post('leave-requests', [LeaveRequestController::class, 'store'])
-        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->middleware(['feature:hrd', 'role:karyawan'])
         ->name('leave-requests.store');
     Route::patch('leave-requests/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])
         ->middleware(['feature:hrd', 'can:hrd.manage'])
