@@ -113,7 +113,8 @@
 
             <div class="space-y-4 border-t border-gray-100 pt-6">
                 @php
-                    $midtransWebhookUrl = preg_replace('/^http:/i', 'https:', route('midtrans.webhook.tenant-subscription'));
+                    $midtransWebhookPath = route('midtrans.webhook.tenant-subscription', absolute: false);
+                    $midtransWebhookUrl = rtrim((string) config('app.url'), '/') . $midtransWebhookPath;
                 @endphp
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Integrasi Midtrans</label>
