@@ -39,7 +39,16 @@ class SettingController extends Controller
                 ->first()
             : null;
 
-        return view('settings.index', compact('settings', 'tenant', 'subscription', 'latestPayment'));
+        $pendingRenewalPayment = $tenant
+            ? TenantSubscriptionPayment::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', 'pending')
+                ->whereNotNull('redirect_url')
+                ->latest()
+                ->first()
+            : null;
+
+        return view('settings.index', compact('settings', 'tenant', 'subscription', 'latestPayment', 'pendingRenewalPayment'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -110,6 +119,17 @@ class SettingController extends Controller
 
         if (! $plan) {
             return back()->withErrors(['subscription' => 'Paket langganan tenant belum ditentukan.']);
+        }
+
+        $pendingPayment = TenantSubscriptionPayment::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', 'pending')
+            ->whereNotNull('redirect_url')
+            ->latest()
+            ->first();
+
+        if ($pendingPayment) {
+            return redirect()->away($pendingPayment->redirect_url);
         }
 
         if (! $midtrans->isEnabled()) {
