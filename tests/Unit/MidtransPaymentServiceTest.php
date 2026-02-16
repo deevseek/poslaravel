@@ -154,4 +154,39 @@ class MidtransPaymentServiceTest extends TestCase
                 && strlen($firstName) <= 50;
         });
     }
+
+    public function test_create_transaction_builds_redirect_url_when_missing_from_response(): void
+    {
+        $service = new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => false,
+                    Setting::MIDTRANS_SERVER_KEY => 'server-key',
+                    default => $default,
+                };
+            }
+        };
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'token-abc-123',
+            ], 200),
+        ]);
+
+        $registration = new TenantRegistration([
+            'id' => 1,
+            'name' => 'Tenant Demo',
+            'admin_name' => 'Admin Demo',
+            'email' => 'demo@example.com',
+            'phone' => '08123456789',
+            'plan_id' => 1,
+            'payment_amount' => 150000,
+        ]);
+
+        $transaction = $service->createTransaction($registration);
+
+        $this->assertSame('https://app.sandbox.midtrans.com/snap/v2/vtweb/token-abc-123', $transaction['redirect_url']);
+    }
 }
