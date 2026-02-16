@@ -20,6 +20,7 @@ class MidtransPaymentService
     public function createTransaction(TenantRegistration $registration): array
     {
         $orderId = $registration->midtrans_order_id ?: $this->generateOrderId($registration);
+        $displayName = $this->resolveDisplayName($registration);
 
         $payload = [
             'transaction_details' => [
@@ -27,13 +28,13 @@ class MidtransPaymentService
                 'gross_amount' => (int) round((float) $registration->payment_amount),
             ],
             'customer_details' => [
-                'first_name' => $registration->admin_name ?: $registration->name,
+                'first_name' => $displayName,
                 'email' => $registration->email,
                 'phone' => $registration->phone,
             ],
             'item_details' => [[
                 'id' => (string) $registration->plan_id,
-                'name' => 'Langganan Tenant - '.$registration->plan?->name,
+                'name' => $this->resolveItemName($registration),
                 'price' => (int) round((float) $registration->payment_amount),
                 'quantity' => 1,
             ]],
@@ -138,5 +139,23 @@ class MidtransPaymentService
         }
 
         return route('tenant-registrations.payment-finish');
+    }
+
+    protected function resolveDisplayName(TenantRegistration $registration): string
+    {
+        $name = $registration->admin_name ?: $registration->name;
+
+        if (! filled($name)) {
+            return 'Tenant';
+        }
+
+        return trim(Str::limit($name, 50, ''));
+    }
+
+    protected function resolveItemName(TenantRegistration $registration): string
+    {
+        $planName = trim((string) ($registration->plan?->name ?: 'Paket Tenant'));
+
+        return trim(Str::limit('Langganan - '.$planName, 50, ''));
     }
 }
