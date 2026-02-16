@@ -43,7 +43,8 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             @php
                                 $statusClasses = match ($registration->status) {
-                                    'approved' => 'bg-green-50 text-green-700',
+                                    'active' => 'bg-green-50 text-green-700',
+                                    'paid' => 'bg-blue-50 text-blue-700',
                                     'rejected' => 'bg-red-50 text-red-700',
                                     default => 'bg-yellow-50 text-yellow-700',
                                 };
@@ -80,7 +81,7 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
-                            @if ($registration->status === 'pending')
+                            @if (in_array($registration->status, ['pending_payment', 'paid'], true))
                                 <div class="flex flex-col items-end gap-2">
                                     @php
                                         $isPaid = in_array($registration->midtrans_transaction_status, ['settlement', 'capture'], true);

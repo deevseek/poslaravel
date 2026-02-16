@@ -10,6 +10,7 @@ use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Services\TenantRegistrationActivationService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
@@ -36,65 +37,13 @@ class TenantRegistrationController extends Controller
 
     public function store(Request $request, MidtransPaymentService $midtrans): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'subdomain' => ['required', 'string', 'max:50', 'alpha_dash'],
-            'plan_id' => ['required', 'exists:subscription_plans,id'],
-            'admin_name' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'agreement' => ['required', 'accepted'],
-        ]);
+        $result = $this->registerAndCreateTransaction($request, $midtrans);
 
-        $subdomain = Str::slug($validated['subdomain']);
-
-        if (Tenant::where('subdomain', $subdomain)->exists() || TenantRegistration::where('subdomain', $subdomain)->exists()) {
-            return back()
-                ->withInput()
-                ->withErrors(['subdomain' => 'Subdomain sudah digunakan. Silakan pilih nama lain.']);
+        if ($result instanceof RedirectResponse) {
+            return $result;
         }
 
-        $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
-
-        if (! $midtrans->isEnabled()) {
-            return back()
-                ->withInput()
-                ->withErrors(['general' => 'Pembayaran Midtrans belum tersedia. Silakan hubungi admin.']);
-        }
-
-        $registration = TenantRegistration::create([
-            'name' => $validated['name'],
-            'subdomain' => $subdomain,
-            'admin_name' => $validated['admin_name'] ?? null,
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'plan_id' => $plan->id,
-            'status' => 'pending',
-            'payment_method' => 'midtrans',
-            'payment_reference' => null,
-            'payment_amount' => $plan->price,
-            'payment_proof_path' => null,
-            'password_encrypted' => Crypt::encryptString($validated['password']),
-        ]);
-
-        try {
-            $transaction = $midtrans->createTransaction($registration->load('plan'));
-
-            $registration->update([
-                'midtrans_order_id' => $transaction['order_id'],
-                'midtrans_snap_token' => $transaction['token'],
-                'midtrans_redirect_url' => $transaction['redirect_url'],
-                'payment_payload' => $transaction['payload'] ?? null,
-                'midtrans_transaction_status' => 'pending',
-            ]);
-        } catch (Throwable $e) {
-            report($e);
-
-            return back()
-                ->withInput()
-                ->withErrors(['general' => 'Gagal membuat transaksi Midtrans. Silakan coba lagi.']);
-        }
+        $registration = $result;
 
         Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
 
@@ -103,6 +52,31 @@ class TenantRegistrationController extends Controller
         }
 
         return back()->with('success', 'Pendaftaran diterima. Lanjutkan pembayaran agar tenant aktif otomatis setelah status Midtrans terverifikasi.');
+    }
+
+    public function storeSnap(Request $request, MidtransPaymentService $midtrans): JsonResponse
+    {
+        $result = $this->registerAndCreateTransaction($request, $midtrans);
+
+        if ($result instanceof RedirectResponse) {
+            return response()->json([
+                'message' => $result->getSession()->get('errors')?->first() ?: 'Gagal memproses pendaftaran tenant.',
+            ], 422);
+        }
+
+        $registration = $result;
+
+        Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
+
+        return response()->json([
+            'message' => 'Pendaftaran berhasil dibuat. Lanjutkan pembayaran Midtrans.',
+            'registration_id' => $registration->id,
+            'order_id' => $registration->midtrans_order_id,
+            'snap_token' => $registration->midtrans_snap_token,
+            'redirect_url' => $registration->midtrans_redirect_url,
+            'gross_amount' => (int) round((float) $registration->payment_amount),
+            'status' => $registration->status,
+        ], 201);
     }
 
     public function paymentFinish(Request $request, TenantManager $tenantManager): View|RedirectResponse
@@ -136,7 +110,7 @@ class TenantRegistrationController extends Controller
 
     public function approve(TenantRegistration $tenantRegistration, TenantRegistrationActivationService $activationService): RedirectResponse
     {
-        if ($tenantRegistration->status !== 'pending') {
+        if (! in_array($tenantRegistration->status, ['pending_payment', 'paid'], true)) {
             return back()->withErrors(['general' => 'Pendaftaran ini sudah diproses.']);
         }
 
@@ -157,7 +131,7 @@ class TenantRegistrationController extends Controller
             'admin_note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        if ($tenantRegistration->status !== 'pending') {
+        if (! in_array($tenantRegistration->status, ['pending_payment', 'paid'], true)) {
             return back()->withErrors(['general' => 'Pendaftaran ini sudah diproses.']);
         }
 
@@ -172,5 +146,72 @@ class TenantRegistrationController extends Controller
         ]);
 
         return back()->with('success', 'Pendaftaran ditolak.');
+    }
+
+    protected function registerAndCreateTransaction(Request $request, MidtransPaymentService $midtrans): TenantRegistration|RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'subdomain' => ['required', 'string', 'max:50', 'alpha_dash'],
+            'plan_id' => ['required', 'exists:subscription_plans,id'],
+            'admin_name' => ['nullable', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'address' => ['nullable', 'string', 'max:2000'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'agreement' => ['required', 'accepted'],
+        ]);
+
+        $subdomain = Str::slug($validated['subdomain']);
+
+        if (Tenant::where('subdomain', $subdomain)->exists() || TenantRegistration::where('subdomain', $subdomain)->exists()) {
+            return back()
+                ->withInput()
+                ->withErrors(['subdomain' => 'Subdomain sudah digunakan. Silakan pilih nama lain.']);
+        }
+
+        $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
+
+        if (! $midtrans->isEnabled()) {
+            return back()
+                ->withInput()
+                ->withErrors(['general' => 'Pembayaran Midtrans belum tersedia. Silakan hubungi admin.']);
+        }
+
+        $registration = TenantRegistration::create([
+            'name' => $validated['name'],
+            'subdomain' => $subdomain,
+            'admin_name' => $validated['admin_name'] ?? null,
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'plan_id' => $plan->id,
+            'status' => 'pending_payment',
+            'payment_method' => 'midtrans',
+            'payment_reference' => null,
+            'payment_amount' => $plan->price,
+            'payment_proof_path' => null,
+            'password_encrypted' => Crypt::encryptString($validated['password']),
+        ]);
+
+        try {
+            $transaction = $midtrans->createTransaction($registration->load('plan'));
+
+            $registration->update([
+                'midtrans_order_id' => $transaction['order_id'],
+                'midtrans_snap_token' => $transaction['token'],
+                'midtrans_redirect_url' => $transaction['redirect_url'],
+                'payment_payload' => $transaction['payload'] ?? null,
+                'midtrans_transaction_status' => 'pending',
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()
+                ->withInput()
+                ->withErrors(['general' => 'Gagal membuat transaksi Midtrans. Silakan coba lagi.']);
+        }
+
+        return $registration->fresh();
     }
 }

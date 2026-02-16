@@ -26,12 +26,17 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WarrantyClaimController;
 use App\Http\Controllers\Api\WarrantyController;
 use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\TenantRegistrationController;
 use App\Tenancy\Middleware\InitializeTenant;
 use Illuminate\Support\Facades\Route;
 
 Route::post('midtrans/webhook/tenant-subscription', MidtransWebhookController::class)
     ->withoutMiddleware([InitializeTenant::class])
     ->name('midtrans.webhook.tenant-subscription');
+
+Route::post('v1/tenant-registrations/snap', [TenantRegistrationController::class, 'storeSnap'])
+    ->withoutMiddleware([InitializeTenant::class])
+    ->name('api.tenant-registrations.store-snap');
 
 Route::prefix('v1')->group(function (): void {
     Route::get('/', function () {

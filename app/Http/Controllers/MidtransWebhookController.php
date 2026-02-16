@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\TenantPaymentSuccess;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Services\TenantRegistrationActivationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class MidtransWebhookController extends Controller
 {
@@ -33,6 +35,8 @@ class MidtransWebhookController extends Controller
             return response()->json(['message' => 'Registration not found.'], 404);
         }
 
+        $wasPaid = in_array($registration->status, ['paid', 'active'], true);
+
         $registration->update([
             'midtrans_transaction_status' => $payload['transaction_status'] ?? null,
             'midtrans_payment_type' => $payload['payment_type'] ?? null,
@@ -42,9 +46,18 @@ class MidtransWebhookController extends Controller
             'midtrans_paid_at' => $midtrans->isPaidStatus($payload['transaction_status'] ?? null, $payload['fraud_status'] ?? null)
                 ? now()
                 : $registration->midtrans_paid_at,
+            'status' => $midtrans->isPaidStatus($payload['transaction_status'] ?? null, $payload['fraud_status'] ?? null)
+                ? ($registration->status === 'active' ? 'active' : 'paid')
+                : $registration->status,
         ]);
 
-        if ($registration->status === 'pending' && $midtrans->isPaidStatus($payload['transaction_status'] ?? null, $payload['fraud_status'] ?? null)) {
+        $isPaid = $midtrans->isPaidStatus($payload['transaction_status'] ?? null, $payload['fraud_status'] ?? null);
+
+        if ($isPaid && ! $wasPaid) {
+            Mail::to($registration->email)->send(new TenantPaymentSuccess($registration->fresh()));
+        }
+
+        if ($registration->status === 'paid' && $isPaid) {
             $activationService->activate($registration->fresh());
         }
 

@@ -18,7 +18,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @if (filled(config('services.midtrans.client_key')))
-        <script src="https://app.midtrans.com/snap/snap.js" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+        <script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
     @endif
     
     </head>
@@ -363,6 +363,11 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                     <input type="text" name="phone" value="{{ old('phone') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" placeholder="0812..." required>
                                 </div>
                                 <div class="md:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Alamat</label>
+                                    <textarea name="address" rows="3" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" placeholder="Alamat lengkap usaha">{{ old('address') }}</textarea>
+                                    @error('address')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div class="md:col-span-2">
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Email (Untuk Login)</label>
                                     <input type="email" name="email" value="{{ old('email') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" required>
                                     @error('email')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
@@ -389,10 +394,10 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             <div class="grid md:grid-cols-2 gap-6">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Pilih Paket</label>
-                                    <select name="plan_id" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none appearance-none cursor-pointer" required>
+                                    <select id="plan_id" name="plan_id" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none appearance-none cursor-pointer" required>
                                         <option value="">-- Pilih Paket Berlangganan --</option>
                                         @foreach ($plans as $plan)
-                                            <option value="{{ $plan->id }}" @selected(old('plan_id') == $plan->id)>
+                                            <option value="{{ $plan->id }}" data-price="{{ (int) round((float) $plan->price) }}" @selected(old('plan_id') == $plan->id)>
                                                 {{ $plan->name }} - Rp {{ number_format($plan->price, 0, ',', '.') }}
                                             </option>
                                         @endforeach
@@ -403,6 +408,10 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Metode Bayar</label>
                                     <input type="text" value="Midtrans Payment Gateway" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white/90 focus:outline-none" readonly>
                                     <input type="hidden" name="payment_method" value="midtrans">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Harga Total</label>
+                                    <input id="total_price_display" type="text" value="Pilih paket terlebih dahulu" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white/90 focus:outline-none" readonly>
                                 </div>
                                 <div class="md:col-span-2">
                                     <div class="rounded-xl border border-blue-500/20 bg-blue-900/10 p-4 text-xs text-slate-300">
@@ -449,5 +458,30 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         </div>
     </footer>
 
+    <script>
+        const planSelect = document.getElementById('plan_id');
+        const totalPriceDisplay = document.getElementById('total_price_display');
+
+        if (planSelect && totalPriceDisplay) {
+            const updateTotalPrice = () => {
+                const selected = planSelect.options[planSelect.selectedIndex];
+                const price = Number(selected?.dataset?.price || 0);
+
+                if (! price) {
+                    totalPriceDisplay.value = 'Pilih paket terlebih dahulu';
+                    return;
+                }
+
+                totalPriceDisplay.value = new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    maximumFractionDigits: 0,
+                }).format(price);
+            };
+
+            planSelect.addEventListener('change', updateTotalPrice);
+            updateTotalPrice();
+        }
+    </script>
 </body>
 </html>
