@@ -14,6 +14,10 @@
                     <i class="fas fa-eye text-sm"></i>
                     Absensi
                 </a>
+                <a href="{{ route('leave-requests.index') }}" class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
+                    <i class="fas fa-file-signature text-sm"></i>
+                    Pengajuan Ijin
+                </a>
                 <a href="{{ route('hrd-settings.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
                     <i class="fas fa-user-clock text-sm"></i>
                     Pengaturan HRD
@@ -21,7 +25,7 @@
             </div>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <p class="text-xs uppercase text-gray-500">Total Karyawan</p>
                 <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $totalEmployees }}</p>
@@ -41,6 +45,12 @@
                 <p class="text-xs uppercase text-gray-500">Jam Kerja</p>
                 <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $workStart }} - {{ $workEnd }}</p>
                 <p class="mt-1 text-xs text-gray-500">Jumlah shift aktif: {{ $shiftCount }}.</p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-xs uppercase text-gray-500">Pengajuan Ijin</p>
+                <p class="mt-2 text-2xl font-semibold text-gray-900">{{ $pendingLeaveRequests }}</p>
+                <p class="mt-1 text-xs text-gray-500">Disetujui: {{ $approvedLeaveRequests }} • Ijin hari ini: {{ $leaveToday }}</p>
             </div>
         </div>
 
@@ -162,6 +172,10 @@
                     </a>
                     <a href="{{ route('employees.index') }}" class="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 font-semibold text-gray-700 hover:bg-gray-50">
                         <span>{{ $faceRecognitionEnabled ? 'Kelola status face recognition' : 'Kelola foto karyawan' }}</span>
+                        <i class="fas fa-arrow-right text-xs"></i>
+                    </a>
+                    <a href="{{ route('leave-requests.index') }}" class="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 font-semibold text-gray-700 hover:bg-gray-50">
+                        <span>Proses pengajuan ijin</span>
                         <i class="fas fa-arrow-right text-xs"></i>
                     </a>
                     <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700">

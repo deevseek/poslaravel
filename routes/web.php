@@ -26,6 +26,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\HrdSettingController;
+use App\Http\Controllers\LeaveRequestController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
@@ -174,6 +175,20 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('attendances', AttendanceController::class)
         ->only(['index', 'create', 'store', 'show'])
         ->middleware(['feature:hrd', 'can:attendance.manage']);
+
+
+    Route::get('leave-requests', [LeaveRequestController::class, 'index'])
+        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->name('leave-requests.index');
+    Route::post('leave-requests', [LeaveRequestController::class, 'store'])
+        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->name('leave-requests.store');
+    Route::patch('leave-requests/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])
+        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->name('leave-requests.approve');
+    Route::patch('leave-requests/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])
+        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->name('leave-requests.reject');
 
     Route::resource('payrolls', PayrollController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])

@@ -102,12 +102,18 @@
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $attendance->check_out_time ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm">
                             @php
-                                $methodLabel = $attendance->method === 'face_recognition' ? 'Face Recognition' : 'Scan Retina';
+                                $methodLabel = match ($attendance->method) {
+                                    'face_recognition' => 'Face Recognition',
+                                    'izin' => 'Pengajuan Ijin',
+                                    default => 'Scan Retina',
+                                };
                             @endphp
                             <span class="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">{{ $methodLabel }}</span>
                         </td>
                         <td class="px-6 py-4 text-sm">
-                            @if (in_array($attendance->status, ['Terlambat', 'Pulang cepat'], true))
+                            @if ($attendance->status === 'Izin')
+                                <span class="rounded-full bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-700">Izin</span>
+                            @elseif (in_array($attendance->status, ['Terlambat', 'Pulang cepat'], true))
                                 <span class="rounded-full bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-700">{{ $attendance->status }}</span>
                             @else
                                 <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">{{ $attendance->status }}</span>
