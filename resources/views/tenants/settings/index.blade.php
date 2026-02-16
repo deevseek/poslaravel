@@ -112,12 +112,15 @@
             </div>
 
             <div class="space-y-4 border-t border-gray-100 pt-6">
+                @php
+                    $midtransWebhookUrl = preg_replace('/^http:/i', 'https:', route('midtrans.webhook.tenant-subscription'));
+                @endphp
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Integrasi Midtrans</label>
                     <p class="mt-1 text-xs text-gray-500">
                         Aktifkan pembayaran otomatis tenant lewat Midtrans.
                         Isi <span class="font-semibold">Payment Notification URL</span> di dashboard Midtrans dengan:
-                        <code class="rounded bg-gray-100 px-1 py-0.5">{{ route('midtrans.webhook.tenant-subscription') }}</code>
+                        <code class="rounded bg-gray-100 px-1 py-0.5">{{ $midtransWebhookUrl }}</code>
                     </p>
                 </div>
                 <div class="grid gap-4 md:grid-cols-2">
