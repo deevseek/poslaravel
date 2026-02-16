@@ -320,7 +320,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('tenant-registrations.store') }}" enctype="multipart/form-data" class="space-y-8">
+                    <form id="tenant-registration-form" method="POST" action="{{ route('tenant-registrations.store') }}" enctype="multipart/form-data" class="space-y-8">
                         @csrf
                         
                         <div class="space-y-5">
@@ -422,6 +422,8 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             </div>
                         </div>
 
+                        <div id="registration-general-error" class="hidden rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"></div>
+
                         <div class="flex items-start gap-3 pt-2">
                             <input type="checkbox" name="agreement" id="agreement" value="1" class="mt-1 h-4 w-4 rounded border-white/20 bg-[#0B1120] text-blue-600 focus:ring-blue-500 focus:ring-offset-0" required>
                             <label for="agreement" class="text-xs text-slate-400 leading-relaxed cursor-pointer select-none">
@@ -429,8 +431,8 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             </label>
                         </div>
 
-                        <button type="submit" class="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-8 py-4 text-base font-bold text-white shadow-lg shadow-blue-500/25 transition hover:scale-[1.01] hover:shadow-blue-500/40">
-                            <span class="relative z-10 flex items-center justify-center gap-2">
+                        <button id="tenant-registration-submit" type="submit" class="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-8 py-4 text-base font-bold text-white shadow-lg shadow-blue-500/25 transition hover:scale-[1.01] hover:shadow-blue-500/40 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100 disabled:hover:shadow-blue-500/25">
+                            <span id="tenant-registration-submit-label" class="relative z-10 flex items-center justify-center gap-2">
                                 Aktifkan Sistem Sekarang
                                 <svg class="w-5 h-5 transition transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
                             </span>
@@ -461,6 +463,10 @@ Kesiapan Akan Bertemu Kesempatan.</span>
     <script>
         const planSelect = document.getElementById('plan_id');
         const totalPriceDisplay = document.getElementById('total_price_display');
+        const registrationForm = document.getElementById('tenant-registration-form');
+        const submitButton = document.getElementById('tenant-registration-submit');
+        const submitLabel = document.getElementById('tenant-registration-submit-label');
+        const generalErrorBox = document.getElementById('registration-general-error');
 
         if (planSelect && totalPriceDisplay) {
             const updateTotalPrice = () => {
@@ -481,6 +487,97 @@ Kesiapan Akan Bertemu Kesempatan.</span>
 
             planSelect.addEventListener('change', updateTotalPrice);
             updateTotalPrice();
+        }
+
+        const defaultSubmitLabel = submitLabel ? submitLabel.innerHTML : '';
+
+        const setSubmittingState = (isSubmitting) => {
+            if (!submitButton || !submitLabel) {
+                return;
+            }
+
+            submitButton.disabled = isSubmitting;
+            submitLabel.innerHTML = isSubmitting
+                ? 'Memproses, mohon tunggu...'
+                : defaultSubmitLabel;
+        };
+
+        const showGeneralError = (message) => {
+            if (!generalErrorBox) {
+                return;
+            }
+
+            generalErrorBox.textContent = message;
+            generalErrorBox.classList.remove('hidden');
+        };
+
+        const hideGeneralError = () => {
+            if (!generalErrorBox) {
+                return;
+            }
+
+            generalErrorBox.classList.add('hidden');
+            generalErrorBox.textContent = '';
+        };
+
+        if (registrationForm) {
+            registrationForm.addEventListener('submit', async (event) => {
+                hideGeneralError();
+
+                if (!window.snap) {
+                    return;
+                }
+
+                event.preventDefault();
+                setSubmittingState(true);
+
+                try {
+                    const formData = new FormData(registrationForm);
+                    const response = await fetch("{{ route('api.tenant-registrations.store-snap') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                        },
+                        body: formData,
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data?.message || 'Pendaftaran gagal diproses.');
+                    }
+
+                    if (data?.snap_token) {
+                        window.snap.pay(data.snap_token, {
+                            onSuccess: () => {
+                                window.location.href = "{{ route('tenant-registrations.payment-finish') }}?order_id=" + encodeURIComponent(data.order_id || '');
+                            },
+                            onPending: () => {
+                                window.location.href = "{{ route('tenant-registrations.payment-finish') }}?order_id=" + encodeURIComponent(data.order_id || '');
+                            },
+                            onError: () => {
+                                window.location.href = "{{ route('tenant-registrations.payment-finish') }}?order_id=" + encodeURIComponent(data.order_id || '');
+                            },
+                            onClose: () => {
+                                setSubmittingState(false);
+                                showGeneralError('Pembayaran belum diselesaikan. Silakan lanjutkan pembayaran untuk mengaktifkan sistem.');
+                            },
+                        });
+
+                        return;
+                    }
+
+                    if (data?.redirect_url) {
+                        window.location.href = data.redirect_url;
+                        return;
+                    }
+
+                    throw new Error('Transaksi Midtrans berhasil dibuat tetapi URL pembayaran tidak tersedia.');
+                } catch (error) {
+                    showGeneralError(error?.message || 'Terjadi kendala saat memproses pendaftaran. Silakan coba lagi.');
+                    setSubmittingState(false);
+                }
+            });
         }
     </script>
 </body>
