@@ -307,6 +307,11 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             <div>
                                 <h4 class="font-bold text-white">Berhasil!</h4>
                                 <p class="text-sm mt-1 opacity-90">{{ session('success') }}</p>
+                                @if (session('payment_url'))
+                                    <a href="{{ session('payment_url') }}" target="_blank" class="mt-3 inline-flex rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500">
+                                        Lanjutkan Pembayaran Midtrans
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     @endif

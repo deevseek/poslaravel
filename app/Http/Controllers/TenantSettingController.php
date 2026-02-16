@@ -22,6 +22,11 @@ class TenantSettingController extends Controller
             Setting::TENANT_PAYMENT_BANK_NAME,
             Setting::TENANT_PAYMENT_ACCOUNT_NAME,
             Setting::TENANT_PAYMENT_ACCOUNT_NUMBER,
+            Setting::MIDTRANS_ENABLED,
+            Setting::MIDTRANS_IS_PRODUCTION,
+            Setting::MIDTRANS_MERCHANT_ID,
+            Setting::MIDTRANS_SERVER_KEY,
+            Setting::MIDTRANS_CLIENT_KEY,
         ])->pluck('value', 'key');
 
         $selectedFeatures = [];
@@ -39,6 +44,11 @@ class TenantSettingController extends Controller
         $paymentBankName = $settings[Setting::TENANT_PAYMENT_BANK_NAME] ?? '';
         $paymentAccountName = $settings[Setting::TENANT_PAYMENT_ACCOUNT_NAME] ?? '';
         $paymentAccountNumber = $settings[Setting::TENANT_PAYMENT_ACCOUNT_NUMBER] ?? '';
+        $midtransEnabled = filter_var($settings[Setting::MIDTRANS_ENABLED] ?? false, FILTER_VALIDATE_BOOL);
+        $midtransIsProduction = filter_var($settings[Setting::MIDTRANS_IS_PRODUCTION] ?? false, FILTER_VALIDATE_BOOL);
+        $midtransMerchantId = $settings[Setting::MIDTRANS_MERCHANT_ID] ?? '';
+        $midtransServerKey = $settings[Setting::MIDTRANS_SERVER_KEY] ?? '';
+        $midtransClientKey = $settings[Setting::MIDTRANS_CLIENT_KEY] ?? '';
 
         return view('tenants.settings.index', compact(
             'plans',
@@ -48,7 +58,12 @@ class TenantSettingController extends Controller
             'defaultStatus',
             'paymentBankName',
             'paymentAccountName',
-            'paymentAccountNumber'
+            'paymentAccountNumber',
+            'midtransEnabled',
+            'midtransIsProduction',
+            'midtransMerchantId',
+            'midtransServerKey',
+            'midtransClientKey',
         ));
     }
 
@@ -65,6 +80,11 @@ class TenantSettingController extends Controller
             'payment_bank_name' => ['nullable', 'string', 'max:255'],
             'payment_account_name' => ['nullable', 'string', 'max:255'],
             'payment_account_number' => ['nullable', 'string', 'max:100'],
+            'midtrans_enabled' => ['nullable', 'boolean'],
+            'midtrans_is_production' => ['nullable', 'boolean'],
+            'midtrans_merchant_id' => ['nullable', 'string', 'max:255'],
+            'midtrans_server_key' => ['nullable', 'string', 'max:255'],
+            'midtrans_client_key' => ['nullable', 'string', 'max:255'],
         ]);
 
         Setting::setValue(Setting::TENANT_DEFAULT_PLAN_ID, $validated['default_plan_id'] ?? '');
@@ -73,6 +93,11 @@ class TenantSettingController extends Controller
         Setting::setValue(Setting::TENANT_PAYMENT_BANK_NAME, $validated['payment_bank_name'] ?? '');
         Setting::setValue(Setting::TENANT_PAYMENT_ACCOUNT_NAME, $validated['payment_account_name'] ?? '');
         Setting::setValue(Setting::TENANT_PAYMENT_ACCOUNT_NUMBER, $validated['payment_account_number'] ?? '');
+        Setting::setValue(Setting::MIDTRANS_ENABLED, (string) ($request->boolean('midtrans_enabled') ? '1' : '0'));
+        Setting::setValue(Setting::MIDTRANS_IS_PRODUCTION, (string) ($request->boolean('midtrans_is_production') ? '1' : '0'));
+        Setting::setValue(Setting::MIDTRANS_MERCHANT_ID, $validated['midtrans_merchant_id'] ?? '');
+        Setting::setValue(Setting::MIDTRANS_SERVER_KEY, $validated['midtrans_server_key'] ?? '');
+        Setting::setValue(Setting::MIDTRANS_CLIENT_KEY, $validated['midtrans_client_key'] ?? '');
 
         return back()->with('success', 'Pengaturan tenant berhasil diperbarui.');
     }

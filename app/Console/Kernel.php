@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Console\Commands\TenantCreateCommand;
 use App\Console\Commands\TenantDeactivateCommand;
 use App\Console\Commands\TenantMigrateCommand;
+use App\Console\Commands\TenantRegistrationMidtransSyncCommand;
 use App\Console\Commands\TenantSeedCommand;
 use App\Console\Commands\FaceApiCheckCommand;
 use Illuminate\Console\Scheduling\Schedule;
@@ -17,11 +18,14 @@ class Kernel extends ConsoleKernel
         TenantCreateCommand::class,
         TenantDeactivateCommand::class,
         TenantMigrateCommand::class,
+        TenantRegistrationMidtransSyncCommand::class,
         TenantSeedCommand::class,
     ];
 
     protected function schedule(Schedule $schedule): void
     {
-        // Define scheduled commands for billing, cleanups, etc.
+        $schedule->command('tenant-registrations:sync-midtrans')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
     }
 }

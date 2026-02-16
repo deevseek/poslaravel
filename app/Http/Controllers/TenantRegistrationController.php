@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\TenantRegistrationApproved;
 use App\Mail\TenantRegistrationReceived;
 use App\Models\Setting;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
-use App\Tenancy\Services\TenantProvisioningService;
+use App\Tenancy\Services\MidtransPaymentService;
+use App\Tenancy\Services\TenantRegistrationActivationService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -44,7 +42,7 @@ class TenantRegistrationController extends Controller
         return view('landing', compact('plans', 'paymentAccount'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, MidtransPaymentService $midtrans): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -91,9 +89,31 @@ class TenantRegistrationController extends Controller
             'password_encrypted' => Crypt::encryptString($validated['password']),
         ]);
 
+        if ($midtrans->isEnabled()) {
+            try {
+                $transaction = $midtrans->createTransaction($registration->load('plan'));
+
+                $registration->update([
+                    'midtrans_order_id' => $transaction['order_id'],
+                    'midtrans_snap_token' => $transaction['token'],
+                    'midtrans_redirect_url' => $transaction['redirect_url'],
+                    'payment_payload' => $transaction['payload'] ?? null,
+                    'midtrans_transaction_status' => 'pending',
+                ]);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
         Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
 
-        return back()->with('success', 'Pendaftaran Anda sudah kami terima. Tim kami akan memverifikasi pembayaran dan mengaktifkan tenant Anda.');
+        $response = back()->with('success', 'Pendaftaran diterima. Lanjutkan pembayaran agar tenant aktif otomatis setelah status Midtrans terverifikasi.');
+
+        if ($registration->midtrans_redirect_url) {
+            $response = $response->with('payment_url', $registration->midtrans_redirect_url);
+        }
+
+        return $response;
     }
 
     public function index(): View
@@ -105,7 +125,7 @@ class TenantRegistrationController extends Controller
         return view('tenants.registrations.index', compact('registrations'));
     }
 
-    public function approve(TenantRegistration $tenantRegistration, TenantProvisioningService $service): RedirectResponse
+    public function approve(TenantRegistration $tenantRegistration, TenantRegistrationActivationService $activationService): RedirectResponse
     {
         if ($tenantRegistration->status !== 'pending') {
             return back()->withErrors(['general' => 'Pendaftaran ini sudah diproses.']);
@@ -115,48 +135,9 @@ class TenantRegistrationController extends Controller
             return back()->withErrors(['general' => 'Subdomain sudah digunakan oleh tenant lain.']);
         }
 
-        $payload = [
-            'name' => $tenantRegistration->name,
-            'subdomain' => $tenantRegistration->subdomain,
-            'plan_id' => $tenantRegistration->plan_id,
-            'admin_name' => $tenantRegistration->admin_name,
-            'email' => $tenantRegistration->email,
-        ];
-        try {
-            $payload['password'] = Crypt::decryptString($tenantRegistration->password_encrypted);
-        } catch (DecryptException) {
-            $info = Hash::info($tenantRegistration->password_encrypted);
-
-            if (($info['algo'] ?? 0) !== 0) {
-                $payload['password_hash'] = $tenantRegistration->password_encrypted;
-                $payload['password'] = $tenantRegistration->password_encrypted;
-            } else {
-                $payload['password'] = $tenantRegistration->password_encrypted;
-            }
-        }
-
-        try {
-            $service->provision($payload);
-        } catch (Throwable $e) {
-            report($e);
-
+        if (! $activationService->activate($tenantRegistration)) {
             return back()->withErrors(['general' => 'Gagal mengaktifkan tenant. Silakan coba lagi.']);
         }
-
-        $tenantRegistration->update([
-            'status' => 'approved',
-            'approved_at' => now(),
-        ]);
-
-        $domain = config('app.domain', parse_url(config('app.url'), PHP_URL_HOST) ?? 'contoh.com');
-        $loginUrl = 'https://' . $tenantRegistration->subdomain . '.' . $domain;
-        $loginPassword = $payload['password'] ?? '';
-
-        Mail::to($tenantRegistration->email)->send(new TenantRegistrationApproved(
-            $tenantRegistration,
-            $loginUrl,
-            $loginPassword,
-        ));
 
         return back()->with('success', 'Tenant berhasil diaktifkan dan notifikasi email telah dikirim.');
     }
