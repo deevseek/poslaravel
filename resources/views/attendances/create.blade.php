@@ -90,7 +90,8 @@
 
                 <div>
                     <label class="block text-sm font-bold mb-1">Shift</label>
-                    <select name="shift_number" class="w-full rounded-lg border-gray-300">
+                    <select name="shift_number" required class="w-full rounded-lg border-gray-300">
+                        <option value="" selected>Pilih shift terlebih dahulu</option>
                         @for ($i = 1; $i <= $shiftCount; $i++)
                             <option value="{{ $i }}">Shift {{ $i }}</option>
                         @endfor
@@ -149,7 +150,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const attendanceIndexUrl = '{{ route("attendances.index") }}';
     const storeLat = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
     const storeLng = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
-    const currentShiftNumber = {{ $currentShiftNumber }};
     const MAX_RADIUS = 100; // meter
 
     let isScanning = false;
@@ -157,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isWithinRadius = false;
     let gpsReady = false;
     let autoScanTimer = null;
+    let isCameraReady = false;
 
     function redirectToIndex() {
         stopAutoScan();
@@ -174,6 +175,31 @@ document.addEventListener('DOMContentLoaded', () => {
         attendanceTypeInputs.forEach(input => {
             input.checked = input.value === type;
         });
+    }
+
+    function hasSelectedShift() {
+        return Boolean(shiftInput?.value);
+    }
+
+    function syncShiftRequirementStatus() {
+        if (hasSelectedShift()) {
+            captureBtn.disabled = false;
+            captureBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            if (!isSubmitting) {
+                detStatus.textContent = 'Arahkan wajah ke dalam kotak';
+            }
+
+            if (faceRecognitionEnabled && isCameraReady) {
+                autoScan();
+            }
+
+            return;
+        }
+
+        captureBtn.disabled = true;
+        captureBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
+        stopAutoScan();
     }
 
     function formatCurrentTime() {
@@ -239,9 +265,10 @@ document.addEventListener('DOMContentLoaded', () => {
             video.srcObject = s;
             video.onloadedmetadata = () => {
                 video.play();
+                isCameraReady = true;
                 drawOverlay();
                 initGPS();
-                if (faceRecognitionEnabled) autoScan();
+                syncShiftRequirementStatus();
             };
         })
         .catch(() => {
@@ -290,11 +317,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ================= IDENTIFY ================= */
-    async function identify() {
+    async function identify(options = {}) {
+        const { isAuto = false } = options;
+
         if (isScanning || isSubmitting) return;
+
+        if (!hasSelectedShift()) {
+            if (!isAuto) {
+                detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
+            }
+            return;
+        }
+
         if (!gpsReady || !isWithinRadius) {
             detStatus.textContent = 'Lokasi belum valid';
-            setTimeout(redirectToIndex, 1200);
+            if (!isAuto) {
+                setTimeout(redirectToIndex, 1200);
+            }
             return;
         }
 
@@ -343,10 +382,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 attendanceDateInput.value = new Date().toISOString().slice(0, 10);
             }
 
-            if (shiftInput && !shiftInput.value) {
-                shiftInput.value = String(currentShiftNumber);
-            }
-
             if (!shouldCheckout && checkInTimeInput) {
                 checkInTimeInput.value = formatCurrentTime();
             }
@@ -372,15 +407,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         autoScanTimer = setInterval(() => {
             if (!isScanning && !isSubmitting) {
-                identify();
+                identify({ isAuto: true });
             }
         }, 4000);
     }
 
     captureBtn.addEventListener('click', e => {
         e.preventDefault();
-        identify();
+        identify({ isAuto: false });
     });
+
+    shiftInput?.addEventListener('change', syncShiftRequirementStatus);
+    syncShiftRequirementStatus();
 });
 </script>
 </x-app-layout>
