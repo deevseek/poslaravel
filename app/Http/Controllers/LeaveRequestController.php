@@ -19,8 +19,7 @@ class LeaveRequestController extends Controller
 
     public function create(Request $request): View
     {
-        abort_unless($this->canAccessLeaveRequestPage($request), 403);
-        abort_if($request->user()->can('leave.approve'), 403);
+        abort_unless($request->user()->can('leave.request'), 403);
 
         return view('leave-requests.create');
     }
@@ -45,6 +44,7 @@ class LeaveRequestController extends Controller
         return view('leave-requests.index', [
             'requests' => $requests,
             'isHrd' => $isHrd,
+            'canCreateLeaveRequest' => $user->can('leave.request'),
         ]);
     }
 

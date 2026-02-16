@@ -4,7 +4,7 @@
             <h1 class="text-2xl font-semibold text-gray-900">Pengajuan Ijin Karyawan</h1>
             <p class="text-sm text-gray-600">Karyawan bisa mengajukan ijin, HRD melakukan persetujuan atau penolakan.</p>
         </div>
-        @if (! $isHrd)
+        @if ($canCreateLeaveRequest)
             <a href="{{ route('leave-requests.create') }}" class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
                 Create Ijin
             </a>

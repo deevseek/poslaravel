@@ -79,4 +79,41 @@ class LeaveRequestKaryawanAccessTest extends TestCase
             'status' => 'pending',
         ]);
     }
+
+    public function test_user_with_leave_approve_and_leave_request_permissions_can_open_create_page(): void
+    {
+        $hrdRole = Role::create([
+            'name' => 'HRD',
+            'slug' => 'hrd',
+        ]);
+
+        $approvePermission = Permission::create([
+            'name' => 'Setujui Ijin',
+            'slug' => 'leave.approve',
+        ]);
+
+        $requestPermission = Permission::create([
+            'name' => 'Ajukan Ijin',
+            'slug' => 'leave.request',
+        ]);
+
+        $hrdRole->permissions()->attach([$approvePermission->id, $requestPermission->id]);
+
+        $user = User::factory()->create();
+        $user->roles()->attach($hrdRole);
+
+        Employee::create([
+            'user_id' => $user->id,
+            'name' => 'HRD Test',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('leave-requests.create'))
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->get(route('leave-requests.index'))
+            ->assertOk()
+            ->assertSee('Create Ijin');
+    }
 }
