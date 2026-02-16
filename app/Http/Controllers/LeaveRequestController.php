@@ -10,8 +10,16 @@ use Illuminate\View\View;
 
 class LeaveRequestController extends Controller
 {
+    protected function canAccessLeaveRequestPage(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user->can('hrd.manage') || $user->hasRole('karyawan');
+    }
+
     public function create(Request $request): View
     {
+        abort_unless($this->canAccessLeaveRequestPage($request), 403);
         abort_if($request->user()->can('hrd.manage'), 403);
 
         return view('leave-requests.create');
@@ -20,6 +28,8 @@ class LeaveRequestController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        abort_unless($this->canAccessLeaveRequestPage($request), 403);
+
         $isHrd = $user->can('hrd.manage');
         $employee = $user->employee;
 
@@ -40,6 +50,8 @@ class LeaveRequestController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($this->canAccessLeaveRequestPage($request), 403);
+
         $employee = $request->user()?->employee;
 
         if (! $employee) {
