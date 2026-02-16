@@ -10,6 +10,13 @@ use Illuminate\View\View;
 
 class LeaveRequestController extends Controller
 {
+    public function create(Request $request): View
+    {
+        abort_if($request->user()->can('hrd.manage'), 403);
+
+        return view('leave-requests.create');
+    }
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -61,7 +68,9 @@ class LeaveRequestController extends Controller
             'status' => 'pending',
         ]);
 
-        return back()->with('success', 'Pengajuan ijin berhasil dikirim dan menunggu persetujuan HRD.');
+        return redirect()
+            ->route('leave-requests.index')
+            ->with('success', 'Pengajuan ijin berhasil dikirim dan menunggu persetujuan HRD.');
     }
 
     public function approve(Request $request, LeaveRequest $leaveRequest): RedirectResponse

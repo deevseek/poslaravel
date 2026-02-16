@@ -4,6 +4,11 @@
             <h1 class="text-2xl font-semibold text-gray-900">Pengajuan Ijin Karyawan</h1>
             <p class="text-sm text-gray-600">Karyawan bisa mengajukan ijin, HRD melakukan persetujuan atau penolakan.</p>
         </div>
+        @if (! $isHrd)
+            <a href="{{ route('leave-requests.create') }}" class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                Create Ijin
+            </a>
+        @endif
     </div>
 
     @if (session('success'))
@@ -13,27 +18,6 @@
         <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
     @endif
 
-    @if (! $isHrd)
-        <div class="mb-6 rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
-            <h2 class="text-sm font-semibold text-gray-900">Ajukan Ijin</h2>
-            <form method="POST" action="{{ route('leave-requests.store') }}" class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-8">
-                @csrf
-                <div class="md:col-span-2">
-                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Tanggal Ijin</label>
-                    <input type="date" name="leave_date" value="{{ old('leave_date') }}" min="{{ now()->toDateString() }}" class="w-full rounded-lg border-gray-300 text-sm">
-                    @error('leave_date')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                </div>
-                <div class="md:col-span-5">
-                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Alasan</label>
-                    <input type="text" name="reason" value="{{ old('reason') }}" placeholder="Contoh: Ijin sakit / urusan keluarga" class="w-full rounded-lg border-gray-300 text-sm">
-                    @error('reason')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                </div>
-                <div class="md:col-span-1 flex items-end">
-                    <button class="w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Kirim</button>
-                </div>
-            </form>
-        </div>
-    @endif
 
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
