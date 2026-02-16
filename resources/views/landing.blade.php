@@ -462,7 +462,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                 </div>
                 <div>
                     <p class="text-sm font-semibold text-slate-300">{{ config('app.name') }}</p>
-                    <p class="text-xs text-slate-500">0812-2636-362 · JL. Imam Bonjol No. 11 Demak</p>
+                    <p class="text-xs text-slate-500">0812-2636-362 · Jl. Sultan Fatah No 3A Kab. Demak</p>
                 </div>
             </div>
             <p class="text-xs text-slate-500">&copy; {{ date('Y') }}. Dibuat dengan sepenuh hati untuk pejuang bisnis.</p>
