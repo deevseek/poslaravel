@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Attendance;
+use App\Models\LeaveRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class LeaveRequestController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $isHrd = $user->can('hrd.manage');
+        $employee = $user->employee;
+
+        $requests = LeaveRequest::with(['employee', 'approver'])
+            ->when(! $isHrd, function ($query) use ($employee) {
+                $query->where('employee_id', $employee?->id ?? 0);
+            })
+            ->orderByDesc('leave_date')
+            ->orderByDesc('created_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('leave-requests.index', [
+            'requests' => $requests,
+            'isHrd' => $isHrd,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $employee = $request->user()?->employee;
+
+        if (! $employee) {
+            return back()->with('error', 'Akun login belum terhubung dengan data karyawan.');
+        }
+
+        $validated = $request->validate([
+            'leave_date' => ['required', 'date', 'after_or_equal:today'],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $alreadyRequested = LeaveRequest::query()
+            ->where('employee_id', $employee->id)
+            ->where('leave_date', $validated['leave_date'])
+            ->whereIn('status', ['pending', 'approved'])
+            ->exists();
+
+        if ($alreadyRequested) {
+            return back()->with('error', 'Pengajuan ijin untuk tanggal tersebut sudah ada.');
+        }
+
+        LeaveRequest::create([
+            'employee_id' => $employee->id,
+            'leave_date' => $validated['leave_date'],
+            'reason' => $validated['reason'],
+            'status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Pengajuan ijin berhasil dikirim dan menunggu persetujuan HRD.');
+    }
+
+    public function approve(Request $request, LeaveRequest $leaveRequest): RedirectResponse
+    {
+        abort_unless($request->user()->can('hrd.manage'), 403);
+
+        if ($leaveRequest->status !== 'pending') {
+            return back()->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
+        }
+
+        $leaveRequest->update([
+            'status' => 'approved',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'rejection_note' => null,
+        ]);
+
+        Attendance::updateOrCreate(
+            [
+                'employee_id' => $leaveRequest->employee_id,
+                'attendance_date' => $leaveRequest->leave_date->toDateString(),
+            ],
+            [
+                'check_in_time' => null,
+                'check_out_time' => null,
+                'method' => 'izin',
+                'status' => 'Izin',
+                'late_minutes' => 0,
+                'note' => $leaveRequest->reason,
+                'shift_number' => 1,
+            ]
+        );
+
+        return back()->with('success', 'Pengajuan ijin disetujui dan dicatat ke absensi.');
+    }
+
+    public function reject(Request $request, LeaveRequest $leaveRequest): RedirectResponse
+    {
+        abort_unless($request->user()->can('hrd.manage'), 403);
+
+        if ($leaveRequest->status !== 'pending') {
+            return back()->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
+        }
+
+        $validated = $request->validate([
+            'rejection_note' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $leaveRequest->update([
+            'status' => 'rejected',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'rejection_note' => $validated['rejection_note'],
+        ]);
+
+        return back()->with('success', 'Pengajuan ijin ditolak.');
+    }
+}

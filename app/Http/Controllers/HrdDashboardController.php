@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Setting;
+use App\Models\LeaveRequest;
 use App\Services\FaceRecognitionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
@@ -42,6 +43,13 @@ class HrdDashboardController extends Controller
             ->whereNotNull('check_out_time')
             ->count();
 
+
+        $pendingLeaveRequests = LeaveRequest::where('status', 'pending')->count();
+        $approvedLeaveRequests = LeaveRequest::where('status', 'approved')->count();
+        $leaveToday = Attendance::where('attendance_date', $today)
+            ->where('status', 'Izin')
+            ->count();
+
         $shiftCount = Setting::configuredShiftCount();
         $shiftSchedules = Setting::getShiftSchedules();
         $workStart = $shiftSchedules[1]['start'];
@@ -67,6 +75,9 @@ class HrdDashboardController extends Controller
             'pendingFaces' => $pendingFaces,
             'attendanceToday' => $attendanceToday,
             'checkedOutToday' => $checkedOutToday,
+            'pendingLeaveRequests' => $pendingLeaveRequests,
+            'approvedLeaveRequests' => $approvedLeaveRequests,
+            'leaveToday' => $leaveToday,
             'workStart' => $workStart,
             'workEnd' => $workEnd,
             'shiftCount' => $shiftCount,

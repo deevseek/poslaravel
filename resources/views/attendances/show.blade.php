@@ -16,7 +16,11 @@
                 <p class="text-xs text-gray-500">{{ $attendance->employee?->user?->name ?? '-' }}</p>
             </div>
             @php
-                $methodLabel = $attendance->method === 'face_recognition' ? 'Face Recognition' : 'Scan Retina';
+                $methodLabel = match ($attendance->method) {
+                    'face_recognition' => 'Face Recognition',
+                    'izin' => 'Pengajuan Ijin',
+                    default => 'Scan Retina',
+                };
             @endphp
             <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">{{ $methodLabel }}</span>
         </div>
@@ -32,7 +36,7 @@
             </div>
             <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                 <p class="text-xs font-semibold uppercase text-gray-500">Check-in</p>
-                <p class="mt-1 text-sm font-semibold text-gray-900">{{ $attendance->check_in_time }}</p>
+                <p class="mt-1 text-sm font-semibold text-gray-900">{{ $attendance->check_in_time ?? '-' }}</p>
             </div>
             <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                 <p class="text-xs font-semibold uppercase text-gray-500">Check-out</p>
@@ -52,7 +56,9 @@
 
         <div class="flex items-center gap-3">
             <span class="text-sm font-semibold text-gray-600">Status:</span>
-            @if (in_array($attendance->status, ['Terlambat', 'Pulang cepat'], true))
+            @if ($attendance->status === 'Izin')
+                <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">Izin</span>
+            @elseif (in_array($attendance->status, ['Terlambat', 'Pulang cepat'], true))
                 <span class="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">{{ $attendance->status }}</span>
             @else
                 <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">{{ $attendance->status }}</span>
