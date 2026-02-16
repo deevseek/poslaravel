@@ -397,42 +397,13 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Metode Bayar</label>
-                                    <select name="payment_method" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none appearance-none cursor-pointer" required>
-                                        <option value="transfer">Transfer Bank (BCA/Mandiri)</option>
-                                        <option value="e-wallet">E-Wallet (GoPay/OVO)</option>
-                                        <option value="cash">Tunai (Bayar di Kantor)</option>
-                                    </select>
+                                    <input type="text" value="Midtrans Payment Gateway" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white/90 focus:outline-none" readonly>
+                                    <input type="hidden" name="payment_method" value="midtrans">
                                 </div>
                                 <div class="md:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Bukti Transfer (Opsional)</label>
-                                    <input type="file" name="payment_proof" class="w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 file:cursor-pointer cursor-pointer">
-                                </div>
-                                <div class="md:col-span-2">
-                                    @php
-                                        $hasPaymentAccount = filled($paymentAccount['bank_name'] ?? '')
-                                            || filled($paymentAccount['account_name'] ?? '')
-                                            || filled($paymentAccount['account_number'] ?? '');
-                                    @endphp
-                                    <div class="rounded-xl border border-white/10 bg-[#0B1120] p-4 text-xs text-slate-300">
-                                        <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-3">Rekening Pembayaran</p>
-                                        @if ($hasPaymentAccount)
-                                            <div class="grid gap-2 sm:grid-cols-3">
-                                                <div>
-                                                    <p class="text-[10px] text-slate-500">Nama Bank</p>
-                                                    <p class="text-sm font-semibold text-white">{{ $paymentAccount['bank_name'] ?: '-' }}</p>
-                                                </div>
-                                                <div>
-                                                    <p class="text-[10px] text-slate-500">Nama Pemilik</p>
-                                                    <p class="text-sm font-semibold text-white">{{ $paymentAccount['account_name'] ?: '-' }}</p>
-                                                </div>
-                                                <div>
-                                                    <p class="text-[10px] text-slate-500">Nomor Rekening</p>
-                                                    <p class="text-sm font-semibold text-white">{{ $paymentAccount['account_number'] ?: '-' }}</p>
-                                                </div>
-                                            </div>
-                                        @else
-                                            <p class="text-slate-400">Informasi rekening akan ditampilkan setelah admin memperbarui pengaturan pembayaran.</p>
-                                        @endif
+                                    <div class="rounded-xl border border-blue-500/20 bg-blue-900/10 p-4 text-xs text-slate-300">
+                                        <p class="text-[11px] font-semibold uppercase tracking-widest text-blue-300 mb-2">Pembayaran Otomatis Midtrans</p>
+                                        <p class="text-sm text-slate-300 leading-relaxed">Setelah klik <strong class="text-white">Aktifkan Sistem Sekarang</strong>, Anda akan diarahkan ke halaman Midtrans untuk menyelesaikan pembayaran dengan metode yang tersedia (VA, e-wallet, QRIS, kartu, dll).</p>
                                     </div>
                                 </div>
                             </div>
@@ -441,7 +412,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         <div class="flex items-start gap-3 pt-2">
                             <input type="checkbox" name="agreement" id="agreement" value="1" class="mt-1 h-4 w-4 rounded border-white/20 bg-[#0B1120] text-blue-600 focus:ring-blue-500 focus:ring-offset-0" required>
                             <label for="agreement" class="text-xs text-slate-400 leading-relaxed cursor-pointer select-none">
-                                Saya setuju data di atas adalah benar dan sesuai. Saya memahami bahwa akun akan diaktifkan setelah admin memverifikasi pembayaran.
+                                Saya setuju data di atas adalah benar dan sesuai. Saya memahami bahwa akun akan diaktifkan otomatis setelah pembayaran Midtrans terverifikasi.
                             </label>
                         </div>
 
