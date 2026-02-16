@@ -10,10 +10,7 @@
             <script>
                 window.addEventListener('load', () => {
                     const waLink = @json(session('wa_notification_link'));
-                    const waWindow = window.open(waLink, '_blank');
-                    if (!waWindow) {
-                        window.location.href = waLink;
-                    }
+                    window.open(waLink, '_blank', 'noopener,noreferrer');
                 });
             </script>
         @endif
