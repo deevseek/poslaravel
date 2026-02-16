@@ -114,7 +114,7 @@
             <div class="space-y-4 border-t border-gray-100 pt-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Integrasi Midtrans</label>
-                    <p class="mt-1 text-xs text-gray-500">Aktifkan pembayaran otomatis tenant lewat Midtrans.</p>
+                    <p class="mt-1 text-xs text-gray-500">Aktifkan pembayaran otomatis tenant lewat Midtrans. Webhook: <code class="rounded bg-gray-100 px-1 py-0.5">/api/midtrans/webhook/tenant-subscription</code></p>
                 </div>
                 <div class="grid gap-4 md:grid-cols-2">
                     <label class="flex items-center gap-2 text-sm text-gray-700">
@@ -139,23 +139,6 @@
                         <label class="block text-sm font-medium text-gray-700" for="midtrans_server_key">Server Key</label>
                         <input id="midtrans_server_key" name="midtrans_server_key" type="text" value="{{ old('midtrans_server_key', $midtransServerKey) }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                     </div>
-                </div>
-
-                <div class="rounded-lg border border-blue-100 bg-blue-50 p-4">
-                    <h4 class="text-sm font-semibold text-blue-900">Cara pengaturan dari sisi Midtrans</h4>
-                    <ol class="mt-2 list-decimal space-y-1 pl-5 text-xs text-blue-900/90">
-                        <li>Login ke <span class="font-semibold">Midtrans Dashboard</span> sesuai environment (Sandbox/Production).</li>
-                        <li>Masuk ke menu <span class="font-semibold">Settings → Access Keys</span>, lalu salin Merchant ID, Client Key, dan Server Key ke form ini.</li>
-                        <li>Masuk ke menu <span class="font-semibold">Settings → Configuration → Payment Notification URL</span> dan isi URL berikut:</li>
-                    </ol>
-                    <div class="mt-2 rounded border border-blue-200 bg-white px-3 py-2">
-                        <code class="text-xs text-blue-800">{{ $midtransWebhookUrl }}</code>
-                    </div>
-                    <ul class="mt-3 list-disc space-y-1 pl-5 text-xs text-blue-900/90">
-                        <li>Centang <span class="font-semibold">Aktifkan Midtrans</span> di atas, lalu simpan pengaturan.</li>
-                        <li>Pastikan scheduler Laravel aktif agar command <code>tenant-registrations:sync-midtrans</code> berjalan tiap 5 menit sebagai fallback jika webhook terlambat.</li>
-                        <li>Gunakan mode Sandbox dulu untuk uji coba transaksi, lalu pindah ke Production saat go-live.</li>
-                    </ul>
                 </div>
             </div>
 

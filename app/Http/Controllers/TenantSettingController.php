@@ -49,7 +49,6 @@ class TenantSettingController extends Controller
         $midtransMerchantId = $settings[Setting::MIDTRANS_MERCHANT_ID] ?? '';
         $midtransServerKey = $settings[Setting::MIDTRANS_SERVER_KEY] ?? '';
         $midtransClientKey = $settings[Setting::MIDTRANS_CLIENT_KEY] ?? '';
-        $midtransWebhookUrl = route('midtrans.webhook.tenant-subscription');
 
         return view('tenants.settings.index', compact(
             'plans',
@@ -65,7 +64,6 @@ class TenantSettingController extends Controller
             'midtransMerchantId',
             'midtransServerKey',
             'midtransClientKey',
-            'midtransWebhookUrl',
         ));
     }
 
