@@ -14,6 +14,7 @@ class TenantRegistration extends Model
         'admin_name',
         'email',
         'phone',
+        'address',
         'plan_id',
         'tenant_id',
         'status',

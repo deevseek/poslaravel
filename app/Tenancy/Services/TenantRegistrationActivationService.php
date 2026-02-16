@@ -19,7 +19,7 @@ class TenantRegistrationActivationService
 
     public function activate(TenantRegistration $registration): bool
     {
-        if ($registration->status !== 'pending') {
+        if (! in_array($registration->status, ['pending_payment', 'paid'], true)) {
             return false;
         }
 
@@ -56,7 +56,7 @@ class TenantRegistrationActivationService
         }
 
         $registration->update([
-            'status' => 'approved',
+            'status' => 'active',
             'approved_at' => now(),
             'tenant_id' => $tenant->id,
         ]);
