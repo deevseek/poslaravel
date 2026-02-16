@@ -16,6 +16,10 @@
     </style>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @if (filled(config('services.midtrans.client_key')))
+        <script src="https://app.midtrans.com/snap/snap.js" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+    @endif
     
     </head>
 <body class="bg-[#0B1120] text-slate-300 antialiased selection:bg-blue-500/30 selection:text-blue-200">
