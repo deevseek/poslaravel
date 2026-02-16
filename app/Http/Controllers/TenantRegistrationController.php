@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Mail\TenantRegistrationReceived;
-use App\Models\Setting;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
@@ -16,7 +15,6 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -33,13 +31,7 @@ class TenantRegistrationController extends Controller
         }
 
         $plans = SubscriptionPlan::orderBy('price')->get();
-        $paymentAccount = [
-            'bank_name' => Setting::getValue(Setting::TENANT_PAYMENT_BANK_NAME, ''),
-            'account_name' => Setting::getValue(Setting::TENANT_PAYMENT_ACCOUNT_NAME, ''),
-            'account_number' => Setting::getValue(Setting::TENANT_PAYMENT_ACCOUNT_NUMBER, ''),
-        ];
-
-        return view('landing', compact('plans', 'paymentAccount'));
+        return view('landing', compact('plans'));
     }
 
     public function store(Request $request, MidtransPaymentService $midtrans): RedirectResponse
@@ -52,9 +44,6 @@ class TenantRegistrationController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'payment_method' => ['required', Rule::in(['transfer', 'e-wallet', 'cash'])],
-            'payment_reference' => ['nullable', 'string', 'max:255'],
-            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             'agreement' => ['required', 'accepted'],
         ]);
 
@@ -68,10 +57,10 @@ class TenantRegistrationController extends Controller
 
         $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
 
-        $paymentProofPath = null;
-        if ($request->hasFile('payment_proof')) {
-            $paymentProofPath = $request->file('payment_proof')
-                ->store('tenant-registrations', 'public');
+        if (! $midtrans->isEnabled()) {
+            return back()
+                ->withInput()
+                ->withErrors(['general' => 'Pembayaran Midtrans belum tersedia. Silakan hubungi admin.']);
         }
 
         $registration = TenantRegistration::create([
@@ -82,27 +71,29 @@ class TenantRegistrationController extends Controller
             'phone' => $validated['phone'] ?? null,
             'plan_id' => $plan->id,
             'status' => 'pending',
-            'payment_method' => $validated['payment_method'],
-            'payment_reference' => $validated['payment_reference'] ?? null,
+            'payment_method' => 'midtrans',
+            'payment_reference' => null,
             'payment_amount' => $plan->price,
-            'payment_proof_path' => $paymentProofPath,
+            'payment_proof_path' => null,
             'password_encrypted' => Crypt::encryptString($validated['password']),
         ]);
 
-        if ($midtrans->isEnabled()) {
-            try {
-                $transaction = $midtrans->createTransaction($registration->load('plan'));
+        try {
+            $transaction = $midtrans->createTransaction($registration->load('plan'));
 
-                $registration->update([
-                    'midtrans_order_id' => $transaction['order_id'],
-                    'midtrans_snap_token' => $transaction['token'],
-                    'midtrans_redirect_url' => $transaction['redirect_url'],
-                    'payment_payload' => $transaction['payload'] ?? null,
-                    'midtrans_transaction_status' => 'pending',
-                ]);
-            } catch (Throwable $e) {
-                report($e);
-            }
+            $registration->update([
+                'midtrans_order_id' => $transaction['order_id'],
+                'midtrans_snap_token' => $transaction['token'],
+                'midtrans_redirect_url' => $transaction['redirect_url'],
+                'payment_payload' => $transaction['payload'] ?? null,
+                'midtrans_transaction_status' => 'pending',
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()
+                ->withInput()
+                ->withErrors(['general' => 'Gagal membuat transaksi Midtrans. Silakan coba lagi.']);
         }
 
         Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
