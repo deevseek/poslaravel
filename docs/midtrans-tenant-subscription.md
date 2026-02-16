@@ -17,6 +17,12 @@ Dokumen ini menjelaskan konfigurasi Midtrans agar pendaftaran tenant bisa aktif 
 https://domain-anda.com/api/midtrans/webhook/tenant-subscription
 ```
 
+6. Masih di halaman konfigurasi Midtrans, isi **Finish Redirect URL** dengan URL halaman selesai bayar:
+
+```text
+https://domain-anda.com/tenant-registrations/payment-finish
+```
+
 > Jika aplikasi masih localhost, gunakan tunnel publik (misalnya ngrok/cloudflared) agar Midtrans bisa mengirim webhook.
 
 ## 2) Konfigurasi di Aplikasi
@@ -37,6 +43,7 @@ MIDTRANS_IS_PRODUCTION=false
 MIDTRANS_MERCHANT_ID=...
 MIDTRANS_SERVER_KEY=...
 MIDTRANS_CLIENT_KEY=...
+MIDTRANS_FINISH_REDIRECT_URL=https://domain-anda.com/tenant-registrations/payment-finish
 ```
 
 ## 3) Aktifkan Scheduler Laravel

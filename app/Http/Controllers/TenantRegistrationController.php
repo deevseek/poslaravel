@@ -105,6 +105,26 @@ class TenantRegistrationController extends Controller
         return back()->with('success', 'Pendaftaran diterima. Lanjutkan pembayaran agar tenant aktif otomatis setelah status Midtrans terverifikasi.');
     }
 
+    public function paymentFinish(Request $request, TenantManager $tenantManager): View|RedirectResponse
+    {
+        if (! $tenantManager->isCentralHost($request->getHost())) {
+            return redirect()->route('login');
+        }
+
+        $orderId = $request->string('order_id')->toString();
+
+        $registration = filled($orderId)
+            ? TenantRegistration::with('plan')->where('midtrans_order_id', $orderId)->first()
+            : null;
+
+        return view('tenants.registrations.payment-finish', [
+            'registration' => $registration,
+            'transactionStatus' => $request->string('transaction_status')->toString(),
+            'statusCode' => $request->string('status_code')->toString(),
+            'orderId' => $orderId,
+        ]);
+    }
+
     public function index(): View
     {
         $registrations = TenantRegistration::with('plan')

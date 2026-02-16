@@ -42,6 +42,7 @@ class Setting extends Model
     public const MIDTRANS_MERCHANT_ID = 'midtrans_merchant_id';
     public const MIDTRANS_SERVER_KEY = 'midtrans_server_key';
     public const MIDTRANS_CLIENT_KEY = 'midtrans_client_key';
+    public const MIDTRANS_FINISH_REDIRECT_URL = 'midtrans_finish_redirect_url';
 
     protected $fillable = [
         'key',
