@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 class SettingController extends Controller
 {
-    public function index(TenantManager $tenantManager): View
+    public function index(Request $request, TenantManager $tenantManager): View
     {
         $keys = [
             Setting::STORE_NAME,
@@ -30,7 +30,7 @@ class SettingController extends Controller
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
 
-        $tenant = $tenantManager->current();
+        $tenant = $tenantManager->current() ?? $tenantManager->resolve($request);
         $subscription = $tenant?->latestSubscription()->with('plan')->first();
         $latestPayment = $tenant
             ? TenantSubscriptionPayment::query()
