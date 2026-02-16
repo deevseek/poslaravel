@@ -25,7 +25,11 @@ use App\Http\Controllers\Api\TransactionItemController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WarrantyClaimController;
 use App\Http\Controllers\Api\WarrantyController;
+use App\Http\Controllers\MidtransWebhookController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('midtrans/webhook/tenant-subscription', MidtransWebhookController::class)
+    ->name('midtrans.webhook.tenant-subscription');
 
 Route::prefix('v1')->group(function (): void {
     Route::get('/', function () {

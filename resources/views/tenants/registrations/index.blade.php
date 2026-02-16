@@ -55,8 +55,19 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="text-sm font-semibold text-gray-700">{{ strtoupper($registration->payment_method) }}</div>
                             <div class="text-xs text-gray-500">Rp {{ number_format($registration->payment_amount, 0, ',', '.') }}</div>
+                            @if ($registration->midtrans_order_id)
+                                <div class="text-xs text-gray-500">Order: {{ $registration->midtrans_order_id }}</div>
+                            @endif
+                            <div class="mt-1 text-xs">
+                                <span class="rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+                                    {{ strtoupper($registration->midtrans_transaction_status ?? 'UNPAID') }}
+                                </span>
+                            </div>
                             @if ($registration->payment_reference)
                                 <div class="text-xs text-gray-500">Ref: {{ $registration->payment_reference }}</div>
+                            @endif
+                            @if ($registration->midtrans_redirect_url)
+                                <a href="{{ $registration->midtrans_redirect_url }}" target="_blank" class="mt-1 inline-flex text-xs font-semibold text-indigo-600 hover:text-indigo-700">Buka Pembayaran Midtrans</a>
                             @endif
                             @if ($registration->paymentProofUrl())
                                 <a href="{{ $registration->paymentProofUrl() }}" target="_blank" class="mt-1 inline-flex text-xs font-semibold text-blue-600 hover:text-blue-700">Lihat Bukti</a>
@@ -71,12 +82,19 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             @if ($registration->status === 'pending')
                                 <div class="flex flex-col items-end gap-2">
-                                    <form method="POST" action="{{ route('tenant-registrations.approve', $registration) }}">
-                                        @csrf
-                                        <button type="submit" class="rounded-lg bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700">
-                                            Aktifkan
-                                        </button>
-                                    </form>
+                                    @php
+                                        $isPaid = in_array($registration->midtrans_transaction_status, ['settlement', 'capture'], true);
+                                    @endphp
+                                    @if ($isPaid || ! $registration->midtrans_order_id)
+                                        <form method="POST" action="{{ route('tenant-registrations.approve', $registration) }}">
+                                            @csrf
+                                            <button type="submit" class="rounded-lg bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700">
+                                                Aktifkan
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Menunggu pembayaran Midtrans</span>
+                                    @endif
                                     <details class="w-full max-w-[220px] rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                                         <summary class="cursor-pointer list-none text-xs font-semibold text-red-700">
                                             Tolak

@@ -111,6 +111,37 @@
                 </div>
             </div>
 
+            <div class="space-y-4 border-t border-gray-100 pt-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Integrasi Midtrans</label>
+                    <p class="mt-1 text-xs text-gray-500">Aktifkan pembayaran otomatis tenant lewat Midtrans. Webhook: <code class="rounded bg-gray-100 px-1 py-0.5">/api/midtrans/webhook/tenant-subscription</code></p>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="midtrans_enabled" value="1" @checked(old('midtrans_enabled', $midtransEnabled)) class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        Aktifkan Midtrans
+                    </label>
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="midtrans_is_production" value="1" @checked(old('midtrans_is_production', $midtransIsProduction)) class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        Gunakan Production
+                    </label>
+                </div>
+                <div class="grid gap-4 md:grid-cols-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="midtrans_merchant_id">Merchant ID</label>
+                        <input id="midtrans_merchant_id" name="midtrans_merchant_id" type="text" value="{{ old('midtrans_merchant_id', $midtransMerchantId) }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="midtrans_client_key">Client Key</label>
+                        <input id="midtrans_client_key" name="midtrans_client_key" type="text" value="{{ old('midtrans_client_key', $midtransClientKey) }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="midtrans_server_key">Server Key</label>
+                        <input id="midtrans_server_key" name="midtrans_server_key" type="text" value="{{ old('midtrans_server_key', $midtransServerKey) }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    </div>
+                </div>
+            </div>
+
             <div class="flex items-center justify-end gap-3">
                 <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
             </div>

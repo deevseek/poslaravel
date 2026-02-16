@@ -44,4 +44,9 @@ class Tenant extends Model
     {
         return $this->hasOne(Subscription::class)->latestOfMany('start_date');
     }
+
+    public function registration(): HasOne
+    {
+        return $this->hasOne(TenantRegistration::class, 'tenant_id');
+    }
 }

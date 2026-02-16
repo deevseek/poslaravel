@@ -236,6 +236,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Berakhir</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perpanjang</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Pembayaran</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Database</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Dibuat</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
@@ -280,6 +281,16 @@
                                 <span class="text-gray-400">-</span>
                             @endif
                         </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            @if ($tenant->registration?->midtrans_order_id)
+                                <div class="text-xs text-gray-500">{{ $tenant->registration->midtrans_order_id }}</div>
+                                <span class="inline-flex items-center rounded-full bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700">
+                                    {{ strtoupper($tenant->registration->midtrans_transaction_status ?? 'PAID') }}
+                                </span>
+                            @else
+                                <span class="text-gray-400">Manual</span>
+                            @endif
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->database_name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->created_at?->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
@@ -294,7 +305,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada tenant terdaftar.</td>
+                        <td colspan="10" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada tenant terdaftar.</td>
                     </tr>
                 @endforelse
             </tbody>
