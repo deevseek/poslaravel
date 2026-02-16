@@ -45,6 +45,8 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Laporan Keuangan', 'slug' => 'finance.report'],
             ['name' => 'Kelola HRD', 'slug' => 'hrd.manage'],
             ['name' => 'Kelola Absensi', 'slug' => 'attendance.manage'],
+            ['name' => 'Ajukan Ijin', 'slug' => 'leave.request'],
+            ['name' => 'Setujui/Tolak Ijin', 'slug' => 'leave.approve'],
             ['name' => 'Kelola Payroll', 'slug' => 'payroll.manage'],
             ['name' => 'Lihat Laporan', 'slug' => 'report.view'],
             ['name' => 'Ekspor Laporan', 'slug' => 'report.export'],
@@ -154,6 +156,8 @@ class RolesAndPermissionsSeeder extends Seeder
                     'dashboard.view',
                     'hrd.manage',
                     'attendance.manage',
+                    'leave.request',
+                    'leave.approve',
                     'payroll.manage',
                     'report.view',
                     'settings.view',
@@ -165,6 +169,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => $permissions->only([
                     'dashboard.view',
                     'attendance.manage',
+                    'leave.request',
                 ])->pluck('id'),
             ],
             'payroll' => [

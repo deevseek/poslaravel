@@ -178,19 +178,19 @@ Route::middleware(['auth'])->group(function () {
 
 
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])
-        ->middleware(['feature:hrd', 'role:hrd,karyawan'])
+        ->middleware(['feature:hrd', 'can:leave.request|leave.approve'])
         ->name('leave-requests.index');
     Route::get('leave-requests/create', [LeaveRequestController::class, 'create'])
-        ->middleware(['feature:hrd', 'role:karyawan'])
+        ->middleware(['feature:hrd', 'can:leave.request'])
         ->name('leave-requests.create');
     Route::post('leave-requests', [LeaveRequestController::class, 'store'])
-        ->middleware(['feature:hrd', 'role:karyawan'])
+        ->middleware(['feature:hrd', 'can:leave.request'])
         ->name('leave-requests.store');
     Route::patch('leave-requests/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])
-        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->middleware(['feature:hrd', 'can:leave.approve'])
         ->name('leave-requests.approve');
     Route::patch('leave-requests/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])
-        ->middleware(['feature:hrd', 'can:hrd.manage'])
+        ->middleware(['feature:hrd', 'can:leave.approve'])
         ->name('leave-requests.reject');
 
     Route::resource('payrolls', PayrollController::class)

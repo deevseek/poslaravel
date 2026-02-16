@@ -14,13 +14,13 @@ class LeaveRequestController extends Controller
     {
         $user = $request->user();
 
-        return $user->can('hrd.manage') || $user->hasRole('karyawan');
+        return $user->can('leave.approve') || $user->can('leave.request');
     }
 
     public function create(Request $request): View
     {
         abort_unless($this->canAccessLeaveRequestPage($request), 403);
-        abort_if($request->user()->can('hrd.manage'), 403);
+        abort_if($request->user()->can('leave.approve'), 403);
 
         return view('leave-requests.create');
     }
@@ -30,7 +30,7 @@ class LeaveRequestController extends Controller
         $user = $request->user();
         abort_unless($this->canAccessLeaveRequestPage($request), 403);
 
-        $isHrd = $user->can('hrd.manage');
+        $isHrd = $user->can('leave.approve');
         $employee = $user->employee;
 
         $requests = LeaveRequest::with(['employee', 'approver'])
@@ -50,7 +50,7 @@ class LeaveRequestController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless($this->canAccessLeaveRequestPage($request), 403);
+        abort_unless($request->user()->can('leave.request'), 403);
 
         $employee = $request->user()?->employee;
 
@@ -87,7 +87,7 @@ class LeaveRequestController extends Controller
 
     public function approve(Request $request, LeaveRequest $leaveRequest): RedirectResponse
     {
-        abort_unless($request->user()->can('hrd.manage'), 403);
+        abort_unless($request->user()->can('leave.approve'), 403);
 
         if ($leaveRequest->status !== 'pending') {
             return back()->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
@@ -121,7 +121,7 @@ class LeaveRequestController extends Controller
 
     public function reject(Request $request, LeaveRequest $leaveRequest): RedirectResponse
     {
-        abort_unless($request->user()->can('hrd.manage'), 403);
+        abort_unless($request->user()->can('leave.approve'), 403);
 
         if ($leaveRequest->status !== 'pending') {
             return back()->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
