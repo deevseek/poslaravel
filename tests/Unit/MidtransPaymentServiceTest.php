@@ -43,7 +43,47 @@ class MidtransPaymentServiceTest extends TestCase
 
         $service->createTransaction($registration);
 
-        Http::assertSent(fn ($request) => $request->url() === 'https://app.midtrans.com/snap/v1/transactions');
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://app.midtrans.com/snap/v1/transactions'
+                && data_get($request->data(), 'callbacks.finish') === route('tenant-registrations.payment-finish');
+        });
+    }
+
+    public function test_create_transaction_uses_configured_finish_redirect_url(): void
+    {
+        $service = new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => false,
+                    Setting::MIDTRANS_SERVER_KEY => 'server-key',
+                    Setting::MIDTRANS_FINISH_REDIRECT_URL => 'https://example.test/custom-finish',
+                    default => $default,
+                };
+            }
+        };
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/redirect/123',
+            ], 200),
+        ]);
+
+        $registration = new TenantRegistration([
+            'id' => 1,
+            'name' => 'Tenant Demo',
+            'admin_name' => 'Admin Demo',
+            'email' => 'demo@example.com',
+            'phone' => '08123456789',
+            'plan_id' => 1,
+            'payment_amount' => 150000,
+        ]);
+
+        $service->createTransaction($registration);
+
+        Http::assertSent(fn ($request) => data_get($request->data(), 'callbacks.finish') === 'https://example.test/custom-finish');
     }
 
     public function test_fetch_transaction_status_uses_api_base_url_on_production(): void

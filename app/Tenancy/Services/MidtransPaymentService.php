@@ -39,6 +39,12 @@ class MidtransPaymentService
             ]],
         ];
 
+        if ($finishRedirectUrl = $this->finishRedirectUrl()) {
+            $payload['callbacks'] = [
+                'finish' => $finishRedirectUrl,
+            ];
+        }
+
         $response = $this->snapRequest()
             ->post('/snap/v1/transactions', $payload)
             ->throw()
@@ -121,5 +127,16 @@ class MidtransPaymentService
     protected function setting(string $key, mixed $default = null): mixed
     {
         return Setting::getValue($key, $default);
+    }
+
+    protected function finishRedirectUrl(): ?string
+    {
+        $configuredUrl = $this->setting(Setting::MIDTRANS_FINISH_REDIRECT_URL, config('services.midtrans.finish_redirect_url'));
+
+        if (filled($configuredUrl)) {
+            return (string) $configuredUrl;
+        }
+
+        return route('tenant-registrations.payment-finish');
     }
 }

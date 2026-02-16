@@ -32,6 +32,9 @@ Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
     ->middleware('central.domain')
     ->name('tenant-registrations.store');
+Route::get('tenant-registrations/payment-finish', [TenantRegistrationController::class, 'paymentFinish'])
+    ->middleware('central.domain')
+    ->name('tenant-registrations.payment-finish');
 
 Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
     ->name('services.progress')
