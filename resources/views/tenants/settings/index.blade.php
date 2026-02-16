@@ -114,7 +114,11 @@
             <div class="space-y-4 border-t border-gray-100 pt-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Integrasi Midtrans</label>
-                    <p class="mt-1 text-xs text-gray-500">Aktifkan pembayaran otomatis tenant lewat Midtrans. Webhook: <code class="rounded bg-gray-100 px-1 py-0.5">/api/midtrans/webhook/tenant-subscription</code></p>
+                    <p class="mt-1 text-xs text-gray-500">
+                        Aktifkan pembayaran otomatis tenant lewat Midtrans.
+                        Isi <span class="font-semibold">Payment Notification URL</span> di dashboard Midtrans dengan:
+                        <code class="rounded bg-gray-100 px-1 py-0.5">{{ route('midtrans.webhook.tenant-subscription') }}</code>
+                    </p>
                 </div>
                 <div class="grid gap-4 md:grid-cols-2">
                     <label class="flex items-center gap-2 text-sm text-gray-700">
