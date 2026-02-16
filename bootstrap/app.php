@@ -11,6 +11,7 @@ use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\RoleMiddleware;
 use App\Tenancy\Middleware\EnsureSubscriptionActive;
 use App\Tenancy\Middleware\InitializeTenant;
+use App\Tenancy\Middleware\RestrictExpiredSubscriptionAccess;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'tenant' => InitializeTenant::class,
             'subscription.active' => EnsureSubscriptionActive::class,
+            'subscription.restrict' => RestrictExpiredSubscriptionAccess::class,
         ]);
 
         $middleware->web(prepend: [
