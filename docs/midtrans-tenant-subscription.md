@@ -61,6 +61,10 @@ Pastikan cron/scheduler aktif:
 4. Sistem menerima webhook (atau sinkronisasi scheduler).
 5. Jika status transaksi sudah paid (`settlement` atau `capture` accepted), tenant diprovision otomatis dan status registrasi menjadi approved.
 
+Catatan endpoint Snap:
+- Production: `https://app.midtrans.com/snap/v1/transactions`
+- Sandbox: `https://app.sandbox.midtrans.com/snap/v1/transactions`
+
 ## 5) Checklist Troubleshooting
 
 - Webhook URL salah/tidak bisa diakses publik.

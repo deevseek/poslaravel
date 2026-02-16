@@ -1,0 +1,73 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Models\Setting;
+use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Services\MidtransPaymentService;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class MidtransPaymentServiceTest extends TestCase
+{
+    public function test_create_transaction_uses_snap_app_base_url_on_production(): void
+    {
+        $service = new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => true,
+                    Setting::MIDTRANS_SERVER_KEY => 'server-key',
+                    default => $default,
+                };
+            }
+        };
+
+        Http::fake([
+            'https://app.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token',
+                'redirect_url' => 'https://app.midtrans.com/snap/v2/vtweb/redirect/123',
+            ], 200),
+        ]);
+
+        $registration = new TenantRegistration([
+            'id' => 1,
+            'name' => 'Tenant Demo',
+            'admin_name' => 'Admin Demo',
+            'email' => 'demo@example.com',
+            'phone' => '08123456789',
+            'plan_id' => 1,
+            'payment_amount' => 150000,
+        ]);
+
+        $service->createTransaction($registration);
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://app.midtrans.com/snap/v1/transactions');
+    }
+
+    public function test_fetch_transaction_status_uses_api_base_url_on_production(): void
+    {
+        $service = new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => true,
+                    Setting::MIDTRANS_SERVER_KEY => 'server-key',
+                    default => $default,
+                };
+            }
+        };
+
+        Http::fake([
+            'https://api.midtrans.com/v2/ORDER-123/status' => Http::response([
+                'transaction_status' => 'pending',
+            ], 200),
+        ]);
+
+        $service->fetchTransactionStatus('ORDER-123');
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.midtrans.com/v2/ORDER-123/status');
+    }
+}
