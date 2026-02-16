@@ -102,6 +102,7 @@ class TenantRegistrationController extends Controller
     public function index(): View
     {
         $registrations = TenantRegistration::with('plan')
+            ->where('status', '!=', 'rejected')
             ->latest()
             ->paginate(10);
 
@@ -139,13 +140,9 @@ class TenantRegistrationController extends Controller
             Storage::disk('public')->delete($tenantRegistration->payment_proof_path);
         }
 
-        $tenantRegistration->update([
-            'status' => 'rejected',
-            'rejected_at' => now(),
-            'admin_note' => $validated['admin_note'] ?? null,
-        ]);
+        $tenantRegistration->delete();
 
-        return back()->with('success', 'Pendaftaran ditolak.');
+        return back()->with('success', 'Pendaftaran ditolak dan dihapus permanen.');
     }
 
     protected function registerAndCreateTransaction(Request $request, MidtransPaymentService $midtrans): TenantRegistration|RedirectResponse
