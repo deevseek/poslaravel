@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 detStatus.textContent = 'Arahkan wajah ke dalam kotak';
             }
 
-            if (faceRecognitionEnabled && isCameraReady) {
+            if (faceRecognitionEnabled) {
                 autoScan();
             }
 
@@ -323,9 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isScanning || isSubmitting) return;
 
         if (!hasSelectedShift()) {
-            if (!isAuto) {
-                detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
-            }
+            detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
             return;
         }
 
