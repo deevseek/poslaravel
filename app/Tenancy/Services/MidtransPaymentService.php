@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Tenancy\Services;
+
+use App\Models\Setting;
+use App\Tenancy\Models\TenantRegistration;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class MidtransPaymentService
+{
+    public function isEnabled(): bool
+    {
+        return filter_var($this->setting(Setting::MIDTRANS_ENABLED, config('services.midtrans.enabled')), FILTER_VALIDATE_BOOL)
+            && filled($this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')))
+            && filled($this->setting(Setting::MIDTRANS_MERCHANT_ID, config('services.midtrans.merchant_id')));
+    }
+
+    public function createTransaction(TenantRegistration $registration): array
+    {
+        $orderId = $registration->midtrans_order_id ?: $this->generateOrderId($registration);
+
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => (int) round((float) $registration->payment_amount),
+            ],
+            'customer_details' => [
+                'first_name' => $registration->admin_name ?: $registration->name,
+                'email' => $registration->email,
+                'phone' => $registration->phone,
+            ],
+            'item_details' => [[
+                'id' => (string) $registration->plan_id,
+                'name' => 'Langganan Tenant - '.$registration->plan?->name,
+                'price' => (int) round((float) $registration->payment_amount),
+                'quantity' => 1,
+            ]],
+        ];
+
+        $response = $this->request()
+            ->post('/snap/v1/transactions', $payload)
+            ->throw()
+            ->json();
+
+        return [
+            'order_id' => $orderId,
+            'token' => $response['token'] ?? null,
+            'redirect_url' => $response['redirect_url'] ?? null,
+            'payload' => $response,
+        ];
+    }
+
+    public function fetchTransactionStatus(string $orderId): array
+    {
+        return $this->request()
+            ->get("/v2/{$orderId}/status")
+            ->throw()
+            ->json();
+    }
+
+    public function verifyNotificationSignature(array $payload): bool
+    {
+        $signature = $payload['signature_key'] ?? null;
+        $orderId = $payload['order_id'] ?? null;
+        $statusCode = $payload['status_code'] ?? null;
+        $grossAmount = $payload['gross_amount'] ?? null;
+
+        if (! $signature || ! $orderId || ! $statusCode || ! $grossAmount) {
+            return false;
+        }
+
+        $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')));
+
+        return hash_equals($expected, $signature);
+    }
+
+    public function isPaidStatus(?string $transactionStatus, ?string $fraudStatus = null): bool
+    {
+        $status = Str::lower((string) $transactionStatus);
+        $fraud = Str::lower((string) $fraudStatus);
+
+        if ($status === 'settlement') {
+            return true;
+        }
+
+        return $status === 'capture' && in_array($fraud, ['', 'accept'], true);
+    }
+
+    protected function generateOrderId(TenantRegistration $registration): string
+    {
+        return 'TENANT-'.$registration->id.'-'.strtoupper(Str::random(8));
+    }
+
+    protected function request(): PendingRequest
+    {
+        $baseUrl = filter_var($this->setting(Setting::MIDTRANS_IS_PRODUCTION, config('services.midtrans.is_production')), FILTER_VALIDATE_BOOL)
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+
+        return Http::baseUrl($baseUrl)
+            ->acceptJson()
+            ->withBasicAuth($this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')), '');
+    }
+
+    protected function setting(string $key, mixed $default = null): mixed
+    {
+        return Setting::getValue($key, $default);
+    }
+}

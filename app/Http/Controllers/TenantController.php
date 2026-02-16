@@ -29,7 +29,7 @@ class TenantController extends Controller
         $status = $filters['status'] ?? null;
         $planId = $filters['plan_id'] ?? null;
 
-        $tenantsQuery = Tenant::with(['plan', 'latestSubscription'])
+        $tenantsQuery = Tenant::with(['plan', 'latestSubscription', 'registration'])
             ->when($search, function ($query, string $search): void {
                 $query->where(function ($subQuery) use ($search): void {
                     $subQuery

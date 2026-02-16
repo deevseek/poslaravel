@@ -37,6 +37,11 @@ class Setting extends Model
     public const TENANT_PAYMENT_BANK_NAME = 'tenant_payment_bank_name';
     public const TENANT_PAYMENT_ACCOUNT_NAME = 'tenant_payment_account_name';
     public const TENANT_PAYMENT_ACCOUNT_NUMBER = 'tenant_payment_account_number';
+    public const MIDTRANS_ENABLED = 'midtrans_enabled';
+    public const MIDTRANS_IS_PRODUCTION = 'midtrans_is_production';
+    public const MIDTRANS_MERCHANT_ID = 'midtrans_merchant_id';
+    public const MIDTRANS_SERVER_KEY = 'midtrans_server_key';
+    public const MIDTRANS_CLIENT_KEY = 'midtrans_client_key';
 
     protected $fillable = [
         'key',

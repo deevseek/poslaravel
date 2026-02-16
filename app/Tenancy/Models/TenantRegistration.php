@@ -15,11 +15,21 @@ class TenantRegistration extends Model
         'email',
         'phone',
         'plan_id',
+        'tenant_id',
         'status',
         'payment_method',
         'payment_reference',
         'payment_amount',
         'payment_proof_path',
+        'midtrans_order_id',
+        'midtrans_transaction_status',
+        'midtrans_payment_type',
+        'midtrans_transaction_id',
+        'midtrans_snap_token',
+        'midtrans_redirect_url',
+        'midtrans_paid_at',
+        'payment_checked_at',
+        'payment_payload',
         'password_encrypted',
         'approved_at',
         'rejected_at',
@@ -29,6 +39,9 @@ class TenantRegistration extends Model
     protected $casts = [
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
+        'midtrans_paid_at' => 'datetime',
+        'payment_checked_at' => 'datetime',
+        'payment_payload' => 'array',
         'payment_amount' => 'decimal:2',
     ];
 
@@ -40,6 +53,11 @@ class TenantRegistration extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
+
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
     }
 
     public function paymentProofUrl(): ?string
