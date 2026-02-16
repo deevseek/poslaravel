@@ -51,10 +51,17 @@ class MidtransPaymentService
             ->throw()
             ->json();
 
+        $token = $response['token'] ?? null;
+        $redirectUrl = $response['redirect_url'] ?? null;
+
+        if (! filled($redirectUrl) && filled($token)) {
+            $redirectUrl = $this->buildRedirectUrlFromToken($token);
+        }
+
         return [
             'order_id' => $orderId,
-            'token' => $response['token'] ?? null,
-            'redirect_url' => $response['redirect_url'] ?? null,
+            'token' => $token,
+            'redirect_url' => $redirectUrl,
             'payload' => $response,
         ];
     }
@@ -157,5 +164,14 @@ class MidtransPaymentService
         $planName = trim((string) ($registration->plan?->name ?: 'Paket Tenant'));
 
         return trim(Str::limit('Langganan - '.$planName, 50, ''));
+    }
+
+    protected function buildRedirectUrlFromToken(string $token): string
+    {
+        $baseUrl = filter_var($this->setting(Setting::MIDTRANS_IS_PRODUCTION, config('services.midtrans.is_production')), FILTER_VALIDATE_BOOL)
+            ? 'https://app.midtrans.com'
+            : 'https://app.sandbox.midtrans.com';
+
+        return rtrim($baseUrl, '/').'/snap/v2/vtweb/'.$token;
     }
 }
