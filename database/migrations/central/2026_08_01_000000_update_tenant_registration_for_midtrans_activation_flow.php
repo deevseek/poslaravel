@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->text('address')->nullable()->after('phone');
         });
 
-        DB::statement("ALTER TABLE tenant_registrations MODIFY COLUMN status ENUM('pending_payment', 'paid', 'active', 'rejected') NOT NULL DEFAULT 'pending_payment'");
+        DB::statement("ALTER TABLE tenant_registrations MODIFY COLUMN status ENUM('pending', 'approved', 'pending_payment', 'paid', 'active', 'rejected') NOT NULL DEFAULT 'pending'");
 
         DB::table('tenant_registrations')
             ->where('status', 'pending')
@@ -21,10 +21,14 @@ return new class extends Migration {
         DB::table('tenant_registrations')
             ->where('status', 'approved')
             ->update(['status' => 'active']);
+
+        DB::statement("ALTER TABLE tenant_registrations MODIFY COLUMN status ENUM('pending_payment', 'paid', 'active', 'rejected') NOT NULL DEFAULT 'pending_payment'");
     }
 
     public function down(): void
     {
+        DB::statement("ALTER TABLE tenant_registrations MODIFY COLUMN status ENUM('pending', 'approved', 'pending_payment', 'paid', 'active', 'rejected') NOT NULL DEFAULT 'pending_payment'");
+
         DB::table('tenant_registrations')
             ->where('status', 'pending_payment')
             ->update(['status' => 'pending']);
