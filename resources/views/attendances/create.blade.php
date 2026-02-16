@@ -157,6 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isWithinRadius = false;
     let gpsReady = false;
     let autoScanTimer = null;
+    let isCameraReady = false;
 
     function redirectToIndex() {
         stopAutoScan();
@@ -264,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
             video.srcObject = s;
             video.onloadedmetadata = () => {
                 video.play();
+                isCameraReady = true;
                 drawOverlay();
                 initGPS();
                 syncShiftRequirementStatus();
@@ -315,7 +317,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ================= IDENTIFY ================= */
-    async function identify() {
+    async function identify(options = {}) {
+        const { isAuto = false } = options;
+
         if (isScanning || isSubmitting) return;
 
         if (!hasSelectedShift()) {
@@ -325,7 +329,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!gpsReady || !isWithinRadius) {
             detStatus.textContent = 'Lokasi belum valid';
-            setTimeout(redirectToIndex, 1200);
+            if (!isAuto) {
+                setTimeout(redirectToIndex, 1200);
+            }
             return;
         }
 
@@ -399,14 +405,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         autoScanTimer = setInterval(() => {
             if (!isScanning && !isSubmitting) {
-                identify();
+                identify({ isAuto: true });
             }
         }, 4000);
     }
 
     captureBtn.addEventListener('click', e => {
         e.preventDefault();
-        identify();
+        identify({ isAuto: false });
     });
 
     shiftInput?.addEventListener('change', syncShiftRequirementStatus);
