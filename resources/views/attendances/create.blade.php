@@ -71,6 +71,16 @@
                 </div>
 
                 <div>
+                    <label class="block text-sm font-bold mb-1">Shift</label>
+                    <select name="shift_number" required class="w-full rounded-lg border-gray-300">
+                        <option value="" selected>Pilih shift terlebih dahulu</option>
+                        @for ($i = 1; $i <= $shiftCount; $i++)
+                            <option value="{{ $i }}">Shift {{ $i }}</option>
+                        @endfor
+                    </select>
+                </div>
+
+                <div>
                     <label class="block text-sm font-bold mb-1">Karyawan</label>
                     <select id="employee_id" name="employee_id" required
                             class="w-full rounded-lg border-gray-300">
@@ -88,15 +98,6 @@
                            class="w-full rounded-lg border-gray-300">
                 </div>
 
-                <div>
-                    <label class="block text-sm font-bold mb-1">Shift</label>
-                    <select name="shift_number" required class="w-full rounded-lg border-gray-300">
-                        <option value="" selected>Pilih shift terlebih dahulu</option>
-                        @for ($i = 1; $i <= $shiftCount; $i++)
-                            <option value="{{ $i }}">Shift {{ $i }}</option>
-                        @endfor
-                    </select>
-                </div>
 
                 <div>
                     <label class="block text-sm font-bold mb-1">Waktu</label>
