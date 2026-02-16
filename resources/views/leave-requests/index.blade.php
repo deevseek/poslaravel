@@ -6,7 +6,7 @@
         </div>
         @if ($canCreateLeaveRequest)
             <a href="{{ route('leave-requests.create') }}" class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
-                Create Ijin
+                Ajukan Ijin
             </a>
         @endif
     </div>
