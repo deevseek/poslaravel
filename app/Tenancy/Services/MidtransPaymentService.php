@@ -39,7 +39,7 @@ class MidtransPaymentService
             ]],
         ];
 
-        $response = $this->request()
+        $response = $this->snapRequest()
             ->post('/snap/v1/transactions', $payload)
             ->throw()
             ->json();
@@ -54,7 +54,7 @@ class MidtransPaymentService
 
     public function fetchTransactionStatus(string $orderId): array
     {
-        return $this->request()
+        return $this->apiRequest()
             ->get("/v2/{$orderId}/status")
             ->throw()
             ->json();
@@ -93,12 +93,26 @@ class MidtransPaymentService
         return 'TENANT-'.$registration->id.'-'.strtoupper(Str::random(8));
     }
 
-    protected function request(): PendingRequest
+    protected function snapRequest(): PendingRequest
+    {
+        $baseUrl = filter_var($this->setting(Setting::MIDTRANS_IS_PRODUCTION, config('services.midtrans.is_production')), FILTER_VALIDATE_BOOL)
+            ? 'https://app.midtrans.com'
+            : 'https://app.sandbox.midtrans.com';
+
+        return $this->requestWithBaseUrl($baseUrl);
+    }
+
+    protected function apiRequest(): PendingRequest
     {
         $baseUrl = filter_var($this->setting(Setting::MIDTRANS_IS_PRODUCTION, config('services.midtrans.is_production')), FILTER_VALIDATE_BOOL)
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com';
 
+        return $this->requestWithBaseUrl($baseUrl);
+    }
+
+    protected function requestWithBaseUrl(string $baseUrl): PendingRequest
+    {
         return Http::baseUrl($baseUrl)
             ->acceptJson()
             ->withBasicAuth($this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')), '');
