@@ -98,13 +98,11 @@ class TenantRegistrationController extends Controller
 
         Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
 
-        $response = back()->with('success', 'Pendaftaran diterima. Lanjutkan pembayaran agar tenant aktif otomatis setelah status Midtrans terverifikasi.');
-
         if ($registration->midtrans_redirect_url) {
-            $response = $response->with('payment_url', $registration->midtrans_redirect_url);
+            return redirect()->away($registration->midtrans_redirect_url);
         }
 
-        return $response;
+        return back()->with('success', 'Pendaftaran diterima. Lanjutkan pembayaran agar tenant aktif otomatis setelah status Midtrans terverifikasi.');
     }
 
     public function index(): View
