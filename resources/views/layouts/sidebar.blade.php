@@ -116,10 +116,12 @@
                 $hasPayrollFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll');
                 $canManageHrd = auth()->user()->can('hrd.manage');
                 $canViewAttendance = auth()->user()->can('attendance.manage') || auth()->user()->can('hrd.manage');
+                $canRequestLeave = auth()->user()->can('leave.request');
+                $canApproveLeave = auth()->user()->can('leave.approve');
                 $canManagePayroll = auth()->user()->can('payroll.manage');
             @endphp
 
-            @if(($hasHrdFeature && ($canManageHrd || $canViewAttendance)) || ($hasPayrollFeature && $canManagePayroll))
+            @if(($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave)) || ($hasPayrollFeature && $canManagePayroll))
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
                     <div class="space-y-1">
@@ -140,6 +142,9 @@
                                     <i class="fas fa-eye text-base"></i>
                                     <span>Absensi</span>
                                 </a>
+                            @endif
+
+                            @if($canRequestLeave || $canApproveLeave)
                                 <a href="{{ route('leave-requests.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('leave-requests.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                                     <i class="fas fa-file-signature text-base"></i>
                                     <span>Pengajuan Ijin</span>

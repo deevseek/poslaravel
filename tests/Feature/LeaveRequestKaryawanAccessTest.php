@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Employee;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,12 +13,19 @@ class LeaveRequestKaryawanAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_karyawan_can_open_leave_request_pages_without_attendance_permission(): void
+    public function test_karyawan_can_open_leave_request_pages_with_leave_request_permission(): void
     {
         $karyawanRole = Role::create([
             'name' => 'Karyawan',
             'slug' => 'karyawan',
         ]);
+
+        $leaveRequestPermission = Permission::create([
+            'name' => 'Ajukan Ijin',
+            'slug' => 'leave.request',
+        ]);
+
+        $karyawanRole->permissions()->attach($leaveRequestPermission);
 
         $user = User::factory()->create();
         $user->roles()->attach($karyawanRole);
@@ -36,12 +44,19 @@ class LeaveRequestKaryawanAccessTest extends TestCase
             ->assertOk();
     }
 
-    public function test_karyawan_can_submit_leave_request_without_attendance_permission(): void
+    public function test_karyawan_can_submit_leave_request_with_leave_request_permission(): void
     {
         $karyawanRole = Role::create([
             'name' => 'Karyawan',
             'slug' => 'karyawan',
         ]);
+
+        $leaveRequestPermission = Permission::create([
+            'name' => 'Ajukan Ijin',
+            'slug' => 'leave.request',
+        ]);
+
+        $karyawanRole->permissions()->attach($leaveRequestPermission);
 
         $user = User::factory()->create();
         $user->roles()->attach($karyawanRole);
