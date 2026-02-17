@@ -1,4 +1,31 @@
 <x-app-layout title="Detail Karyawan">
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            .employee-id-card-print,
+            .employee-id-card-print * {
+                visibility: visible;
+            }
+
+            .employee-id-card-print {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+
+            .employee-id-card-page-break {
+                break-before: page;
+                page-break-before: always;
+            }
+        }
+    </style>
+
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Detail Karyawan</h1>
@@ -16,6 +43,7 @@
             @feature('payroll')
                 <a href="{{ route('payrolls.create', ['employee_id' => $employee->id]) }}" class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">Catat Payroll</a>
             @endfeature
+            <button type="button" onclick="window.print()" class="rounded-lg border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">Cetak ID Card</button>
             <a href="{{ route('employees.index') }}" class="text-sm font-semibold text-blue-600 hover:text-blue-700">Kembali ke daftar</a>
         </div>
     </div>
@@ -25,6 +53,75 @@
             {{ session('success') }}
         </div>
     @endif
+
+    <div class="mb-8 grid gap-6 xl:grid-cols-2 employee-id-card-print">
+        <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-950 p-6 text-white shadow-xl aspect-[3/4] max-w-sm mx-auto w-full">
+            <div class="absolute -top-14 -right-14 h-44 w-44 rounded-full bg-cyan-400/20 blur-2xl"></div>
+            <div class="absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-fuchsia-500/20 blur-2xl"></div>
+
+            <div class="relative flex h-full flex-col">
+                <div class="mb-4 flex items-start justify-between">
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-slate-200/90">Employee ID Card</p>
+                        <h2 class="mt-1 text-lg font-semibold">{{ config('app.name') }}</h2>
+                    </div>
+                    <span class="rounded-full border border-white/30 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider {{ $employee->is_active ? 'bg-emerald-500/20 text-emerald-100' : 'bg-slate-500/20 text-slate-100' }}">
+                        {{ $employee->is_active ? 'Aktif' : 'Nonaktif' }}
+                    </span>
+                </div>
+
+                <div class="mx-auto mt-1 h-40 w-32 overflow-hidden rounded-xl border-2 border-white/30 bg-white/10 shadow-lg">
+                    <img src="{{ $employeePhotoUrl }}" alt="Foto {{ $employee->name }}" class="h-full w-full object-cover">
+                </div>
+
+                <div class="mt-4 space-y-2">
+                    <p class="text-xl font-bold leading-tight">{{ $employee->name }}</p>
+                    <p class="text-sm text-slate-100/90">{{ $employee->position ?? 'Karyawan' }}</p>
+                </div>
+
+                <div class="mt-5 grid grid-cols-2 gap-3 text-xs">
+                    <div class="rounded-lg border border-white/20 bg-white/10 p-2">
+                        <p class="text-slate-200/80">ID Karyawan</p>
+                        <p class="mt-1 font-semibold">EMP-{{ str_pad((string) $employee->id, 5, '0', STR_PAD_LEFT) }}</p>
+                    </div>
+                    <div class="rounded-lg border border-white/20 bg-white/10 p-2">
+                        <p class="text-slate-200/80">Bergabung</p>
+                        <p class="mt-1 font-semibold">{{ $employee->join_date?->format('d-m-Y') ?? '-' }}</p>
+                    </div>
+                    <div class="col-span-2 rounded-lg border border-white/20 bg-white/10 p-2">
+                        <p class="text-slate-200/80">Kontak</p>
+                        <p class="mt-1 font-semibold break-all">{{ $employee->email ?? '-' }}</p>
+                        <p class="font-medium">{{ $employee->phone ?? '-' }}</p>
+                    </div>
+                </div>
+
+                <p class="mt-auto pt-4 text-[11px] text-slate-200/80">Alamat: {{ $employee->address ?? '-' }}</p>
+            </div>
+        </div>
+
+        <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-slate-800 shadow-xl aspect-[3/4] max-w-sm mx-auto w-full employee-id-card-page-break">
+            <div class="absolute -top-10 right-0 h-32 w-32 rounded-full bg-indigo-100 blur-xl"></div>
+            <div class="absolute -bottom-10 left-0 h-32 w-32 rounded-full bg-cyan-100 blur-xl"></div>
+
+            <div class="relative flex h-full flex-col items-center text-center">
+                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">Scan QR untuk identitas karyawan</p>
+                <h3 class="mt-2 text-lg font-semibold">Verifikasi Digital</h3>
+
+                <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <img src="{{ $qrCodeUrl }}" alt="QR Code {{ $employee->name }}" class="h-56 w-56 object-contain">
+                </div>
+
+                <p class="mt-4 text-sm text-slate-600">Saat dipindai, QR membuka halaman identitas karyawan yang tervalidasi.</p>
+                <p class="mt-2 break-all rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">{{ $identityUrl }}</p>
+
+                <div class="mt-auto w-full rounded-xl bg-slate-900 p-3 text-left text-xs text-slate-100">
+                    <p class="font-semibold">{{ $employee->name }}</p>
+                    <p>{{ $employee->position ?? 'Karyawan' }}</p>
+                    <p>EMP-{{ str_pad((string) $employee->id, 5, '0', STR_PAD_LEFT) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-3">
