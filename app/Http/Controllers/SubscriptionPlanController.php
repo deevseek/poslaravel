@@ -35,6 +35,7 @@ class SubscriptionPlanController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', 'max:50', 'unique:subscription_plans,code'],
             'price' => ['required', 'numeric', 'min:0'],
+            'discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'billing_cycle' => ['required', 'string', 'max:50'],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', Rule::in($featureValues)],
@@ -46,6 +47,7 @@ class SubscriptionPlanController extends Controller
             'name' => $validated['name'],
             'code' => $validated['code'],
             'price' => $validated['price'],
+            'discount_percentage' => $validated['discount_percentage'] ?? 0,
             'billing_cycle' => $validated['billing_cycle'],
             'features' => $features ?: null,
         ]);
@@ -71,6 +73,7 @@ class SubscriptionPlanController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', 'max:50', Rule::unique('subscription_plans', 'code')->ignore($subscriptionPlan->id)],
             'price' => ['required', 'numeric', 'min:0'],
+            'discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'billing_cycle' => ['required', 'string', 'max:50'],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', Rule::in($featureValues)],
@@ -82,6 +85,7 @@ class SubscriptionPlanController extends Controller
             'name' => $validated['name'],
             'code' => $validated['code'],
             'price' => $validated['price'],
+            'discount_percentage' => $validated['discount_percentage'] ?? 0,
             'billing_cycle' => $validated['billing_cycle'],
             'features' => $features ?: null,
         ]);

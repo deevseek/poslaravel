@@ -265,8 +265,18 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             <p class="text-slate-400 text-xs mt-1 uppercase tracking-wider">{{ $plan->billing_cycle }}</p>
                         </div>
                         
-                        <div class="flex items-baseline gap-1 mb-6">
-                            <span class="text-4xl font-bold text-white">Rp {{ number_format($plan->price, 0, ',', '.') }}</span>
+                        <div class="mb-6">
+                            @if ($plan->has_discount)
+                                <p class="text-sm text-slate-400 line-through">Rp {{ number_format($plan->price, 0, ',', '.') }}</p>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-4xl font-bold text-white">Rp {{ number_format($plan->discounted_price, 0, ',', '.') }}</span>
+                                    <span class="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">-{{ rtrim(rtrim(number_format((float) $plan->discount_percentage, 2, '.', ''), '0'), '.') }}%</span>
+                                </div>
+                            @else
+                                <div class="flex items-baseline gap-1">
+                                    <span class="text-4xl font-bold text-white">Rp {{ number_format($plan->price, 0, ',', '.') }}</span>
+                                </div>
+                            @endif
                         </div>
 
                         <ul class="space-y-4 mb-8 flex-1">
@@ -397,8 +407,14 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                     <select id="plan_id" name="plan_id" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none appearance-none cursor-pointer" required>
                                         <option value="">-- Pilih Paket Berlangganan --</option>
                                         @foreach ($plans as $plan)
-                                            <option value="{{ $plan->id }}" data-price="{{ (int) round((float) $plan->price) }}" @selected(old('plan_id') == $plan->id)>
-                                                {{ $plan->name }} - Rp {{ number_format($plan->price, 0, ',', '.') }}
+                                            <option
+                                                value="{{ $plan->id }}"
+                                                data-price="{{ (int) round((float) $plan->discounted_price) }}"
+                                                data-original-price="{{ (int) round((float) $plan->price) }}"
+                                                data-discount-percentage="{{ (float) ($plan->discount_percentage ?? 0) }}"
+                                                @selected(old('plan_id') == $plan->id)
+                                            >
+                                                {{ $plan->name }} - Rp {{ number_format($plan->discounted_price, 0, ',', '.') }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -412,6 +428,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Harga Total</label>
                                     <input id="total_price_display" type="text" value="Pilih paket terlebih dahulu" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white/90 focus:outline-none" readonly>
+                                    <p id="total_price_original_display" class="mt-2 text-xs text-slate-400"></p>
                                 </div>
                                 <div class="md:col-span-2">
                                     <div class="rounded-xl border border-blue-500/20 bg-blue-900/10 p-4 text-xs text-slate-300">
@@ -463,6 +480,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
     <script>
         const planSelect = document.getElementById('plan_id');
         const totalPriceDisplay = document.getElementById('total_price_display');
+        const totalPriceOriginalDisplay = document.getElementById('total_price_original_display');
         const registrationForm = document.getElementById('tenant-registration-form');
         const submitButton = document.getElementById('tenant-registration-submit');
         const submitLabel = document.getElementById('tenant-registration-submit-label');
@@ -472,9 +490,14 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             const updateTotalPrice = () => {
                 const selected = planSelect.options[planSelect.selectedIndex];
                 const price = Number(selected?.dataset?.price || 0);
+                const originalPrice = Number(selected?.dataset?.originalPrice || 0);
+                const discountPercentage = Number(selected?.dataset?.discountPercentage || 0);
 
                 if (! price) {
                     totalPriceDisplay.value = 'Pilih paket terlebih dahulu';
+                    if (totalPriceOriginalDisplay) {
+                        totalPriceOriginalDisplay.textContent = '';
+                    }
                     return;
                 }
 
@@ -483,6 +506,18 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     currency: 'IDR',
                     maximumFractionDigits: 0,
                 }).format(price);
+
+                if (totalPriceOriginalDisplay) {
+                    if (discountPercentage > 0 && originalPrice > price) {
+                        totalPriceOriginalDisplay.innerHTML = `Harga normal <span class="line-through">${new Intl.NumberFormat('id-ID', {
+                            style: 'currency',
+                            currency: 'IDR',
+                            maximumFractionDigits: 0,
+                        }).format(originalPrice)}</span> (Diskon ${discountPercentage}%)`;
+                    } else {
+                        totalPriceOriginalDisplay.textContent = '';
+                    }
+                }
             };
 
             planSelect.addEventListener('change', updateTotalPrice);

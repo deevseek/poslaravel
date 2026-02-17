@@ -40,6 +40,15 @@
                     @enderror
                 </div>
                 <div>
+                    <label class="block text-sm font-semibold text-gray-700" for="discount_percentage">Diskon (%)</label>
+                    <input type="number" id="discount_percentage" name="discount_percentage" value="{{ old('discount_percentage', 0) }}" min="0" max="100" step="0.01"
+                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="0">
+                    <p class="mt-1 text-xs text-gray-500">Isi persentase diskon dari harga normal (contoh: 10 untuk diskon 10%).</p>
+                    @error('discount_percentage')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
                     <label class="block text-sm font-semibold text-gray-700" for="billing_cycle">Siklus Tagihan</label>
                     <input type="text" id="billing_cycle" name="billing_cycle" value="{{ old('billing_cycle') }}" required
                         class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="bulanan, tahunan">
