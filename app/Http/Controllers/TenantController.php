@@ -353,6 +353,40 @@ class TenantController extends Controller
             }
         }
 
-        return $matchedTenants;
+        if ($matchedTenants->isEmpty()) {
+            return $matchedTenants;
+        }
+
+        $latestEventsByTenantUser = [];
+        $tenantOnlineStatus = [];
+
+        TenantAuthLog::query()
+            ->whereIn('tenant_id', $matchedTenants->pluck('id'))
+            ->latest('occurred_at')
+            ->latest('id')
+            ->get(['tenant_id', 'tenant_user_id', 'event'])
+            ->each(function (TenantAuthLog $log) use (&$latestEventsByTenantUser, &$tenantOnlineStatus): void {
+                if (! $log->tenant_user_id) {
+                    return;
+                }
+
+                $userSessionKey = $log->tenant_id.'-'.$log->tenant_user_id;
+
+                if (array_key_exists($userSessionKey, $latestEventsByTenantUser)) {
+                    return;
+                }
+
+                $latestEventsByTenantUser[$userSessionKey] = $log->event;
+
+                if ($log->event === 'login') {
+                    $tenantOnlineStatus[$log->tenant_id] = true;
+                }
+            });
+
+        return $matchedTenants->map(function (Tenant $tenant) use ($tenantOnlineStatus) {
+            $tenant->setAttribute('is_online', (bool) ($tenantOnlineStatus[$tenant->id] ?? false));
+
+            return $tenant;
+        });
     }
 }

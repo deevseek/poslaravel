@@ -53,8 +53,12 @@
                 <div class="rounded-lg border border-emerald-100 bg-emerald-50/30 p-4">
                     <h3 class="text-sm font-semibold text-gray-900">{{ $activeTenant->name }}</h3>
                     <p class="text-xs text-gray-600">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
-                    <div class="mt-2 inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-[11px] font-semibold text-green-700">
-                        Aktif
+                    <div class="mt-2 inline-flex items-center rounded-full px-2 py-1 text-[11px] font-semibold"
+                         @class([
+                             'bg-green-50 text-green-700' => (bool) ($activeTenant->is_online ?? false),
+                             'bg-gray-100 text-gray-600' => ! (bool) ($activeTenant->is_online ?? false),
+                         ])>
+                        {{ (bool) ($activeTenant->is_online ?? false) ? 'Aktif' : 'Logout / Tidak Aktif' }}
                     </div>
                 </div>
             @empty
