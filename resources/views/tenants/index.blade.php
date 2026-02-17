@@ -5,14 +5,14 @@
             <p class="text-gray-600">Kelola tenant yang terhubung dengan sistem POS.</p>
         </div>
         <div class="flex items-center gap-3">
-            <form action="{{ route('tenants.sync-migrations') }}" method="POST" onsubmit="return confirm('Jalankan sinkronisasi tabel untuk semua tenant?')">
+            <form action="{{ route('tenants.sync-migrations') }}" method="POST" data-confirm="Jalankan sinkronisasi tabel untuk semua tenant?">
                 @csrf
                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
                     🔄
                     <span>Sinkronkan Tabel Tenant</span>
                 </button>
             </form>
-            <form action="{{ route('tenants.sync-roles') }}" method="POST" onsubmit="return confirm('Jalankan sinkronisasi role untuk semua tenant?')">
+            <form action="{{ route('tenants.sync-roles') }}" method="POST" data-confirm="Jalankan sinkronisasi role untuk semua tenant?">
                 @csrf
                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
                     🧩
@@ -299,7 +299,7 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="flex items-center justify-end gap-2">
                                 <a href="{{ route('tenants.edit', $tenant) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">Kelola</a>
-                                <form action="{{ route('tenants.reset-database', $tenant) }}" method="POST" onsubmit="return confirm('Reset database tenant ini? Data yang tersisa hanya user, role, dan pengaturan toko.')">
+                                <form action="{{ route('tenants.reset-database', $tenant) }}" method="POST" data-confirm="Reset database tenant ini? Data yang tersisa hanya user, role, dan pengaturan toko.">
                                     @csrf
                                     <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Reset DB</button>
                                 </form>

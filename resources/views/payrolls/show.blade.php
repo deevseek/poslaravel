@@ -8,7 +8,7 @@
             @permission('payroll.manage')
                 <a href="{{ route('payrolls.edit', $payroll) }}" class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">Edit Payroll</a>
                 <a href="{{ route('payrolls.slip', $payroll) }}" class="rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Cetak Slip Gaji</a>
-                <form action="{{ route('payrolls.destroy', $payroll) }}" method="POST" onsubmit="return confirm('Hapus data payroll ini?')">
+                <form action="{{ route('payrolls.destroy', $payroll) }}" method="POST" data-confirm="Hapus data payroll ini?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Hapus</button>

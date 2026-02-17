@@ -44,7 +44,7 @@
             <div class="flex items-center gap-2">
                 <a href="{{ route('services.receipt', $service) }}" class="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50">Cetak Tanda Terima</a>
                 @can('service.delete')
-                    <form action="{{ route('services.destroy', $service) }}" method="POST" onsubmit="return confirm('Hapus service ini?')">
+                    <form action="{{ route('services.destroy', $service) }}" method="POST" data-confirm="Hapus service ini?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="rounded-lg bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 border border-red-200 shadow-sm hover:bg-red-100">Hapus Service</button>
@@ -197,7 +197,7 @@
                                                     @if ($service->status !== \App\Models\Service::STATUS_BATAL)
                                                         <button type="submit"
                                                             form="delete-item-{{ $item->id }}"
-                                                            onclick="return confirm('Hapus sparepart ini dari service?')"
+                                                            data-confirm="Hapus sparepart ini dari service?"
                                                             class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase text-red-600 hover:bg-red-100">
                                                             Hapus
                                                         </button>

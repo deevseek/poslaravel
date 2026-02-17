@@ -153,7 +153,7 @@
                                     <a href="{{ route('products.edit', $product) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">Edit</a>
                                 @endcan
                                 @can('inventory.delete')
-                                    <form action="{{ route('products.destroy', $product) }}" method="POST" onsubmit="return confirm('Hapus produk ini?')">
+                                    <form action="{{ route('products.destroy', $product) }}" method="POST" data-confirm="Hapus produk ini?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Hapus</button>
