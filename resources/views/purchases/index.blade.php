@@ -119,7 +119,7 @@
                                 <div class="flex flex-col gap-2">
                                     @permission('purchase.delete')
                                         <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
-                                            onsubmit="return confirm('Yakin ingin menghapus pembelian ini?')">
+                                            data-confirm="Yakin ingin menghapus pembelian ini?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"

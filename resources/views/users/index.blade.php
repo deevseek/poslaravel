@@ -43,7 +43,7 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="flex items-center justify-end gap-2">
                                 <a href="{{ route('users.edit', $user) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">Edit</a>
-                                <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Hapus user ini?')">
+                                <form action="{{ route('users.destroy', $user) }}" method="POST" data-confirm="Hapus user ini?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Hapus</button>

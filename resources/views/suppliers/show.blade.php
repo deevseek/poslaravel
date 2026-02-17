@@ -37,7 +37,7 @@
         </div>
         <div class="flex items-center gap-3 pt-2">
             <a href="{{ route('suppliers.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali</a>
-            <form action="{{ route('suppliers.destroy', $supplier) }}" method="POST" onsubmit="return confirm('Hapus supplier ini?')">
+            <form action="{{ route('suppliers.destroy', $supplier) }}" method="POST" data-confirm="Hapus supplier ini?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Hapus</button>

@@ -120,7 +120,7 @@
                                 </a>
                             @else
                                 <form action="{{ route('stock-movements.opname.finalize', $opname) }}" method="POST"
-                                    onsubmit="return confirm('Finalisasi stock opname ini? Stok akan disesuaikan.');">
+                                    data-confirm="Finalisasi stock opname ini? Stok akan disesuaikan.">
                                     @csrf
                                     <button type="submit"
                                         class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">

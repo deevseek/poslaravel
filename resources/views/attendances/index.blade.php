@@ -68,8 +68,11 @@
 
     @if (session('attendance_dialog'))
         <script>
-            window.addEventListener('DOMContentLoaded', () => {
-                alert(@json(session('attendance_dialog')));
+            window.addEventListener('codex:dialogs-ready', () => {
+                window.appDialogs?.alert(@json(session('attendance_dialog')), {
+                    title: 'Informasi Absensi',
+                    confirmText: 'Mengerti',
+                });
             });
         </script>
     @endif

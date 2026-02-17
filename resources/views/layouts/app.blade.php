@@ -95,5 +95,134 @@
         </div>
     @endif
 
+
+    <div id="app-modern-dialog" class="pointer-events-none fixed inset-0 z-[90] hidden items-center justify-center px-4" aria-live="assertive">
+        <div data-overlay class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div class="absolute -top-16 right-0 h-40 w-40 rounded-full bg-indigo-500/15 blur-3xl"></div>
+            <div class="absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-fuchsia-500/15 blur-3xl"></div>
+
+            <div class="relative">
+                <div id="app-modern-dialog-icon" class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200">
+                    <i class="fas fa-circle-info text-xl"></i>
+                </div>
+                <h3 id="app-modern-dialog-title" class="text-center text-xl font-bold text-slate-900">Konfirmasi Aksi</h3>
+                <p id="app-modern-dialog-message" class="mt-2 text-center text-sm leading-relaxed text-slate-600"></p>
+
+                <div class="mt-6 flex items-center justify-center gap-3">
+                    <button type="button" id="app-modern-dialog-cancel" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">Batal</button>
+                    <button type="button" id="app-modern-dialog-confirm" class="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-300/40 transition hover:opacity-95">Lanjutkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const modal = document.getElementById('app-modern-dialog');
+            if (!modal) return;
+
+            const titleEl = document.getElementById('app-modern-dialog-title');
+            const messageEl = document.getElementById('app-modern-dialog-message');
+            const confirmBtn = document.getElementById('app-modern-dialog-confirm');
+            const cancelBtn = document.getElementById('app-modern-dialog-cancel');
+            const iconEl = document.getElementById('app-modern-dialog-icon');
+            const overlayEl = modal.querySelector('[data-overlay]');
+
+            let resolver = null;
+
+            const closeDialog = (result = false) => {
+                modal.classList.add('hidden', 'pointer-events-none');
+                modal.classList.remove('flex');
+                if (resolver) resolver(result);
+                resolver = null;
+            };
+
+            const openDialog = ({ type = 'confirm', title, message, confirmText = 'Lanjutkan', cancelText = 'Batal' }) => {
+                titleEl.textContent = title || (type === 'alert' ? 'Informasi' : 'Konfirmasi Aksi');
+                messageEl.textContent = message || 'Apakah Anda yakin ingin melanjutkan?';
+                confirmBtn.textContent = confirmText;
+                cancelBtn.textContent = cancelText;
+
+                if (type === 'alert') {
+                    cancelBtn.classList.add('hidden');
+                    iconEl.innerHTML = '<i class="fas fa-circle-check text-xl"></i>';
+                } else {
+                    cancelBtn.classList.remove('hidden');
+                    iconEl.innerHTML = '<i class="fas fa-triangle-exclamation text-xl"></i>';
+                }
+
+                modal.classList.remove('hidden', 'pointer-events-none');
+                modal.classList.add('flex');
+
+                return new Promise((resolve) => {
+                    resolver = resolve;
+                });
+            };
+
+            window.appDialogs = {
+                confirm: (message, options = {}) => openDialog({ type: 'confirm', message, ...options }),
+                alert: (message, options = {}) => openDialog({ type: 'alert', message, confirmText: options.confirmText || 'OK', ...options }),
+            };
+
+            confirmBtn.addEventListener('click', () => closeDialog(true));
+            cancelBtn.addEventListener('click', () => closeDialog(false));
+            overlayEl.addEventListener('click', () => closeDialog(false));
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    closeDialog(false);
+                }
+            });
+
+            document.addEventListener('submit', async (event) => {
+                const form = event.target;
+                if (!(form instanceof HTMLFormElement)) return;
+
+                if (form.dataset.confirmBypass === '1') {
+                    delete form.dataset.confirmBypass;
+                    return;
+                }
+
+                const message = event.submitter?.dataset.confirm || form.dataset.confirm;
+                if (!message) return;
+
+                event.preventDefault();
+                const isConfirmed = await window.appDialogs.confirm(message, {
+                    title: 'Mohon Konfirmasi',
+                    confirmText: 'Ya, Lanjutkan',
+                    cancelText: 'Batalkan',
+                });
+
+                if (isConfirmed) {
+                    form.dataset.confirmBypass = '1';
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit(event.submitter || undefined);
+                    } else {
+                        form.submit();
+                    }
+                }
+            }, true);
+
+            document.addEventListener('click', async (event) => {
+                const trigger = event.target.closest('a[data-confirm]');
+                if (!trigger) return;
+
+                event.preventDefault();
+                const message = trigger.dataset.confirm;
+                const ok = await window.appDialogs.confirm(message, {
+                    title: 'Mohon Konfirmasi',
+                    confirmText: 'Ya, Lanjutkan',
+                    cancelText: 'Batalkan',
+                });
+
+                if (ok && trigger.href) {
+                    window.location.href = trigger.href;
+                }
+            });
+
+            window.dispatchEvent(new Event('codex:dialogs-ready'));
+        })();
+    </script>
+
 </body>
 </html>
