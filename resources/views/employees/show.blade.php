@@ -60,10 +60,15 @@
             <div class="absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-fuchsia-500/20 blur-2xl"></div>
 
             <div class="relative flex h-full flex-col">
-                <div class="mb-4 flex items-start justify-between">
-                    <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-200/90">Employee ID Card</p>
-                        <h2 class="mt-1 text-lg font-semibold">{{ config('app.name') }}</h2>
+                <div class="mb-4 flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        @if ($storeLogoUrl)
+                            <img src="{{ $storeLogoUrl }}" alt="Logo {{ $storeName }}" class="h-10 w-10 rounded-lg bg-white/90 object-contain p-1">
+                        @endif
+                        <div>
+                            <p class="text-xs uppercase tracking-[0.22em] text-slate-200/90">Nama Toko</p>
+                            <h2 class="mt-1 text-lg font-semibold">{{ $storeName }}</h2>
+                        </div>
                     </div>
                     <span class="rounded-full border border-white/30 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider {{ $employee->is_active ? 'bg-emerald-500/20 text-emerald-100' : 'bg-slate-500/20 text-slate-100' }}">
                         {{ $employee->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -85,8 +90,8 @@
                         <p class="mt-1 font-semibold">EMP-{{ str_pad((string) $employee->id, 5, '0', STR_PAD_LEFT) }}</p>
                     </div>
                     <div class="rounded-lg border border-white/20 bg-white/10 p-2">
-                        <p class="text-slate-200/80">Bergabung</p>
-                        <p class="mt-1 font-semibold">{{ $employee->join_date?->format('d-m-Y') ?? '-' }}</p>
+                        <p class="text-slate-200/80">Alamat</p>
+                        <p class="mt-1 font-semibold">{{ $employee->address ?? '-' }}</p>
                     </div>
                     <div class="col-span-2 rounded-lg border border-white/20 bg-white/10 p-2">
                         <p class="text-slate-200/80">Kontak</p>
@@ -94,8 +99,6 @@
                         <p class="font-medium">{{ $employee->phone ?? '-' }}</p>
                     </div>
                 </div>
-
-                <p class="mt-auto pt-4 text-[11px] text-slate-200/80">Alamat: {{ $employee->address ?? '-' }}</p>
             </div>
         </div>
 
