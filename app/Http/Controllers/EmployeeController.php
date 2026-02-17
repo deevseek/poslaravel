@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -142,7 +143,27 @@ class EmployeeController extends Controller
     {
         $employee->load('payrolls', 'user');
 
-        return view('employees.show', compact('employee'));
+        $identityUrl = URL::signedRoute('employees.identity', ['employee' => $employee->id], null, false);
+        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=' . urlencode($identityUrl);
+
+        $employeePhotoUrl = $employee->face_recognition_scan_path
+            ? Storage::url($employee->face_recognition_scan_path)
+            : 'https://ui-avatars.com/api/?name=' . urlencode($employee->name) . '&background=0f172a&color=ffffff&size=512';
+
+        return view('employees.show', compact('employee', 'identityUrl', 'qrCodeUrl', 'employeePhotoUrl'));
+    }
+
+    public function identity(Employee $employee): View
+    {
+        abort_unless(request()->hasValidSignature(), 403);
+
+        $employee->load('user');
+
+        $employeePhotoUrl = $employee->face_recognition_scan_path
+            ? Storage::url($employee->face_recognition_scan_path)
+            : 'https://ui-avatars.com/api/?name=' . urlencode($employee->name) . '&background=0f172a&color=ffffff&size=512';
+
+        return view('employees.identity', compact('employee', 'employeePhotoUrl'));
     }
 
     public function edit(Employee $employee): View

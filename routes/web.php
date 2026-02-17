@@ -158,6 +158,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('finances/export-pdf', 'exportPdf')->name('finances.export.pdf')->middleware(['feature:finance', 'can:finance.report']);
     });
 
+    Route::get('employees/{employee}/identity', [EmployeeController::class, 'identity'])
+        ->middleware(['feature:hrd', 'can:hrd.manage', 'signed:relative'])
+        ->name('employees.identity');
     Route::resource('employees', EmployeeController::class)
         ->middleware(['feature:hrd', 'can:hrd.manage']);
     Route::get('hrd', [HrdDashboardController::class, 'index'])
