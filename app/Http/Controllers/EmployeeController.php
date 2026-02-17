@@ -152,9 +152,17 @@ class EmployeeController extends Controller
 
         $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
         $storeLogo = Setting::getValue(Setting::STORE_LOGO_PATH);
-        $storeLogoUrl = $storeLogo
-            ? (Str::startsWith($storeLogo, ['http://', 'https://']) ? $storeLogo : Storage::url($storeLogo))
-            : null;
+        $storeLogoUrl = null;
+
+        if ($storeLogo) {
+            if (Str::startsWith($storeLogo, ['http://', 'https://'])) {
+                $storeLogoUrl = $storeLogo;
+            } elseif (Str::startsWith($storeLogo, ['/storage/', 'storage/'])) {
+                $storeLogoUrl = asset(ltrim($storeLogo, '/'));
+            } else {
+                $storeLogoUrl = Storage::url($storeLogo);
+            }
+        }
 
         return view('employees.show', compact(
             'employee',
