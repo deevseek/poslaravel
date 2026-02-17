@@ -150,7 +150,20 @@ class EmployeeController extends Controller
             ? Storage::url($employee->face_recognition_scan_path)
             : 'https://ui-avatars.com/api/?name=' . urlencode($employee->name) . '&background=0f172a&color=ffffff&size=512';
 
-        return view('employees.show', compact('employee', 'identityUrl', 'qrCodeUrl', 'employeePhotoUrl'));
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storeLogo = Setting::getValue(Setting::STORE_LOGO_PATH);
+        $storeLogoUrl = $storeLogo
+            ? (Str::startsWith($storeLogo, ['http://', 'https://']) ? $storeLogo : Storage::url($storeLogo))
+            : null;
+
+        return view('employees.show', compact(
+            'employee',
+            'identityUrl',
+            'qrCodeUrl',
+            'employeePhotoUrl',
+            'storeName',
+            'storeLogoUrl',
+        ));
     }
 
     public function identity(Employee $employee): View
