@@ -66,7 +66,6 @@
                             <img src="{{ $storeLogoUrl }}" alt="Logo {{ $storeName }}" class="h-10 w-10 rounded-lg bg-white/90 object-contain p-1">
                         @endif
                         <div>
-                            <p class="text-xs uppercase tracking-[0.22em] text-slate-200/90">Nama Toko</p>
                             <h2 class="mt-1 text-lg font-semibold">{{ $storeName }}</h2>
                         </div>
                     </div>
