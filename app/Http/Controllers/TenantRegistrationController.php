@@ -186,7 +186,7 @@ class TenantRegistrationController extends Controller
             'status' => 'pending_payment',
             'payment_method' => 'midtrans',
             'payment_reference' => null,
-            'payment_amount' => $plan->price,
+            'payment_amount' => $plan->discounted_price,
             'payment_proof_path' => null,
             'password_encrypted' => Crypt::encryptString($validated['password']),
         ]);

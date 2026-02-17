@@ -29,6 +29,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Kode</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Harga</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Diskon</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Siklus</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Fitur</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
@@ -40,8 +41,14 @@
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $plan->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $plan->code }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
-                            Rp {{ number_format($plan->price, 0, ',', '.') }}
+                            @if ($plan->has_discount)
+                                <p class="text-xs text-gray-400 line-through">Rp {{ number_format($plan->price, 0, ',', '.') }}</p>
+                                <p class="font-semibold text-green-700">Rp {{ number_format($plan->discounted_price, 0, ',', '.') }}</p>
+                            @else
+                                Rp {{ number_format($plan->price, 0, ',', '.') }}
+                            @endif
                         </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ rtrim(rtrim(number_format((float) $plan->discount_percentage, 2, '.', ''), '0'), '.') }}%</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $plan->billing_cycle }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             @if (! empty($plan->feature_labels))
@@ -67,7 +74,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada paket langganan.</td>
+                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada paket langganan.</td>
                     </tr>
                 @endforelse
             </tbody>
