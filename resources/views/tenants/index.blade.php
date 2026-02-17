@@ -40,8 +40,7 @@
     <div class="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between gap-3">
             <div>
-                <h2 class="text-lg font-semibold text-gray-900">Tenant Aktif untuk User Saat Ini</h2>
-                <p class="text-sm text-gray-600">Daftar tenant aktif yang memiliki user ID {{ auth()->id() }}.</p>
+                <h2 class="text-lg font-semibold text-gray-900">Tenant Aktif</h2>
             </div>
             <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                 {{ $activeTenantsForUser->count() }} tenant
