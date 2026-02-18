@@ -929,11 +929,19 @@ Representasi purchase item pada response.
 
 ## Products
 
-Modul ini digunakan untuk mengelola data produk.
+Modul ini digunakan untuk mengelola data produk, termasuk harga (manual/persentase), stok, kategori, dan ringkasan refund garansi.
 
-### Data Object
+### Endpoint
 
-Representasi produk pada response.
+- `GET /products` → daftar produk (dengan pagination)
+- `GET /products/{id}` → detail 1 produk
+- `POST /products` → tambah produk
+- `PUT /products/{id}` / `PATCH /products/{id}` → ubah produk
+- `DELETE /products/{id}` → hapus produk
+
+### Data Object (Product)
+
+Representasi object produk utama pada response:
 
 ```json
 {
@@ -958,16 +966,24 @@ Representasi produk pada response.
 }
 ```
 
-### List Products
+---
+
+### 1) List Products
 
 `GET /products`
 
-**Query Parameters (Opsional)**
-- `search` (string): pencarian berdasarkan `name` atau `sku`.
-- `category_id` (integer): filter kategori.
-- `per_page` (integer, default 15): jumlah data per halaman.
+#### Query Parameters (Opsional)
+- `search` (string): cari `name` / `sku` (case-insensitive).
+- `category_id` (integer): filter per kategori.
+- `refund_scope` (string): isi `warranty_refund` untuk menampilkan produk yang punya histori refund sparepart garansi.
+- `per_page` (integer, default `15`): jumlah data per halaman.
 
-**Response**
+#### Contoh Request
+```bash
+curl -X GET "https://<domain>/api/v1/products?search=keyboard&refund_scope=warranty_refund&per_page=10"   -H "Authorization: Bearer <token>"
+```
+
+#### Response 200
 ```json
 {
   "data": [
@@ -989,16 +1005,18 @@ Representasi produk pada response.
       "category": {
         "id": 3,
         "name": "Aksesoris"
-      }
+      },
+      "warranty_refund_service_count": 2,
+      "warranty_refund_quantity": "4"
     }
   ],
   "meta": {
     "current_page": 1,
     "last_page": 4,
-    "per_page": 15,
-    "total": 56,
+    "per_page": 10,
+    "total": 32,
     "from": 1,
-    "to": 15
+    "to": 10
   },
   "links": {
     "first": "https://<domain>/api/v1/products?page=1",
@@ -1009,11 +1027,23 @@ Representasi produk pada response.
 }
 ```
 
-### Detail Product
+> Catatan:
+> - Data diurutkan dari terbaru (`latest`) berdasarkan `created_at`.
+> - `warranty_refund_service_count` = jumlah service unik (distinct `reference`) untuk refund sparepart garansi.
+> - `warranty_refund_quantity` = total quantity stok masuk dari refund sparepart garansi.
+
+---
+
+### 2) Detail Product
 
 `GET /products/{id}`
 
-**Response**
+#### Contoh Request
+```bash
+curl -X GET "https://<domain>/api/v1/products/12"   -H "Authorization: Bearer <token>"
+```
+
+#### Response 200
 ```json
 {
   "data": {
@@ -1034,16 +1064,41 @@ Representasi produk pada response.
     "category": {
       "id": 3,
       "name": "Aksesoris"
-    }
+    },
+    "stock_movements": [
+      {
+        "id": 301,
+        "product_id": 12,
+        "type": "in",
+        "source": "service",
+        "reference": "SRV-2026-0098",
+        "quantity": 2,
+        "note": "Refund sparepart garansi - LCD",
+        "created_at": "2026-04-19T10:22:00.000000Z"
+      }
+    ]
+  },
+  "meta": {
+    "barcode_value": "KBD-2503-0001",
+    "barcode_url": "https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=KBD-2503-0001",
+    "qr_url": "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=KBD-2503-0001",
+    "warranty_refund_service_count": 2,
+    "warranty_refund_quantity": 4
   }
 }
 ```
 
-### Create Product
+> Catatan:
+> - Detail memuat relasi `category` dan maksimal 5 `stock_movements` terbaru.
+> - Jika SKU kosong, `barcode_value` otomatis jadi `PROD-{id}`.
+
+---
+
+### 3) Create Product
 
 `POST /products`
 
-**Request Body**
+#### Request Body
 ```json
 {
   "category_id": 3,
@@ -1059,16 +1114,29 @@ Representasi produk pada response.
 }
 ```
 
-**Validasi & Aturan**
+#### Validasi & Aturan
 - `category_id` wajib dan harus ada di tabel categories.
-- `name` wajib, maksimal 255 karakter.
-- `sku` opsional, unik. Jika tidak diisi, sistem akan membuatkan otomatis berdasarkan kategori.
-- `pricing_mode` wajib: `manual` atau `percentage`.
-- Jika `pricing_mode` = `manual`, maka `price` wajib.
-- Jika `pricing_mode` = `percentage`, maka `cost_price` dan `margin_percentage` wajib, `cost_price` > 0, dan `price` akan dihitung otomatis.
-- `stock` wajib dan minimum 0.
+- `name` wajib, string, maksimum 255 karakter.
+- `sku` opsional, unik. Jika kosong, sistem auto-generate SKU berbasis kategori.
+- `pricing_mode` wajib: `manual` / `percentage`.
+- Jika `pricing_mode = manual`: `price` wajib, `margin_percentage` akan menjadi `null`.
+- Jika `pricing_mode = percentage`: `cost_price` dan `margin_percentage` wajib, `cost_price > 0`, lalu `price` dihitung otomatis.
+- `stock` wajib integer, minimum 0.
+- `warranty_days` opsional integer minimum 0.
 
-**Response (201)**
+#### Contoh Request
+```bash
+curl -X POST "https://<domain>/api/v1/products"   -H "Authorization: Bearer <token>"   -H "Content-Type: application/json"   -d '{
+    "category_id": 3,
+    "name": "Keyboard Mechanical",
+    "pricing_mode": "percentage",
+    "cost_price": 350000,
+    "margin_percentage": 40,
+    "stock": 25
+  }'
+```
+
+#### Response 201
 ```json
 {
   "data": {
@@ -1078,23 +1146,25 @@ Representasi produk pada response.
     "sku": "KBD-2503-0001",
     "cost_price": "350000.00",
     "avg_cost": "0.00",
-    "price": "525000.00",
-    "pricing_mode": "manual",
-    "margin_percentage": null,
+    "price": "490000.00",
+    "pricing_mode": "percentage",
+    "margin_percentage": "40.00",
     "stock": 25,
-    "warranty_days": 180,
-    "description": "Switch blue",
+    "warranty_days": null,
+    "description": null,
     "created_at": "2025-03-10T08:00:00.000000Z",
     "updated_at": "2025-03-10T08:00:00.000000Z"
   }
 }
 ```
 
-### Update Product
+---
+
+### 4) Update Product
 
 `PUT /products/{id}` atau `PATCH /products/{id}`
 
-**Request Body (Contoh)**
+#### Request Body (Contoh)
 ```json
 {
   "pricing_mode": "percentage",
@@ -1104,13 +1174,13 @@ Representasi produk pada response.
 }
 ```
 
-**Validasi & Aturan**
-- Semua field bersifat opsional, namun akan divalidasi jika dikirim.
-- Jika `pricing_mode` berubah menjadi `manual`, `margin_percentage` akan diset `null`.
-- Jika `pricing_mode` = `percentage` dan `margin_percentage` tersedia, `price` dihitung ulang otomatis dari `cost_price` dan `margin_percentage`.
+#### Validasi & Aturan
+- Semua field bersifat opsional (`sometimes`) tapi akan divalidasi jika dikirim.
 - `sku` harus unik terhadap produk lain.
+- Jika `pricing_mode` berubah ke `manual`, `margin_percentage` akan diset `null`.
+- Jika mode `percentage` dan `margin_percentage` tersedia, `price` dihitung ulang otomatis dari `cost_price` + `margin_percentage`.
 
-**Response**
+#### Response 200
 ```json
 {
   "data": {
@@ -1136,14 +1206,49 @@ Representasi produk pada response.
 }
 ```
 
-### Delete Product
+---
+
+### 5) Delete Product
 
 `DELETE /products/{id}`
 
-**Response**
+#### Response 200
 ```json
 {
   "message": "Deleted."
+}
+```
+
+---
+
+### Error Response (Umum)
+
+#### 401 Unauthorized
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+#### 404 Not Found
+```json
+{
+  "message": "No query results for model [App\Models\Product] 999"
+}
+```
+
+#### 422 Validation Error
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "category_id": [
+      "The category id field is required."
+    ],
+    "pricing_mode": [
+      "The selected pricing mode is invalid."
+    ]
+  }
 }
 ```
 
