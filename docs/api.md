@@ -218,6 +218,273 @@ Authorization: Bearer <token>
 Content-Type: application/json
 ```
 
+## Modul Absensi (Attendances)
+
+Resource absensi tersedia di endpoint `/attendances` dengan metode CRUD:
+
+- `GET /attendances` (list)
+- `POST /attendances` (create/check-in/check-out)
+- `GET /attendances/{id}` (detail)
+- `PUT/PATCH /attendances/{id}` (update)
+- `DELETE /attendances/{id}` (delete)
+
+### Catatan Penting
+
+- Semua endpoint berada di bawah prefix `/api/v1` dan wajib Bearer token.
+- Data response `attendance` memuat relasi `employee.user`.
+- `shift_number` saat create/check-in-check-out menerima nilai `1`, `2`, atau `3`.
+- Validasi shift tetap mengikuti konfigurasi shift aktif tenant.
+- Face recognition di endpoint create:
+  - **wajib** jika `Setting::faceRecognitionEnabled()` aktif.
+  - **opsional** jika fitur face recognition dimatikan.
+- Lokasi absensi wajib berada dalam radius maksimal **20 meter** dari koordinat toko (`STORE_LATITUDE` dan `STORE_LONGITUDE`).
+
+### 1) List Attendances
+
+`GET /attendances`
+
+**Query Parameter (Opsional)**
+- `search` (string): mencari di kolom `employee_id`, `attendance_date`, `status`, `method`.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 15,
+      "employee_id": 4,
+      "attendance_date": "2026-03-15",
+      "check_in_time": "08:02",
+      "check_out_time": "17:05",
+      "method": "face_recognition",
+      "status": "Hadir",
+      "late_minutes": 2,
+      "note": "Masuk normal",
+      "shift_number": 1,
+      "employee": {
+        "id": 4,
+        "name": "Budi",
+        "user": {
+          "id": 7,
+          "name": "Budi",
+          "email": "budi@example.com"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/attendances?page=1",
+    "last": "https://<domain>/api/v1/attendances?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+### 2) Create Attendance (Check-in / Check-out)
+
+`POST /attendances`
+
+Endpoint ini menangani **dua mode** lewat field `attendance_type`:
+- `checkin`: membuat data absensi baru.
+- `checkout`: melengkapi `check_out_time` dari data check-in pada hari & shift terkait.
+
+**Body (checkin)**
+```json
+{
+  "attendance_type": "checkin",
+  "employee_id": 4,
+  "attendance_date": "2026-03-15",
+  "shift_number": 1,
+  "check_in_time": "08:05",
+  "note": "Masuk",
+  "face_recognition_snapshot": "data:image/jpeg;base64,/9j/4AAQSk...",
+  "location_latitude": -6.2001,
+  "location_longitude": 106.8168
+}
+```
+
+**Body (checkout)**
+```json
+{
+  "attendance_type": "checkout",
+  "employee_id": 4,
+  "shift_number": 1,
+  "note": "Pulang",
+  "face_recognition_snapshot": "data:image/jpeg;base64,/9j/4AAQSk...",
+  "location_latitude": -6.2001,
+  "location_longitude": 106.8168
+}
+```
+
+**Validasi utama**
+- `attendance_type`: `checkin` atau `checkout`.
+- `employee_id`: harus sama dengan employee dari akun login.
+- `attendance_date`: wajib saat `checkin`.
+- `check_in_time`: wajib saat `checkin`, format `H:i`.
+- `check_out_time`: tidak boleh dikirim saat `checkin`.
+- `face_recognition_snapshot`: format data URL base64 `png/jpeg/jpg/webp`.
+- `location_latitude`, `location_longitude`: koordinat valid.
+
+**Business rule utama**
+- Check-in maksimal **30 menit sebelum jam mulai shift**.
+- Jika check-in melewati jam shift, `status` menjadi `Terlambat` dan `late_minutes` terhitung otomatis.
+- Check-out hanya bisa jika data check-in tersedia dan belum checkout.
+- Untuk mode checkout, `attendance_date` otomatis memakai tanggal hari ini.
+
+**Response 201 (checkin sukses)**
+```json
+{
+  "message": "Absensi berhasil dicatat dengan metode face recognition.",
+  "data": {
+    "id": 16,
+    "employee_id": 4,
+    "attendance_date": "2026-03-15",
+    "check_in_time": "08:05",
+    "check_out_time": null,
+    "method": "face_recognition",
+    "status": "Terlambat",
+    "late_minutes": 5,
+    "note": "Masuk",
+    "shift_number": 1
+  }
+}
+```
+
+**Response 200 (checkout sukses)**
+```json
+{
+  "message": "Checkout berhasil dicatat dengan metode face recognition.",
+  "data": {
+    "id": 16,
+    "employee_id": 4,
+    "attendance_date": "2026-03-15",
+    "check_in_time": "08:05",
+    "check_out_time": "17:10",
+    "method": "face_recognition",
+    "status": "Hadir",
+    "late_minutes": 5,
+    "note": "Pulang",
+    "shift_number": 1
+  }
+}
+```
+
+**Contoh error validasi (422)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "employee_id": [
+      "Akun login belum terhubung dengan data karyawan."
+    ]
+  }
+}
+```
+
+Kemungkinan pesan validasi lain:
+- `Wajah tidak sesuai dengan akun login`
+- `Pengenalan wajah karyawan belum terdaftar...`
+- `Anda belum melakukan check-in`
+- `Anda sudah melakukan check-out hari ini`
+- `Absensi untuk karyawan, tanggal, dan shift tersebut sudah ada.`
+- `Check-in maksimal 30 menit sebelum jam mulai shift.`
+- `Anda berada di luar radius absensi (maksimal 20 meter).`
+
+**Contoh error Face API (502)**
+```json
+{
+  "message": "Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi."
+}
+```
+
+### 3) Detail Attendance
+
+`GET /attendances/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 16,
+    "employee_id": 4,
+    "attendance_date": "2026-03-15",
+    "check_in_time": "08:05",
+    "check_out_time": "17:10",
+    "method": "face_recognition",
+    "status": "Hadir",
+    "late_minutes": 5,
+    "note": "Pulang",
+    "shift_number": 1,
+    "employee": {
+      "id": 4,
+      "name": "Budi",
+      "user": {
+        "id": 7,
+        "name": "Budi",
+        "email": "budi@example.com"
+      }
+    }
+  }
+}
+```
+
+### 4) Update Attendance
+
+`PUT /attendances/{id}` atau `PATCH /attendances/{id}`
+
+**Body (contoh)**
+```json
+{
+  "check_in_time": "08:00",
+  "check_out_time": "17:00",
+  "note": "Koreksi admin"
+}
+```
+
+**Perilaku update**
+- Bisa update field: `employee_id`, `attendance_date`, `shift_number`, `check_in_time`, `check_out_time`, `method`, `status`, `late_minutes`, `note`.
+- Jika `check_in_time` + `check_out_time` diisi, maka `check_out_time` harus setelah `check_in_time`.
+- Jika `check_in_time` berubah, maka `late_minutes` dan `status` dihitung ulang otomatis berdasar jadwal shift.
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 16,
+    "employee_id": 4,
+    "attendance_date": "2026-03-15",
+    "check_in_time": "08:00",
+    "check_out_time": "17:00",
+    "method": "face_recognition",
+    "status": "Hadir",
+    "late_minutes": 0,
+    "note": "Koreksi admin",
+    "shift_number": 1
+  }
+}
+```
+
+### 5) Delete Attendance
+
+`DELETE /attendances/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Data absensi berhasil dihapus."
+}
+```
+
 ## Modul Pembelanjaan (Purchases)
 
 Modul pembelanjaan terdiri dari 2 resource utama:

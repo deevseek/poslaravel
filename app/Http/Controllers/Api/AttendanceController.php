@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 class AttendanceController extends BaseApiResourceController
 {
     private const MAX_EARLY_CHECKIN_MINUTES = 30;
+    private const FACE_MISMATCH_MESSAGE = 'Wajah tidak sesuai dengan akun login';
 
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
@@ -67,6 +68,8 @@ class AttendanceController extends BaseApiResourceController
 
     public function store(Request $request): JsonResponse
     {
+        $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
+
         $validated = $request->validate([
             'attendance_type' => ['required', Rule::in(['checkin', 'checkout'])],
             'employee_id' => ['required', 'exists:employees,id'],
@@ -75,7 +78,7 @@ class AttendanceController extends BaseApiResourceController
             'check_in_time' => ['required_if:attendance_type,checkin', 'nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i', 'prohibited_if:attendance_type,checkin'],
             'note' => ['nullable', 'string', 'max:500'],
-            'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\/(png|jpeg|jpg|webp);base64,/'],
+            'face_recognition_snapshot' => [$faceRecognitionEnabled ? 'required' : 'nullable', 'string', 'regex:/^data:image\/(png|jpeg|jpg|webp);base64,/'],
             'location_latitude' => ['required', 'numeric', 'between:-90,90'],
             'location_longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
@@ -89,85 +92,87 @@ class AttendanceController extends BaseApiResourceController
 
         if ((int) $validated['employee_id'] !== (int) $authEmployeeId) {
             throw ValidationException::withMessages([
-                'face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login',
+                'face_recognition_snapshot' => self::FACE_MISMATCH_MESSAGE,
             ]);
         }
 
         $employee = Employee::find($authEmployeeId);
 
-        if (! $employee?->face_recognition_registered_at) {
+        if ($faceRecognitionEnabled && ! $employee?->face_recognition_registered_at) {
             throw ValidationException::withMessages([
                 'employee_id' => 'Pengenalan wajah karyawan belum terdaftar. Silakan daftar terlebih dahulu di profil karyawan.',
             ]);
         }
 
-        try {
-            if (! $this->faceRecognition->health()) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError('unavailable'),
+        if ($faceRecognitionEnabled) {
+            try {
+                if (! $this->faceRecognition->health()) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError('unavailable'),
+                    ]);
+                }
+
+                $identification = $this->faceRecognition->identifyFace(
+                    $validated['face_recognition_snapshot']
+                );
+
+                $facesDetected = $identification['faces_detected'] ?? null;
+
+                if ($facesDetected === 0) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected'),
+                    ]);
+                }
+
+                if ($facesDetected !== null && $facesDetected > 1) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected'),
+                    ]);
+                }
+
+                if (! empty($identification['error'])) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError($identification['error']),
+                    ]);
+                }
+
+                if (empty($identification['matched']) || empty($identification['user_id'])) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
+                    ]);
+                }
+
+                $confidenceThreshold = max(0.75, (float) config('attendance.confidence_threshold', 0.8));
+                $confidenceScore = $identification['confidence'] ?? null;
+                if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
+                    ]);
+                }
+
+                if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
+                    throw ValidationException::withMessages([
+                        'face_recognition_snapshot' => self::FACE_MISMATCH_MESSAGE,
+                    ]);
+                }
+            } catch (FaceApiUnavailableException $exception) {
+                Log::warning('Face API unavailable during attendance verify.', [
+                    'exception' => $exception->getMessage(),
                 ]);
-            }
 
-            $identification = $this->faceRecognition->identifyFace(
-                $validated['face_recognition_snapshot']
-            );
-
-            $facesDetected = $identification['faces_detected'] ?? null;
-
-            if ($facesDetected === 0) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected'),
+                return response()->json([
+                    'message' => $this->mapFaceRecognitionError('unavailable', $exception->getMessage()),
+                ], 502);
+            } catch (FaceApiBadResponseException $exception) {
+                Log::warning('Face API bad response during attendance verify.', [
+                    'status' => $exception->statusCode(),
+                    'body' => $exception->responseBody(),
                 ]);
+
+                return response()->json([
+                    'message' => $this->mapFaceRecognitionError(null, $exception->getMessage()),
+                ], 502);
             }
-
-            if ($facesDetected !== null && $facesDetected > 1) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected'),
-                ]);
-            }
-
-            if (! empty($identification['error'])) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError($identification['error']),
-                ]);
-            }
-
-            if (empty($identification['matched']) || empty($identification['user_id'])) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
-                ]);
-            }
-
-            $confidenceThreshold = max(0.75, (float) config('attendance.confidence_threshold', 0.8));
-            $confidenceScore = $identification['confidence'] ?? null;
-            if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
-                ]);
-            }
-
-            if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
-                throw ValidationException::withMessages([
-                    'face_recognition_snapshot' => 'Wajah tidak sesuai dengan akun login',
-                ]);
-            }
-        } catch (FaceApiUnavailableException $exception) {
-            Log::warning('Face API unavailable during attendance verify.', [
-                'exception' => $exception->getMessage(),
-            ]);
-
-            return response()->json([
-                'message' => $this->mapFaceRecognitionError('unavailable', $exception->getMessage()),
-            ], 502);
-        } catch (FaceApiBadResponseException $exception) {
-            Log::warning('Face API bad response during attendance verify.', [
-                'status' => $exception->statusCode(),
-                'body' => $exception->responseBody(),
-            ]);
-
-            return response()->json([
-                'message' => $this->mapFaceRecognitionError(null, $exception->getMessage()),
-            ], 502);
         }
 
         $locationError = $this->validateAttendanceLocation(
@@ -310,6 +315,16 @@ class AttendanceController extends BaseApiResourceController
 
         return response()->json([
             'data' => $attendance->fresh('employee.user'),
+        ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $attendance = $this->findModel($request);
+        $attendance->delete();
+
+        return response()->json([
+            'message' => 'Data absensi berhasil dihapus.',
         ]);
     }
 
