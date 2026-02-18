@@ -63,7 +63,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Attendance Face Verification | `/attendance/*` | `POST /attendance/check-in`, `POST /attendance/check-out` |
 | Attendance Logs | `/attendance-logs` | CRUD standar (list, detail, create, update, delete) |
 | Attendances | `/attendances` | CRUD standar |
-| Cash Sessions | `/cash-sessions` | CRUD standar |
+| Cash Sessions | `/cash-sessions` | CRUD + validasi sesi aktif + auto hitung saldo penutupan |
 | Categories | `/categories` | CRUD standar |
 | Customers | `/customers` | CRUD standar |
 | Employees | `/employees` | CRUD standar |
@@ -1711,15 +1711,121 @@ Searchable: `employee_id`, `attendance_date`, `status`, `method`.
 
 ### Cash Sessions (`/cash-sessions`)
 
-Searchable: `status`, `opened_by`, `closed_by`.
+Searchable: `note`.
+
+Resource sesi kas tersedia pada endpoint:
+- `GET /cash-sessions` (list)
+- `POST /cash-sessions` (buka sesi kas / create)
+- `GET /cash-sessions/{id}` (detail)
+- `PUT/PATCH /cash-sessions/{id}` (update, termasuk tutup sesi kas)
+- `DELETE /cash-sessions/{id}` (hapus)
+
+#### Aturan Bisnis Khusus
+
+- Hanya boleh ada **1 sesi kas aktif** (data dengan `closed_at = null`) pada saat create.
+- Jika create/update mengirim `closed_at` tetapi `closing_balance` tidak dikirim, API akan menghitung otomatis:
+  - `closing_balance = opening_balance + total_income - total_expense_cash`
+  - `total_income` dihitung dari relasi `finances` (`type = income`) dengan filter `withoutProductAssets()`.
+  - `total_expense_cash` dihitung dari relasi `finances` (`type = expense` dan `impact_cash = true`).
+
+#### Query Parameter List
+
+| Parameter | Type | Wajib | Keterangan |
+| --- | --- | --- | --- |
+| search | string | Tidak | Mencari berdasarkan `note`. |
+| per_page | integer | Tidak | Jumlah data per halaman (default `15`). |
+
+#### Skema Field
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| opening_balance | decimal | saldo awal |
-| closing_balance | decimal | saldo akhir |
-| note | string | catatan |
-| opened_at | datetime | waktu dibuka |
-| closed_at | datetime | waktu ditutup |
+| opening_balance | decimal | saldo awal, minimal `0` |
+| closing_balance | decimal nullable | saldo akhir, minimal `0` |
+| note | string nullable | catatan, maksimal 500 karakter |
+| opened_at | datetime nullable | waktu sesi dibuka |
+| closed_at | datetime nullable | waktu sesi ditutup, harus >= `opened_at` |
+| created_at | datetime | waktu data dibuat |
+| updated_at | datetime | waktu data diperbarui |
+
+#### Validasi Create (`POST /cash-sessions`)
+
+| Field | Rule |
+| --- | --- |
+| opening_balance | required, numeric, min:0 |
+| closing_balance | nullable, numeric, min:0 |
+| note | nullable, string, max:500 |
+| opened_at | nullable, date |
+| closed_at | nullable, date, after_or_equal:opened_at |
+
+Jika create berhasil:
+- `opened_at` default ke waktu saat request (`now()`) jika tidak dikirim.
+- response `201` dengan payload `data` berisi object `cash_session`.
+
+Jika masih ada sesi aktif:
+- response `422` dengan message: `Masih ada kas yang belum ditutup.`
+
+#### Validasi Update (`PUT/PATCH /cash-sessions/{id}`)
+
+Semua field bersifat opsional (`sometimes`) dengan rule yang sama seperti create, kecuali `opening_balance` tidak wajib.
+
+#### Contoh Request Create
+
+```json
+{
+  "opening_balance": 500000,
+  "note": "Kas awal shift pagi"
+}
+```
+
+#### Contoh Response Create (201)
+
+```json
+{
+  "data": {
+    "id": 12,
+    "opening_balance": "500000.00",
+    "closing_balance": null,
+    "note": "Kas awal shift pagi",
+    "opened_at": "2026-06-18T08:00:00.000000Z",
+    "closed_at": null,
+    "created_at": "2026-06-18T08:00:00.000000Z",
+    "updated_at": "2026-06-18T08:00:00.000000Z"
+  }
+}
+```
+
+#### Contoh Response List (200)
+
+```json
+{
+  "data": [
+    {
+      "id": 12,
+      "opening_balance": "500000.00",
+      "closing_balance": "725000.00",
+      "note": "Kas awal shift pagi",
+      "opened_at": "2026-06-18T08:00:00.000000Z",
+      "closed_at": "2026-06-18T20:00:00.000000Z",
+      "created_at": "2026-06-18T08:00:00.000000Z",
+      "updated_at": "2026-06-18T20:00:00.000000Z"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/cash-sessions?page=1",
+    "last": "https://<domain>/api/v1/cash-sessions?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
 
 ### Categories (`/categories`)
 
