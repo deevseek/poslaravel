@@ -1851,19 +1851,213 @@ Searchable: `name`, `email`, `phone`.
 
 Searchable: `name`, `email`, `phone`.
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| name | string | nama karyawan |
-| position | string | jabatan |
-| email | string | email |
-| phone | string | nomor telepon |
-| address | string | alamat |
-| join_date | date | tanggal bergabung |
-| base_salary | decimal | gaji pokok |
-| is_active | boolean | status aktif |
-| face_recognition_signature | string | signature face recognition |
-| face_recognition_registered_at | datetime | waktu registrasi wajah |
-| face_recognition_scan_path | string | path file scan |
+Modul karyawan pada API **tidak lagi sekadar CRUD generik**. Endpoint ini mengikuti aturan bisnis pada controller web karyawan, termasuk pembatasan `user_id` role `karyawan` dan alur face recognition.
+
+#### Endpoint
+
+- `GET /employees` — list karyawan (dengan relasi `user`)
+- `POST /employees` — tambah karyawan
+- `GET /employees/{id}` — detail karyawan (dengan relasi `user` dan `payrolls`)
+- `PUT/PATCH /employees/{id}` — ubah data karyawan
+- `DELETE /employees/{id}` — hapus karyawan
+
+#### Field Data Karyawan
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| user_id | integer | no | hanya boleh user dengan role `karyawan` yang belum terhubung ke employee lain |
+| name | string | yes | nama karyawan |
+| position | string | no | jabatan |
+| email | string | no | harus unik pada tabel `employees` |
+| phone | string | no | nomor telepon |
+| address | string | no | alamat |
+| join_date | date | no | format `YYYY-MM-DD` |
+| base_salary | numeric | no | minimal `0` |
+| is_active | boolean | no | default `true` saat create; default `false` saat update jika field tidak dikirim |
+| face_recognition_snapshot | base64 image string | no | format: `data:image/{png|jpeg|jpg|webp};base64,...` |
+| reset_face_recognition | boolean | no (update only) | reset data registrasi wajah |
+| remove_face_recognition_scan | boolean | no (update only) | hapus file scan wajah tersimpan |
+
+#### Catatan Face Recognition
+
+- Jika `Setting::faceRecognitionEnabled()` **nonaktif**:
+  - snapshot disimpan ke storage publik (`face_recognition_scan_path`),
+  - `face_recognition_registered_at` di-`null`.
+- Jika `Setting::faceRecognitionEnabled()` **aktif**:
+  - snapshot diproses melalui `FaceRecognitionService`,
+  - jika sukses, `face_recognition_registered_at` diisi timestamp,
+  - jika gagal (tidak ada wajah/lebih dari satu wajah/service error), API mengembalikan **422**.
+
+#### 1) List Employees
+
+`GET /employees`
+
+**Query Parameter (Opsional)**
+- `search` (string): mencari di `name`, `email`, `phone`.
+- `per_page` (integer, default `15`): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 12,
+      "user_id": 8,
+      "name": "Budi Santoso",
+      "position": "Kasir",
+      "email": "budi@contoh.id",
+      "phone": "08123456789",
+      "address": "Jl. Mawar No. 12",
+      "join_date": "2026-01-10",
+      "base_salary": "3500000.00",
+      "is_active": true,
+      "face_recognition_signature": null,
+      "face_recognition_registered_at": "2026-07-01T09:00:00.000000Z",
+      "face_recognition_scan_path": null,
+      "created_at": "2026-07-01T09:00:00.000000Z",
+      "updated_at": "2026-07-01T09:00:00.000000Z",
+      "user": {
+        "id": 8,
+        "name": "Budi Santoso",
+        "email": "budi@contoh.id"
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/employees?page=1",
+    "last": "https://<domain>/api/v1/employees?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+#### 2) Create Employee
+
+`POST /employees`
+
+**Request Body (contoh minimal)**
+```json
+{
+  "name": "Siti Rahma",
+  "is_active": true
+}
+```
+
+**Request Body (contoh lengkap + face snapshot)**
+```json
+{
+  "user_id": 10,
+  "name": "Siti Rahma",
+  "position": "Teknisi",
+  "email": "siti@contoh.id",
+  "phone": "081298765432",
+  "address": "Jl. Melati No. 9",
+  "join_date": "2026-06-01",
+  "base_salary": 4200000,
+  "is_active": true,
+  "face_recognition_snapshot": "data:image/jpeg;base64,/9j/4AAQSk..."
+}
+```
+
+**Response 201**
+```json
+{
+  "message": "Data karyawan berhasil ditambahkan.",
+  "data": {
+    "id": 13,
+    "name": "Siti Rahma"
+  }
+}
+```
+
+#### 3) Detail Employee
+
+`GET /employees/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 13,
+    "name": "Siti Rahma",
+    "user": {
+      "id": 10,
+      "name": "Siti Rahma"
+    },
+    "payrolls": []
+  }
+}
+```
+
+#### 4) Update Employee
+
+`PUT /employees/{id}` atau `PATCH /employees/{id}`
+
+**Request Body (contoh)**
+```json
+{
+  "name": "Siti Rahmawati",
+  "position": "Senior Teknisi",
+  "is_active": true,
+  "reset_face_recognition": false,
+  "remove_face_recognition_scan": false
+}
+```
+
+**Response 200**
+```json
+{
+  "message": "Data karyawan berhasil diperbarui.",
+  "data": {
+    "id": 13,
+    "name": "Siti Rahmawati"
+  }
+}
+```
+
+#### 5) Delete Employee
+
+`DELETE /employees/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Data karyawan berhasil dihapus."
+}
+```
+
+#### Contoh Error Validasi (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "user_id": [
+      "The selected user id is invalid."
+    ],
+    "email": [
+      "The email has already been taken."
+    ]
+  }
+}
+```
+
+#### Contoh Error Face Recognition (422)
+
+```json
+{
+  "message": "Wajah tidak terdeteksi pada foto. Silakan ulangi pemindaian."
+}
+```
 
 ### Finances (`/finances`)
 
