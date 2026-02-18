@@ -5,21 +5,34 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockMovement;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with('category');
+        $refundScope = $request->input('refund_scope');
+        $query = Product::with('category')
+            ->withCount(['stockMovements as warranty_refund_service_count' => function ($query) {
+                $query->where('type', StockMovement::TYPE_IN)
+                    ->where('note', 'like', 'Refund sparepart garansi%')
+                    ->select(DB::raw('COUNT(DISTINCT reference)'));
+            }])
+            ->withSum(['stockMovements as warranty_refund_quantity' => function ($query) {
+                $query->where('type', StockMovement::TYPE_IN)
+                    ->where('note', 'like', 'Refund sparepart garansi%');
+            }], 'quantity');
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
+            $search = mb_strtolower(trim((string) $request->input('search')));
             $query->where(function ($query) use ($search): void {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
+                $like = "%{$search}%";
+                $query->whereRaw('LOWER(name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$like]);
             });
         }
 
@@ -27,8 +40,15 @@ class ProductController extends Controller
             $query->where('category_id', $request->input('category_id'));
         }
 
+        if ($refundScope === 'warranty_refund') {
+            $query->whereHas('stockMovements', function ($builder): void {
+                $builder->where('type', StockMovement::TYPE_IN)
+                    ->where('note', 'like', 'Refund sparepart garansi%');
+            });
+        }
+
         $perPage = $request->integer('per_page', 15);
-        $products = $query->paginate($perPage);
+        $products = $query->latest()->paginate($perPage);
 
         return response()->json([
             'data' => $products->items(),
@@ -51,9 +71,38 @@ class ProductController extends Controller
 
     public function show(Product $product)
     {
-        $product->load('category');
+        $product->load([
+            'category',
+            'stockMovements' => function ($query) {
+                $query->latest()->take(5);
+            },
+        ]);
 
-        return response()->json(['data' => $product]);
+        $warrantyRefundCount = (int) $product->stockMovements()
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', 'Refund sparepart garansi%')
+            ->distinct('reference')
+            ->count('reference');
+
+        $warrantyRefundQty = (int) $product->stockMovements()
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', 'Refund sparepart garansi%')
+            ->sum('quantity');
+
+        $barcodeValue = $product->sku ?: 'PROD-' . $product->id;
+        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=' . urlencode($barcodeValue);
+        $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
+
+        return response()->json([
+            'data' => $product,
+            'meta' => [
+                'barcode_value' => $barcodeValue,
+                'barcode_url' => $barcodeUrl,
+                'qr_url' => $qrUrl,
+                'warranty_refund_service_count' => $warrantyRefundCount,
+                'warranty_refund_quantity' => $warrantyRefundQty,
+            ],
+        ]);
     }
 
     public function store(Request $request)
