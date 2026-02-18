@@ -2563,13 +2563,174 @@ Endpoint payroll memiliki perilaku khusus yang sinkron dengan modul payroll web:
 
 ### Permissions (`/permissions`)
 
-Searchable: `name`, `slug`.
+Modul permission sekarang menggunakan controller CRUD khusus (`App\Http\Controllers\Api\PermissionController`) dengan perilaku validasi dan slug yang eksplisit.
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| name | string | nama permission |
-| slug | string | identifier |
-| description | string | deskripsi |
+#### Header Wajib
+
+```
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+#### 1) List Permissions
+
+`GET /permissions`
+
+**Query Parameter (Opsional)**
+- `search` (string): mencari data berdasarkan `name` atau `slug`.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Manage Role",
+      "slug": "manage-role",
+      "description": "Akses kelola role",
+      "created_at": "2026-04-10T07:12:00.000000Z",
+      "updated_at": "2026-04-10T07:12:00.000000Z"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/permissions?page=1",
+    "last": "https://<domain>/api/v1/permissions?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+#### 2) Detail Permission
+
+`GET /permissions/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "Manage Role",
+    "slug": "manage-role",
+    "description": "Akses kelola role",
+    "created_at": "2026-04-10T07:12:00.000000Z",
+    "updated_at": "2026-04-10T07:12:00.000000Z"
+  }
+}
+```
+
+#### 3) Create Permission
+
+`POST /permissions`
+
+**Request Body**
+```json
+{
+  "name": "Manage User",
+  "slug": "manage-user",
+  "description": "Akses kelola user"
+}
+```
+
+**Aturan Validasi**
+- `name`: wajib, string, maksimal 255 karakter, unik di tabel `permissions.name`.
+- `slug`: opsional, string, maksimal 255 karakter, unik di tabel `permissions.slug`.
+- `description`: opsional, string, maksimal 500 karakter.
+- Jika `slug` tidak dikirim, sistem otomatis membuat slug dari `name` (contoh: `Manage User` -> `manage-user`).
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 2,
+    "name": "Manage User",
+    "slug": "manage-user",
+    "description": "Akses kelola user",
+    "created_at": "2026-04-10T07:30:00.000000Z",
+    "updated_at": "2026-04-10T07:30:00.000000Z"
+  }
+}
+```
+
+#### 4) Update Permission
+
+`PUT/PATCH /permissions/{id}`
+
+**Request Body (contoh partial update)**
+```json
+{
+  "name": "Manage User & Staff",
+  "description": "Akses kelola user dan staff"
+}
+```
+
+**Aturan Validasi**
+- `name`: opsional (jika dikirim wajib terisi), string, maksimal 255 karakter, unik (ignore ID yang sedang di-update).
+- `slug`: opsional (boleh `null`), string, maksimal 255 karakter, unik (ignore ID yang sedang di-update).
+- `description`: opsional (boleh `null`), string, maksimal 500 karakter.
+- Jika `name` diubah tetapi `slug` tidak dikirim, slug akan otomatis diregenerasi dari `name` baru.
+- Jika `slug` dikirim sebagai string kosong, sistem fallback:
+  - pakai slug hasil generate dari `name` baru (jika `name` ikut dikirim), atau
+  - pakai slug lama (jika hanya kirim `slug` kosong tanpa `name`).
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 2,
+    "name": "Manage User & Staff",
+    "slug": "manage-user-staff",
+    "description": "Akses kelola user dan staff",
+    "created_at": "2026-04-10T07:30:00.000000Z",
+    "updated_at": "2026-04-10T08:00:00.000000Z"
+  }
+}
+```
+
+#### 5) Delete Permission
+
+`DELETE /permissions/{id}`
+
+**Perilaku Penting**
+- Sebelum data permission dihapus, relasi many-to-many ke role (`permission_role`) akan di-`detach` dulu untuk menjaga kebersihan pivot relation.
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+#### Contoh Error Validasi (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "name": [
+      "The name field is required."
+    ],
+    "slug": [
+      "The slug has already been taken."
+    ]
+  }
+}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| name | string | Ya (saat create), Opsional (saat update) | nama permission, unik |
+| slug | string | Opsional | identifier permission, unik, auto-generate jika create tanpa slug |
+| description | string | Opsional | deskripsi permission, max 500 karakter |
 
 ### Products (`/products`)
 
