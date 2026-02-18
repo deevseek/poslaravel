@@ -67,7 +67,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Categories | `/categories` | CRUD standar |
 | Customers | `/customers` | CRUD standar |
 | Employees | `/employees` | CRUD standar |
-| Finances | `/finances` | CRUD standar |
+| Finances | `/finances` | List period-based + summary keuangan + create transaksi finance + CRUD detail/update/delete |
 | Payrolls | `/payrolls` | CRUD standar |
 | Permissions | `/permissions` | CRUD standar |
 | Products | `/products` | CRUD standar |
@@ -2061,7 +2061,238 @@ Modul karyawan pada API **tidak lagi sekadar CRUD generik**. Endpoint ini mengik
 
 ### Finances (`/finances`)
 
-Searchable: `type`, `description`.
+Searchable (index): `type`, `category`, `note`, `source`.
+
+Endpoint finance memiliki perilaku khusus yang **berbeda** dari resource CRUD generik lain:
+
+- `GET /finances` mendukung filter periode (`month` / `date`) dan mengembalikan ringkasan keuangan (`summary`).
+- `POST /finances` menerapkan validasi bisnis finance (blok kategori `Persediaan`) dan otomatis update saldo `Kas Toko` bila transaksi mempengaruhi kas.
+
+#### 1) List Finances (dengan ringkasan)
+
+`GET /finances`
+
+**Query Parameter (Opsional)**
+
+- `month` (string, format `YYYY-MM`, default bulan berjalan)
+- `date` (string, format `YYYY-MM-DD`) → jika diisi, filter per hari (override `month`)
+- `search` (string) → cari di field: `type`, `category`, `note`, `source`
+- `type` (string) → `income` atau `expense`
+- `per_page` (integer, default `15`)
+
+**Catatan Filter Data**
+
+- Data dengan `type` `inventory` / `Persediaan` tidak ditampilkan.
+- Data dengan `category` mengandung kata `Persediaan` juga tidak ditampilkan.
+
+**Response 200 (contoh)**
+
+```json
+{
+  "data": [
+    {
+      "id": 120,
+      "cash_session_id": 17,
+      "type": "income",
+      "category": "Penjualan",
+      "nominal": "1250000.00",
+      "note": "Penjualan POS",
+      "recorded_at": "2026-04-12",
+      "impact_cash": true,
+      "source": "pos",
+      "created_at": "2026-04-12T09:01:00.000000Z",
+      "updated_at": "2026-04-12T09:01:00.000000Z",
+      "cash_session": {
+        "id": 17,
+        "opening_balance": "500000.00",
+        "closing_balance": null,
+        "opened_at": "2026-04-12 08:00:00",
+        "closed_at": null
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 3,
+    "per_page": 15,
+    "total": 37,
+    "from": 1,
+    "to": 15
+  },
+  "links": {
+    "first": "https://example.com/api/v1/finances?page=1",
+    "last": "https://example.com/api/v1/finances?page=3",
+    "prev": null,
+    "next": "https://example.com/api/v1/finances?page=2"
+  },
+  "summary": {
+    "pos_income": "3000000.00",
+    "service_income": "1500000.00",
+    "total_income": 4500000,
+    "pos_hpp": "1200000.00",
+    "service_hpp": "400000.00",
+    "warranty_hpp": "50000.00",
+    "total_hpp": 1650000,
+    "operational_expense": "350000.00",
+    "gross_profit": 2850000,
+    "net_profit": 2500000,
+    "today_income": "1000000.00",
+    "today_expense": "150000.00",
+    "inventory_asset_value": 8900000,
+    "cash_account_balance": "6750000.00"
+  },
+  "period": {
+    "month": "2026-04",
+    "filter_date": null
+  }
+}
+```
+
+#### 2) Create Finance Transaction
+
+`POST /finances`
+
+**Request Body**
+
+```json
+{
+  "type": "expense",
+  "category": "Biaya Operasional",
+  "nominal": 250000,
+  "note": "Beli ATK",
+  "recorded_at": "2026-04-12",
+  "source": "office"
+}
+```
+
+**Validasi Request**
+
+- `type` wajib: `income` / `expense`
+- `category` wajib, maksimal 100 karakter, **tidak boleh** mengandung kata `Persediaan`
+- `nominal` wajib numeric dan minimal `0`
+- `recorded_at` wajib format tanggal valid
+- `note` opsional maksimal 500 karakter
+- `source` opsional maksimal 50 karakter
+
+**Aturan Bisnis Saat Simpan**
+
+- Sistem mengambil sesi kas aktif (`CashSession::active()`) terbaru, lalu menyimpan `cash_session_id` jika ada.
+- `impact_cash` otomatis ditentukan:
+  - selalu `true` untuk `type = income`
+  - untuk `expense`, `false` jika kategori termasuk `HPP` atau `HPP Garansi`
+- Jika `impact_cash = true`, saldo akun `Kas Toko` otomatis bertambah/berkurang sesuai tipe transaksi.
+
+**Response 201 (contoh)**
+
+```json
+{
+  "message": "Transaksi keuangan berhasil dicatat.",
+  "data": {
+    "id": 121,
+    "cash_session_id": 17,
+    "type": "expense",
+    "category": "Biaya Operasional",
+    "nominal": "250000.00",
+    "note": "Beli ATK",
+    "recorded_at": "2026-04-12",
+    "impact_cash": true,
+    "source": "office",
+    "created_at": "2026-04-12T11:22:33.000000Z",
+    "updated_at": "2026-04-12T11:22:33.000000Z"
+  }
+}
+```
+
+#### 3) Detail Finance
+
+`GET /finances/{id}`
+
+**Response 200 (contoh)**
+
+```json
+{
+  "data": {
+    "id": 121,
+    "cash_session_id": 17,
+    "type": "expense",
+    "category": "Biaya Operasional",
+    "nominal": "250000.00",
+    "note": "Beli ATK",
+    "recorded_at": "2026-04-12",
+    "impact_cash": true,
+    "source": "office",
+    "created_at": "2026-04-12T11:22:33.000000Z",
+    "updated_at": "2026-04-12T11:22:33.000000Z"
+  }
+}
+```
+
+#### 4) Update Finance
+
+`PUT/PATCH /finances/{id}`
+
+Endpoint update mengikuti pola generic resource controller dengan field yang dapat diubah:
+
+- `type` (`income`/`expense`)
+- `category`
+- `nominal`
+- `note`
+- `recorded_at`
+- `impact_cash`
+- `source`
+- `cash_session_id`
+
+> Catatan: endpoint update **tidak** menjalankan ulang penyesuaian saldo kas otomatis seperti endpoint create.
+
+**Request Body (contoh)**
+
+```json
+{
+  "note": "Biaya operasional kantor (revisi)",
+  "nominal": 275000
+}
+```
+
+**Response 200 (contoh)**
+
+```json
+{
+  "data": {
+    "id": 121,
+    "nominal": "275000.00",
+    "note": "Biaya operasional kantor (revisi)",
+    "updated_at": "2026-04-12T11:45:10.000000Z"
+  }
+}
+```
+
+#### 5) Delete Finance
+
+`DELETE /finances/{id}`
+
+**Response 200**
+
+```json
+{
+  "message": "Deleted."
+}
+```
+
+#### Contoh Error Validasi (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "category": [
+      "Kategori tidak boleh berisi Persediaan."
+    ],
+    "type": [
+      "The selected type is invalid."
+    ]
+  }
+}
+```
 
 | Field | Type | Notes |
 | --- | --- | --- |
