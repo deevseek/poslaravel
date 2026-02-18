@@ -2309,7 +2309,244 @@ Endpoint update mengikuti pola generic resource controller dengan field yang dap
 
 ### Payrolls (`/payrolls`)
 
-Searchable: `employee_id`, `status`.
+Searchable (index): `note` dan `employee.name`.
+
+Endpoint payroll memiliki perilaku khusus yang sinkron dengan modul payroll web:
+
+- `GET /payrolls` mendukung pencarian dan filter `employee_id`.
+- `POST /payrolls` otomatis menghitung `total` (`base_salary + allowance - deduction`) dan membuat transaksi `Finance` (kategori `Payroll`).
+- `PUT/PATCH /payrolls/{id}` memperbarui payroll sekaligus sinkronisasi transaksi `Finance` terkait.
+- `DELETE /payrolls/{id}` menghapus payroll dan transaksi `Finance` referensinya.
+
+#### 1) List Payrolls
+
+`GET /payrolls`
+
+**Query Parameter (Opsional)**
+
+- `search` (string): cari pada catatan payroll (`note`) atau nama karyawan (`employee.name`).
+- `employee_id` (integer): filter payroll berdasarkan karyawan.
+- `per_page` (integer, default `15`): jumlah data per halaman.
+
+**Response 200 (contoh)**
+
+```json
+{
+  "data": [
+    {
+      "id": 21,
+      "employee_id": 12,
+      "period_start": "2026-03-01",
+      "period_end": "2026-03-31",
+      "pay_date": "2026-04-01",
+      "base_salary": "3500000.00",
+      "allowance": "500000.00",
+      "deduction": "100000.00",
+      "total": "3900000.00",
+      "note": "Gaji bulan Maret",
+      "created_by": 1,
+      "created_at": "2026-04-01T08:00:00.000000Z",
+      "updated_at": "2026-04-01T08:00:00.000000Z",
+      "employee": {
+        "id": 12,
+        "name": "Budi Santoso",
+        "user": {
+          "id": 8,
+          "name": "Budi Santoso",
+          "email": "budi@contoh.id"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 2,
+    "per_page": 15,
+    "total": 20,
+    "from": 1,
+    "to": 15
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/payrolls?page=1",
+    "last": "https://<domain>/api/v1/payrolls?page=2",
+    "prev": null,
+    "next": "https://<domain>/api/v1/payrolls?page=2"
+  }
+}
+```
+
+#### 2) Create Payroll
+
+`POST /payrolls`
+
+**Request Body (contoh)**
+
+```json
+{
+  "employee_id": 12,
+  "period_start": "2026-03-01",
+  "period_end": "2026-03-31",
+  "pay_date": "2026-04-01",
+  "base_salary": 3500000,
+  "allowance": 500000,
+  "deduction": 100000,
+  "note": "Gaji bulan Maret"
+}
+```
+
+**Validasi Request**
+
+- `employee_id` wajib, harus ada di tabel `employees`.
+- `period_start` wajib, format tanggal valid.
+- `period_end` wajib, format tanggal valid, harus `>= period_start`.
+- `pay_date` wajib, format tanggal valid.
+- `base_salary` wajib numeric, minimal `0`.
+- `allowance` opsional numeric, minimal `0` (default `0`).
+- `deduction` opsional numeric, minimal `0` (default `0`).
+- `note` opsional string, maksimal `500` karakter.
+
+**Aturan Bisnis Saat Simpan**
+
+- `total` dihitung otomatis oleh server: `base_salary + allowance - deduction`.
+- `created_by` payroll diisi dari user login (`auth()->id()`).
+- Sistem membuat atau mengaitkan transaksi `Finance` dengan:
+  - `type = expense`
+  - `category = Payroll`
+  - `source = payroll`
+  - `reference_type = payroll`
+  - `reference_id = id payroll`
+  - `recorded_at = pay_date`
+  - `nominal = total`
+- Jika ada sesi kas aktif, `cash_session_id` finance diisi dari sesi tersebut.
+
+**Response 201 (contoh)**
+
+```json
+{
+  "message": "Payroll berhasil dicatat dan terhubung ke keuangan.",
+  "data": {
+    "id": 21,
+    "employee_id": 12,
+    "period_start": "2026-03-01",
+    "period_end": "2026-03-31",
+    "pay_date": "2026-04-01",
+    "base_salary": "3500000.00",
+    "allowance": "500000.00",
+    "deduction": "100000.00",
+    "total": "3900000.00",
+    "note": "Gaji bulan Maret",
+    "created_by": 1,
+    "employee": {
+      "id": 12,
+      "name": "Budi Santoso"
+    }
+  }
+}
+```
+
+#### 3) Detail Payroll
+
+`GET /payrolls/{id}`
+
+**Response 200 (contoh)**
+
+```json
+{
+  "data": {
+    "id": 21,
+    "employee_id": 12,
+    "period_start": "2026-03-01",
+    "period_end": "2026-03-31",
+    "pay_date": "2026-04-01",
+    "base_salary": "3500000.00",
+    "allowance": "500000.00",
+    "deduction": "100000.00",
+    "total": "3900000.00",
+    "note": "Gaji bulan Maret",
+    "employee": {
+      "id": 12,
+      "name": "Budi Santoso",
+      "user": {
+        "id": 8,
+        "name": "Budi Santoso",
+        "email": "budi@contoh.id"
+      }
+    }
+  }
+}
+```
+
+#### 4) Update Payroll
+
+`PUT/PATCH /payrolls/{id}`
+
+**Request Body (contoh)**
+
+```json
+{
+  "employee_id": 12,
+  "period_start": "2026-03-01",
+  "period_end": "2026-03-31",
+  "pay_date": "2026-04-02",
+  "base_salary": 3600000,
+  "allowance": 450000,
+  "deduction": 100000,
+  "note": "Revisi payroll Maret"
+}
+```
+
+**Catatan Update**
+
+- Validasi update sama dengan create (semua field payroll wajib dikirim).
+- `total` dihitung ulang otomatis di server.
+- Sistem memperbarui transaksi `Finance` referensi payroll:
+  - jika data finance sudah ada, akan di-update,
+  - jika belum ada, akan dibuat baru otomatis.
+
+**Response 200 (contoh)**
+
+```json
+{
+  "message": "Payroll berhasil diperbarui.",
+  "data": {
+    "id": 21,
+    "employee_id": 12,
+    "base_salary": "3600000.00",
+    "allowance": "450000.00",
+    "deduction": "100000.00",
+    "total": "3950000.00",
+    "note": "Revisi payroll Maret"
+  }
+}
+```
+
+#### 5) Delete Payroll
+
+`DELETE /payrolls/{id}`
+
+**Response 200**
+
+```json
+{
+  "message": "Payroll berhasil dihapus."
+}
+```
+
+#### Contoh Error Validasi (422)
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "employee_id": [
+      "The selected employee id is invalid."
+    ],
+    "period_end": [
+      "The period end field must be a date after or equal to period start."
+    ]
+  }
+}
+```
 
 | Field | Type | Notes |
 | --- | --- | --- |
