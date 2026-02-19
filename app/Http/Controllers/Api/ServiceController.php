@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Customer;
+use App\Models\Finance;
 use App\Models\Service;
+use App\Models\StockMovement;
+use App\Models\Warranty;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ServiceController extends BaseApiResourceController
 {
@@ -14,6 +19,8 @@ class ServiceController extends BaseApiResourceController
     public function index(Request $request): JsonResponse
     {
         $search = $request->query('search');
+        $status = $request->query('status');
+        $status = in_array($status, Service::STATUSES, true) ? $status : null;
         $serviceNumber = null;
 
         if ($search !== null) {
@@ -35,6 +42,9 @@ class ServiceController extends BaseApiResourceController
         $query = Service::query()
             ->with('customer')
             ->withSum('items', 'total')
+            ->when($status, function ($query, $status): void {
+                $query->where('status', $status);
+            })
             ->when($search, function ($query) use ($search, $serviceNumber): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('device', 'like', '%' . $search . '%')
@@ -146,16 +156,143 @@ class ServiceController extends BaseApiResourceController
             'notes' => ['sometimes', 'nullable', 'string'],
             'service_fee' => ['sometimes', 'numeric', 'min:0'],
             'warranty_days' => ['sometimes', 'integer', 'min:0'],
+            'items' => ['sometimes', 'array'],
+            'items.*.price' => ['nullable', 'numeric', 'min:0'],
         ]);
 
+        $service->loadMissing('items.product');
         $service->fill($validated);
+        $dirty = $service->getDirty();
+        $original = $service->getOriginal();
         $service->save();
 
-        $service->addLog('Data service diperbarui');
+        $logMessages = [];
+
+        if (array_key_exists('diagnosis', $dirty)) {
+            $before = trim((string) ($original['diagnosis'] ?? '')) ?: '-';
+            $after = trim((string) ($service->diagnosis ?? '')) ?: '-';
+            $logMessages[] = "Diagnosa diperbarui: {$before} → {$after}";
+        }
+
+        if (array_key_exists('notes', $dirty)) {
+            $before = trim((string) ($original['notes'] ?? '')) ?: '-';
+            $after = trim((string) ($service->notes ?? '')) ?: '-';
+            $logMessages[] = "Catatan diperbarui: {$before} → {$after}";
+        }
+
+        if (array_key_exists('service_fee', $dirty)) {
+            $before = $this->formatCurrency((float) ($original['service_fee'] ?? 0));
+            $after = $this->formatCurrency((float) ($service->service_fee ?? 0));
+            $logMessages[] = "Biaya jasa diperbarui: Rp {$before} → Rp {$after}";
+        }
+
+        if (array_key_exists('warranty_days', $dirty)) {
+            $before = (int) ($original['warranty_days'] ?? 0);
+            $after = (int) ($service->warranty_days ?? 0);
+            $logMessages[] = "Garansi diperbarui: {$before} hari → {$after} hari";
+        }
+
+        if ($logMessages === []) {
+            $logMessages[] = 'Data service diperbarui';
+        }
+
+        foreach ($logMessages as $message) {
+            $service->addLog($message);
+        }
+
+        $itemsPayload = $validated['items'] ?? [];
+        if ($itemsPayload !== []) {
+            $serviceItems = $service->items->keyBy('id');
+            foreach ($itemsPayload as $itemId => $itemData) {
+                $item = $serviceItems->get((int) $itemId);
+                if (! $item) {
+                    continue;
+                }
+
+                if (array_key_exists('price', $itemData) && $itemData['price'] !== null) {
+                    $before = (float) $item->price;
+                    $item->price = $itemData['price'];
+                    $item->save();
+
+                    if ($before !== (float) $item->price) {
+                        $beforeFormatted = $this->formatCurrency($before);
+                        $afterFormatted = $this->formatCurrency((float) $item->price);
+                        $service->addLog("Harga sparepart {$item->product->name} diperbarui: Rp {$beforeFormatted} → Rp {$afterFormatted}");
+                    }
+                }
+            }
+        }
+
         $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
 
         return response()->json([
             'data' => $service,
         ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        /** @var Service $service */
+        $service = $this->findModel($request);
+
+        try {
+            DB::transaction(function () use ($service): void {
+                $this->removeServiceFinanceRecords($service);
+                $this->removeServiceTransaction($service);
+                $this->removeServiceWarranty($service);
+                $this->removeServiceStockMovements($service);
+                $service->delete();
+            });
+        } catch (QueryException $exception) {
+            return response()->json([
+                'message' => 'Service gagal dihapus.',
+                'error' => $exception->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Service berhasil dihapus.',
+        ]);
+    }
+
+    protected function formatCurrency(float $amount): string
+    {
+        return number_format($amount, 0, ',', '.');
+    }
+
+    protected function removeServiceFinanceRecords(Service $service): void
+    {
+        Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->delete();
+    }
+
+    protected function removeServiceTransaction(Service $service): void
+    {
+        if (! $service->transaction_id) {
+            return;
+        }
+
+        $transaction = $service->transaction()->first();
+
+        $service->update(['transaction_id' => null]);
+
+        if ($transaction) {
+            $transaction->delete();
+        }
+    }
+
+    protected function removeServiceWarranty(Service $service): void
+    {
+        Warranty::where('type', Warranty::TYPE_SERVICE)
+            ->where('reference_id', $service->id)
+            ->delete();
+    }
+
+    protected function removeServiceStockMovements(Service $service): void
+    {
+        StockMovement::where('source', 'service')
+            ->where('reference', $service->id)
+            ->delete();
     }
 }
