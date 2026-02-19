@@ -2884,11 +2884,226 @@ Searchable: `purchase_id`, `product_id`.
 
 Searchable: `name`, `slug`.
 
+Role API sudah mendukung relasi permission secara penuh, sehingga response role selalu membawa array `permissions`.
+
 | Field | Type | Notes |
 | --- | --- | --- |
-| name | string | nama role |
-| slug | string | identifier |
-| description | string | deskripsi |
+| name | string | **required** saat create, wajib string max 255 |
+| slug | string/null | opsional, unique, jika kosong akan otomatis dibuat dari `name` |
+| description | string/null | opsional, deskripsi role (max 500) |
+| permissions | integer[] | opsional, array id permission yang akan di-sync ke role |
+
+#### Daftar Role
+
+`GET /roles`
+
+**Query Parameter**
+- `search` (string, opsional): pencarian di kolom `name` atau `slug`.
+- `per_page` (integer, opsional, default 15): jumlah data per halaman.
+
+**Response**
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Administrator",
+      "slug": "administrator",
+      "description": "Akses penuh sistem",
+      "created_at": "2026-03-10T08:00:00Z",
+      "updated_at": "2026-03-10T08:00:00Z",
+      "permissions": [
+        {
+          "id": 1,
+          "name": "Manage User",
+          "slug": "manage-user",
+          "description": "Kelola user",
+          "created_at": "2026-03-10T08:00:00Z",
+          "updated_at": "2026-03-10T08:00:00Z",
+          "pivot": {
+            "role_id": 1,
+            "permission_id": 1,
+            "created_at": "2026-03-10T08:00:00Z",
+            "updated_at": "2026-03-10T08:00:00Z"
+          }
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/roles?page=1",
+    "last": "https://<domain>/api/v1/roles?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+#### Detail Role
+
+`GET /roles/{id}`
+
+**Response**
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "Administrator",
+    "slug": "administrator",
+    "description": "Akses penuh sistem",
+    "created_at": "2026-03-10T08:00:00Z",
+    "updated_at": "2026-03-10T08:00:00Z",
+    "permissions": [
+      {
+        "id": 1,
+        "name": "Manage User",
+        "slug": "manage-user",
+        "description": "Kelola user"
+      }
+    ]
+  }
+}
+```
+
+#### Buat Role
+
+`POST /roles`
+
+**Request Body**
+```json
+{
+  "name": "Kasir",
+  "slug": "kasir",
+  "description": "Role untuk operasional kasir",
+  "permissions": [2, 4, 8]
+}
+```
+
+**Catatan Validasi**
+- `name` wajib diisi.
+- `slug` opsional, tetapi jika diisi harus unique.
+- `permissions` opsional, tapi bila diisi setiap item harus id permission yang valid (`exists:permissions,id`).
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 9,
+    "name": "Kasir",
+    "slug": "kasir",
+    "description": "Role untuk operasional kasir",
+    "created_at": "2026-03-10T09:30:00Z",
+    "updated_at": "2026-03-10T09:30:00Z",
+    "permissions": [
+      {
+        "id": 2,
+        "name": "Create Transaction",
+        "slug": "create-transaction"
+      },
+      {
+        "id": 4,
+        "name": "View Product",
+        "slug": "view-product"
+      },
+      {
+        "id": 8,
+        "name": "Open Cash Session",
+        "slug": "open-cash-session"
+      }
+    ]
+  }
+}
+```
+
+#### Update Role
+
+`PUT/PATCH /roles/{id}`
+
+**Request Body (contoh partial update)**
+```json
+{
+  "name": "Kasir Senior",
+  "permissions": [2, 4, 8, 10]
+}
+```
+
+**Perilaku Update**
+- Field bersifat parsial (`sometimes`), jadi boleh kirim hanya field yang ingin diubah.
+- Jika `name` diubah tanpa mengirim `slug`, maka `slug` otomatis di-generate dari `name` terbaru.
+- Jika `permissions` dikirim, relasi role-permission akan di-`sync` mengikuti array terbaru.
+- Jika `permissions` tidak dikirim, relasi permission lama tetap dipertahankan.
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 9,
+    "name": "Kasir Senior",
+    "slug": "kasir-senior",
+    "description": "Role untuk operasional kasir",
+    "permissions": [
+      { "id": 2, "name": "Create Transaction", "slug": "create-transaction" },
+      { "id": 4, "name": "View Product", "slug": "view-product" },
+      { "id": 8, "name": "Open Cash Session", "slug": "open-cash-session" },
+      { "id": 10, "name": "Close Cash Session", "slug": "close-cash-session" }
+    ]
+  }
+}
+```
+
+#### Hapus Role
+
+`DELETE /roles/{id}`
+
+**Perilaku Delete**
+- Sistem akan melepaskan relasi role ke `permissions` dan `users` terlebih dahulu.
+- Setelah itu data role dihapus permanen.
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+#### Error Response yang Umum (Roles)
+
+**Validation Error (422)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "slug": [
+      "The slug has already been taken."
+    ],
+    "permissions.0": [
+      "The selected permissions.0 is invalid."
+    ]
+  }
+}
+```
+
+**Unauthorized (401)**
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**Not Found (404)**
+```json
+{
+  "message": "No query results for model [App\Models\Role] {id}"
+}
+```
 
 ### Services (`/services`)
 
