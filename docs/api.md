@@ -3147,12 +3147,180 @@ Searchable: `service_id`, `status`.
 
 ### Settings (`/settings`)
 
-Searchable: `key`, `group`.
+Endpoint settings dipakai untuk konfigurasi toko. Berbeda dengan modul CRUD lain,
+endpoint `POST /settings` berfungsi sebagai **upsert batch** untuk key setting utama toko
+(selaras dengan halaman web pengaturan).
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| key | string | kunci setting |
-| value | string | nilai |
+#### Key Setting yang Didukung Batch Upsert
+
+| Key | Type | Wajib | Validasi | Keterangan |
+| --- | --- | --- | --- | --- |
+| `store_name` | string | Ya | max 255 | nama toko |
+| `store_address` | string | Ya | - | alamat toko |
+| `store_phone` | string | Ya | max 255 | nomor telepon toko |
+| `store_hours` | string | Ya | max 255 | jam operasional |
+| `transaction_prefix` | string | Ya | max 10 | prefix nomor transaksi |
+| `transaction_padding` | integer | Ya | min 1, max 10 | panjang padding nomor transaksi |
+| `store_logo_path` | string/file | Tidak | string max 255 atau image max 2MB | URL/logo toko |
+| `store_latitude` | numeric | Tidak | -90 s/d 90 | koordinat lintang toko |
+| `store_longitude` | numeric | Tidak | -180 s/d 180 | koordinat bujur toko |
+
+#### 1) Ambil Setting Toko
+
+`GET /settings`
+
+**Response 200**
+```json
+{
+  "data": {
+    "store_name": "Toko Maju Jaya",
+    "store_address": "Jl. Merdeka No. 10",
+    "store_phone": "081234567890",
+    "store_hours": "09:00 - 21:00",
+    "transaction_prefix": "INV",
+    "transaction_padding": "4",
+    "store_logo_path": "/storage/store-logos/logo.png",
+    "store_latitude": "-6.200000",
+    "store_longitude": "106.816666"
+  }
+}
+```
+
+> Catatan: beberapa nilai disimpan sebagai string di database (`value`), termasuk numerik.
+
+#### 2) Simpan/Update Batch Setting Toko
+
+`POST /settings`
+
+Gunakan `multipart/form-data` jika mengirim file logo, atau `application/json` jika tanpa file.
+
+**Contoh Request JSON**
+```json
+{
+  "store_name": "Toko Maju Jaya",
+  "store_address": "Jl. Merdeka No. 10",
+  "store_phone": "081234567890",
+  "store_hours": "09:00 - 21:00",
+  "transaction_prefix": "INV",
+  "transaction_padding": 4,
+  "store_latitude": -6.2,
+  "store_longitude": 106.816666
+}
+```
+
+**Contoh Request Multipart (dengan logo)**
+- `store_name`: `Toko Maju Jaya`
+- `store_address`: `Jl. Merdeka No. 10`
+- `store_phone`: `081234567890`
+- `store_hours`: `09:00 - 21:00`
+- `transaction_prefix`: `INV`
+- `transaction_padding`: `4`
+- `store_logo_path`: `<file image>`
+- `store_latitude`: `-6.2`
+- `store_longitude`: `106.816666`
+
+**Response 201**
+```json
+{
+  "message": "Pengaturan berhasil diperbarui.",
+  "data": {
+    "store_name": "Toko Maju Jaya",
+    "store_address": "Jl. Merdeka No. 10",
+    "store_phone": "081234567890",
+    "store_hours": "09:00 - 21:00",
+    "transaction_prefix": "INV",
+    "transaction_padding": 4,
+    "store_logo_path": "/storage/store-logos/logo.png",
+    "store_latitude": -6.2,
+    "store_longitude": 106.816666
+  }
+}
+```
+
+#### 3) Detail Setting by ID
+
+`GET /settings/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 1,
+    "key": "store_name",
+    "value": "Toko Maju Jaya",
+    "created_at": "2026-03-10T08:10:00Z",
+    "updated_at": "2026-03-10T09:10:00Z"
+  }
+}
+```
+
+#### 4) Update Satu Setting by ID
+
+`PUT/PATCH /settings/{id}`
+
+Field yang didukung:
+- `key` (opsional, string, harus unik)
+- `value` (opsional, nullable string)
+- `value_file` (opsional, file image max 2MB; hanya dipakai jika key setting saat ini adalah `store_logo_path`)
+
+**Contoh Request JSON**
+```json
+{
+  "value": "082233445566"
+}
+```
+
+**Contoh Request Multipart untuk logo**
+- `value_file`: `<file image>`
+
+**Response 200**
+```json
+{
+  "message": "Setting berhasil diperbarui.",
+  "data": {
+    "id": 7,
+    "key": "store_logo_path",
+    "value": "/storage/store-logos/new-logo.png",
+    "created_at": "2026-03-10T08:10:00Z",
+    "updated_at": "2026-03-10T10:10:00Z"
+  }
+}
+```
+
+#### 5) Hapus Setting by ID
+
+`DELETE /settings/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+#### Error Response Umum
+
+**401 Unauthorized** (token tidak valid / tidak ada)
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**422 Validation Error**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "store_name": [
+      "The store name field is required."
+    ],
+    "transaction_padding": [
+      "The transaction padding field must be between 1 and 10."
+    ]
+  }
+}
+```
 
 ### Stock Movements (`/stock-movements`)
 
