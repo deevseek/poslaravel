@@ -3324,16 +3324,261 @@ Field yang didukung:
 
 ### Stock Movements (`/stock-movements`)
 
-Searchable: `reference`, `type`.
+Modul ini dipakai untuk mencatat pergerakan stok masuk/keluar per produk.
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| product_id | integer | relasi ke produk |
-| type | string | tipe pergerakan |
-| source | string | sumber pergerakan |
-| reference | string | referensi |
-| quantity | integer | jumlah |
-| note | string | catatan |
+- Base path: `/api/v1/stock-movements`
+- Auth: wajib Bearer token (`Authorization: Bearer <token>`)
+- Relasi yang ikut dimuat pada response: `product.category`
+
+#### Struktur Data
+
+| Field | Type | Wajib | Notes |
+| --- | --- | --- | --- |
+| product_id | integer | Ya (create) | ID produk (`exists:products,id`) |
+| type | string | Ya (create) | Jenis pergerakan: `in` / `out` |
+| quantity | integer | Ya (create) | Jumlah unit, minimal `1` |
+| source | string | Tidak | Sumber mutasi (max 100 karakter) |
+| reference | string | Tidak | Nomor referensi dokumen (max 100 karakter) |
+| note | string | Tidak | Catatan tambahan (max 255 karakter) |
+
+> Catatan: model akan menormalkan `quantity` menjadi bilangan positif dan otomatis menyesuaikan stok produk saat create/update/delete mutasi.
+
+---
+
+#### 1) List Stock Movements
+
+`GET /stock-movements`
+
+**Query Parameter (Opsional)**
+- `search` (string): mencari pada `reference`, `type`, `source`, `note`, serta `product.name` dan `product.sku`.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 15,
+      "product_id": 3,
+      "type": "in",
+      "source": "purchase",
+      "reference": "PB-20260315-0001",
+      "quantity": 10,
+      "note": "Pembelian supplier",
+      "created_at": "2026-03-15T09:00:00.000000Z",
+      "updated_at": "2026-03-15T09:00:00.000000Z",
+      "product": {
+        "id": 3,
+        "category_id": 2,
+        "name": "Tempered Glass",
+        "sku": "TG-001",
+        "stock": 120,
+        "category": {
+          "id": 2,
+          "name": "Aksesoris"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 3,
+    "per_page": 15,
+    "total": 41,
+    "from": 1,
+    "to": 15
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/stock-movements?page=1",
+    "last": "https://<domain>/api/v1/stock-movements?page=3",
+    "prev": null,
+    "next": "https://<domain>/api/v1/stock-movements?page=2"
+  }
+}
+```
+
+---
+
+#### 2) Detail Stock Movement
+
+`GET /stock-movements/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 15,
+    "product_id": 3,
+    "type": "in",
+    "source": "purchase",
+    "reference": "PB-20260315-0001",
+    "quantity": 10,
+    "note": "Pembelian supplier",
+    "created_at": "2026-03-15T09:00:00.000000Z",
+    "updated_at": "2026-03-15T09:00:00.000000Z",
+    "product": {
+      "id": 3,
+      "category_id": 2,
+      "name": "Tempered Glass",
+      "sku": "TG-001",
+      "stock": 120,
+      "category": {
+        "id": 2,
+        "name": "Aksesoris"
+      }
+    }
+  }
+}
+```
+
+---
+
+#### 3) Tambah Stock Movement
+
+`POST /stock-movements`
+
+**Body**
+```json
+{
+  "product_id": 3,
+  "type": "out",
+  "quantity": 2,
+  "source": "manual_adjustment",
+  "reference": "ADJ-20260315-01",
+  "note": "Barang rusak"
+}
+```
+
+**Validasi**
+- `product_id`: `required|exists:products,id`
+- `type`: `required|in:in,out`
+- `quantity`: `required|integer|min:1`
+- `source`: `nullable|string|max:100`
+- `reference`: `nullable|string|max:100`
+- `note`: `nullable|string|max:255`
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 16,
+    "product_id": 3,
+    "type": "out",
+    "source": "manual_adjustment",
+    "reference": "ADJ-20260315-01",
+    "quantity": 2,
+    "note": "Barang rusak",
+    "created_at": "2026-03-15T10:05:00.000000Z",
+    "updated_at": "2026-03-15T10:05:00.000000Z",
+    "product": {
+      "id": 3,
+      "name": "Tempered Glass",
+      "sku": "TG-001",
+      "category": {
+        "id": 2,
+        "name": "Aksesoris"
+      }
+    }
+  }
+}
+```
+
+---
+
+#### 4) Update Stock Movement
+
+`PUT/PATCH /stock-movements/{id}`
+
+**Body (contoh parsial)**
+```json
+{
+  "type": "in",
+  "quantity": 5,
+  "note": "Koreksi stok"
+}
+```
+
+**Validasi**
+- `type`: `sometimes|in:in,out`
+- `quantity`: `sometimes|integer|min:1`
+- `source`: `sometimes|nullable|string|max:100`
+- `reference`: `sometimes|nullable|string|max:100`
+- `note`: `sometimes|nullable|string|max:255`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 16,
+    "product_id": 3,
+    "type": "in",
+    "source": "manual_adjustment",
+    "reference": "ADJ-20260315-01",
+    "quantity": 5,
+    "note": "Koreksi stok",
+    "created_at": "2026-03-15T10:05:00.000000Z",
+    "updated_at": "2026-03-15T10:20:00.000000Z",
+    "product": {
+      "id": 3,
+      "name": "Tempered Glass",
+      "sku": "TG-001",
+      "category": {
+        "id": 2,
+        "name": "Aksesoris"
+      }
+    }
+  }
+}
+```
+
+---
+
+#### 5) Hapus Stock Movement
+
+`DELETE /stock-movements/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Pergerakan stok berhasil dihapus."
+}
+```
+
+---
+
+#### Error Response Umum
+
+**401 Unauthorized**
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**404 Not Found** (ID tidak ditemukan)
+```json
+{
+  "message": "No query results for model [App\Models\StockMovement] <id>"
+}
+```
+
+**422 Validation Error**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "product_id": [
+      "The selected product id is invalid."
+    ],
+    "type": [
+      "The selected type is invalid."
+    ],
+    "quantity": [
+      "The quantity field must be at least 1."
+    ]
+  }
+}
+```
 
 ### Suppliers (`/suppliers`)
 
