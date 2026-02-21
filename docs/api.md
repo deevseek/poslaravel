@@ -4086,13 +4086,262 @@ Searchable: `transaction_id`, `product_id`.
 
 ### Users (`/users`)
 
+Modul user pada API sudah memakai controller khusus (bukan generic CRUD), sehingga perilaku validasi dan relasi role mengikuti modul user web.
+
 Searchable: `name`, `email`.
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| name | string | nama user |
-| email | string | email |
-| password | string | password (hash on store) |
+#### Endpoint
+
+- `GET /users` → list user (dengan relasi `roles`)
+- `GET /users/{id}` → detail user (dengan relasi `roles`)
+- `POST /users` → create user + assign role
+- `PUT /users/{id}` / `PATCH /users/{id}` → update user + optional update password + optional sync role
+- `DELETE /users/{id}` → hapus user + detach role pivot
+
+#### Query Parameter (Index)
+
+- `search` (string, opsional): mencari pada kolom `name` dan `email`.
+- `per_page` (integer, opsional, default `15`): jumlah data per halaman.
+
+#### Request Body Fields
+
+| Field | Type | Store | Update | Notes |
+| --- | --- | --- | --- | --- |
+| name | string | wajib | wajib | max 255 |
+| email | string | wajib | wajib | format email, max 255, unique (`users.email`) |
+| password | string | wajib | opsional | min 8, `confirmed` |
+| password_confirmation | string | wajib (ikut rule confirmed) | jika `password` diisi | harus sama dengan `password` |
+| roles | array[int] | opsional | opsional | id role valid (`exists:roles,id`) |
+
+#### Catatan Perilaku Penting
+
+- Password otomatis di-hash oleh model `User` karena cast `password => hashed`.
+- Pada **create**, jika `roles` tidak dikirim maka user dibuat tanpa role.
+- Pada **update**, role hanya di-`sync` jika field `roles` dikirim.
+  - Artinya, jika `roles` tidak dikirim sama sekali, role lama **tetap**.
+  - Jika `roles: []` dikirim, seluruh role user akan dilepas.
+- Pada **delete**, relasi role di pivot akan di-detach lebih dulu, baru user dihapus.
+
+#### Response Contoh
+
+##### 1) List Users
+
+`GET /users?search=andi&per_page=10`
+
+```json
+{
+  "data": [
+    {
+      "id": 3,
+      "name": "Andi Saputra",
+      "email": "andi@example.com",
+      "created_at": "2026-04-10T08:00:00.000000Z",
+      "updated_at": "2026-04-10T08:00:00.000000Z",
+      "roles": [
+        {
+          "id": 1,
+          "name": "Admin",
+          "slug": "admin",
+          "description": null,
+          "created_at": "2026-04-01T00:00:00.000000Z",
+          "updated_at": "2026-04-01T00:00:00.000000Z",
+          "pivot": {
+            "user_id": 3,
+            "role_id": 1,
+            "created_at": "2026-04-10T08:00:00.000000Z",
+            "updated_at": "2026-04-10T08:00:00.000000Z"
+          }
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 10,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://example.com/api/v1/users?page=1",
+    "last": "https://example.com/api/v1/users?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+##### 2) Detail User
+
+`GET /users/3`
+
+```json
+{
+  "data": {
+    "id": 3,
+    "name": "Andi Saputra",
+    "email": "andi@example.com",
+    "created_at": "2026-04-10T08:00:00.000000Z",
+    "updated_at": "2026-04-10T08:00:00.000000Z",
+    "roles": [
+      {
+        "id": 1,
+        "name": "Admin",
+        "slug": "admin",
+        "description": null,
+        "created_at": "2026-04-01T00:00:00.000000Z",
+        "updated_at": "2026-04-01T00:00:00.000000Z",
+        "pivot": {
+          "user_id": 3,
+          "role_id": 1,
+          "created_at": "2026-04-10T08:00:00.000000Z",
+          "updated_at": "2026-04-10T08:00:00.000000Z"
+        }
+      }
+    ]
+  }
+}
+```
+
+##### 3) Create User
+
+`POST /users`
+
+```json
+{
+  "name": "Kasir A",
+  "email": "kasir.a@example.com",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "roles": [2]
+}
+```
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 10,
+    "name": "Kasir A",
+    "email": "kasir.a@example.com",
+    "created_at": "2026-04-10T09:00:00.000000Z",
+    "updated_at": "2026-04-10T09:00:00.000000Z",
+    "roles": [
+      {
+        "id": 2,
+        "name": "Kasir",
+        "slug": "kasir",
+        "description": null,
+        "created_at": "2026-04-01T00:00:00.000000Z",
+        "updated_at": "2026-04-01T00:00:00.000000Z",
+        "pivot": {
+          "user_id": 10,
+          "role_id": 2,
+          "created_at": "2026-04-10T09:00:00.000000Z",
+          "updated_at": "2026-04-10T09:00:00.000000Z"
+        }
+      }
+    ]
+  }
+}
+```
+
+##### 4) Update User (tanpa ubah password)
+
+`PUT /users/10`
+
+```json
+{
+  "name": "Kasir Shift 1",
+  "email": "kasir.shift1@example.com",
+  "roles": [2, 3]
+}
+```
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 10,
+    "name": "Kasir Shift 1",
+    "email": "kasir.shift1@example.com",
+    "created_at": "2026-04-10T09:00:00.000000Z",
+    "updated_at": "2026-04-10T10:00:00.000000Z",
+    "roles": [
+      {
+        "id": 2,
+        "name": "Kasir",
+        "slug": "kasir",
+        "description": null
+      },
+      {
+        "id": 3,
+        "name": "Supervisor",
+        "slug": "supervisor",
+        "description": null
+      }
+    ]
+  }
+}
+```
+
+##### 5) Update User (sekaligus ubah password)
+
+`PATCH /users/10`
+
+```json
+{
+  "name": "Kasir Shift 1",
+  "email": "kasir.shift1@example.com",
+  "password": "newpassword123",
+  "password_confirmation": "newpassword123"
+}
+```
+
+##### 6) Delete User
+
+`DELETE /users/10`
+
+**Response 200**
+```json
+{
+  "message": "User berhasil dihapus."
+}
+```
+
+#### Error Response Umum
+
+**422 Validation Error (contoh email duplicate)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "email": [
+      "The email has already been taken."
+    ]
+  }
+}
+```
+
+**422 Validation Error (contoh konfirmasi password salah)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "password": [
+      "The password confirmation does not match."
+    ]
+  }
+}
+```
+
+**404 Not Found (id user tidak ada)**
+```json
+{
+  "message": "No query results for model [App\Models\User] 9999"
+}
+```
 
 ### Warranties (`/warranties`)
 
