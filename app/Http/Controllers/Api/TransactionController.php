@@ -2,11 +2,203 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Service;
+use App\Models\Setting;
 use App\Models\Transaction;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TransactionController extends BaseApiResourceController
 {
     protected string $model = Transaction::class;
 
-    protected array $searchable = ['invoice_number', 'customer_id', 'status'];
+    public function index(Request $request): JsonResponse
+    {
+        $query = Transaction::query()
+            ->with(['customer', 'items.product'])
+            ->when($request->filled('search'), function ($query) use ($request): void {
+                $search = (string) $request->input('search');
+
+                $query->where(function ($searchQuery) use ($search): void {
+                    $searchQuery->where('invoice_number', 'like', "%{$search}%")
+                        ->orWhere('payment_method', 'like', "%{$search}%")
+                        ->orWhereHas('customer', function ($customerQuery) use ($search): void {
+                            $customerQuery->where('name', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($request->filled('customer_id'), function ($query) use ($request): void {
+                $query->where('customer_id', $request->integer('customer_id'));
+            })
+            ->when($request->filled('from'), function ($query) use ($request): void {
+                $query->whereDate('created_at', '>=', $request->input('from'));
+            })
+            ->when($request->filled('to'), function ($query) use ($request): void {
+                $query->whereDate('created_at', '<=', $request->input('to'));
+            })
+            ->latest();
+
+        $perPage = $request->integer('per_page', 15);
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
+            ],
+            'links' => [
+                'first' => $paginator->url(1),
+                'last' => $paginator->url($paginator->lastPage()),
+                'prev' => $paginator->previousPageUrl(),
+                'next' => $paginator->nextPageUrl(),
+            ],
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'invoice_number' => ['nullable', 'string', 'max:255', 'unique:transactions,invoice_number'],
+            'customer_id' => ['nullable', 'exists:customers,id'],
+            'payment_method' => ['required', 'in:cash,transfer,e-wallet'],
+            'paid_amount' => ['required', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'subtotal' => ['required_without:items', 'numeric', 'min:0'],
+            'total' => ['nullable', 'numeric', 'min:0'],
+            'change_amount' => ['nullable', 'numeric', 'min:0'],
+            'items' => ['nullable', 'array', 'min:1'],
+            'items.*.product_id' => ['required_with:items', 'exists:products,id'],
+            'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
+            'items.*.price' => ['required_with:items', 'numeric', 'min:0'],
+            'items.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.hpp' => ['nullable', 'numeric', 'min:0'],
+            'items.*.subtotal_hpp' => ['nullable', 'numeric', 'min:0'],
+            'items.*.total' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $transaction = DB::transaction(function () use ($validated): Transaction {
+            $itemsPayload = $validated['items'] ?? [];
+            $discount = (float) ($validated['discount'] ?? 0);
+
+            $subtotal = (float) ($validated['subtotal'] ?? collect($itemsPayload)
+                ->sum(fn (array $item): float => (float) $item['price'] * (int) $item['quantity']));
+
+            $total = (float) ($validated['total'] ?? max($subtotal - $discount, 0));
+            $paidAmount = (float) $validated['paid_amount'];
+
+            if ($paidAmount < $total) {
+                throw ValidationException::withMessages([
+                    'paid_amount' => 'Jumlah pembayaran kurang dari total.',
+                ]);
+            }
+
+            $transaction = Transaction::create([
+                'invoice_number' => $validated['invoice_number'] ?? $this->generateInvoiceNumber(),
+                'customer_id' => $validated['customer_id'] ?? null,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'total' => $total,
+                'payment_method' => $validated['payment_method'],
+                'paid_amount' => $paidAmount,
+                'change_amount' => (float) ($validated['change_amount'] ?? max($paidAmount - $total, 0)),
+            ]);
+
+            if ($itemsPayload !== []) {
+                foreach ($itemsPayload as $item) {
+                    $lineTotal = (float) ($item['total'] ?? ((float) $item['price'] * (int) $item['quantity']));
+
+                    $transaction->items()->create([
+                        'product_id' => $item['product_id'],
+                        'quantity' => $item['quantity'],
+                        'price' => $item['price'],
+                        'discount' => $item['discount'] ?? 0,
+                        'hpp' => $item['hpp'] ?? 0,
+                        'subtotal_hpp' => $item['subtotal_hpp'] ?? 0,
+                        'total' => $lineTotal,
+                    ]);
+                }
+            }
+
+            return $transaction;
+        });
+
+        $transaction->load(['customer', 'items.product']);
+
+        return response()->json([
+            'data' => $transaction,
+        ], 201);
+    }
+
+    public function show(Request $request): JsonResponse
+    {
+        $transaction = $this->findModel($request);
+        $transaction->load(['customer', 'items.product']);
+
+        return response()->json([
+            'data' => $transaction,
+        ]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $transaction = $this->findModel($request);
+        $validated = $request->validate([
+            'customer_id' => ['sometimes', 'nullable', 'exists:customers,id'],
+            'payment_method' => ['sometimes', 'in:cash,transfer,e-wallet'],
+            'paid_amount' => ['sometimes', 'numeric', 'min:0'],
+            'discount' => ['sometimes', 'numeric', 'min:0'],
+            'subtotal' => ['sometimes', 'numeric', 'min:0'],
+            'total' => ['sometimes', 'numeric', 'min:0'],
+            'change_amount' => ['sometimes', 'numeric', 'min:0'],
+        ]);
+
+        $transaction->fill($validated);
+        $transaction->save();
+        $transaction->load(['customer', 'items.product']);
+
+        return response()->json([
+            'data' => $transaction,
+        ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $transaction = $this->findModel($request);
+
+        if (Service::where('transaction_id', $transaction->id)->exists()) {
+            return response()->json([
+                'message' => 'Transaksi ini terhubung dengan data service dan tidak dapat dihapus.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($transaction): void {
+            $transaction->items()->delete();
+            $transaction->delete();
+        });
+
+        return response()->json([
+            'message' => 'Transaksi berhasil dihapus.',
+        ]);
+    }
+
+    protected function generateInvoiceNumber(): string
+    {
+        $date = now()->format('Ymd');
+        $serviceTransactionIds = Service::select('transaction_id')->whereNotNull('transaction_id');
+        $count = Transaction::whereDate('transactions.created_at', now()->toDateString())
+            ->whereNotIn('transactions.id', $serviceTransactionIds)
+            ->count() + 1;
+
+        $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'INV');
+        $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
+
+        return $prefix.'-'.$date.'-'.str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
+    }
 }
