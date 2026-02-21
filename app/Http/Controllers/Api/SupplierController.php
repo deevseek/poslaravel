@@ -11,18 +11,20 @@ class SupplierController extends Controller
     // GET /api/v1/suppliers
     public function index(Request $request)
     {
-        $query = Supplier::query();
+        $search = $request->query('search');
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where('name', 'like', "%{$search}%")
-                ->orWhere('contact_person', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")
-                ->orWhere('phone', 'like', "%{$search}%");
-        }
-
-        $perPage = $request->per_page ?? 15;
-        $suppliers = $query->paginate($perPage);
+        $suppliers = Supplier::query()
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('contact_person', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%')
+                        ->orWhere('phone', 'like', '%' . $search . '%')
+                        ->orWhere('address', 'like', '%' . $search . '%');
+                });
+            })
+            ->orderBy('name')
+            ->paginate($request->integer('per_page', 10));
 
         return response()->json([
             'data' => $suppliers->items(),
@@ -52,12 +54,14 @@ class SupplierController extends Controller
     // POST /api/v1/suppliers
     public function store(Request $request)
     {
+        $request->merge($this->normalizedInput($request));
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'contact_person' => 'nullable|string|max:255',
-            'email' => 'nullable|email|max:255|unique:suppliers,email',
-            'phone' => 'nullable|string|max:50',
-            'address' => 'nullable|string',
+            'name' => ['required', 'string', 'max:255'],
+            'contact_person' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:suppliers,email'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'address' => ['nullable', 'string'],
         ]);
 
         $supplier = Supplier::create($validated);
@@ -68,12 +72,14 @@ class SupplierController extends Controller
     // PATCH /api/v1/suppliers/{id}
     public function update(Request $request, Supplier $supplier)
     {
+        $request->merge($this->normalizedInput($request));
+
         $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'contact_person' => 'sometimes|nullable|string|max:255',
-            'email' => 'sometimes|nullable|email|max:255|unique:suppliers,email,' . $supplier->id,
-            'phone' => 'sometimes|nullable|string|max:50',
-            'address' => 'sometimes|nullable|string',
+            'name' => ['required', 'string', 'max:255'],
+            'contact_person' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:suppliers,email,' . $supplier->id],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'address' => ['nullable', 'string'],
         ]);
 
         $supplier->update($validated);
@@ -87,5 +93,23 @@ class SupplierController extends Controller
         $supplier->delete();
 
         return response()->json(['message' => 'Deleted.']);
+    }
+
+    private function normalizedInput(Request $request): array
+    {
+        $input = collect($request->all())
+            ->only(['name', 'contact_person', 'email', 'phone', 'address'])
+            ->all();
+
+        foreach ($input as $key => $value) {
+            if (!is_string($value)) {
+                continue;
+            }
+
+            $value = trim($value);
+            $input[$key] = $value === '' ? null : $value;
+        }
+
+        return $input;
     }
 }

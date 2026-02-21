@@ -3582,25 +3582,44 @@ Modul ini dipakai untuk mencatat pergerakan stok masuk/keluar per produk.
 
 ### Suppliers (`/suppliers`)
 
-Searchable: `name`, `email`, `phone`.
+Modul ini dipakai untuk manajemen master supplier yang dipakai di transaksi pembelian.
 
-| Field | Type | Notes |
+#### Ringkasan Endpoint
+
+| Method | Endpoint | Fungsi |
 | --- | --- | --- |
-| name | string | nama supplier |
-| contact_person | string | kontak person |
-| email | string | email |
-| phone | string | nomor telepon |
-| address | string | alamat |
+| GET | `/suppliers` | daftar supplier (dengan search + pagination) |
+| GET | `/suppliers/{id}` | detail supplier |
+| POST | `/suppliers` | tambah supplier baru |
+| PATCH | `/suppliers/{id}` | ubah data supplier |
+| DELETE | `/suppliers/{id}` | hapus supplier |
 
-#### Daftar Supplier
+#### Struktur Data Supplier
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| name | string | Ya | nama supplier, max 255 karakter |
+| contact_person | string/null | Tidak | nama PIC supplier, max 255 karakter |
+| email | string/null | Tidak | format email valid, unik |
+| phone | string/null | Tidak | nomor telepon, max 50 karakter |
+| address | string/null | Tidak | alamat supplier |
+
+#### Aturan Umum
+
+- Semua endpoint memakai prefix `/api/v1` dan wajib header Bearer token.
+- Input string pada field `name`, `contact_person`, `email`, `phone`, `address` akan di-`trim`.
+- Jika field string diisi kosong (`""`) setelah trim, nilainya akan dianggap `null` untuk field nullable.
+- Untuk endpoint update (`PATCH`), field `name` tetap wajib ada (required), mengikuti validasi controller supplier web.
+
+#### 1) Daftar Supplier
 
 `GET /suppliers`
 
-**Query Parameter**
-- `search` (string, opsional): pencarian di `name`, `contact_person`, `email`, `phone`.
-- `per_page` (integer, opsional, default 15): jumlah data per halaman.
+**Query Parameter (Opsional)**
+- `search` (string): pencarian pada `name`, `contact_person`, `email`, `phone`, `address`.
+- `per_page` (integer, default `10`): jumlah data per halaman.
 
-**Response**
+**Response 200**
 ```json
 {
   "data": [
@@ -3618,10 +3637,10 @@ Searchable: `name`, `email`, `phone`.
   "meta": {
     "current_page": 1,
     "last_page": 4,
-    "per_page": 15,
-    "total": 52,
+    "per_page": 10,
+    "total": 36,
     "from": 1,
-    "to": 15
+    "to": 10
   },
   "links": {
     "first": "https://<domain>/api/v1/suppliers?page=1",
@@ -3632,11 +3651,11 @@ Searchable: `name`, `email`, `phone`.
 }
 ```
 
-#### Detail Supplier
+#### 2) Detail Supplier
 
 `GET /suppliers/{id}`
 
-**Response**
+**Response 200**
 ```json
 {
   "data": {
@@ -3652,7 +3671,7 @@ Searchable: `name`, `email`, `phone`.
 }
 ```
 
-#### Tambah Supplier
+#### 3) Tambah Supplier
 
 `POST /suppliers`
 
@@ -3668,13 +3687,13 @@ Searchable: `name`, `email`, `phone`.
 ```
 
 **Validasi**
-- `name` (required, string, max 255)
-- `contact_person` (nullable, string, max 255)
-- `email` (nullable, email, max 255, unique)
-- `phone` (nullable, string, max 50)
-- `address` (nullable, string)
+- `name`: `required|string|max:255`
+- `contact_person`: `nullable|string|max:255`
+- `email`: `nullable|email|max:255|unique:suppliers,email`
+- `phone`: `nullable|string|max:50`
+- `address`: `nullable|string`
 
-**Response (201)**
+**Response 201**
 ```json
 {
   "data": {
@@ -3690,49 +3709,85 @@ Searchable: `name`, `email`, `phone`.
 }
 ```
 
-#### Ubah Supplier
+#### 4) Ubah Supplier
 
 `PATCH /suppliers/{id}`
+
+> Catatan: meskipun menggunakan PATCH, endpoint ini mengharuskan field `name` ada di payload.
 
 **Body**
 ```json
 {
   "name": "PT Sumber Jaya Abadi",
-  "phone": "08123456780"
+  "contact_person": "Rina W.",
+  "email": "rina@sumberjaya.co.id",
+  "phone": "08123456780",
+  "address": "Jl. Merdeka No. 11"
 }
 ```
 
 **Validasi**
-- `name` (sometimes, string, max 255)
-- `contact_person` (sometimes, nullable, string, max 255)
-- `email` (sometimes, nullable, email, max 255, unique kecuali id saat ini)
-- `phone` (sometimes, nullable, string, max 50)
-- `address` (sometimes, nullable, string)
+- `name`: `required|string|max:255`
+- `contact_person`: `nullable|string|max:255`
+- `email`: `nullable|email|max:255|unique:suppliers,email,{id}`
+- `phone`: `nullable|string|max:50`
+- `address`: `nullable|string`
 
-**Response**
+**Response 200**
 ```json
 {
   "data": {
     "id": 12,
     "name": "PT Sumber Jaya Abadi",
-    "contact_person": "Rina",
+    "contact_person": "Rina W.",
     "email": "rina@sumberjaya.co.id",
     "phone": "08123456780",
-    "address": "Jl. Merdeka No. 10",
+    "address": "Jl. Merdeka No. 11",
     "created_at": "2026-03-10T08:10:00Z",
     "updated_at": "2026-03-12T02:00:00Z"
   }
 }
 ```
 
-#### Hapus Supplier
+#### 5) Hapus Supplier
 
 `DELETE /suppliers/{id}`
 
-**Response**
+**Response 200**
 ```json
 {
   "message": "Deleted."
+}
+```
+
+#### Error Response Umum Modul Supplier
+
+**401 Unauthorized**
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**404 Not Found**
+```json
+{
+  "message": "No query results for model [App\Models\Supplier] <id>"
+}
+```
+
+**422 Validation Error (contoh create/update)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "name": [
+      "The name field is required."
+    ],
+    "email": [
+      "The email has already been taken."
+    ]
+  }
 }
 ```
 
