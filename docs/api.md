@@ -4538,15 +4538,244 @@ Relasi yang ikut diload:
 
 ### Warranty Claims (`/warranty-claims`)
 
-Searchable: `warranty_id`, `status`.
+Modul warranty claim tersedia di endpoint `/warranty-claims` dengan metode CRUD:
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| warranty_id | integer | relasi ke warranty |
-| claim_date | date | tanggal klaim |
-| technician_notes | string | catatan teknisi |
-| status | string | status klaim |
-| resolution | string | resolusi |
+- `GET /warranty-claims` (list)
+- `POST /warranty-claims` (create)
+- `GET /warranty-claims/{id}` (detail)
+- `PUT/PATCH /warranty-claims/{id}` (update)
+- `DELETE /warranty-claims/{id}` (delete)
+
+### Catatan Penting
+
+- Semua endpoint berada di bawah prefix `/api/v1` dan wajib Bearer token.
+- Saat create, klaim hanya bisa dibuat jika warranty masih bisa diklaim (`canBeClaimed()`).
+- Satu warranty tidak bisa memiliki lebih dari satu klaim aktif pada saat bersamaan.
+- Saat create, sistem otomatis menulis log status awal ke tabel `warranty_claim_logs`.
+- Saat update, jika field `status` dikirim, perpindahan status diproses via `transitionStatus()` sehingga log perubahan status tetap tercatat.
+
+### Enumerasi Status Warranty Claim
+
+Nilai `status` yang valid:
+
+- `submitted`
+- `diagnosis`
+- `approved`
+- `rejected`
+- `in_service`
+- `resolved`
+- `closed`
+
+### Field Warranty Claim
+
+| Field | Type | Wajib | Notes |
+| --- | --- | --- | --- |
+| warranty_id | integer | Ya (create) | relasi ke `warranties.id` |
+| claim_date | date | Ya (create) | format tanggal valid (`YYYY-MM-DD`) |
+| technician_notes | string | Ya (create) | catatan teknisi |
+| status | string | Tidak | harus salah satu dari status valid |
+| resolution | string/null | Tidak | ringkasan penyelesaian |
+| approved_by | integer/null | Tidak | relasi ke `users.id` |
+| approved_at | datetime/null | Tidak | waktu approval |
+| rejected_reason | string/null | Tidak | alasan penolakan |
+| closed_at | datetime/null | Tidak | waktu penutupan klaim |
+| notes | string/null | Tidak (update saja) | catatan untuk log transisi status |
+
+### 1) List Warranty Claims
+
+`GET /warranty-claims`
+
+**Query Parameter (Opsional)**
+- `search` (string): cari data di `status`, `warranty_id`, atau `technician_notes`.
+- `status` (string): filter status, hanya dipakai jika nilainya valid.
+- `warranty_id` (integer): filter berdasarkan warranty tertentu.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 23,
+      "warranty_id": 16,
+      "claim_date": "2026-05-02",
+      "technician_notes": "LCD blank sesekali",
+      "status": "submitted",
+      "resolution": null,
+      "approved_by": null,
+      "approved_at": null,
+      "rejected_reason": null,
+      "closed_at": null,
+      "warranty": {
+        "id": 16,
+        "status": "in_service",
+        "customer": {
+          "id": 5,
+          "name": "Andi"
+        }
+      },
+      "approved_by": null,
+      "service_job": null
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/warranty-claims?page=1",
+    "last": "https://<domain>/api/v1/warranty-claims?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+### 2) Create Warranty Claim
+
+`POST /warranty-claims`
+
+**Request Body (contoh minimal)**
+```json
+{
+  "warranty_id": 16,
+  "claim_date": "2026-05-02",
+  "technician_notes": "LCD blank sesekali"
+}
+```
+
+**Request Body (contoh lengkap)**
+```json
+{
+  "warranty_id": 16,
+  "claim_date": "2026-05-02",
+  "technician_notes": "LCD blank sesekali",
+  "status": "submitted",
+  "resolution": null,
+  "approved_by": null,
+  "approved_at": null,
+  "rejected_reason": null,
+  "closed_at": null
+}
+```
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 23,
+    "warranty_id": 16,
+    "claim_date": "2026-05-02",
+    "technician_notes": "LCD blank sesekali",
+    "status": "submitted",
+    "logs": [
+      {
+        "id": 44,
+        "old_status": null,
+        "new_status": "submitted",
+        "notes": "LCD blank sesekali"
+      }
+    ]
+  }
+}
+```
+
+### 3) Detail Warranty Claim
+
+`GET /warranty-claims/{id}`
+
+Response detail memuat relasi `warranty.customer`, `approvedBy`, `serviceJob`, `service`, dan `logs.changedBy`.
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 23,
+    "warranty_id": 16,
+    "claim_date": "2026-05-02",
+    "technician_notes": "LCD blank sesekali",
+    "status": "diagnosis"
+  }
+}
+```
+
+### 4) Update Warranty Claim
+
+`PUT/PATCH /warranty-claims/{id}`
+
+- Semua field bersifat parsial (`sometimes`) saat update.
+- Untuk menulis log transisi status, kirim `status` baru + opsional `notes`.
+
+**Request Body (contoh update status + catatan log)**
+```json
+{
+  "status": "approved",
+  "notes": "Lolos pengecekan dan lanjut service"
+}
+```
+
+**Request Body (contoh update field non-status)**
+```json
+{
+  "technician_notes": "LCD blank setelah pemakaian 10 menit",
+  "resolution": "Ganti fleksibel display"
+}
+```
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 23,
+    "status": "approved",
+    "technician_notes": "LCD blank setelah pemakaian 10 menit",
+    "resolution": "Ganti fleksibel display"
+  }
+}
+```
+
+### 5) Delete Warranty Claim
+
+`DELETE /warranty-claims/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+### Error Response (Warranty Claim)
+
+**422 Validation Error (contoh warranty tidak bisa diklaim)**
+```json
+{
+  "message": "Garansi tidak dapat diklaim saat ini."
+}
+```
+
+**422 Validation Error (contoh warranty masih punya klaim aktif)**
+```json
+{
+  "message": "Garansi ini masih memiliki klaim aktif."
+}
+```
+
+**422 Validation Error (contoh field tidak valid)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "status": [
+      "The selected status is invalid."
+    ]
+  }
+}
+```
 
 ## Penamaan Route (Internal)
 
