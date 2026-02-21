@@ -80,7 +80,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Settings | `/settings` | CRUD standar |
 | Stock Movements | `/stock-movements` | CRUD standar |
 | Suppliers | `/suppliers` | CRUD standar |
-| Transactions | `/transactions` | CRUD standar |
+| Transactions | `/transactions` | CRUD khusus: filter list, create dengan item + kalkulasi total, guard delete saat terhubung service |
 | Transaction Items | `/transaction-items` | CRUD standar |
 | Users | `/users` | CRUD standar |
 | Warranties | `/warranties` | CRUD standar |
@@ -3793,18 +3793,281 @@ Modul ini dipakai untuk manajemen master supplier yang dipakai di transaksi pemb
 
 ### Transactions (`/transactions`)
 
-Searchable: `invoice_number`, `customer_id`, `status`.
+Endpoint transaksi menggunakan controller khusus (bukan CRUD generik), sehingga mendukung filter data, kalkulasi nilai transaksi dari item, auto-generate invoice number, serta validasi bisnis saat hapus data.
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| invoice_number | string | nomor invoice |
-| customer_id | integer | relasi ke customer |
-| subtotal | decimal | subtotal |
-| discount | decimal | diskon |
-| total | decimal | total |
-| payment_method | string | metode pembayaran |
-| paid_amount | decimal | jumlah bayar |
-| change_amount | decimal | kembalian |
+#### Ringkasan Endpoint
+
+- `GET /transactions` → list transaksi + filter + pagination.
+- `POST /transactions` → buat transaksi baru (opsional dengan item transaksi).
+- `GET /transactions/{id}` → detail transaksi.
+- `PUT/PATCH /transactions/{id}` → update data header transaksi.
+- `DELETE /transactions/{id}` → hapus transaksi (ditolak jika dipakai modul service).
+
+#### Field Header Transaksi
+
+| Field | Type | Wajib | Notes |
+| --- | --- | --- | --- |
+| invoice_number | string | opsional | Jika tidak dikirim, API akan generate otomatis sesuai setting prefix dan padding nomor invoice. |
+| customer_id | integer | opsional | ID customer. Harus ada di tabel `customers`. |
+| subtotal | decimal | kondisional | Wajib jika tidak mengirim `items`. Jika `items` dikirim, subtotal akan dihitung otomatis bila field ini kosong. |
+| discount | decimal | opsional | Default `0`. |
+| total | decimal | opsional | Jika kosong, dihitung otomatis `subtotal - discount` (minimal `0`). |
+| payment_method | enum | wajib | Salah satu: `cash`, `transfer`, `e-wallet`. |
+| paid_amount | decimal | wajib | Jumlah pembayaran. Harus >= `total`. |
+| change_amount | decimal | opsional | Jika kosong, dihitung otomatis `paid_amount - total` (minimal `0`). |
+| items | array | opsional | Daftar item transaksi saat create. |
+
+#### Field Item Transaksi (`items[]` saat create)
+
+| Field | Type | Wajib | Notes |
+| --- | --- | --- | --- |
+| product_id | integer | wajib jika `items` ada | ID produk valid di tabel `products`. |
+| quantity | integer | wajib jika `items` ada | Minimal `1`. |
+| price | decimal | wajib jika `items` ada | Harga jual per item. |
+| discount | decimal | opsional | Default `0`. |
+| hpp | decimal | opsional | Default `0`. |
+| subtotal_hpp | decimal | opsional | Default `0`. |
+| total | decimal | opsional | Jika kosong, dihitung `price * quantity`. |
+
+#### 1) List Transactions
+
+`GET /transactions`
+
+**Query Parameter (opsional)**
+- `search` (string): cari pada `invoice_number`, `payment_method`, dan `customer.name`.
+- `customer_id` (integer): filter berdasarkan customer.
+- `from` (date `YYYY-MM-DD`): filter tanggal transaksi dari tanggal tertentu.
+- `to` (date `YYYY-MM-DD`): filter tanggal transaksi sampai tanggal tertentu.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 101,
+      "invoice_number": "INV-20261101-0001",
+      "customer_id": 12,
+      "subtotal": "250000.00",
+      "discount": "10000.00",
+      "total": "240000.00",
+      "payment_method": "cash",
+      "paid_amount": "250000.00",
+      "change_amount": "10000.00",
+      "created_at": "2026-11-01T08:10:00.000000Z",
+      "updated_at": "2026-11-01T08:10:00.000000Z",
+      "customer": {
+        "id": 12,
+        "name": "Budi",
+        "phone": "08123456789"
+      },
+      "items": [
+        {
+          "id": 501,
+          "transaction_id": 101,
+          "product_id": 7,
+          "quantity": 2,
+          "price": "125000.00",
+          "discount": "0.00",
+          "hpp": "80000.00",
+          "subtotal_hpp": "160000.00",
+          "total": "250000.00",
+          "product": {
+            "id": 7,
+            "name": "Mouse Wireless"
+          }
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://domain.test/api/v1/transactions?page=1",
+    "last": "https://domain.test/api/v1/transactions?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+#### 2) Create Transaction
+
+`POST /transactions`
+
+**Request body (contoh dengan item)**
+```json
+{
+  "customer_id": 12,
+  "payment_method": "cash",
+  "paid_amount": 250000,
+  "discount": 10000,
+  "items": [
+    {
+      "product_id": 7,
+      "quantity": 2,
+      "price": 125000,
+      "hpp": 80000
+    }
+  ]
+}
+```
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 101,
+    "invoice_number": "INV-20261101-0001",
+    "customer_id": 12,
+    "subtotal": "250000.00",
+    "discount": "10000.00",
+    "total": "240000.00",
+    "payment_method": "cash",
+    "paid_amount": "250000.00",
+    "change_amount": "10000.00",
+    "customer": {
+      "id": 12,
+      "name": "Budi"
+    },
+    "items": [
+      {
+        "id": 501,
+        "transaction_id": 101,
+        "product_id": 7,
+        "quantity": 2,
+        "price": "125000.00",
+        "discount": "0.00",
+        "hpp": "80000.00",
+        "subtotal_hpp": "0.00",
+        "total": "250000.00",
+        "product": {
+          "id": 7,
+          "name": "Mouse Wireless"
+        }
+      }
+    ]
+  }
+}
+```
+
+#### 3) Detail Transaction
+
+`GET /transactions/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 101,
+    "invoice_number": "INV-20261101-0001",
+    "customer_id": 12,
+    "subtotal": "250000.00",
+    "discount": "10000.00",
+    "total": "240000.00",
+    "payment_method": "cash",
+    "paid_amount": "250000.00",
+    "change_amount": "10000.00",
+    "customer": {
+      "id": 12,
+      "name": "Budi"
+    },
+    "items": [
+      {
+        "id": 501,
+        "product_id": 7,
+        "quantity": 2,
+        "price": "125000.00",
+        "total": "250000.00",
+        "product": {
+          "id": 7,
+          "name": "Mouse Wireless"
+        }
+      }
+    ]
+  }
+}
+```
+
+#### 4) Update Transaction
+
+`PUT/PATCH /transactions/{id}`
+
+> Catatan: endpoint update hanya mengubah data header transaksi (`customer_id`, `payment_method`, `paid_amount`, `discount`, `subtotal`, `total`, `change_amount`).
+
+**Request body (contoh)**
+```json
+{
+  "payment_method": "transfer",
+  "paid_amount": 240000,
+  "change_amount": 0
+}
+```
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 101,
+    "invoice_number": "INV-20261101-0001",
+    "payment_method": "transfer",
+    "paid_amount": "240000.00",
+    "change_amount": "0.00"
+  }
+}
+```
+
+#### 5) Hapus Transaction
+
+`DELETE /transactions/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Transaksi berhasil dihapus."
+}
+```
+
+#### Error Response Umum Modul Transaction
+
+**401 Unauthorized**
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+**404 Not Found**
+```json
+{
+  "message": "No query results for model [App\Models\Transaction] <id>"
+}
+```
+
+**422 Validation Error (contoh paid_amount kurang)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "paid_amount": [
+      "Jumlah pembayaran kurang dari total."
+    ]
+  }
+}
+```
+
+**422 Business Rule (transaksi terhubung service)**
+```json
+{
+  "message": "Transaksi ini terhubung dengan data service dan tidak dapat dihapus."
+}
+```
 
 ### Transaction Items (`/transaction-items`)
 
