@@ -4343,19 +4343,198 @@ Searchable: `name`, `email`.
 }
 ```
 
-### Warranties (`/warranties`)
+## Modul Warranty (`/warranties`)
 
-Searchable: `customer_name`, `status`.
+Modul ini dipakai untuk CRUD data garansi produk/servis. Endpoint ini menjalankan refresh status garansi kedaluwarsa secara otomatis saat list dan detail dipanggil.
+
+### Aturan Data
+
+- `type` wajib salah satu: `product` atau `service`.
+- `status` wajib salah satu: `active`, `in_service`, `claimed`, `expired`.
+- `end_date` harus tanggal yang sama atau setelah `start_date`.
+- `coverage_json` bisa dikirim sebagai objek/array JSON **atau** string JSON valid.
+
+### Field Warranty
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| type | string | tipe garansi |
-| reference_id | integer | referensi data |
-| customer_id | integer | relasi ke customer |
-| start_date | date | mulai garansi |
-| end_date | date | akhir garansi |
-| description | string | deskripsi |
-| status | string | status |
+| type | string | tipe garansi (`product`/`service`) |
+| reference_id | integer | referensi ID produk/servis asal |
+| customer_id | integer/null | relasi ke customer |
+| start_date | date | tanggal mulai garansi |
+| end_date | date | tanggal akhir garansi |
+| description | string/null | deskripsi garansi |
+| status | string | status garansi |
+| max_claims | integer/null | batas maksimal klaim |
+| claims_used | integer/null | total klaim yang sudah dipakai |
+| coverage_json | object/array/null | cakupan garansi |
+
+### 1) List Warranty
+
+`GET /warranties`
+
+**Query Parameter (Opsional)**
+- `search` (string): pencarian di kolom `status` atau `type`.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Response 200 (contoh)**
+```json
+{
+  "data": [
+    {
+      "id": 15,
+      "type": "product",
+      "reference_id": 120,
+      "customer_id": 5,
+      "start_date": "2026-03-01",
+      "end_date": "2026-09-01",
+      "description": "Garansi mesin 6 bulan",
+      "status": "active",
+      "max_claims": 2,
+      "claims_used": 0,
+      "coverage_json": {
+        "parts": ["mainboard", "psu"],
+        "labor": true
+      },
+      "customer": {
+        "id": 5,
+        "name": "Budi"
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/warranties?page=1",
+    "last": "https://<domain>/api/v1/warranties?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+### 2) Detail Warranty
+
+`GET /warranties/{id}`
+
+Relasi yang ikut diload:
+- `customer`
+- `claims.serviceJob`
+- `claims.logs.changedBy`
+- `claims.approvedBy`
+
+**Response 200 (contoh ringkas)**
+```json
+{
+  "data": {
+    "id": 15,
+    "type": "product",
+    "status": "active",
+    "customer": {
+      "id": 5,
+      "name": "Budi"
+    },
+    "claims": []
+  }
+}
+```
+
+### 3) Create Warranty
+
+`POST /warranties`
+
+**Request Body (contoh)**
+```json
+{
+  "type": "product",
+  "reference_id": 120,
+  "customer_id": 5,
+  "start_date": "2026-03-01",
+  "end_date": "2026-09-01",
+  "description": "Garansi mesin 6 bulan",
+  "status": "active",
+  "max_claims": 2,
+  "claims_used": 0,
+  "coverage_json": {
+    "parts": ["mainboard", "psu"],
+    "labor": true
+  }
+}
+```
+
+> `coverage_json` juga boleh dikirim string JSON, contoh:
+> `"coverage_json": "{\"parts\":[\"mainboard\"],\"labor\":true}"`
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 16,
+    "type": "product",
+    "reference_id": 120,
+    "customer_id": 5,
+    "status": "active"
+  }
+}
+```
+
+### 4) Update Warranty
+
+`PUT/PATCH /warranties/{id}`
+
+- Semua field bersifat parsial (`sometimes`) saat update.
+- Jika mengirim `start_date` atau `end_date`, kombinasi keduanya tetap divalidasi (`end_date >= start_date`).
+
+**Request Body (contoh)**
+```json
+{
+  "status": "in_service",
+  "claims_used": 1,
+  "coverage_json": "{\"parts\":[\"mainboard\",\"psu\"],\"labor\":false}"
+}
+```
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 16,
+    "status": "in_service",
+    "claims_used": 1
+  }
+}
+```
+
+### 5) Delete Warranty
+
+`DELETE /warranties/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+### Error Response (Warranty)
+
+**422 Validation Error (contoh format `coverage_json` salah)**
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "coverage_json": [
+      "The coverage json field must contain valid JSON object or array."
+    ]
+  }
+}
+```
 
 ### Warranty Claims (`/warranty-claims`)
 
