@@ -37,6 +37,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 - Employees (`/employees`)
 - Finances (`/finances`)
 - HRD Dashboard Settings (`/hrd-dashboards`)
+- HRD Settings (`/hrd-settings`)
 - Payrolls (`/payrolls`)
 - Permissions (`/permissions`)
 - Products (`/products`)
@@ -70,6 +71,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Employees | `/employees` | CRUD standar |
 | Finances | `/finances` | List period-based + summary keuangan + create transaksi finance + CRUD detail/update/delete |
 | HRD Dashboard Settings | `/hrd-dashboards` | CRUD konfigurasi HRD berbasis `settings` dengan key berawalan `hrd_` (list/search/create/detail/update/delete) |
+| HRD Settings | `/hrd-settings` | API konfigurasi shift HRD & face recognition yang mengikuti validasi controller web HRD Settings |
 | Payrolls | `/payrolls` | CRUD standar |
 | Permissions | `/permissions` | CRUD standar |
 | Products | `/products` | CRUD standar |
@@ -4972,6 +4974,233 @@ Modul ini digunakan untuk mengelola konfigurasi HRD yang disimpan di tabel `sett
   "errors": {
     "key": [
       "The key field format is invalid."
+    ]
+  }
+}
+```
+
+
+## Modul HRD Settings (`/hrd-settings`)
+
+Modul ini adalah API khusus konfigurasi HRD yang menyesuaikan perilaku web controller `HrdSettingController`.
+
+Fokus modul:
+- jumlah shift kerja (`hrd_shift_count`)
+- jadwal tiap shift (`hrd_shift_1_start/end`, `hrd_shift_2_start/end`, `hrd_shift_3_start/end`)
+- jam kerja utama (`hrd_work_start`, `hrd_work_end`)
+- status face recognition (`hrd_face_recognition_enabled`)
+
+### Endpoint yang tersedia
+
+- `GET /hrd-settings` → ambil seluruh konfigurasi HRD + metadata
+- `POST /hrd-settings` → simpan/update seluruh konfigurasi HRD (bulk update)
+- `GET /hrd-settings/{hrd_setting}` → detail 1 setting HRD berdasarkan `id` atau `key`
+- `PUT/PATCH /hrd-settings/{hrd_setting}` → simpan/update seluruh konfigurasi HRD (wajib payload lengkap, parameter path hanya untuk target validasi)
+- `DELETE /hrd-settings/{hrd_setting}` → hapus 1 setting HRD berdasarkan `id` atau `key`
+
+> Catatan: sesuai implementasi saat ini, endpoint `POST` dan `PUT/PATCH` memakai payload yang sama untuk update konfigurasi global HRD (bukan update 1 key parsial).
+
+### Daftar key HRD yang dikelola endpoint ini
+
+- `hrd_shift_count`
+- `hrd_work_start`
+- `hrd_work_end`
+- `hrd_shift_1_start`
+- `hrd_shift_1_end`
+- `hrd_shift_2_start`
+- `hrd_shift_2_end`
+- `hrd_shift_3_start`
+- `hrd_shift_3_end`
+- `hrd_face_recognition_enabled`
+
+### Aturan validasi payload (POST & PUT/PATCH)
+
+- `hrd_shift_count`
+  - wajib
+  - integer
+  - nilai: `1` sampai `3`
+- `hrd_shift_1_start`
+  - wajib
+  - format jam `H:i` (contoh `08:00`)
+- `hrd_shift_1_end`
+  - wajib
+  - format jam `H:i`
+  - harus berbeda dari `hrd_shift_1_start`
+- `hrd_shift_2_start`
+  - wajib jika `hrd_shift_count` = `2` atau `3`
+  - nullable
+  - format jam `H:i`
+- `hrd_shift_2_end`
+  - wajib jika `hrd_shift_count` = `2` atau `3`
+  - nullable
+  - format jam `H:i`
+  - harus berbeda dari `hrd_shift_2_start`
+- `hrd_shift_3_start`
+  - wajib jika `hrd_shift_count` = `3`
+  - nullable
+  - format jam `H:i`
+- `hrd_shift_3_end`
+  - wajib jika `hrd_shift_count` = `3`
+  - nullable
+  - format jam `H:i`
+  - harus berbeda dari `hrd_shift_3_start`
+- `hrd_face_recognition_enabled`
+  - opsional
+  - boolean (`true/false`, `1/0`)
+
+### Perilaku penyimpanan
+
+- `hrd_work_start` otomatis diisi dari `hrd_shift_1_start`.
+- `hrd_work_end` otomatis diisi dari `hrd_shift_1_end`.
+- `hrd_face_recognition_enabled` disimpan sebagai string `'1'` atau `'0'`.
+- Hanya shift sesuai `hrd_shift_count` yang disimpan pada loop penulisan shift.
+
+### 1) Get HRD Settings (Aggregate)
+
+`GET /hrd-settings`
+
+**Response 200**
+```json
+{
+  "data": {
+    "settings": {
+      "hrd_shift_count": "2",
+      "hrd_work_start": "08:00",
+      "hrd_work_end": "17:00",
+      "hrd_shift_1_start": "08:00",
+      "hrd_shift_1_end": "17:00",
+      "hrd_shift_2_start": "17:00",
+      "hrd_shift_2_end": "23:00",
+      "hrd_face_recognition_enabled": "1"
+    },
+    "faceRecognitionStatus": {
+      "enabled": true,
+      "model_ready": true
+    },
+    "shiftCount": 2,
+    "shiftSchedules": {
+      "1": { "start": "08:00", "end": "17:00" },
+      "2": { "start": "17:00", "end": "23:00" },
+      "3": { "start": "23:00", "end": "07:00" }
+    }
+  }
+}
+```
+
+### 2) Create/Save HRD Settings
+
+`POST /hrd-settings`
+
+**Request**
+```json
+{
+  "hrd_shift_count": 2,
+  "hrd_shift_1_start": "08:00",
+  "hrd_shift_1_end": "17:00",
+  "hrd_shift_2_start": "17:00",
+  "hrd_shift_2_end": "23:00",
+  "hrd_shift_3_start": null,
+  "hrd_shift_3_end": null,
+  "hrd_face_recognition_enabled": true
+}
+```
+
+**Response 201**
+```json
+{
+  "message": "Pengaturan HRD berhasil diperbarui.",
+  "data": {
+    "hrd_shift_count": "2",
+    "hrd_work_start": "08:00",
+    "hrd_work_end": "17:00",
+    "hrd_shift_1_start": "08:00",
+    "hrd_shift_1_end": "17:00",
+    "hrd_shift_2_start": "17:00",
+    "hrd_shift_2_end": "23:00",
+    "hrd_face_recognition_enabled": "1"
+  }
+}
+```
+
+### 3) Detail 1 HRD Setting
+
+`GET /hrd-settings/{hrd_setting}`
+
+`{hrd_setting}` dapat diisi:
+- `id` numerik (contoh: `12`)
+- `key` setting (contoh: `hrd_shift_count`)
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 12,
+    "key": "hrd_shift_count",
+    "value": "2",
+    "created_at": "2026-04-01T09:00:00.000000Z",
+    "updated_at": "2026-04-01T09:00:00.000000Z"
+  }
+}
+```
+
+### 4) Update/Save HRD Settings
+
+`PUT /hrd-settings/{hrd_setting}` atau `PATCH /hrd-settings/{hrd_setting}`
+
+> Walaupun ada path parameter, payload yang divalidasi tetap payload konfigurasi HRD lengkap seperti endpoint `POST`.
+
+**Request**
+```json
+{
+  "hrd_shift_count": 3,
+  "hrd_shift_1_start": "07:00",
+  "hrd_shift_1_end": "15:00",
+  "hrd_shift_2_start": "15:00",
+  "hrd_shift_2_end": "23:00",
+  "hrd_shift_3_start": "23:00",
+  "hrd_shift_3_end": "07:00",
+  "hrd_face_recognition_enabled": false
+}
+```
+
+**Response 200**
+```json
+{
+  "message": "Pengaturan HRD berhasil diperbarui.",
+  "data": {
+    "hrd_shift_count": "3",
+    "hrd_work_start": "07:00",
+    "hrd_work_end": "15:00",
+    "hrd_shift_1_start": "07:00",
+    "hrd_shift_1_end": "15:00",
+    "hrd_shift_2_start": "15:00",
+    "hrd_shift_2_end": "23:00",
+    "hrd_shift_3_start": "23:00",
+    "hrd_shift_3_end": "07:00",
+    "hrd_face_recognition_enabled": "0"
+  }
+}
+```
+
+### 5) Delete 1 HRD Setting
+
+`DELETE /hrd-settings/{hrd_setting}`
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+### Contoh error validasi (422)
+
+```json
+{
+  "message": "The hrd shift 2 start field is required when hrd shift count is 2 or 3.",
+  "errors": {
+    "hrd_shift_2_start": [
+      "The hrd shift 2 start field is required when hrd shift count is 2 or 3."
     ]
   }
 }
