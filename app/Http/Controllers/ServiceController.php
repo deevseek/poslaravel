@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\DashboardRealtimeEvent;
+use App\Events\ServiceStatusUpdated;
 use App\Models\Category;
 use App\Models\CashAccount;
 use App\Models\CashSession;
@@ -136,6 +138,12 @@ class ServiceController extends Controller
         ]);
 
         $service->addLog('Service dibuat');
+
+        broadcast(new DashboardRealtimeEvent('service.created', [
+            'service_id' => $service->id,
+            'service_number' => $service->service_number,
+            'status' => $service->status,
+        ]));
 
         $whatsAppLink = null;
         $notifications = $whatsAppNotification->forService($service);
@@ -442,6 +450,17 @@ class ServiceController extends Controller
         }
 
         if ($statusChanged) {
+            $service->refresh();
+
+            broadcast(new ServiceStatusUpdated($service, $request->user()?->name));
+
+            if (in_array($service->status, [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
+                broadcast(new DashboardRealtimeEvent('service.completed', [
+                    'service_id' => $service->id,
+                    'service_number' => $service->service_number,
+                    'status' => $service->status,
+                ]));
+            }
         }
 
         return back()->with('success', 'Status service diperbarui.');
