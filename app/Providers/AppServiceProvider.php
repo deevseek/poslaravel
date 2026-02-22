@@ -2,6 +2,23 @@
 
 namespace App\Providers;
 
+use App\Models\Attendance;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Employee;
+use App\Models\Finance;
+use App\Models\LeaveRequest;
+use App\Models\Payroll;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\Service;
+use App\Models\StockMovement;
+use App\Models\Supplier;
+use App\Models\Transaction;
+use App\Models\User;
+use App\Models\Warranty;
+use App\Models\WarrantyClaim;
+use App\Observers\ModuleObserver;
 use App\Support\SubscriptionFeatureGate;
 use App\Support\SubscriptionFeatureService;
 use App\Tenancy\Support\TenantManager;
@@ -82,5 +99,28 @@ class AppServiceProvider extends ServiceProvider
         Blade::if('feature', function (string $feature) {
             return app(SubscriptionFeatureService::class)->hasFeature($feature);
         });
+
+        $moduleObserver = ModuleObserver::class;
+
+        foreach ([
+            Attendance::class,
+            Category::class,
+            Customer::class,
+            Employee::class,
+            Finance::class,
+            LeaveRequest::class,
+            Payroll::class,
+            Product::class,
+            Purchase::class,
+            Service::class,
+            StockMovement::class,
+            Supplier::class,
+            Transaction::class,
+            User::class,
+            Warranty::class,
+            WarrantyClaim::class,
+        ] as $model) {
+            $model::observe($moduleObserver);
+        }
     }
 }
