@@ -50,7 +50,7 @@
                         <button type="submit" class="rounded-lg bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 border border-red-200 shadow-sm hover:bg-red-100">Hapus Service</button>
                     </form>
                 @endcan
-                <span class="rounded-lg bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-300">{{ ucfirst($service->status) }}</span>
+                <span id="service-status-badge" class="rounded-lg bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-300">{{ ucfirst($service->status) }}</span>
             </div>
         </div>
 
@@ -311,7 +311,7 @@
                 {{-- Card Tracking Log (POSISI BARU) --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-gray-900 mb-6">Tracking Log</h2>
-                    <div class="space-y-4">
+                    <div id="service-progress-timeline" class="space-y-4">
                         @forelse ($service->logs as $log)
                             <div class="flex gap-4">
                                 <div class="flex-1 border-b border-gray-50 pb-3">
@@ -369,6 +369,52 @@
                 serviceFeeInput.addEventListener('input', calculateTotals);
                 itemPriceInputs.forEach((input) => input.addEventListener('input', calculateTotals));
                 calculateTotals();
+            }
+
+
+            const serviceId = @json($service->id);
+            const serviceStatusBadge = document.getElementById('service-status-badge');
+            const serviceProgressTimeline = document.getElementById('service-progress-timeline');
+
+            const renderRealtimeNotification = (message) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700';
+                wrapper.textContent = message;
+                const root = document.querySelector('.space-y-6');
+                if (root) {
+                    root.prepend(wrapper);
+                    setTimeout(() => wrapper.remove(), 4000);
+                }
+            };
+
+            const updateServiceStatusUI = (eventPayload) => {
+                if (serviceStatusBadge && eventPayload?.status) {
+                    serviceStatusBadge.textContent = eventPayload.status.charAt(0).toUpperCase() + eventPayload.status.slice(1);
+                }
+
+                if (serviceProgressTimeline) {
+                    const row = document.createElement('div');
+                    row.className = 'flex gap-4';
+                    row.innerHTML = `
+                        <div class="flex-1 border-b border-gray-50 pb-3">
+                            <div class="flex items-center justify-between text-[11px] mb-1">
+                                <span class="text-gray-400">${new Date(eventPayload.updated_at ?? Date.now()).toLocaleString('id-ID')}</span>
+                                <span class="font-bold text-blue-500 uppercase">${eventPayload.updated_by ?? 'Sistem'}</span>
+                            </div>
+                            <p class="text-sm text-gray-700 leading-snug">Status diubah menjadi ${eventPayload.status}</p>
+                        </div>
+                    `;
+                    serviceProgressTimeline.prepend(row);
+                }
+
+                renderRealtimeNotification(`Status service ${eventPayload.service_number} berubah menjadi ${eventPayload.status}`);
+            };
+
+            if (window.Echo && serviceId) {
+                window.Echo.private(`service.${serviceId}`)
+                    .listen('.ServiceStatusUpdated', (eventPayload) => {
+                        updateServiceStatusUI(eventPayload);
+                    });
             }
 
             if (sparepartSearchInput && sparepartSelect) {
