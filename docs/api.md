@@ -38,6 +38,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 - Finances (`/finances`)
 - HRD Dashboard Settings (`/hrd-dashboards`)
 - HRD Settings (`/hrd-settings`)
+- Leave Requests / Perijinan (`/leave-requests`)
 - Payrolls (`/payrolls`)
 - Permissions (`/permissions`)
 - Products (`/products`)
@@ -72,6 +73,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Finances | `/finances` | List period-based + summary keuangan + create transaksi finance + CRUD detail/update/delete |
 | HRD Dashboard Settings | `/hrd-dashboards` | CRUD konfigurasi HRD berbasis `settings` dengan key berawalan `hrd_` (list/search/create/detail/update/delete) |
 | HRD Settings | `/hrd-settings` | API konfigurasi shift HRD & face recognition yang mengikuti validasi controller web HRD Settings |
+| Leave Requests / Perijinan | `/leave-requests` | CRUD perijinan dengan role-based access (`leave.request`, `leave.approve`), approval/rejection flow, sinkronisasi ke absensi saat approved |
 | Payrolls | `/payrolls` | CRUD standar |
 | Permissions | `/permissions` | CRUD standar |
 | Products | `/products` | CRUD standar |
@@ -5203,5 +5205,222 @@ Fokus modul:
       "The hrd shift 2 start field is required when hrd shift count is 2 or 3."
     ]
   }
+}
+```
+
+## Modul Perijinan (Leave Requests)
+
+Resource perijinan tersedia di endpoint `/leave-requests` dengan metode CRUD:
+
+- `GET /leave-requests` (list)
+- `POST /leave-requests` (buat pengajuan)
+- `GET /leave-requests/{id}` (detail)
+- `PUT/PATCH /leave-requests/{id}` (approve/reject oleh HRD)
+- `DELETE /leave-requests/{id}` (hapus pengajuan pending)
+
+### Aturan Akses & Bisnis
+
+- Semua endpoint berada di bawah prefix `/api/v1` dan wajib Bearer token.
+- Permission yang digunakan:
+  - `leave.request`: user karyawan dapat membuat/melihat/hapus pengajuan milik sendiri (hanya jika status `pending`).
+  - `leave.approve`: user HRD dapat melihat seluruh pengajuan dan memproses approve/reject.
+- Pengajuan duplikat untuk `employee_id` + `leave_date` dengan status `pending` atau `approved` akan ditolak.
+- Hanya pengajuan berstatus `pending` yang bisa diproses (approve/reject) atau dihapus.
+- Saat status diubah menjadi `approved`, sistem otomatis membuat/memperbarui absensi (`attendances`) pada tanggal izin dengan: `method = izin`, `status = Izin`, dan `late_minutes = 0`.
+
+### 1) List Perijinan
+
+`GET /leave-requests`
+
+**Query Parameter (Opsional)**
+- `search` (string): pencarian pada kolom `reason` dan `status`.
+- `status` (string): filter status `pending`, `approved`, atau `rejected`.
+- `per_page` (integer, default 15): jumlah data per halaman.
+
+**Catatan akses list**
+- HRD (`leave.approve`) melihat semua data.
+- Karyawan (`leave.request`) hanya melihat data milik sendiri.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 10,
+      "employee_id": 4,
+      "leave_date": "2026-07-20",
+      "reason": "Izin kontrol ke dokter",
+      "status": "pending",
+      "approved_by": null,
+      "approved_at": null,
+      "rejection_note": null,
+      "employee": {
+        "id": 4,
+        "name": "Budi"
+      },
+      "approver": null
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1,
+    "from": 1,
+    "to": 1
+  },
+  "links": {
+    "first": "https://<domain>/api/v1/leave-requests?page=1",
+    "last": "https://<domain>/api/v1/leave-requests?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+### 2) Buat Pengajuan Izin
+
+`POST /leave-requests`
+
+**Body**
+```json
+{
+  "leave_date": "2026-07-20",
+  "reason": "Izin kontrol ke dokter"
+}
+```
+
+**Validasi**
+- `leave_date`: required, format date, tidak boleh kurang dari hari ini (`after_or_equal:today`).
+- `reason`: required, string, min 5 karakter, max 1000 karakter.
+
+**Response 201**
+```json
+{
+  "message": "Pengajuan ijin berhasil dikirim dan menunggu persetujuan HRD.",
+  "data": {
+    "id": 10,
+    "employee_id": 4,
+    "leave_date": "2026-07-20",
+    "reason": "Izin kontrol ke dokter",
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null,
+    "rejection_note": null
+  }
+}
+```
+
+**Response error 422 (contoh)**
+```json
+{
+  "message": "Pengajuan ijin untuk tanggal tersebut sudah ada."
+}
+```
+
+### 3) Detail Pengajuan
+
+`GET /leave-requests/{id}`
+
+**Catatan akses detail**
+- HRD dapat melihat semua detail.
+- Karyawan hanya bisa melihat detail milik sendiri.
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 10,
+    "employee_id": 4,
+    "leave_date": "2026-07-20",
+    "reason": "Izin kontrol ke dokter",
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null,
+    "rejection_note": null
+  }
+}
+```
+
+### 4) Proses Pengajuan (Approve / Reject)
+
+`PUT/PATCH /leave-requests/{id}`
+
+Endpoint ini dipakai HRD untuk memproses pengajuan.
+
+**Body approve**
+```json
+{
+  "status": "approved"
+}
+```
+
+**Body reject**
+```json
+{
+  "status": "rejected",
+  "rejection_note": "Keterangan belum lengkap, silakan ajukan ulang."
+}
+```
+
+**Validasi**
+- `status`: required, `approved` atau `rejected`.
+- `rejection_note`: wajib diisi jika `status = rejected`, min 5 karakter, max 500 karakter.
+
+**Response 200 (approve)**
+```json
+{
+  "message": "Pengajuan ijin disetujui dan dicatat ke absensi.",
+  "data": {
+    "id": 10,
+    "status": "approved",
+    "approved_by": 1,
+    "approved_at": "2026-07-19T10:00:00.000000Z",
+    "rejection_note": null
+  }
+}
+```
+
+**Response 200 (reject)**
+```json
+{
+  "message": "Pengajuan ijin ditolak.",
+  "data": {
+    "id": 10,
+    "status": "rejected",
+    "approved_by": 1,
+    "approved_at": "2026-07-19T10:00:00.000000Z",
+    "rejection_note": "Keterangan belum lengkap, silakan ajukan ulang."
+  }
+}
+```
+
+**Response error 422 (contoh)**
+```json
+{
+  "message": "Pengajuan ini sudah diproses sebelumnya."
+}
+```
+
+### 5) Hapus Pengajuan
+
+`DELETE /leave-requests/{id}`
+
+**Aturan**
+- HRD bisa menghapus pengajuan `pending` mana pun.
+- Karyawan hanya bisa menghapus pengajuan `pending` milik sendiri.
+- Jika status bukan `pending`, request akan ditolak.
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+**Response error 422 (contoh)**
+```json
+{
+  "message": "Hanya pengajuan dengan status pending yang dapat dihapus."
 }
 ```
