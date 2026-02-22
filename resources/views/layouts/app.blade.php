@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
     <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased" data-tenant-id="{{ auth()->user()?->tenant_id }}">
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 
@@ -40,6 +40,25 @@
                     @endisset
                 </div>
             </main>
+        </div>
+    </div>
+
+
+    <div id="module-realtime-widget" class="fixed bottom-4 right-4 z-[80] w-[22rem] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Websocket Modul</p>
+                <p class="text-sm font-semibold text-slate-900">Aktivitas Realtime</p>
+            </div>
+            <div id="ws-connection-chip" class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                <span>Menghubungkan...</span>
+            </div>
+        </div>
+        <div class="max-h-72 space-y-2 overflow-y-auto p-3" id="module-realtime-list">
+            <p class="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                Belum ada aktivitas modul realtime.
+            </p>
         </div>
     </div>
 
@@ -117,7 +136,94 @@
         </div>
     </div>
 
+    
     <script>
+        (() => {
+            const connectionChip = document.getElementById('ws-connection-chip');
+            const realtimeList = document.getElementById('module-realtime-list');
+            if (!connectionChip || !realtimeList) return;
+
+            const actionMap = {
+                created: 'menambahkan data',
+                updated: 'memperbarui data',
+                deleted: 'menghapus data',
+            };
+
+            const formatModuleName = (module) => module
+                ? module.replace(/[-_]/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase())
+                : 'Modul Tidak Dikenal';
+
+            const formatTime = (value) => {
+                if (!value) return 'Baru saja';
+
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return 'Baru saja';
+
+                return new Intl.DateTimeFormat('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                }).format(date);
+            };
+
+            const setConnectionChip = ({ label = 'Terputus', tone = 'danger' } = {}) => {
+                const toneMap = {
+                    success: 'bg-emerald-100 text-emerald-700',
+                    warning: 'bg-amber-100 text-amber-700',
+                    danger: 'bg-rose-100 text-rose-700',
+                };
+
+                const dotMap = {
+                    success: 'bg-emerald-500',
+                    warning: 'bg-amber-500',
+                    danger: 'bg-rose-500',
+                };
+
+                connectionChip.className = `inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${toneMap[tone] ?? toneMap.danger}`;
+                connectionChip.innerHTML = `<span class="h-2 w-2 rounded-full ${dotMap[tone] ?? dotMap.danger}"></span><span>${label}</span>`;
+            };
+
+            const pushRealtimeItem = (payload = {}) => {
+                const item = document.createElement('div');
+                const moduleName = formatModuleName(payload.module);
+                const actionText = actionMap[payload.action] ?? 'melakukan perubahan';
+                const actor = payload.actor || 'Sistem';
+                const timeText = formatTime(payload.broadcasted_at);
+
+                item.className = 'rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700';
+                item.innerHTML = `
+                    <p class="font-semibold text-slate-800">${moduleName}</p>
+                    <p class="mt-1 leading-relaxed"><span class="font-medium">${actor}</span> ${actionText}</p>
+                    <p class="mt-1 text-[11px] text-slate-500">${timeText}</p>
+                `;
+
+                const emptyState = realtimeList.querySelector('[data-empty-state]');
+                if (emptyState) emptyState.remove();
+
+                realtimeList.prepend(item);
+
+                const maxItems = 8;
+                while (realtimeList.children.length > maxItems) {
+                    realtimeList.removeChild(realtimeList.lastElementChild);
+                }
+            };
+
+            const emptyParagraph = realtimeList.querySelector('p');
+            if (emptyParagraph) {
+                emptyParagraph.dataset.emptyState = '1';
+            }
+
+            window.addEventListener('modules-realtime', (event) => {
+                pushRealtimeItem(event.detail);
+            });
+
+            window.addEventListener('ws-connection-status', (event) => {
+                setConnectionChip(event.detail);
+            });
+        })();
+    </script>
+
+<script>
         (() => {
             const modal = document.getElementById('app-modern-dialog');
             if (!modal) return;
