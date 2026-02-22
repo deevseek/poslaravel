@@ -36,6 +36,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 - Customers (`/customers`)
 - Employees (`/employees`)
 - Finances (`/finances`)
+- HRD Dashboard Settings (`/hrd-dashboards`)
 - Payrolls (`/payrolls`)
 - Permissions (`/permissions`)
 - Products (`/products`)
@@ -68,6 +69,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Customers | `/customers` | CRUD standar |
 | Employees | `/employees` | CRUD standar |
 | Finances | `/finances` | List period-based + summary keuangan + create transaksi finance + CRUD detail/update/delete |
+| HRD Dashboard Settings | `/hrd-dashboards` | CRUD konfigurasi HRD berbasis `settings` dengan key berawalan `hrd_` (list/search/create/detail/update/delete) |
 | Payrolls | `/payrolls` | CRUD standar |
 | Permissions | `/permissions` | CRUD standar |
 | Products | `/products` | CRUD standar |
@@ -4806,5 +4808,171 @@ PATCH /customers/1
 ```json
 {
   "phone": "08111111111"
+}
+```
+
+
+## Modul HRD Dashboard Settings (`/hrd-dashboards`)
+
+Modul ini digunakan untuk mengelola konfigurasi HRD yang disimpan di tabel `settings` dengan prefix key `hrd_` (contoh: `hrd_shift_count`, `hrd_shift_1_start`, `hrd_face_recognition_enabled`).
+
+### Endpoint yang tersedia
+
+- `GET /hrd-dashboards` → list + pagination + search
+- `POST /hrd-dashboards` → create setting HRD baru
+- `GET /hrd-dashboards/{id}` → detail setting HRD
+- `PUT/PATCH /hrd-dashboards/{id}` → update setting HRD
+- `DELETE /hrd-dashboards/{id}` → hapus setting HRD
+
+### Aturan validasi payload
+
+- `key`
+  - tipe: `string`
+  - wajib saat create (`POST`)
+  - opsional saat update (`PUT/PATCH`)
+  - maksimal 255 karakter
+  - harus unik di tabel `settings`
+  - wajib berformat prefix `hrd_` (regex: `^hrd_[a-z0-9_]+$`, case-insensitive)
+- `value`
+  - tipe: `string|null`
+  - opsional saat create/update
+
+### Catatan perilaku endpoint
+
+- Endpoint list (`GET /hrd-dashboards`) hanya menampilkan data `settings` dengan key `hrd_%`.
+- Endpoint detail/update/delete (`GET/PUT/PATCH/DELETE /hrd-dashboards/{id}`) akan `404` jika data bukan key `hrd_%` walaupun `id` valid.
+- Parameter `search` pada list melakukan pencarian pada kolom `key` dan `value`.
+
+### 1) List HRD Dashboard Settings
+
+`GET /hrd-dashboards`
+
+**Query Parameter (opsional)**
+- `search` (string): pencarian pada `key` dan `value`.
+- `per_page` (integer, default `15`): jumlah data per halaman.
+
+**Response 200**
+```json
+{
+  "data": [
+    {
+      "id": 101,
+      "key": "hrd_shift_count",
+      "value": "2",
+      "created_at": "2026-04-01T09:00:00.000000Z",
+      "updated_at": "2026-04-01T09:00:00.000000Z"
+    },
+    {
+      "id": 102,
+      "key": "hrd_shift_1_start",
+      "value": "08:00",
+      "created_at": "2026-04-01T09:00:00.000000Z",
+      "updated_at": "2026-04-01T09:00:00.000000Z"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 2,
+    "from": 1,
+    "to": 2
+  },
+  "links": {
+    "first": "https://example.com/api/v1/hrd-dashboards?page=1",
+    "last": "https://example.com/api/v1/hrd-dashboards?page=1",
+    "prev": null,
+    "next": null
+  }
+}
+```
+
+### 2) Create HRD Dashboard Setting
+
+`POST /hrd-dashboards`
+
+**Request**
+```json
+{
+  "key": "hrd_face_recognition_enabled",
+  "value": "1"
+}
+```
+
+**Response 201**
+```json
+{
+  "data": {
+    "id": 103,
+    "key": "hrd_face_recognition_enabled",
+    "value": "1",
+    "created_at": "2026-04-01T09:10:00.000000Z",
+    "updated_at": "2026-04-01T09:10:00.000000Z"
+  }
+}
+```
+
+### 3) Detail HRD Dashboard Setting
+
+`GET /hrd-dashboards/{id}`
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 103,
+    "key": "hrd_face_recognition_enabled",
+    "value": "1",
+    "created_at": "2026-04-01T09:10:00.000000Z",
+    "updated_at": "2026-04-01T09:10:00.000000Z"
+  }
+}
+```
+
+### 4) Update HRD Dashboard Setting
+
+`PUT /hrd-dashboards/{id}` atau `PATCH /hrd-dashboards/{id}`
+
+**Request**
+```json
+{
+  "value": "0"
+}
+```
+
+**Response 200**
+```json
+{
+  "data": {
+    "id": 103,
+    "key": "hrd_face_recognition_enabled",
+    "value": "0",
+    "created_at": "2026-04-01T09:10:00.000000Z",
+    "updated_at": "2026-04-01T09:20:00.000000Z"
+  }
+}
+```
+
+### 5) Delete HRD Dashboard Setting
+
+`DELETE /hrd-dashboards/{id}`
+
+**Response 200**
+```json
+{
+  "message": "Deleted."
+}
+```
+
+### Contoh response error validasi (422)
+
+```json
+{
+  "message": "The key field format is invalid.",
+  "errors": {
+    "key": [
+      "The key field format is invalid."
+    ]
+  }
 }
 ```
