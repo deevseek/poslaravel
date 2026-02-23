@@ -158,73 +158,22 @@
     >
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-lg font-semibold text-gray-900">Log Login/Logout Tenant (Real-time)</h2>
-                <p class="text-sm text-gray-600">Pantau aktivitas login dan logout user dari seluruh tenant aktif.</p>
+                <h2 class="text-lg font-semibold text-gray-900">Aktivitas Login/Logout Tenant (Real-time)</h2>
+                <p class="text-sm text-gray-600">Running text di bawah menampilkan aktivitas tenant yang login dan logout saja.</p>
             </div>
             <div class="flex items-center gap-2">
-                <button
-                    type="button"
-                    @click="toggleNotifications()"
-                    class="inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold"
-                    :class="notificationsEnabled ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-gray-200 bg-white text-gray-700'"
-                >
-                    <span x-text="notificationsEnabled ? 'Notifikasi ON' : 'Notifikasi OFF'"></span>
-                </button>
                 <span class="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
                     Update tiap 10 detik
                 </span>
             </div>
         </div>
 
-        <template x-if="toasts.length">
-            <div class="mt-4 space-y-2">
-                <template x-for="toast in toasts" :key="toast.id">
-                    <div class="rounded-lg border px-3 py-2 text-sm" :class="toast.event === 'login' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'">
-                        <span class="font-semibold" x-text="toast.message"></span>
-                    </div>
-                </template>
-            </div>
-        </template>
-
         <div class="mt-4 overflow-hidden rounded-lg border border-indigo-100 bg-white">
-            <div class="max-h-80 overflow-auto">
-                <table class="min-w-full divide-y divide-indigo-100 text-sm">
-                    <thead class="bg-indigo-50">
-                        <tr>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Waktu</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Tenant</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">User</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Event</th>
-                            <th class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-indigo-700">Guard/IP</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-indigo-50">
-                        <template x-for="log in logs" :key="log.id">
-                            <tr>
-                                <td class="px-4 py-2 text-gray-600" x-text="log.occurred_at_human || '-' "></td>
-                                <td class="px-4 py-2 text-gray-700">
-                                    <div class="font-semibold" x-text="log.tenant?.name || '-' "></div>
-                                    <div class="text-xs text-gray-500" x-text="log.tenant?.subdomain || '-' "></div>
-                                </td>
-                                <td class="px-4 py-2 text-gray-700">
-                                    <div class="font-semibold" x-text="log.user?.name || 'User tidak diketahui'"></div>
-                                    <div class="text-xs text-gray-500" x-text="log.user?.email || '-' "></div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold"
-                                          :class="log.event === 'login' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
-                                          x-text="log.event_label || log.event"></span>
-                                </td>
-                                <td class="px-4 py-2 text-xs text-gray-500">
-                                    <div x-text="(log.guard || '-') + ' / ' + (log.ip_address || '-')"></div>
-                                </td>
-                            </tr>
-                        </template>
-                        <tr x-show="!logs.length">
-                            <td colspan="5" class="px-4 py-4 text-center text-sm text-gray-500">Belum ada log login/logout tenant.</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="relative flex items-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">
+                <span class="shrink-0 rounded-full bg-white/20 px-2 py-1">LIVE</span>
+                <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
+                    <div class="ticker-content whitespace-nowrap text-sm" x-text="tickerText"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -323,15 +272,12 @@
         function tenantAuthRealtime({ feedUrl, initialLogs = [] }) {
             return {
                 feedUrl,
-                logs: initialLogs,
+                logs: initialLogs.filter((log) => ['login', 'logout'].includes(log.event)),
                 seenIds: new Set(initialLogs.map((log) => log.id)),
                 pollHandle: null,
-                notificationsEnabled: false,
-                toasts: [],
+                tickerText: 'Menunggu aktivitas login/logout tenant terbaru...',
                 start() {
-                    if ('Notification' in window && Notification.permission === 'granted') {
-                        this.notificationsEnabled = true;
-                    }
+                    this.refreshTickerText();
 
                     this.pollHandle = setInterval(() => this.fetchUpdates(), 10000);
                 },
@@ -351,7 +297,8 @@
                         }
 
                         const payload = await response.json();
-                        const incoming = Array.isArray(payload.logs) ? payload.logs : [];
+                        const incoming = (Array.isArray(payload.logs) ? payload.logs : [])
+                            .filter((log) => ['login', 'logout'].includes(log.event));
                         const fresh = incoming.filter((log) => !this.seenIds.has(log.id));
 
                         if (!fresh.length) {
@@ -360,40 +307,56 @@
 
                         fresh.forEach((log) => {
                             this.seenIds.add(log.id);
-                            const message = `[${log.tenant?.name || '-'}] ${log.user?.name || 'User'} ${log.event === 'login' ? 'login' : 'logout'}`;
-                            this.toasts.unshift({ id: `${log.id}-${Date.now()}`, event: log.event, message });
-                            this.toasts = this.toasts.slice(0, 5);
-
-                            if (this.notificationsEnabled && 'Notification' in window) {
-                                new Notification('Aktivitas Tenant', {
-                                    body: message,
-                                    tag: `tenant-auth-${log.id}`,
-                                });
-                            }
                         });
 
                         this.logs = [...fresh, ...this.logs].slice(0, 120);
+                        this.refreshTickerText();
                     } catch (error) {
                         console.error(error);
                     }
                 },
-                async toggleNotifications() {
-                    if (!('Notification' in window)) {
+                refreshTickerText() {
+                    if (!this.logs.length) {
+                        this.tickerText = 'Belum ada aktivitas login/logout tenant.';
                         return;
                     }
 
-                    if (Notification.permission === 'default') {
-                        const permission = await Notification.requestPermission();
-                        this.notificationsEnabled = permission === 'granted';
-                        return;
-                    }
+                    this.tickerText = this.logs
+                        .slice(0, 40)
+                        .map((log) => {
+                            const tenant = log.tenant?.name || 'Tenant';
+                            const user = log.user?.name || 'User';
+                            const event = log.event === 'login' ? 'login' : 'logout';
+                            const time = log.occurred_at_human || '-';
 
-                    this.notificationsEnabled = Notification.permission === 'granted'
-                        ? !this.notificationsEnabled
-                        : false;
+                            return `[${time}] ${tenant} - ${user} ${event}`;
+                        })
+                        .join('   •   ');
                 },
             };
         }
     </script>
+
+    <style>
+        .ticker-track {
+            mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+        }
+
+        .ticker-content {
+            display: inline-block;
+            padding-left: 100%;
+            animation: tenant-auth-ticker 45s linear infinite;
+        }
+
+        @keyframes tenant-auth-ticker {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+    </style>
 
 </x-app-layout>
