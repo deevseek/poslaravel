@@ -8,6 +8,12 @@ Dokumentasi ini ditujukan untuk konsumsi aplikasi Android/Flutter.
 https://<domain>/api/v1
 ```
 
+Untuk aplikasi Flutter di production, gunakan domain utama `profesionalservis.my.id` untuk proses resolve tenant:
+
+- Endpoint resolver: `POST https://profesionalservis.my.id/api/resolve-tenant`
+- Kirim body: `tenant` (slug/subdomain tenant)
+- Gunakan nilai `api_url` dari response resolver sebagai base URL final tenant (contoh: `https://{tenant}.profesionalservis.my.id/api/v1`).
+
 ## API Index / Health Check
 
 Gunakan endpoint index untuk memastikan API v1 dapat dijangkau.

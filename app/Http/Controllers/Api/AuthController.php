@@ -46,12 +46,14 @@ class AuthController extends Controller
             ], 404);
         }
 
-        $domain = $tenant->subdomain.'.'.config('app.domain');
+        $tenantDomain = $tenant->subdomain.'.'.config('app.domain');
+        $apiBaseDomain = (string) config('app.api_base_domain', config('app.domain'));
+        $apiDomain = $tenant->subdomain.'.'.$apiBaseDomain;
 
         return response()->json([
             'status' => true,
-            'domain' => $domain,
-            'api_url' => 'https://'.$domain.'/api/v1',
+            'domain' => $tenantDomain,
+            'api_url' => 'https://'.$apiDomain.'/api/v1',
         ]);
     }
 
