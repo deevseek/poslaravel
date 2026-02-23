@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\SubscriptionFeatureService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +13,22 @@ use Illuminate\Validation\Rule;
 
 class SettingController extends Controller
 {
+    public function __construct(private TenantManager $tenantManager)
+    {
+    }
+
+    public function appConfig(SubscriptionFeatureService $subscriptionFeatureService): JsonResponse
+    {
+        $tenant = $this->tenantManager->current();
+
+        return response()->json([
+            'tenant_name' => $tenant?->name ?? Setting::getValue(Setting::STORE_NAME),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+            'theme_color' => Setting::getValue('theme_color', '#2563EB'),
+            'modules' => $subscriptionFeatureService->currentFeatures() ?? [],
+        ]);
+    }
+
     /**
      * @var array<int, string>
      */

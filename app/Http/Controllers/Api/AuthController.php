@@ -4,14 +4,78 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\Models\Tenant;
+use App\Tenancy\Support\TenantManager;
 use App\Tenancy\Services\TenantAuthLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    public function __construct(private TenantManager $tenantManager)
+    {
+    }
+
+    public function resolveTenant(Request $request): JsonResponse
+    {
+        if (! $this->tenantManager->isCentralHost($request->getHost())) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Resolver hanya tersedia pada central domain.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'tenant' => ['required', 'string', 'max:255'],
+        ]);
+
+        $identifier = $this->normalizeTenantIdentifier($validated['tenant']);
+
+        $tenant = Tenant::query()
+            ->where('status', 'active')
+            ->where('subdomain', $identifier)
+            ->first();
+
+        if (! $tenant) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Tenant tidak ditemukan atau tidak aktif.',
+            ], 404);
+        }
+
+        $domain = $tenant->subdomain.'.'.config('app.domain');
+
+        return response()->json([
+            'status' => true,
+            'domain' => $domain,
+            'api_url' => 'https://'.$domain.'/api/v1',
+        ]);
+    }
+
+    private function normalizeTenantIdentifier(string $candidate): string
+    {
+        $candidate = trim(Str::lower($candidate));
+
+        if (Str::startsWith($candidate, ['http://', 'https://'])) {
+            $candidate = (string) parse_url($candidate, PHP_URL_HOST);
+        }
+
+        foreach ((array) Config::get('tenancy.central_domains', []) as $baseDomain) {
+            $baseDomain = trim(Str::lower((string) $baseDomain));
+
+            if ($baseDomain === '' || ! Str::endsWith($candidate, '.'.$baseDomain)) {
+                continue;
+            }
+
+            return (string) Str::before($candidate, '.'.$baseDomain);
+        }
+
+        return $candidate;
+    }
+
     public function login(Request $request, TenantAuthLogService $tenantAuthLogService): JsonResponse
     {
         $validated = $request->validate([
