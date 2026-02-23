@@ -56,6 +56,8 @@ return [
 
     'domain' => env('APP_DOMAIN', 'profesionalservis.my.id'),
 
+    'api_base_domain' => env('API_BASE_DOMAIN', 'profesionalservis.my.id'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
