@@ -145,25 +145,55 @@
             </form>
         </div>
 
-        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm" x-data="tenantAuthRealtime({ ... })" x-init="start()"> <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900">Aktivitas Sistem (Real-time)</h2>
-                    <p class="text-sm text-gray-500">Menampilkan history aktivitas login dan logout tenant.</p>
-                </div>
-                <span class="inline-flex animate-pulse items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
-                    Live Updates
-                </span>
-            </div>
+        <div 
+    class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm" 
+    x-data="tenantAuthRealtime({
+        feedUrl: '{{ route('tenants.auth-logs.feed') }}',
+        initialLogs: @js($tenantAuthLogs->map(function ($log) {
+            return [
+                'id' => $log->id,
+                'tenant' => [
+                    'id' => $log->tenant?->id,
+                    'name' => $log->tenant?->name,
+                    'subdomain' => $log->tenant?->subdomain,
+                ],
+                'user' => [
+                    'id' => $log->tenant_user_id,
+                    'name' => $log->user_name,
+                    'email' => $log->user_email,
+                ],
+                'event' => $log->event,
+                'event_label' => $log->event === 'login' ? 'Login' : 'Logout',
+                'guard' => $log->guard,
+                'ip_address' => $log->ip_address,
+                'occurred_at' => optional($log->occurred_at)->toIso8601String(),
+                'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
+            ];
+        })->values()->all())
+    })" 
+    x-init="start()"
+>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <div>
+            <h2 class="text-lg font-semibold text-gray-900">Aktivitas Sistem (Real-time)</h2>
+            <p class="text-sm text-gray-500">Menampilkan history aktivitas login dan logout tenant.</p>
+        </div>
+        <span class="inline-flex animate-pulse items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+            Live Updates
+        </span>
+    </div>
 
-            <div class="overflow-hidden rounded-xl border border-indigo-200 bg-white shadow-inner">
-                <div class="relative flex items-center gap-4 bg-slate-900 px-4 py-3 text-sm text-white">
-                    <span class="shrink-0 rounded bg-indigo-600 px-2.5 py-1 text-xs font-bold tracking-wider">LIVE FEED</span>
-                    <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
-                        <div class="ticker-content whitespace-nowrap font-mono text-xs text-indigo-100" x-text="tickerText"></div>
-                    </div>
-                </div>
+    <div class="overflow-hidden rounded-xl border border-indigo-200 bg-white shadow-inner">
+        <div class="relative flex items-center gap-4 bg-slate-900 px-4 py-3 text-sm text-white">
+            <span class="shrink-0 rounded bg-indigo-600 px-2.5 py-1 text-xs font-bold tracking-wider">LIVE FEED</span>
+            <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
+                <div class="ticker-content whitespace-nowrap font-mono text-xs text-indigo-100" x-text="tickerText"></div>
             </div>
         </div>
+    </div>
+</div>
+
+<div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
 
         <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="overflow-x-auto rounded-2xl">
