@@ -44,23 +44,25 @@
     </div>
 
 
-    <div id="module-realtime-widget" class="fixed bottom-4 right-4 z-[80] w-[22rem] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur">
-        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Websocket Modul</p>
-                <p class="text-sm font-semibold text-slate-900">Aktivitas Realtime</p>
+    @unless($isCentralDomain)
+        <div id="module-realtime-widget" class="fixed bottom-4 right-4 z-[80] w-[22rem] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur">
+            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Websocket Modul</p>
+                    <p class="text-sm font-semibold text-slate-900">Aktivitas Realtime</p>
+                </div>
+                <div id="ws-connection-chip" class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                    <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                    <span>Menghubungkan...</span>
+                </div>
             </div>
-            <div id="ws-connection-chip" class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                <span>Menghubungkan...</span>
+            <div class="max-h-72 space-y-2 overflow-y-auto p-3" id="module-realtime-list">
+                <p class="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                    Belum ada aktivitas modul realtime.
+                </p>
             </div>
         </div>
-        <div class="max-h-72 space-y-2 overflow-y-auto p-3" id="module-realtime-list">
-            <p class="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
-                Belum ada aktivitas modul realtime.
-            </p>
-        </div>
-    </div>
+    @endunless
 
 
     @php
@@ -137,11 +139,12 @@
     </div>
 
     
-    <script>
-        (() => {
-            const connectionChip = document.getElementById('ws-connection-chip');
-            const realtimeList = document.getElementById('module-realtime-list');
-            if (!connectionChip || !realtimeList) return;
+    @unless($isCentralDomain)
+        <script>
+            (() => {
+                const connectionChip = document.getElementById('ws-connection-chip');
+                const realtimeList = document.getElementById('module-realtime-list');
+                if (!connectionChip || !realtimeList) return;
 
             const actionMap = {
                 created: 'menambahkan data',
@@ -220,8 +223,9 @@
             window.addEventListener('ws-connection-status', (event) => {
                 setConnectionChip(event.detail);
             });
-        })();
-    </script>
+            })();
+        </script>
+    @endunless
 
 <script>
         (() => {
