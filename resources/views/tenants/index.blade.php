@@ -1,10 +1,10 @@
 <x-app-layout title="Daftar Tenant">
-    <div class="flex items-center justify-between mb-6">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-50 to-blue-50 p-5 shadow-sm">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Tenant</h1>
-            <p class="text-gray-600">Kelola tenant yang terhubung dengan sistem POS.</p>
+            <p class="mt-1 text-sm text-gray-600">Kelola tenant yang terhubung dengan sistem POS dengan tampilan lebih ringkas.</p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             <form action="{{ route('tenants.sync-migrations') }}" method="POST" data-confirm="Jalankan sinkronisasi tabel untuk semua tenant?">
                 @csrf
                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
@@ -37,7 +37,7 @@
         </div>
     @endif
 
-    <div class="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex items-center justify-between gap-3">
             <div>
                 <h2 class="text-lg font-semibold text-gray-900">Tenant Aktif</h2>
@@ -68,13 +68,31 @@
         </div>
     </div>
 
-    <div class="mb-6 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <div class="mb-6 grid gap-4 lg:grid-cols-3">
+        <div class="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wide text-blue-700">Total Tenant</p>
+            <p class="mt-2 text-2xl font-bold text-blue-900">{{ $tenants->total() }}</p>
+            <p class="mt-1 text-xs text-blue-700">Tenant yang sesuai filter saat ini.</p>
+        </div>
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Tenant Aktif (User)</p>
+            <p class="mt-2 text-2xl font-bold text-emerald-900">{{ $activeTenantsForUser->count() }}</p>
+            <p class="mt-1 text-xs text-emerald-700">Tenant aktif yang terhubung ke akun Anda.</p>
+        </div>
+        <div class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Update Aktivitas</p>
+            <p class="mt-2 text-2xl font-bold text-indigo-900">10 detik</p>
+            <p class="mt-1 text-xs text-indigo-700">Feed login/logout diperbarui otomatis.</p>
+        </div>
+    </div>
+
+    <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h2 class="text-lg font-semibold text-gray-900">Filter Tenant</h2>
                 <p class="text-sm text-gray-600">Cari tenant berdasarkan nama, subdomain, status, atau paket.</p>
             </div>
-            <span class="text-sm text-gray-500">
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-sm text-gray-600">
                 Menampilkan {{ $tenants->total() }} tenant
             </span>
         </div>
@@ -129,7 +147,7 @@
 
 
     <div
-        class="mb-6 rounded-lg border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm"
+        class="mb-6 rounded-2xl border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm"
         x-data="tenantAuthRealtime({
             feedUrl: '{{ route('tenants.auth-logs.feed') }}',
             initialLogs: @js($tenantAuthLogs->map(function ($log) {
@@ -168,8 +186,8 @@
             </div>
         </div>
 
-        <div class="mt-4 overflow-hidden rounded-lg border border-indigo-100 bg-white">
-            <div class="relative flex items-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white">
+        <div class="mt-4 overflow-hidden rounded-xl border border-indigo-100 bg-white">
+            <div class="relative flex items-center gap-3 bg-indigo-600 px-4 py-3 text-xs font-semibold text-white">
                 <span class="shrink-0 rounded-full bg-white/20 px-2 py-1">LIVE</span>
                 <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
                     <div class="ticker-content whitespace-nowrap text-sm" x-text="tickerText"></div>
@@ -178,7 +196,7 @@
         </div>
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -196,9 +214,16 @@
             </thead>
             <tbody class="divide-y divide-gray-100 bg-white">
                 @forelse ($tenants as $tenant)
-                    <tr>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $tenant->name }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->subdomain }}</td>
+                    <tr class="transition hover:bg-slate-50/70">
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">
+                            <div>{{ $tenant->name }}</div>
+                            <div class="mt-1 text-xs text-gray-500">{{ $tenant->database_name }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
+                                {{ $tenant->subdomain }}
+                            </span>
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->plan->name ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             @if ($tenant->status === 'active')
@@ -243,7 +268,9 @@
                                 <span class="text-gray-400">Manual</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->database_name }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <span class="font-mono text-xs text-gray-500">{{ $tenant->database_name }}</span>
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->created_at?->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="flex items-center justify-end gap-2">
@@ -345,7 +372,7 @@
         .ticker-content {
             display: inline-block;
             padding-left: 100%;
-            animation: tenant-auth-ticker 45s linear infinite;
+            animation: tenant-auth-ticker 75s linear infinite;
         }
 
         @keyframes tenant-auth-ticker {
