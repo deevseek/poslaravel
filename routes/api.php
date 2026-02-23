@@ -41,6 +41,10 @@ Route::post('v1/tenant-registrations/snap', [TenantRegistrationController::class
     ->withoutMiddleware([InitializeTenant::class])
     ->name('api.tenant-registrations.store-snap');
 
+Route::post('resolve-tenant', [AuthController::class, 'resolveTenant'])
+    ->withoutMiddleware([InitializeTenant::class])
+    ->name('api.resolve-tenant');
+
 Route::prefix('v1')->group(function (): void {
     Route::get('/', function () {
         return response()->json([
@@ -50,6 +54,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     Route::post('auth/login', [AuthController::class, 'login']);
+    Route::get('app-config', [SettingController::class, 'appConfig']);
 
     Route::middleware('api.token')->group(function (): void {
         Route::get('auth/me', [AuthController::class, 'me']);
