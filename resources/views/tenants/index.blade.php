@@ -1,298 +1,259 @@
 <x-app-layout title="Daftar Tenant">
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-50 to-blue-50 p-5 shadow-sm">
-        <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Tenant</h1>
-            <p class="mt-1 text-sm text-gray-600">Kelola tenant yang terhubung dengan sistem POS dengan tampilan lebih ringkas.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <form action="{{ route('tenants.sync-migrations') }}" method="POST" data-confirm="Jalankan sinkronisasi tabel untuk semua tenant?">
-                @csrf
-                <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
-                    🔄
-                    <span>Sinkronkan Tabel Tenant</span>
-                </button>
-            </form>
-            <form action="{{ route('tenants.sync-roles') }}" method="POST" data-confirm="Jalankan sinkronisasi role untuk semua tenant?">
-                @csrf
-                <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
-                    🧩
-                    <span>Sinkronkan Role Tenant</span>
-                </button>
-            </form>
-            <a href="{{ route('tenants.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
-                ➕
-                <span>Tambah Tenant</span>
-            </a>
-        </div>
-    </div>
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
 
-    @if (session('success'))
-        <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if ($errors->has('general'))
-        <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-            {{ $errors->first('general') }}
-        </div>
-    @endif
-
-    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div>
-                <h2 class="text-lg font-semibold text-gray-900">Tenant Aktif</h2>
+                <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Tenant</h1>
+                <p class="mt-1 text-sm text-gray-500">Kelola tenant yang terhubung dengan sistem POS dengan tampilan lebih ringkas.</p>
             </div>
-            <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                {{ $activeTenantsForUser->count() }} tenant
-            </span>
-        </div>
-
-        <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            @forelse ($activeTenantsForUser as $activeTenant)
-                <div class="rounded-lg border border-emerald-100 bg-emerald-50/30 p-4">
-                    <h3 class="text-sm font-semibold text-gray-900">{{ $activeTenant->name }}</h3>
-                    <p class="text-xs text-gray-600">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
-                    <div class="mt-2 inline-flex items-center rounded-full px-2 py-1 text-[11px] font-semibold"
-                         @class([
-                             'bg-green-50 text-green-700' => (bool) ($activeTenant->is_online ?? false),
-                             'bg-gray-100 text-gray-600' => ! (bool) ($activeTenant->is_online ?? false),
-                         ])>
-                        {{ (bool) ($activeTenant->is_online ?? false) ? 'Aktif' : 'Logout / Tidak Aktif' }}
-                    </div>
-                </div>
-            @empty
-                <div class="rounded-lg border border-dashed border-gray-200 p-4 text-sm text-gray-500">
-                    Tidak ada tenant aktif yang terhubung dengan user ini.
-                </div>
-            @endforelse
-        </div>
-    </div>
-
-    <div class="mb-6 grid gap-4 lg:grid-cols-3">
-        <div class="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-blue-700">Total Tenant</p>
-            <p class="mt-2 text-2xl font-bold text-blue-900">{{ $tenants->total() }}</p>
-            <p class="mt-1 text-xs text-blue-700">Tenant yang sesuai filter saat ini.</p>
-        </div>
-        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Tenant Aktif (User)</p>
-            <p class="mt-2 text-2xl font-bold text-emerald-900">{{ $activeTenantsForUser->count() }}</p>
-            <p class="mt-1 text-xs text-emerald-700">Tenant aktif yang terhubung ke akun Anda.</p>
-        </div>
-        <div class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Update Aktivitas</p>
-            <p class="mt-2 text-2xl font-bold text-indigo-900">10 detik</p>
-            <p class="mt-1 text-xs text-indigo-700">Feed login/logout diperbarui otomatis.</p>
-        </div>
-    </div>
-
-    <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h2 class="text-lg font-semibold text-gray-900">Filter Tenant</h2>
-                <p class="text-sm text-gray-600">Cari tenant berdasarkan nama, subdomain, status, atau paket.</p>
-            </div>
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-sm text-gray-600">
-                Menampilkan {{ $tenants->total() }} tenant
-            </span>
-        </div>
-
-        <form method="GET" action="{{ route('tenants.index') }}" class="mt-4 grid gap-4 md:grid-cols-4">
-            <div>
-                <label for="search" class="text-xs font-semibold uppercase text-gray-500">Pencarian</label>
-                <input
-                    id="search"
-                    name="search"
-                    type="text"
-                    value="{{ $filters['search'] ?? '' }}"
-                    placeholder="Nama atau subdomain"
-                    class="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                />
-            </div>
-            <div>
-                <label for="status" class="text-xs font-semibold uppercase text-gray-500">Status</label>
-                <select
-                    id="status"
-                    name="status"
-                    class="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                >
-                    <option value="">Semua Status</option>
-                    <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                    <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>Ditangguhkan</option>
-                </select>
-            </div>
-            <div>
-                <label for="plan_id" class="text-xs font-semibold uppercase text-gray-500">Paket</label>
-                <select
-                    id="plan_id"
-                    name="plan_id"
-                    class="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                >
-                    <option value="">Semua Paket</option>
-                    @foreach ($plans as $plan)
-                        <option value="{{ $plan->id }}" @selected(($filters['plan_id'] ?? '') == $plan->id)>{{ $plan->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="flex items-end gap-2">
-                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
-                    Terapkan Filter
-                </button>
-                <a href="{{ route('tenants.index') }}" class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                    Reset
+            <div class="flex flex-wrap items-center gap-3">
+                <form action="{{ route('tenants.sync-migrations') }}" method="POST" data-confirm="Jalankan sinkronisasi tabel untuk semua tenant?">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-white border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        <span>🔄</span>
+                        <span>Sinkron Tabel</span>
+                    </button>
+                </form>
+                <form action="{{ route('tenants.sync-roles') }}" method="POST" data-confirm="Jalankan sinkronisasi role untuk semua tenant?">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-white border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                        <span>🧩</span>
+                        <span>Sinkron Role</span>
+                    </button>
+                </form>
+                <a href="{{ route('tenants.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    <span>➕</span>
+                    <span>Tambah Tenant</span>
                 </a>
             </div>
-        </form>
-    </div>
-
-
-    <div
-        class="mb-6 rounded-2xl border border-indigo-200 bg-indigo-50/30 p-5 shadow-sm"
-        x-data="tenantAuthRealtime({
-            feedUrl: '{{ route('tenants.auth-logs.feed') }}',
-            initialLogs: @js($tenantAuthLogs->map(function ($log) {
-                return [
-                    'id' => $log->id,
-                    'tenant' => [
-                        'id' => $log->tenant?->id,
-                        'name' => $log->tenant?->name,
-                        'subdomain' => $log->tenant?->subdomain,
-                    ],
-                    'user' => [
-                        'id' => $log->tenant_user_id,
-                        'name' => $log->user_name,
-                        'email' => $log->user_email,
-                    ],
-                    'event' => $log->event,
-                    'event_label' => $log->event === 'login' ? 'Login' : 'Logout',
-                    'guard' => $log->guard,
-                    'ip_address' => $log->ip_address,
-                    'occurred_at' => optional($log->occurred_at)->toIso8601String(),
-                    'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
-                ];
-            })->values()->all())
-        })"
-        x-init="start()"
-    >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h2 class="text-lg font-semibold text-gray-900">Aktivitas Login/Logout Tenant (Real-time)</h2>
-                <p class="text-sm text-gray-600">Running text di bawah menampilkan aktivitas tenant yang login dan logout saja.</p>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
-                    Update tiap 10 detik
-                </span>
-            </div>
         </div>
 
-        <div class="mt-4 overflow-hidden rounded-xl border border-indigo-100 bg-white">
-            <div class="relative flex items-center gap-3 bg-indigo-600 px-4 py-3 text-xs font-semibold text-white">
-                <span class="shrink-0 rounded-full bg-white/20 px-2 py-1">LIVE</span>
-                <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
-                    <div class="ticker-content whitespace-nowrap text-sm" x-text="tickerText"></div>
+        @if (session('success'))
+            <div class="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700 shadow-sm">
+                <span class="text-lg">✅</span>
+                <p class="font-medium">{{ session('success') }}</p>
+            </div>
+        @endif
+        @if ($errors->has('general'))
+            <div class="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-sm">
+                <span class="text-lg">⚠️</span>
+                <p class="font-medium">{{ $errors->first('general') }}</p>
+            </div>
+        @endif
+
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="border-b border-slate-100 bg-slate-50/50 px-6 py-4 flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-900">Tenant Aktif</h2>
+                <span class="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    {{ $activeTenantsForUser->count() }} Tenant terhubung
+                </span>
+            </div>
+            <div class="p-6">
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    @forelse ($activeTenantsForUser as $activeTenant)
+                        <div class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:border-emerald-300 hover:shadow-md hover:ring-1 hover:ring-emerald-100">
+                            <div>
+                                <h3 class="text-base font-bold text-gray-900 group-hover:text-emerald-700 transition">{{ $activeTenant->name }}</h3>
+                                <p class="mt-1 text-sm text-gray-500 truncate">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
+                            </div>
+                            <div class="mt-4 flex items-center">
+                                <span @class([
+                                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                                    'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' => (bool) ($activeTenant->is_online ?? false),
+                                    'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20' => ! (bool) ($activeTenant->is_online ?? false),
+                                ])>
+                                    <span @class([
+                                        'h-1.5 w-1.5 rounded-full',
+                                        'bg-emerald-600' => (bool) ($activeTenant->is_online ?? false),
+                                        'bg-slate-400' => ! (bool) ($activeTenant->is_online ?? false),
+                                    ])></span>
+                                    {{ (bool) ($activeTenant->is_online ?? false) ? 'Online' : 'Offline / Logout' }}
+                                </span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-span-full rounded-xl border-2 border-dashed border-slate-200 p-8 text-center">
+                            <p class="text-sm font-medium text-slate-500">Tidak ada tenant aktif yang terhubung dengan user ini.</p>
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Subdomain</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Paket</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Berakhir</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perpanjang</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Pembayaran</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Database</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Dibuat</th>
-                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 bg-white">
-                @forelse ($tenants as $tenant)
-                    <tr class="transition hover:bg-slate-50/70">
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">
-                            <div>{{ $tenant->name }}</div>
-                            <div class="mt-1 text-xs text-gray-500">{{ $tenant->database_name }}</div>
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">
-                                {{ $tenant->subdomain }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->plan->name ?? '-' }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            @if ($tenant->status === 'active')
-                                <span class="inline-flex items-center rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">Aktif</span>
-                            @else
-                                <span class="inline-flex items-center rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold text-yellow-700">Ditangguhkan</span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            @php
-                                $subscription = $tenant->latestSubscription;
-                            @endphp
-                            @if ($subscription?->end_date)
-                                <div class="text-sm text-gray-700">
-                                    {{ $subscription->end_date->format('d M Y') }}
-                                </div>
-                                @if ($subscription->end_date->isPast())
-                                    <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">Kadaluarsa</span>
-                                @endif
-                            @else
-                                <span class="text-gray-400">-</span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            @if ($subscription)
-                                @if ($subscription->auto_renew)
-                                    <span class="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">Otomatis</span>
-                                @else
-                                    <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">Manual</span>
-                                @endif
-                            @else
-                                <span class="text-gray-400">-</span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            @if ($tenant->registration?->midtrans_order_id)
-                                <div class="text-xs text-gray-500">{{ $tenant->registration->midtrans_order_id }}</div>
-                                <span class="inline-flex items-center rounded-full bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700">
-                                    {{ strtoupper($tenant->registration->midtrans_transaction_status ?? 'PAID') }}
-                                </span>
-                            @else
-                                <span class="text-gray-400">Manual</span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            <span class="font-mono text-xs text-gray-500">{{ $tenant->database_name }}</span>
-                        </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $tenant->created_at?->format('d M Y') }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            <div class="flex items-center justify-end gap-2">
-                                <a href="{{ route('tenants.edit', $tenant) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">Kelola</a>
-                                <form action="{{ route('tenants.reset-database', $tenant) }}" method="POST" data-confirm="Reset database tenant ini? Data yang tersisa hanya user, role, dan pengaturan toko.">
-                                    @csrf
-                                    <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-50">Reset DB</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="10" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada tenant terdaftar.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div class="flex flex-col justify-center rounded-2xl border border-blue-100 bg-blue-50 p-6 shadow-sm">
+                <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Total Tenant</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <p class="text-3xl font-extrabold text-blue-900">{{ $tenants->total() }}</p>
+                </div>
+                <p class="mt-1 text-sm text-blue-600/80">Sesuai filter saat ini</p>
+            </div>
+            <div class="flex flex-col justify-center rounded-2xl border border-emerald-100 bg-emerald-50 p-6 shadow-sm">
+                <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Tenant Aktif (User)</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <p class="text-3xl font-extrabold text-emerald-900">{{ $activeTenantsForUser->count() }}</p>
+                </div>
+                <p class="mt-1 text-sm text-emerald-600/80">Terhubung ke akun Anda</p>
+            </div>
+            <div class="flex flex-col justify-center rounded-2xl border border-indigo-100 bg-indigo-50 p-6 shadow-sm">
+                <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Update Aktivitas</p>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <p class="text-3xl font-extrabold text-indigo-900">10<span class="text-lg font-semibold">dtk</span></p>
+                </div>
+                <p class="mt-1 text-sm text-indigo-600/80">Feed diperbarui otomatis</p>
+            </div>
+        </div>
 
-    <div class="mt-4">
-        {{ $tenants->links() }}
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">Filter Pencarian</h2>
+                    <p class="text-sm text-gray-500">Cari berdasarkan nama, status, atau jenis paket.</p>
+                </div>
+            </div>
+
+            <form method="GET" action="{{ route('tenants.index') }}" class="grid gap-5 md:grid-cols-4 items-end">
+                <div>
+                    <label for="search" class="block text-xs font-semibold uppercase text-gray-500 mb-2">Pencarian</label>
+                    <input id="search" name="search" type="text" value="{{ $filters['search'] ?? '' }}" placeholder="Nama / subdomain..." class="w-full rounded-lg border-slate-300 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                </div>
+                <div>
+                    <label for="status" class="block text-xs font-semibold uppercase text-gray-500 mb-2">Status</label>
+                    <select id="status" name="status" class="w-full rounded-lg border-slate-300 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="">Semua Status</option>
+                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                        <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>Ditangguhkan</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="plan_id" class="block text-xs font-semibold uppercase text-gray-500 mb-2">Paket</label>
+                    <select id="plan_id" name="plan_id" class="w-full rounded-lg border-slate-300 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <option value="">Semua Paket</option>
+                        @foreach ($plans as $plan)
+                            <option value="{{ $plan->id }}" @selected(($filters['plan_id'] ?? '') == $plan->id)>{{ $plan->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 inline-flex justify-center items-center rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-700 transition">
+                        Terapkan
+                    </button>
+                    <a href="{{ route('tenants.index') }}" class="inline-flex justify-center items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm" x-data="tenantAuthRealtime({ ... })" x-init="start()"> <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">Aktivitas Sistem (Real-time)</h2>
+                    <p class="text-sm text-gray-500">Menampilkan history aktivitas login dan logout tenant.</p>
+                </div>
+                <span class="inline-flex animate-pulse items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+                    Live Updates
+                </span>
+            </div>
+
+            <div class="overflow-hidden rounded-xl border border-indigo-200 bg-white shadow-inner">
+                <div class="relative flex items-center gap-4 bg-slate-900 px-4 py-3 text-sm text-white">
+                    <span class="shrink-0 rounded bg-indigo-600 px-2.5 py-1 text-xs font-bold tracking-wider">LIVE FEED</span>
+                    <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
+                        <div class="ticker-content whitespace-nowrap font-mono text-xs text-indigo-100" x-text="tickerText"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="overflow-x-auto rounded-2xl">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Tenant Info</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Status & Paket</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Masa Aktif</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">Database</th>
+                            <th scope="col" class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        @forelse ($tenants as $tenant)
+                            <tr class="hover:bg-slate-50 transition-colors duration-200">
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <div class="flex flex-col">
+                                        <span class="text-sm font-bold text-slate-900">{{ $tenant->name }}</span>
+                                        <span class="mt-1 inline-flex w-fit items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                                            {{ $tenant->subdomain }}
+                                        </span>
+                                    </div>
+                                </td>
+                                
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <div class="flex flex-col items-start gap-1.5">
+                                        @if ($tenant->status === 'active')
+                                            <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">Aktif</span>
+                                        @else
+                                            <span class="inline-flex items-center rounded-full bg-yellow-50 px-2.5 py-0.5 text-xs font-semibold text-yellow-800 ring-1 ring-inset ring-yellow-600/20">Ditangguhkan</span>
+                                        @endif
+                                        <span class="text-xs text-slate-500 font-medium">{{ $tenant->plan->name ?? 'Tidak ada paket' }}</span>
+                                    </div>
+                                </td>
+
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    @php
+                                        $subscription = $tenant->latestSubscription;
+                                    @endphp
+                                    <div class="flex flex-col gap-1 text-sm">
+                                        @if ($subscription?->end_date)
+                                            <span class="text-slate-700 font-medium">{{ $subscription->end_date->format('d M Y') }}</span>
+                                            @if ($subscription->end_date->isPast())
+                                                <span class="text-xs text-red-600 font-bold">Kadaluarsa</span>
+                                            @else
+                                                <span class="text-xs text-slate-500">{{ $subscription->auto_renew ? 'Perpanjang Otomatis' : 'Manual' }}</span>
+                                            @endif
+                                        @else
+                                            <span class="text-slate-400">-</span>
+                                        @endif
+                                    </div>
+                                </td>
+
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <span class="font-mono text-xs text-slate-500 rounded bg-slate-100 px-2 py-1">{{ $tenant->database_name }}</span>
+                                    <div class="mt-1 text-xs text-slate-400">Dibuat: {{ $tenant->created_at?->format('d M y') }}</div>
+                                </td>
+
+                                <td class="whitespace-nowrap px-6 py-4 text-right">
+                                    <div class="flex items-center justify-end gap-3">
+                                        <a href="{{ route('tenants.edit', $tenant) }}" class="text-sm font-semibold text-blue-600 hover:text-blue-900 transition">Kelola</a>
+                                        <form action="{{ route('tenants.reset-database', $tenant) }}" method="POST" data-confirm="Reset database tenant ini? Data yang tersisa hanya user, role, dan pengaturan toko.">
+                                            @csrf
+                                            <button type="submit" class="text-sm font-semibold text-red-600 hover:text-red-900 transition">Reset DB</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-8 text-center">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <span class="text-4xl mb-3">📭</span>
+                                        <p class="text-sm font-medium text-slate-500">Belum ada tenant yang terdaftar atau sesuai dengan filter.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            
+            @if ($tenants->hasPages())
+                <div class="border-t border-slate-200 bg-white px-6 py-4 rounded-b-2xl">
+                    {{ $tenants->links() }}
+                </div>
+            @endif
+        </div>
+
     </div>
 
     <script>
@@ -305,7 +266,6 @@
                 tickerText: 'Menunggu aktivitas login/logout tenant terbaru...',
                 start() {
                     this.refreshTickerText();
-
                     this.pollHandle = setInterval(() => this.fetchUpdates(), 10000);
                 },
                 async fetchUpdates() {
@@ -319,23 +279,16 @@
                             },
                         });
 
-                        if (!response.ok) {
-                            return;
-                        }
+                        if (!response.ok) return;
 
                         const payload = await response.json();
                         const incoming = (Array.isArray(payload.logs) ? payload.logs : [])
                             .filter((log) => ['login', 'logout'].includes(log.event));
                         const fresh = incoming.filter((log) => !this.seenIds.has(log.id));
 
-                        if (!fresh.length) {
-                            return;
-                        }
+                        if (!fresh.length) return;
 
-                        fresh.forEach((log) => {
-                            this.seenIds.add(log.id);
-                        });
-
+                        fresh.forEach((log) => this.seenIds.add(log.id));
                         this.logs = [...fresh, ...this.logs].slice(0, 120);
                         this.refreshTickerText();
                     } catch (error) {
@@ -355,7 +308,6 @@
                             const user = log.user?.name || 'User';
                             const event = log.event === 'login' ? 'login' : 'logout';
                             const time = log.occurred_at_human || '-';
-
                             return `[${time}] ${tenant} - ${user} ${event}`;
                         })
                         .join('   •   ');
@@ -367,6 +319,7 @@
     <style>
         .ticker-track {
             mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
         }
 
         .ticker-content {
@@ -376,14 +329,8 @@
         }
 
         @keyframes tenant-auth-ticker {
-            0% {
-                transform: translateX(0);
-            }
-
-            100% {
-                transform: translateX(-100%);
-            }
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
         }
     </style>
-
 </x-app-layout>
