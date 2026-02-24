@@ -2,6 +2,7 @@
 
 namespace App\Tenancy\Services;
 
+use App\Events\TenantAuthStatusUpdated;
 use App\Models\User;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
@@ -22,9 +23,12 @@ class TenantAuthLogService
             return;
         }
 
-        DB::connection(config('tenancy.central_connection', config('database.default')))
+        $occurredAt = now();
+        $centralConnection = config('tenancy.central_connection', config('database.default'));
+
+        $logId = DB::connection($centralConnection)
             ->table('tenant_auth_logs')
-            ->insert([
+            ->insertGetId([
                 'tenant_id' => $tenant->id,
                 'tenant_user_id' => $user?->id,
                 'user_name' => $user?->name,
@@ -33,10 +37,32 @@ class TenantAuthLogService
                 'guard' => $guard,
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
-                'occurred_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
             ]);
+
+        $tenantOnline = $this->resolveTenantOnlineStatus($tenant->id, $user?->id, $event, $centralConnection);
+
+        broadcast(new TenantAuthStatusUpdated($tenant, [
+            'id' => $logId,
+            'tenant' => [
+                'id' => $tenant->id,
+                'name' => $tenant->name,
+                'subdomain' => $tenant->subdomain,
+            ],
+            'user' => [
+                'id' => $user?->id,
+                'name' => $user?->name,
+                'email' => $user?->email,
+            ],
+            'event' => $event,
+            'event_label' => $event === 'login' ? 'Login' : 'Logout',
+            'guard' => $guard,
+            'ip_address' => $request->ip(),
+            'occurred_at' => $occurredAt->toIso8601String(),
+            'occurred_at_human' => $occurredAt->format('d M Y H:i:s'),
+        ], $tenantOnline));
     }
 
     protected function resolveTenant(Request $request): ?Tenant
@@ -48,6 +74,43 @@ class TenantAuthLogService
         }
 
         return $this->tenantManager->resolve($request);
+    }
+
+    protected function resolveTenantOnlineStatus(int $tenantId, ?int $tenantUserId, string $event, string $centralConnection): bool
+    {
+        if ($event === 'login') {
+            return true;
+        }
+
+        if (! $tenantUserId) {
+            return false;
+        }
+
+        $latestEventsByUser = DB::connection($centralConnection)
+            ->table('tenant_auth_logs')
+            ->select('tenant_user_id', 'event')
+            ->where('tenant_id', $tenantId)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $seenUsers = [];
+
+        foreach ($latestEventsByUser as $log) {
+            $currentUserId = (int) ($log->tenant_user_id ?? 0);
+
+            if ($currentUserId <= 0 || array_key_exists($currentUserId, $seenUsers)) {
+                continue;
+            }
+
+            $seenUsers[$currentUserId] = $log->event;
+
+            if ($log->event === 'login') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 }
