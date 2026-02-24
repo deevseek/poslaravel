@@ -184,11 +184,43 @@
     </div>
 
     <div class="overflow-hidden rounded-xl border border-indigo-200 bg-white shadow-inner">
-        <div class="relative flex items-center gap-4 bg-slate-900 px-4 py-3 text-sm text-white">
-            <span class="shrink-0 rounded bg-indigo-600 px-2.5 py-1 text-xs font-bold tracking-wider">LIVE FEED</span>
-            <div class="ticker-track min-w-0 flex-1 overflow-hidden" aria-live="polite">
-                <div class="ticker-content whitespace-nowrap font-mono text-xs text-indigo-100" x-text="tickerText"></div>
-            </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-indigo-100 text-sm">
+                <thead class="bg-indigo-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-700">Waktu</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-700">Tenant</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-700">User</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-700">Event</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-700">Guard</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-indigo-700">IP</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-indigo-50 bg-white" aria-live="polite">
+                    <template x-if="!logs.length">
+                        <tr>
+                            <td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500">Belum ada aktivitas login/logout tenant.</td>
+                        </tr>
+                    </template>
+
+                    <template x-for="log in logs.slice(0, 25)" :key="log.id">
+                        <tr class="hover:bg-indigo-50/60 transition">
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600" x-text="log.occurred_at_human || '-' "></td>
+                            <td class="whitespace-nowrap px-4 py-3 text-slate-700" x-text="log.tenant?.name || 'Tenant'"></td>
+                            <td class="whitespace-nowrap px-4 py-3 text-slate-700" x-text="log.user?.name || 'User'"></td>
+                            <td class="whitespace-nowrap px-4 py-3">
+                                <span
+                                    class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset"
+                                    :class="log.event === 'login' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-rose-50 text-rose-700 ring-rose-600/20'"
+                                    x-text="log.event_label || (log.event === 'login' ? 'Login' : 'Logout')"
+                                ></span>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3 text-slate-600" x-text="log.guard || '-' "></td>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600" x-text="log.ip_address || '-' "></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -293,10 +325,8 @@
                 logs: initialLogs.filter((log) => ['login', 'logout'].includes(log.event)),
                 seenIds: new Set(initialLogs.map((log) => log.id)),
                 pollHandle: null,
-                tickerText: 'Menunggu aktivitas login/logout tenant terbaru...',
                 onRealtimeUpdate: null,
                 start() {
-                    this.refreshTickerText();
                     this.pollHandle = setInterval(() => this.fetchUpdates(), 10000);
 
                     this.onRealtimeUpdate = (event) => {
@@ -309,7 +339,6 @@
 
                         this.seenIds.add(log.id);
                         this.logs = [log, ...this.logs].slice(0, 120);
-                        this.refreshTickerText();
                         this.updateTenantStatusBadge(payload.tenant?.id, Boolean(payload.tenant_online));
                     };
 
@@ -353,7 +382,6 @@
 
                         fresh.forEach((log) => this.seenIds.add(log.id));
                         this.logs = [...fresh, ...this.logs].slice(0, 120);
-                        this.refreshTickerText();
                     } catch (error) {
                         console.error(error);
                     }
@@ -367,42 +395,7 @@
                         window.removeEventListener('tenant-auth-status-updated', this.onRealtimeUpdate);
                     }
                 },
-                refreshTickerText() {
-                    if (!this.logs.length) {
-                        this.tickerText = 'Belum ada aktivitas login/logout tenant.';
-                        return;
-                    }
-
-                    this.tickerText = this.logs
-                        .slice(0, 40)
-                        .map((log) => {
-                            const tenant = log.tenant?.name || 'Tenant';
-                            const user = log.user?.name || 'User';
-                            const event = log.event === 'login' ? 'login' : 'logout';
-                            const time = log.occurred_at_human || '-';
-                            return `[${time}] ${tenant} - ${user} ${event}`;
-                        })
-                        .join('   •   ');
-                },
             };
         }
     </script>
-
-    <style>
-        .ticker-track {
-            mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-            -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-        }
-
-        .ticker-content {
-            display: inline-block;
-            padding-left: 100%;
-            animation: tenant-auth-ticker 140s linear infinite;
-        }
-
-        @keyframes tenant-auth-ticker {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-100%); }
-        }
-    </style>
 </x-app-layout>
