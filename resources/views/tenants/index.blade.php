@@ -355,7 +355,7 @@
         .ticker-content {
             display: inline-block;
             padding-left: 100%;
-            animation: tenant-auth-ticker 75s linear infinite;
+            animation: tenant-auth-ticker 140s linear infinite;
         }
 
         @keyframes tenant-auth-ticker {
