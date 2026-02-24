@@ -12,6 +12,10 @@ window.updateRealtimeConnectionStatus = window.updateRealtimeConnectionStatus ??
     window.dispatchEvent(new CustomEvent('ws-connection-status', { detail: status }));
 });
 
+window.handleTenantAuthStatusUpdate = window.handleTenantAuthStatusUpdate ?? ((eventPayload) => {
+    window.dispatchEvent(new CustomEvent('tenant-auth-status-updated', { detail: eventPayload }));
+});
+
 const listenToModuleChannel = (channelName) => {
     window.Echo.private(channelName)
         .listen('.ModuleUpdated', (eventPayload) => {
@@ -23,6 +27,9 @@ if (window.Echo) {
     window.Echo.private('dashboard')
         .listen('.DashboardRealtimeEvent', (eventPayload) => {
             window.refreshDashboardWidgets(eventPayload);
+        })
+        .listen('.TenantAuthStatusUpdated', (eventPayload) => {
+            window.handleTenantAuthStatusUpdate(eventPayload);
         });
 
     const tenantId = document.body?.dataset?.tenantId;

@@ -51,13 +51,13 @@
             <div class="p-6">
                 <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     @forelse ($activeTenantsForUser as $activeTenant)
-                        <div class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:border-emerald-300 hover:shadow-md hover:ring-1 hover:ring-emerald-100">
+                        <div class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:border-emerald-300 hover:shadow-md hover:ring-1 hover:ring-emerald-100" data-tenant-card-id="{{ $activeTenant->id }}">
                             <div>
                                 <h3 class="text-base font-bold text-gray-900 group-hover:text-emerald-700 transition">{{ $activeTenant->name }}</h3>
                                 <p class="mt-1 text-sm text-gray-500 truncate">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
                             </div>
                             <div class="mt-4 flex items-center">
-                                <span @class([
+                                <span data-tenant-status-badge="{{ $activeTenant->id }}" @class([
                                     'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
                                     'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' => (bool) ($activeTenant->is_online ?? false),
                                     'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20' => ! (bool) ($activeTenant->is_online ?? false),
@@ -294,9 +294,42 @@
                 seenIds: new Set(initialLogs.map((log) => log.id)),
                 pollHandle: null,
                 tickerText: 'Menunggu aktivitas login/logout tenant terbaru...',
+                onRealtimeUpdate: null,
                 start() {
                     this.refreshTickerText();
                     this.pollHandle = setInterval(() => this.fetchUpdates(), 10000);
+
+                    this.onRealtimeUpdate = (event) => {
+                        const payload = event?.detail || {};
+                        const log = payload.log;
+
+                        if (!log || !['login', 'logout'].includes(log.event) || this.seenIds.has(log.id)) {
+                            return;
+                        }
+
+                        this.seenIds.add(log.id);
+                        this.logs = [log, ...this.logs].slice(0, 120);
+                        this.refreshTickerText();
+                        this.updateTenantStatusBadge(payload.tenant?.id, Boolean(payload.tenant_online));
+                    };
+
+                    window.addEventListener('tenant-auth-status-updated', this.onRealtimeUpdate);
+                },
+                updateTenantStatusBadge(tenantId, isOnline) {
+                    if (!tenantId) {
+                        return;
+                    }
+
+                    const badge = document.querySelector(`[data-tenant-status-badge="${tenantId}"]`);
+                    if (!badge) {
+                        return;
+                    }
+
+                    badge.className = isOnline
+                        ? 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20'
+                        : 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20';
+
+                    badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full ${isOnline ? 'bg-emerald-600' : 'bg-slate-400'}"></span>${isOnline ? 'Online' : 'Offline / Logout'}`;
                 },
                 async fetchUpdates() {
                     try {
@@ -323,6 +356,15 @@
                         this.refreshTickerText();
                     } catch (error) {
                         console.error(error);
+                    }
+                },
+                destroy() {
+                    if (this.pollHandle) {
+                        clearInterval(this.pollHandle);
+                    }
+
+                    if (this.onRealtimeUpdate) {
+                        window.removeEventListener('tenant-auth-status-updated', this.onRealtimeUpdate);
                     }
                 },
                 refreshTickerText() {
