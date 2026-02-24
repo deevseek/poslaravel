@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Customer;
 use App\Models\Finance;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Warranty;
 use Illuminate\Database\QueryException;
@@ -148,6 +149,40 @@ class ServiceController extends BaseApiResourceController
         ]);
     }
 
+    public function receipt(Request $request): JsonResponse
+    {
+        $service = $this->findModel($request);
+        $service->load(['customer']);
+
+        return response()->json([
+            'data' => [
+                'service' => $service,
+                'store' => $this->storeProfile(),
+            ],
+        ]);
+    }
+
+    public function invoice(Request $request): JsonResponse
+    {
+        $service = $this->findModel($request);
+
+        if (! $service->transaction) {
+            return response()->json([
+                'message' => 'Invoice belum tersedia karena transaksi belum dibuat.',
+            ], 422);
+        }
+
+        $service->load(['customer', 'transaction.items.product']);
+
+        return response()->json([
+            'data' => [
+                'service' => $service,
+                'transaction' => $service->transaction,
+                'store' => $this->storeProfile(),
+            ],
+        ]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $service = $this->findModel($request);
@@ -258,6 +293,17 @@ class ServiceController extends BaseApiResourceController
     protected function formatCurrency(float $amount): string
     {
         return number_format($amount, 0, ',', '.');
+    }
+
+    protected function storeProfile(): array
+    {
+        return [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
     }
 
     protected function removeServiceFinanceRecords(Service $service): void
