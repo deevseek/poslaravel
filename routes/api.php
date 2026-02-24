@@ -80,12 +80,15 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('purchase-items', PurchaseItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('services', ServiceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::get('services/{service}/receipt', [ServiceController::class, 'receipt']);
+            Route::get('services/{service}/invoice', [ServiceController::class, 'invoice']);
             Route::apiResource('service-items', ServiceItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('service-logs', ServiceLogController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('settings', SettingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('stock-movements', StockMovementController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('suppliers', SupplierController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('transactions', TransactionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::get('transactions/{transaction}/receipt', [TransactionController::class, 'receipt']);
             Route::apiResource('transaction-items', TransactionItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('users', UserController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('warranties', WarrantyController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

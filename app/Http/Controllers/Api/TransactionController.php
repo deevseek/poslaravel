@@ -146,6 +146,19 @@ class TransactionController extends BaseApiResourceController
         ]);
     }
 
+    public function receipt(Request $request): JsonResponse
+    {
+        $transaction = $this->findModel($request);
+        $transaction->load(['customer', 'items.product']);
+
+        return response()->json([
+            'data' => [
+                'transaction' => $transaction,
+                'store' => $this->storeProfile(),
+            ],
+        ]);
+    }
+
     public function update(Request $request): JsonResponse
     {
         $transaction = $this->findModel($request);
@@ -200,5 +213,16 @@ class TransactionController extends BaseApiResourceController
         $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
 
         return $prefix.'-'.$date.'-'.str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
+    }
+
+    protected function storeProfile(): array
+    {
+        return [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
     }
 }
