@@ -80,6 +80,8 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('purchase-items', PurchaseItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('roles', RoleController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('services', ServiceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::post('services/{service}/items', [ServiceController::class, 'addItem']);
+            Route::delete('services/{service}/items/{item}', [ServiceController::class, 'deleteItem']);
             Route::get('services/{service}/tracking', [ServiceController::class, 'tracking']);
             Route::post('services/{service}/notify-whatsapp', [ServiceController::class, 'notifyWhatsApp']);
             Route::get('services/{service}/receipt', [ServiceController::class, 'receipt']);
