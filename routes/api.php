@@ -84,6 +84,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('services/{service}/notify-whatsapp', [ServiceController::class, 'notifyWhatsApp']);
             Route::get('services/{service}/receipt', [ServiceController::class, 'receipt']);
             Route::get('services/{service}/invoice', [ServiceController::class, 'invoice']);
+            Route::patch('services/{service}/status', [ServiceController::class, 'updateStatus']);
             Route::apiResource('service-items', ServiceItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('service-logs', ServiceLogController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('settings', SettingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

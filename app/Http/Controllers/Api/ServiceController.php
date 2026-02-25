@@ -2,12 +2,22 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\DashboardRealtimeEvent;
+use App\Events\ServiceStatusUpdated;
+use App\Models\CashAccount;
+use App\Models\CashSession;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Finance;
+use App\Models\Product;
 use App\Models\Service;
+use App\Models\ServiceJob;
 use App\Models\Setting;
 use App\Models\StockMovement;
+use App\Models\Transaction;
+use App\Models\TransactionItem;
 use App\Models\Warranty;
+use App\Models\WarrantyClaim;
 use App\Services\ServiceWhatsAppNotification;
 use App\Services\WhatsAppService;
 use Illuminate\Database\QueryException;
@@ -15,6 +25,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 
 class ServiceController extends BaseApiResourceController
 {
@@ -335,6 +346,75 @@ class ServiceController extends BaseApiResourceController
         ]);
     }
 
+    public function updateStatus(Request $request): JsonResponse
+    {
+        $service = $this->findModel($request);
+        $validated = $request->validate([
+            'status' => ['required', 'in:' . implode(',', Service::STATUSES)],
+        ]);
+
+        $statusChanged = false;
+        $userId = $request->user()?->id;
+
+        try {
+            DB::transaction(function () use (&$statusChanged, $validated, $service, $userId): void {
+                if ($service->status === $validated['status']) {
+                    return;
+                }
+
+                $previousStatus = $service->status;
+                $updates = ['status' => $validated['status']];
+
+                if ($validated['status'] === Service::STATUS_DIAMBIL && ! $service->picked_up_at) {
+                    $updates['picked_up_at'] = now();
+                }
+
+                $service->update($updates);
+                $service->addLog('Status diubah menjadi ' . $validated['status']);
+                $statusChanged = true;
+
+                if ($validated['status'] === Service::STATUS_DIAMBIL) {
+                    $this->createServiceWarranty($service);
+                    $this->createTransaction($service);
+                }
+
+                if (in_array($validated['status'], [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
+                    $this->syncWarrantyClaimCompletion($service, $validated['status'], $userId);
+                }
+
+                if ($validated['status'] === Service::STATUS_BATAL) {
+                    $this->handleServiceCancellation($service, $previousStatus);
+                }
+            });
+        } catch (ValidationException $exception) {
+            return response()->json([
+                'message' => 'Status service gagal diperbarui.',
+                'errors' => $exception->errors(),
+            ], 422);
+        }
+
+        if ($statusChanged) {
+            $service->refresh();
+
+            broadcast(new ServiceStatusUpdated($service, $request->user()?->name));
+
+            if (in_array($service->status, [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
+                broadcast(new DashboardRealtimeEvent('service.completed', [
+                    'service_id' => $service->id,
+                    'service_number' => $service->service_number,
+                    'status' => $service->status,
+                ]));
+            }
+        }
+
+        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+
+        return response()->json([
+            'message' => $statusChanged ? 'Status service diperbarui.' : 'Status service tidak berubah.',
+            'data' => $service,
+        ]);
+    }
+
     public function destroy(Request $request): JsonResponse
     {
         /** @var Service $service */
@@ -410,6 +490,305 @@ class ServiceController extends BaseApiResourceController
         StockMovement::where('source', 'service')
             ->where('reference', $service->id)
             ->delete();
+    }
+
+    protected function syncWarrantyClaimCompletion(Service $service, string $serviceStatus, ?int $userId): void
+    {
+        if (! $service->warranty_claim_id) {
+            return;
+        }
+
+        $service->loadMissing(['warrantyClaim.serviceJob', 'warrantyClaim.warranty']);
+        $claim = $service->warrantyClaim;
+
+        if (! $claim) {
+            return;
+        }
+
+        $serviceJob = $claim->serviceJob;
+
+        if (
+            $serviceJob
+            && $serviceJob->status !== ServiceJob::STATUS_COMPLETED
+            && $serviceJob->status !== ServiceJob::STATUS_CANCELLED
+        ) {
+            $serviceJob->update([
+                'status' => ServiceJob::STATUS_COMPLETED,
+                'completed_at' => $serviceJob->completed_at ?? now(),
+            ]);
+        }
+
+        if ($serviceStatus !== Service::STATUS_DIAMBIL) {
+            return;
+        }
+
+        if ($claim->status !== WarrantyClaim::STATUS_RESOLVED && $claim->status !== WarrantyClaim::STATUS_CLOSED) {
+            $claim->transitionStatus(
+                WarrantyClaim::STATUS_RESOLVED,
+                'Service garansi selesai dan sudah diambil.',
+                $userId
+            );
+        }
+
+        if ($claim->status === WarrantyClaim::STATUS_CLOSED) {
+            return;
+        }
+
+        $claim->transitionStatus(
+            WarrantyClaim::STATUS_CLOSED,
+            'Klaim garansi ditutup otomatis setelah perangkat diambil.',
+            $userId
+        );
+        $claim->update(['closed_at' => now()]);
+
+        $warranty = $claim->warranty;
+        if ($warranty) {
+            $claimsUsed = $warranty->claims_used + 1;
+            $warranty->update([
+                'claims_used' => $claimsUsed,
+                'status' => $warranty->statusAfterClaimUsage($claimsUsed),
+            ]);
+        }
+    }
+
+    protected function handleServiceCancellation(Service $service, string $previousStatus): void
+    {
+        $this->removeServiceFinanceRecords($service);
+        $this->removeServiceTransaction($service);
+        $this->removeServiceWarranty($service);
+        $this->recordCancelFeeIncome($service, $previousStatus);
+    }
+
+    protected function recordCancelFeeIncome(Service $service, string $previousStatus): void
+    {
+        if (! in_array($previousStatus, [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
+            return;
+        }
+
+        $cancelFee = (float) $service->service_fee;
+
+        if ($cancelFee <= 0) {
+            return;
+        }
+
+        $session = CashSession::active()->latest('opened_at')->first();
+
+        Finance::create([
+            'cash_session_id' => $session?->id,
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'Penjualan',
+            'nominal' => $cancelFee,
+            'note' => 'Biaya cancel service - ' . $service->service_number,
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => true,
+            'source' => 'service',
+            'created_by' => auth()->id(),
+        ]);
+
+        $cashAccount = CashAccount::query()->firstOrCreate(
+            ['name' => 'Kas Toko'],
+            ['balance' => 0]
+        );
+        $cashAccount->increment('balance', $cancelFee);
+    }
+
+    protected function createTransaction(Service $service): void
+    {
+        DB::transaction(function () use ($service): void {
+            $service = Service::query()->lockForUpdate()->findOrFail($service->id);
+
+            if ($service->transaction_id) {
+                return;
+            }
+
+            $items = $service->items()->with('product')->get();
+            $itemsTotal = $items->sum('total');
+            $subtotal = $itemsTotal + (float) $service->service_fee;
+            $totalHpp = 0;
+            $totalWarrantyHpp = 0;
+            $session = CashSession::active()->latest('opened_at')->first();
+
+            $maxAttempts = 5;
+            $attempt = 0;
+
+            do {
+                $attempt++;
+
+                try {
+                    $transaction = Transaction::create([
+                        'invoice_number' => $this->generateInvoiceNumber(),
+                        'customer_id' => $service->customer_id,
+                        'subtotal' => $subtotal,
+                        'discount' => 0,
+                        'total' => $subtotal,
+                        'payment_method' => 'cash',
+                        'paid_amount' => $subtotal,
+                        'change_amount' => 0,
+                    ]);
+
+                    break;
+                } catch (QueryException $exception) {
+                    if (
+                        $attempt >= $maxAttempts
+                        || ! str_contains((string) $exception->getMessage(), 'transactions_invoice_number_unique')
+                    ) {
+                        throw $exception;
+                    }
+                }
+            } while ($attempt < $maxAttempts);
+
+            foreach ($items as $item) {
+                $hpp = $item->hpp ?? $item->product?->cost_price ?? 0;
+                $subtotalHpp = $hpp * $item->quantity;
+
+                if ($service->warranty_claim_id && (float) $item->price <= 0) {
+                    $totalWarrantyHpp += $subtotalHpp;
+                } else {
+                    $totalHpp += $subtotalHpp;
+                }
+
+                TransactionItem::create([
+                    'transaction_id' => $transaction->id,
+                    'product_id' => $item->product_id,
+                    'quantity' => $item->quantity,
+                    'price' => $item->price,
+                    'discount' => 0,
+                    'hpp' => $hpp,
+                    'subtotal_hpp' => $subtotalHpp,
+                    'total' => $item->total,
+                ]);
+            }
+
+            if ($service->service_fee > 0) {
+                $categoryId = Category::first()?->id;
+
+                if (! $categoryId) {
+                    $categoryId = Category::create(['name' => 'Layanan'])->id;
+                }
+
+                $placeholderProduct = Product::firstOrCreate(
+                    ['sku' => 'SERVICE-FEE'],
+                    [
+                        'category_id' => $categoryId,
+                        'name' => 'Jasa Service',
+                        'price' => 0,
+                        'stock' => 0,
+                    ]
+                );
+
+                TransactionItem::create([
+                    'transaction_id' => $transaction->id,
+                    'product_id' => $placeholderProduct->id,
+                    'quantity' => 1,
+                    'price' => $service->service_fee,
+                    'discount' => 0,
+                    'hpp' => 0,
+                    'subtotal_hpp' => 0,
+                    'total' => $service->service_fee,
+                ]);
+            }
+
+            $service->update(['transaction_id' => $transaction->id]);
+            $service->addLog('Transaksi POS otomatis dibuat: ' . $transaction->invoice_number);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'income',
+                'category' => 'Penjualan',
+                'nominal' => $subtotal,
+                'note' => 'Pembayaran Service - ' . $transaction->invoice_number,
+                'recorded_at' => $transaction->created_at->toDateString(),
+                'impact_cash' => true,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $subtotal);
+
+            if ($totalHpp > 0) {
+                Finance::create([
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'expense',
+                    'category' => 'HPP',
+                    'nominal' => $totalHpp,
+                    'note' => 'HPP Service - ' . $transaction->invoice_number,
+                    'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
+            }
+
+            if ($totalWarrantyHpp > 0) {
+                Finance::create([
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'expense',
+                    'category' => 'HPP Garansi',
+                    'nominal' => $totalWarrantyHpp,
+                    'note' => 'HPP Garansi Service - ' . $transaction->invoice_number,
+                    'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
+            }
+        });
+    }
+
+    protected function createServiceWarranty(Service $service): void
+    {
+        if ($service->warranty_days <= 0) {
+            return;
+        }
+
+        if (Warranty::where('type', Warranty::TYPE_SERVICE)->where('reference_id', $service->id)->exists()) {
+            return;
+        }
+
+        Warranty::create([
+            'type' => Warranty::TYPE_SERVICE,
+            'reference_id' => $service->id,
+            'customer_id' => $service->customer_id,
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addDays($service->warranty_days)->toDateString(),
+            'description' => 'Garansi layanan untuk ' . $service->device,
+            'status' => Warranty::STATUS_ACTIVE,
+        ]);
+    }
+
+    protected function generateInvoiceNumber(): string
+    {
+        $today = now()->toDateString();
+        $date = now()->format('Ymd');
+        $prefix = Setting::getValue(Setting::SERVICE_TRANSACTION_PREFIX, 'SRV');
+        $padding = (int) Setting::getValue(Setting::SERVICE_TRANSACTION_PADDING, 4);
+
+        $lastNumber = (int) Transaction::query()
+            ->whereDate('transactions.created_at', $today)
+            ->whereIn('transactions.id', Service::select('transaction_id')->whereNotNull('transaction_id'))
+            ->where('transactions.invoice_number', 'like', $prefix . '-' . $date . '-%')
+            ->selectRaw("MAX(CAST(SUBSTRING_INDEX(transactions.invoice_number, '-', -1) AS UNSIGNED)) as last_number")
+            ->value('last_number');
+
+        $nextNumber = $lastNumber + 1;
+
+        do {
+            $invoiceNumber = $prefix . '-' . $date . '-' . str_pad((string) $nextNumber, $padding, '0', STR_PAD_LEFT);
+            $exists = Transaction::query()->where('invoice_number', $invoiceNumber)->exists();
+            $nextNumber++;
+        } while ($exists);
+
+        return $invoiceNumber;
     }
 
     protected function trackingPayload(Service $service): array
