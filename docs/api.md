@@ -3135,6 +3135,30 @@ Searchable: `customer_name`, `status`, `service_type`.
 | warranty_days | integer | garansi servis |
 | status | string | status servis |
 
+#### Tracking service (untuk Flutter)
+
+- `GET /services/{id}/tracking` mengembalikan payload pelacakan siap pakai untuk aplikasi Flutter.
+- `GET /services/{id}` sekarang juga menyertakan `meta.tracking` agar mobile app tidak perlu request tambahan bila hanya butuh URL progress + QR.
+
+Contoh response ringkas `GET /services/{id}/tracking`:
+
+```json
+{
+  "data": {
+    "service": {
+      "id": 12,
+      "device": "iPhone 12",
+      "status": "dikerjakan"
+    },
+    "tracking": {
+      "service_number": "SVC-20260320-0012",
+      "progress_url": "https://<domain>/service-progress/12?signature=...",
+      "qr_url": "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2F<domain>%2Fservice-progress%2F12%3Fsignature%3D..."
+    }
+  }
+}
+```
+
 ### Service Items (`/service-items`)
 
 Searchable: `service_id`, `product_id`.

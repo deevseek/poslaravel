@@ -12,6 +12,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 class ServiceController extends BaseApiResourceController
 {
@@ -146,6 +147,22 @@ class ServiceController extends BaseApiResourceController
 
         return response()->json([
             'data' => $service,
+            'meta' => [
+                'tracking' => $this->trackingPayload($service),
+            ],
+        ]);
+    }
+
+    public function tracking(Request $request): JsonResponse
+    {
+        $service = $this->findModel($request);
+        $service->loadMissing('customer');
+
+        return response()->json([
+            'data' => [
+                'service' => $service,
+                'tracking' => $this->trackingPayload($service),
+            ],
         ]);
     }
 
@@ -158,6 +175,7 @@ class ServiceController extends BaseApiResourceController
             'data' => [
                 'service' => $service,
                 'store' => $this->storeProfile(),
+                'tracking' => $this->trackingPayload($service),
             ],
         ]);
     }
@@ -340,5 +358,17 @@ class ServiceController extends BaseApiResourceController
         StockMovement::where('source', 'service')
             ->where('reference', $service->id)
             ->delete();
+    }
+
+    protected function trackingPayload(Service $service): array
+    {
+        $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
+        $progressUrl = URL::to($progressPath);
+
+        return [
+            'service_number' => $service->service_number,
+            'progress_url' => $progressUrl,
+            'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($progressUrl),
+        ];
     }
 }
