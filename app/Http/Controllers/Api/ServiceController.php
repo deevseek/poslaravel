@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\ServiceItem;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
 use App\Services\ServiceWhatsAppNotification;
@@ -29,6 +30,8 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceController extends BaseApiResourceController
 {
+    private const WARRANTY_REFUND_NOTE_PREFIX = 'Refund sparepart garansi';
+
     protected string $model = Service::class;
 
     public function index(Request $request): JsonResponse
@@ -415,6 +418,146 @@ class ServiceController extends BaseApiResourceController
         ]);
     }
 
+    public function addItem(Request $request, Service $service): JsonResponse
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'exists:products,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($validated, $service): void {
+                $product = Product::lockForUpdate()->findOrFail($validated['product_id']);
+
+                if ($product->stock < $validated['quantity']) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'Stok produk tidak mencukupi.',
+                    ]);
+                }
+
+                $quantity = (int) $validated['quantity'];
+                $unitPrice = (float) $product->price;
+                $hpp = (float) ($product->cost_price ?? 0);
+                $warrantyReplacementQty = $this->resolveWarrantyReplacementQuantity($service, $product->id, $quantity);
+
+                if ($warrantyReplacementQty > 0) {
+                    ServiceItem::create([
+                        'service_id' => $service->id,
+                        'product_id' => $product->id,
+                        'quantity' => $warrantyReplacementQty,
+                        'price' => 0,
+                        'total' => 0,
+                        'hpp' => $hpp,
+                    ]);
+
+                    StockMovement::create([
+                        'product_id' => $product->id,
+                        'type' => StockMovement::TYPE_IN,
+                        'source' => 'service',
+                        'reference' => $service->id,
+                        'quantity' => $warrantyReplacementQty,
+                        'note' => sprintf(
+                            '%s (service %s) x %d',
+                            self::WARRANTY_REFUND_NOTE_PREFIX,
+                            $service->service_number,
+                            $warrantyReplacementQty
+                        ),
+                    ]);
+                }
+
+                $chargedQty = $quantity - $warrantyReplacementQty;
+                if ($chargedQty > 0) {
+                    ServiceItem::create([
+                        'service_id' => $service->id,
+                        'product_id' => $product->id,
+                        'quantity' => $chargedQty,
+                        'price' => $unitPrice,
+                        'total' => $unitPrice * $chargedQty,
+                        'hpp' => $hpp,
+                    ]);
+                }
+
+                StockMovement::create([
+                    'product_id' => $product->id,
+                    'type' => StockMovement::TYPE_OUT,
+                    'source' => 'service',
+                    'reference' => $service->id,
+                    'quantity' => $quantity,
+                    'note' => 'Penggunaan untuk service ' . $service->service_number,
+                ]);
+
+                if ($warrantyReplacementQty > 0) {
+                    $service->addLog(sprintf(
+                        'Garansi: refund sparepart %s x %d ke inventory dan pasang sparepart pengganti tanpa biaya.',
+                        $product->name,
+                        $warrantyReplacementQty
+                    ));
+                }
+
+                if ($chargedQty > 0) {
+                    $service->addLog(sprintf('Menambahkan sparepart: %s x %d', $product->name, $chargedQty));
+                }
+            });
+        } catch (ValidationException $exception) {
+            return response()->json([
+                'message' => 'Sparepart gagal ditambahkan.',
+                'errors' => $exception->errors(),
+            ], 422);
+        }
+
+        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+
+        return response()->json([
+            'message' => 'Sparepart berhasil ditambahkan.',
+            'data' => $service,
+        ], 201);
+    }
+
+    public function deleteItem(Service $service, ServiceItem $item): JsonResponse
+    {
+        if ($service->id !== $item->service_id) {
+            return response()->json([
+                'message' => 'Sparepart tidak ditemukan pada service ini.',
+            ], 404);
+        }
+
+        if ($service->status === Service::STATUS_BATAL) {
+            return response()->json([
+                'message' => 'Sparepart tidak dapat dihapus karena service sudah dibatalkan.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($service, $item): void {
+            $item->loadMissing('product');
+            $product = Product::lockForUpdate()->findOrFail($item->product_id);
+            $itemTotal = (float) $item->total;
+            $itemHppTotal = (float) ($item->hpp ?? $product->cost_price ?? 0) * (int) $item->quantity;
+
+            StockMovement::create([
+                'product_id' => $product->id,
+                'type' => StockMovement::TYPE_IN,
+                'source' => 'service',
+                'reference' => $service->id,
+                'quantity' => $item->quantity,
+                'note' => 'Pengembalian sparepart dari service ' . $service->service_number,
+            ]);
+
+            if ($service->status === Service::STATUS_DIAMBIL) {
+                $this->adjustServiceTransactionAfterItemRemoval($service, $item, $itemTotal, $itemHppTotal);
+            }
+
+            $item->delete();
+            $service->addLog('Menghapus sparepart: ' . $product->name . ' x ' . $item->quantity);
+        });
+
+        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+
+        return response()->json([
+            'message' => 'Sparepart berhasil dihapus.',
+            'data' => $service,
+        ]);
+    }
+
     public function destroy(Request $request): JsonResponse
     {
         /** @var Service $service */
@@ -557,6 +700,125 @@ class ServiceController extends BaseApiResourceController
         $this->removeServiceTransaction($service);
         $this->removeServiceWarranty($service);
         $this->recordCancelFeeIncome($service, $previousStatus);
+    }
+
+    protected function resolveWarrantyReplacementQuantity(Service $service, int $productId, int $requestedQty): int
+    {
+        if (! $service->warranty_claim_id) {
+            return 0;
+        }
+
+        $service->loadMissing('warrantyClaim.warranty');
+        $warranty = $service->warrantyClaim?->warranty;
+
+        if (! $warranty || $warranty->type !== Warranty::TYPE_SERVICE || ! $warranty->reference_id) {
+            return 0;
+        }
+
+        $previousQty = (int) ServiceItem::query()
+            ->where('service_id', $warranty->reference_id)
+            ->where('product_id', $productId)
+            ->sum('quantity');
+
+        if ($previousQty <= 0) {
+            return 0;
+        }
+
+        $alreadyRefundedQty = (int) StockMovement::query()
+            ->where('source', 'service')
+            ->where('reference', $service->id)
+            ->where('product_id', $productId)
+            ->where('type', StockMovement::TYPE_IN)
+            ->where('note', 'like', self::WARRANTY_REFUND_NOTE_PREFIX . '%')
+            ->sum('quantity');
+
+        return max(0, min($requestedQty, $previousQty - $alreadyRefundedQty));
+    }
+
+    protected function adjustServiceTransactionAfterItemRemoval(
+        Service $service,
+        ServiceItem $item,
+        float $itemTotal,
+        float $itemHppTotal
+    ): void {
+        $service->loadMissing('transaction.items');
+        $transaction = $service->transaction;
+
+        if (! $transaction) {
+            return;
+        }
+
+        $transactionItem = $transaction->items()
+            ->where('product_id', $item->product_id)
+            ->where('price', $item->price)
+            ->where('quantity', $item->quantity)
+            ->first();
+
+        if (! $transactionItem) {
+            $transactionItem = $transaction->items()
+                ->where('product_id', $item->product_id)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        if ($transactionItem) {
+            $transactionItem->delete();
+        }
+
+        $transaction->update([
+            'subtotal' => max(0, (float) $transaction->subtotal - $itemTotal),
+            'total' => max(0, (float) $transaction->total - $itemTotal),
+            'paid_amount' => max(0, (float) $transaction->paid_amount - $itemTotal),
+            'change_amount' => 0,
+        ]);
+
+        $income = Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->where('type', 'income')
+            ->where('note', 'like', 'Pembayaran Service -%')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($income) {
+            $updatedNominal = max(0, (float) $income->nominal - $itemTotal);
+
+            if ($updatedNominal > 0) {
+                $income->update(['nominal' => $updatedNominal]);
+            } else {
+                $income->delete();
+            }
+        }
+
+        $cashAccount = CashAccount::query()->firstOrCreate(
+            ['name' => 'Kas Toko'],
+            ['balance' => 0]
+        );
+        $cashAccount->update([
+            'balance' => max(0, (float) $cashAccount->balance - $itemTotal),
+        ]);
+
+        if ($itemHppTotal > 0) {
+            $expenseCategory = $service->warranty_claim_id && (float) $item->price <= 0 ? 'HPP Garansi' : 'HPP';
+
+            $expense = Finance::where('reference_type', 'service')
+                ->where('reference_id', $service->id)
+                ->where('type', 'expense')
+                ->where('category', $expenseCategory)
+                ->orderByDesc('id')
+                ->first();
+
+            if ($expense) {
+                $updatedNominal = max(0, (float) $expense->nominal - $itemHppTotal);
+
+                if ($updatedNominal > 0) {
+                    $expense->update(['nominal' => $updatedNominal]);
+                } else {
+                    $expense->delete();
+                }
+            }
+        }
+
+        $service->addLog('Pendapatan service diperbarui karena penghapusan sparepart.');
     }
 
     protected function recordCancelFeeIncome(Service $service, string $previousStatus): void
