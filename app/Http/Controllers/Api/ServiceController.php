@@ -8,6 +8,8 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Warranty;
+use App\Services\ServiceWhatsAppNotification;
+use App\Services\WhatsAppService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -162,6 +164,56 @@ class ServiceController extends BaseApiResourceController
             'data' => [
                 'service' => $service,
                 'tracking' => $this->trackingPayload($service),
+            ],
+        ]);
+    }
+
+
+    public function notifyWhatsApp(Request $request, ServiceWhatsAppNotification $whatsAppNotification, WhatsAppService $whatsAppService): JsonResponse
+    {
+        $service = $this->findModel($request);
+        $service->loadMissing(['customer', 'transaction', 'items']);
+
+        $validated = $request->validate([
+            'template' => ['nullable', 'string', 'in:created,diagnosis,in_progress,done,picked_up,canceled'],
+            'message' => ['nullable', 'string'],
+        ]);
+
+        $template = $validated['template'] ?? 'created';
+        $notificationPayload = $whatsAppNotification->forService($service);
+        $selectedTemplate = collect($notificationPayload['items'])->firstWhere('key', $template);
+
+        if (! $selectedTemplate) {
+            return response()->json([
+                'message' => 'Template notifikasi tidak ditemukan.',
+            ], 422);
+        }
+
+        $message = trim((string) ($validated['message'] ?? $selectedTemplate['message']));
+
+        if ($message === '') {
+            return response()->json([
+                'message' => 'Pesan notifikasi kosong.',
+            ], 422);
+        }
+
+        $selectedTemplate['message'] = $message;
+        $selectedTemplate['link'] = $whatsAppService->buildLink($notificationPayload['phone'], $message);
+        $selectedTemplate['web_link'] = $whatsAppService->buildWebLink($notificationPayload['phone'], $message);
+
+        if (! $selectedTemplate['link']) {
+            return response()->json([
+                'message' => 'Nomor WhatsApp customer tidak valid.',
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Link notifikasi WhatsApp berhasil dibuat.',
+            'data' => [
+                'service_id' => $service->id,
+                'template' => $template,
+                'recipient_phone' => $notificationPayload['phone'],
+                'notification' => $selectedTemplate,
             ],
         ]);
     }

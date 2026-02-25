@@ -3159,6 +3159,53 @@ Contoh response ringkas `GET /services/{id}/tracking`:
 }
 ```
 
+#### Siapkan notifikasi WhatsApp dari template sistem
+
+- Endpoint: `POST /services/{id}/notify-whatsapp`
+- Tujuan: backend menyiapkan pesan + link WhatsApp (`wa.me` dan `web.whatsapp.com`) berdasarkan template notifikasi service yang sudah ada di sistem.
+- Catatan: endpoint ini **tidak** mengirim pesan otomatis ke gateway pihak ketiga.
+
+**Body (JSON)**
+
+```json
+{
+  "template": "created",
+  "message": null
+}
+```
+
+Keterangan:
+- `template` opsional: `created`, `diagnosis`, `in_progress`, `done`, `picked_up`, `canceled`.
+- `message` opsional: jika diisi, akan override isi template.
+
+**Response 200 (berhasil)**
+
+```json
+{
+  "message": "Link notifikasi WhatsApp berhasil dibuat.",
+  "data": {
+    "service_id": 12,
+    "template": "created",
+    "recipient_phone": "08123456789",
+    "notification": {
+      "key": "created",
+      "label": "Notifikasi Service Diterima",
+      "message": "Halo ...",
+      "link": "https://wa.me/628123456789?text=...",
+      "web_link": "https://web.whatsapp.com/send?phone=628123456789&text=..."
+    }
+  }
+}
+```
+
+**Response 422 (nomor customer tidak valid)**
+
+```json
+{
+  "message": "Nomor WhatsApp customer tidak valid."
+}
+```
+
 ### Service Items (`/service-items`)
 
 Searchable: `service_id`, `product_id`.

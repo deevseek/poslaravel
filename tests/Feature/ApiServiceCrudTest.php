@@ -97,6 +97,89 @@ class ApiServiceCrudTest extends TestCase
     }
 
 
+    public function test_api_service_notify_whatsapp_returns_whatsapp_link_from_system_template(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Notify',
+            'phone' => '08123456789',
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Samsung A54',
+            'complaint' => 'Mati total',
+            'status' => Service::STATUS_MENUNGGU,
+            'service_fee' => 0,
+        ]);
+
+        $response = $this->postJson('/api/v1/services/' . $service->id . '/notify-whatsapp', [
+            'template' => 'created',
+        ]);
+
+        $response->assertOk();
+        $response->assertJsonPath('data.service_id', $service->id);
+        $response->assertJsonPath('data.template', 'created');
+        $response->assertJsonPath('data.recipient_phone', '08123456789');
+        $response->assertJsonPath('data.notification.key', 'created');
+        $response->assertJsonPath('data.notification.link', 'https://wa.me/628123456789?text=' . urlencode($response->json('data.notification.message')));
+        $response->assertJsonPath('data.notification.web_link', 'https://web.whatsapp.com/send?phone=628123456789&text=' . urlencode($response->json('data.notification.message')));
+    }
+
+
+    public function test_api_service_notify_whatsapp_returns_error_when_customer_phone_invalid(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer No Phone',
+            'phone' => null,
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Samsung A14',
+            'complaint' => 'Layar blank',
+            'status' => Service::STATUS_MENUNGGU,
+            'service_fee' => 0,
+        ]);
+
+        $response = $this->postJson('/api/v1/services/' . $service->id . '/notify-whatsapp', [
+            'template' => 'created',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => 'Nomor WhatsApp customer tidak valid.',
+        ]);
+    }
+
+    public function test_api_service_notify_whatsapp_returns_validation_error_when_template_invalid(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Notify Invalid',
+            'phone' => '08111111111',
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Samsung S21',
+            'complaint' => 'Restart sendiri',
+            'status' => Service::STATUS_MENUNGGU,
+            'service_fee' => 0,
+        ]);
+
+        $response = $this->postJson('/api/v1/services/' . $service->id . '/notify-whatsapp', [
+            'template' => 'invalid-template',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['template']);
+    }
+
     public function test_api_services_destroy_deletes_service(): void
     {
         $this->withoutMiddleware();
