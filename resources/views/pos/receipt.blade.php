@@ -117,6 +117,26 @@
     </div>
 </div>
 
+
+@php
+    $waReviewLink = $whatsAppReviewNotification['web_link'] ?? $whatsAppReviewNotification['link'] ?? null;
+@endphp
+
+<div class="no-print px-4 pb-4 bg-gray-800">
+    @if ($waReviewLink)
+        <a href="{{ $waReviewLink }}"
+           target="_blank"
+           class="inline-flex items-center rounded bg-green-600 px-4 py-2 text-xs font-bold text-white shadow hover:bg-green-500 transition">
+            Kirim WA Review Penjualan
+        </a>
+        @if (! ($whatsAppReviewNotification['google_review_url'] ?? null))
+            <p class="mt-2 text-xs text-yellow-300">Link Google Review belum diisi di modul Setting.</p>
+        @endif
+    @else
+        <p class="text-xs text-yellow-300">Nomor WhatsApp customer belum tersedia untuk kirim link review.</p>
+    @endif
+</div>
+
 <div class="receipt-layout" data-format="standard" id="receiptBox">
     <table class="header-table">
         <tr>

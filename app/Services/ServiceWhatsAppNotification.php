@@ -34,6 +34,11 @@ class ServiceWhatsAppNotification
         $diagnosisCostLabel = $this->buildDiagnosisCostLabel($serviceFee, $sparepartTotal, $totalService);
         $inProgressCostLabel = $this->buildInProgressCostLabel($serviceFee, $sparepartTotal, $totalService);
 
+        $googleReviewUrl = Setting::getValue(Setting::GOOGLE_REVIEW_URL);
+        $reviewLine = $googleReviewUrl
+            ? "Boleh bantu review layanan kami di Google: {$googleReviewUrl}"
+            : 'Boleh bantu review layanan kami di Google. Link review belum tersedia, silakan hubungi toko.';
+
         $diagnosis = $service->diagnosis ?: '-';
         $notes = $service->notes ?: '-';
 
@@ -70,6 +75,11 @@ class ServiceWhatsAppNotification
                 'key' => 'picked_up',
                 'label' => 'Notifikasi Service Diambil',
                 'message' => "Halo {$service->customer->name},\n\nTerima kasih. Service {$serviceNumber} sudah diambil." . ($invoiceNumber ? "\nInvoice: {$invoiceNumber}" : '') . "\n\nRingkasan\n- Garansi: {$warrantyDays} hari\n- Garansi s/d: {$warrantyUntil}\n\nSemoga perangkat berfungsi normal. Jika ada kendala, silakan hubungi kami.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
+            ],
+            [
+                'key' => 'review',
+                'label' => 'Notifikasi Minta Review Service',
+                'message' => "Halo {$service->customer->name},\n\nTerima kasih sudah mempercayakan service di {$storeName}.\nService: {$serviceNumber}" . ($invoiceNumber ? "\nInvoice: {$invoiceNumber}" : '') . "\n\n{$reviewLine}\n\nMasukan Anda sangat berarti untuk peningkatan layanan kami.\nKontak toko: {$storePhoneLabel}\n\n{$storeName}",
             ],
             [
                 'key' => 'canceled',

@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
+use App\Services\TransactionWhatsAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -290,7 +291,7 @@ class PosController extends Controller
         return redirect()->route('pos.receipt', $transaction)->with('success', 'Transaksi berhasil disimpan.');
     }
 
-    public function receipt(Transaction $transaction)
+    public function receipt(Transaction $transaction, TransactionWhatsAppNotification $whatsAppNotification)
     {
         $transaction->load(['items.product', 'customer']);
 
@@ -300,6 +301,7 @@ class PosController extends Controller
             'transaction' => $transaction,
             'store' => $store,
             'receiver' => auth()->user(),
+            'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
     }
 

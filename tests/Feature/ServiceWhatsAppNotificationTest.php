@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\ServiceItem;
 use App\Services\ServiceWhatsAppNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +50,19 @@ class ServiceWhatsAppNotificationTest extends TestCase
         $this->assertStringContainsString('Total biaya (jasa + sparepart): Rp 175.000', $inProgressMessage);
         $this->assertStringNotContainsString('Biaya jasa:', $inProgressMessage);
         $this->assertStringNotContainsString('Biaya sparepart:', $inProgressMessage);
+    }
+
+
+    public function test_service_review_notification_contains_google_review_link(): void
+    {
+        Setting::setValue(Setting::GOOGLE_REVIEW_URL, 'https://g.page/r/service-review/review');
+
+        $service = $this->createServiceWithCosts(serviceFee: 50000, sparepartTotal: 0);
+
+        $notification = app(ServiceWhatsAppNotification::class)->forService($service);
+        $reviewMessage = collect($notification['items'])->firstWhere('key', 'review')['message'];
+
+        $this->assertStringContainsString('https://g.page/r/service-review/review', $reviewMessage);
     }
 
     private function createServiceWithCosts(float $serviceFee, float $sparepartTotal): Service
