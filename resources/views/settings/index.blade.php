@@ -106,6 +106,19 @@
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::GOOGLE_REVIEW_URL }}">URL Google Review</label>
+                    <input type="url" id="{{ App\Models\Setting::GOOGLE_REVIEW_URL }}"
+                        name="{{ App\Models\Setting::GOOGLE_REVIEW_URL }}"
+                        value="{{ old(App\Models\Setting::GOOGLE_REVIEW_URL, $settings[App\Models\Setting::GOOGLE_REVIEW_URL] ?? '') }}"
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        placeholder="https://g.page/r/.../review">
+                    <p class="mt-1 text-xs text-gray-500">Opsional, bisa dikosongkan jika tidak digunakan.</p>
+                    @error(App\Models\Setting::GOOGLE_REVIEW_URL)
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::TRANSACTION_PREFIX }}">Prefix Nomor Transaksi</label>

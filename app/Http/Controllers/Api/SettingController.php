@@ -42,6 +42,7 @@ class SettingController extends Controller
         Setting::STORE_LOGO_PATH,
         Setting::STORE_LATITUDE,
         Setting::STORE_LONGITUDE,
+        Setting::GOOGLE_REVIEW_URL,
     ];
 
     public function index(): JsonResponse
@@ -62,6 +63,7 @@ class SettingController extends Controller
                 Setting::STORE_LOGO_PATH => $settings->get(Setting::STORE_LOGO_PATH)?->value,
                 Setting::STORE_LATITUDE => $settings->get(Setting::STORE_LATITUDE)?->value,
                 Setting::STORE_LONGITUDE => $settings->get(Setting::STORE_LONGITUDE)?->value,
+                Setting::GOOGLE_REVIEW_URL => $settings->get(Setting::GOOGLE_REVIEW_URL)?->value,
             ],
         ]);
     }
@@ -91,6 +93,7 @@ class SettingController extends Controller
             Setting::STORE_LOGO_PATH => $logoPath,
             Setting::STORE_LATITUDE => $request->input(Setting::STORE_LATITUDE, $current[Setting::STORE_LATITUDE] ?? null),
             Setting::STORE_LONGITUDE => $request->input(Setting::STORE_LONGITUDE, $current[Setting::STORE_LONGITUDE] ?? null),
+            Setting::GOOGLE_REVIEW_URL => $request->input(Setting::GOOGLE_REVIEW_URL, $current[Setting::GOOGLE_REVIEW_URL] ?? null),
         ];
 
         $validated = validator($payload, [
@@ -103,6 +106,7 @@ class SettingController extends Controller
             Setting::STORE_LOGO_PATH => ['nullable', 'string', 'max:255'],
             Setting::STORE_LATITUDE => ['nullable', 'numeric', 'between:-90,90'],
             Setting::STORE_LONGITUDE => ['nullable', 'numeric', 'between:-180,180'],
+            Setting::GOOGLE_REVIEW_URL => ['nullable', 'url', 'max:255'],
         ])->validate();
 
         foreach ($validated as $key => $value) {
