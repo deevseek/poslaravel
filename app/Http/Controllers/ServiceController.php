@@ -263,7 +263,7 @@ class ServiceController extends Controller
 
     public function destroy(Request $request, Service $service): RedirectResponse
     {
-        DB::transaction(function () use ($service) {
+        DB::transaction(function () use ($service, $paymentMethod) {
             $this->removeServiceFinanceRecords($service);
             $this->removeServiceTransaction($service);
             $this->removeServiceWarranty($service);
@@ -410,6 +410,7 @@ class ServiceController extends Controller
     {
         $validated = $request->validate([
             'status' => ['required', 'in:' . implode(',', Service::STATUSES)],
+            'payment_method' => ['nullable', 'in:cash,transfer,e-wallet,debt'],
         ]);
 
         $statusChanged = false;
@@ -434,7 +435,7 @@ class ServiceController extends Controller
 
                 if ($validated['status'] === Service::STATUS_DIAMBIL) {
                     $this->createServiceWarranty($service);
-                    $this->createTransaction($service);
+                    $this->createTransaction($service, $validated['payment_method'] ?? 'cash');
                 }
 
                 if (in_array($validated['status'], [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
@@ -464,6 +465,94 @@ class ServiceController extends Controller
         }
 
         return back()->with('success', 'Status service diperbarui.');
+    }
+
+
+    public function settleDebt(Request $request, Service $service): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
+        ]);
+
+        $result = DB::transaction(function () use ($service, $validated): array {
+            $service = Service::query()
+                ->with('transaction')
+                ->lockForUpdate()
+                ->findOrFail($service->id);
+
+            if (! $service->transaction) {
+                return ['error' => 'Transaksi service belum tersedia.'];
+            }
+
+            $transaction = Transaction::query()->lockForUpdate()->find($service->transaction->id);
+
+            if (! $transaction) {
+                return ['error' => 'Transaksi service tidak ditemukan.'];
+            }
+
+            if ($transaction->payment_method !== 'debt') {
+                return ['error' => 'Transaksi service ini bukan hutang.'];
+            }
+
+            $remaining = round((float) $transaction->total - (float) $transaction->paid_amount, 2);
+
+            if ($remaining < 0.01) {
+                return ['error' => 'Hutang service ini sudah lunas.'];
+            }
+
+            $requestedAmount = isset($validated['amount'])
+                ? round((float) $validated['amount'], 2)
+                : $remaining;
+            $amount = min($requestedAmount, $remaining);
+
+            if ($amount < 0.01) {
+                return ['error' => 'Nominal pelunasan tidak valid.'];
+            }
+
+            $session = CashSession::active()->latest('opened_at')->first();
+            $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
+
+            $transaction->update([
+                'paid_amount' => $newPaidAmount,
+                'change_amount' => round(max($newPaidAmount - (float) $transaction->total, 0), 2),
+            ]);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'income',
+                'category' => 'Penjualan',
+                'nominal' => $amount,
+                'note' => 'Pelunasan Hutang Service - ' . $transaction->invoice_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => true,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $amount);
+
+            $service->addLog('Pelunasan hutang service: Rp ' . number_format($amount, 0, ',', '.'));
+
+            return [
+                'remaining_after' => round(max((float) $transaction->total - $newPaidAmount, 0), 2),
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return back()->withErrors(['service' => $result['error']]);
+        }
+
+        $remainingAfter = (float) ($result['remaining_after'] ?? 0);
+
+        return back()->with('success', $remainingAfter >= 0.01
+            ? 'Pembayaran hutang service berhasil dicatat. Sisa hutang: Rp ' . number_format($remainingAfter, 0, ',', '.')
+            : 'Hutang service berhasil dilunasi.');
     }
 
     public function status(Service $service): JsonResponse
@@ -768,9 +857,9 @@ class ServiceController extends Controller
         $service->addLog('Pendapatan service diperbarui karena penghapusan sparepart.');
     }
 
-    protected function createTransaction(Service $service): void
+    protected function createTransaction(Service $service, string $paymentMethod = 'cash'): void
     {
-        DB::transaction(function () use ($service) {
+        DB::transaction(function () use ($service, $paymentMethod) {
             $service = Service::query()->lockForUpdate()->findOrFail($service->id);
 
             if ($service->transaction_id) {
@@ -797,8 +886,8 @@ class ServiceController extends Controller
                         'subtotal' => $subtotal,
                         'discount' => 0,
                         'total' => $subtotal,
-                        'payment_method' => 'cash',
-                        'paid_amount' => $subtotal,
+                        'payment_method' => $paymentMethod,
+                        'paid_amount' => $paymentMethod === 'debt' ? 0 : $subtotal,
                         'change_amount' => 0,
                     ]);
 
@@ -867,25 +956,27 @@ class ServiceController extends Controller
             $service->update(['transaction_id' => $transaction->id]);
             $service->addLog('Transaksi POS otomatis dibuat: ' . $transaction->invoice_number);
 
-            Finance::create([
-                'cash_session_id' => $session?->id,
-                'reference_type' => 'service',
-                'reference_id' => $service->id,
-                'type' => 'income',
-                'category' => 'Penjualan',
-                'nominal' => $subtotal,
-                'note' => 'Pembayaran Service - ' . $transaction->invoice_number,
-                'recorded_at' => $transaction->created_at->toDateString(),
-                'impact_cash' => true,
-                'source' => 'service',
-                'created_by' => auth()->id(),
-            ]);
+            if ($paymentMethod !== 'debt') {
+                Finance::create([
+                    'cash_session_id' => $session?->id,
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'income',
+                    'category' => 'Penjualan',
+                    'nominal' => $subtotal,
+                    'note' => 'Pembayaran Service - ' . $transaction->invoice_number,
+                    'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => true,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
 
-            $cashAccount = CashAccount::query()->firstOrCreate(
-                ['name' => 'Kas Toko'],
-                ['balance' => 0]
-            );
-            $cashAccount->increment('balance', $subtotal);
+                $cashAccount = CashAccount::query()->firstOrCreate(
+                    ['name' => 'Kas Toko'],
+                    ['balance' => 0]
+                );
+                $cashAccount->increment('balance', $subtotal);
+            }
 
             if ($totalHpp > 0) {
                 Finance::create([

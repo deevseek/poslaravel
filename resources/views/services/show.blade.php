@@ -289,9 +289,19 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Metode Pembayaran (saat status Diambil)</label>
+                            <select name="payment_method" class="w-full rounded-lg border-gray-300 text-sm font-semibold text-gray-700 bg-gray-50">
+                                <option value="cash" @selected(old('payment_method', $service->transaction?->payment_method) === 'cash')>Tunai</option>
+                                <option value="transfer" @selected(old('payment_method', $service->transaction?->payment_method) === 'transfer')>Transfer</option>
+                                <option value="e-wallet" @selected(old('payment_method', $service->transaction?->payment_method) === 'e-wallet')>E-Wallet</option>
+                                <option value="debt" @selected(old('payment_method', $service->transaction?->payment_method) === 'debt')>Hutang</option>
+                            </select>
+                        </div>
+
                         <button type="submit" class="w-full rounded-lg bg-black px-4 py-3 text-sm font-bold text-white shadow hover:bg-gray-800 transition">Update Status</button>
                         
-                        <div class="pt-2">
+                        <div class="pt-2 space-y-2">
                             @if ($service->transaction)
                                 <a href="{{ route('services.invoice', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-indigo-700 transition">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -299,6 +309,20 @@
                                     </svg>
                                     Invoice #{{ $service->transaction->invoice_number }}
                                 </a>
+                                @php($serviceRemainingDebt = max((float) $service->transaction->total - (float) $service->transaction->paid_amount, 0))
+                                @if ($service->transaction->payment_method === 'debt')
+                                    <p class="text-xs font-semibold {{ $serviceRemainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }} text-center">
+                                        {{ $serviceRemainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($serviceRemainingDebt, 0, ',', '.') : 'Hutang service lunas' }}
+                                    </p>
+                                    @if ($serviceRemainingDebt >= 0.01)
+                                        <form action="{{ route('services.settle-debt', $service) }}" method="POST" data-confirm="Catat pelunasan hutang service ini?">
+                                            @csrf
+                                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700 shadow-sm hover:bg-amber-100 transition">
+                                                Bayar Hutang Service
+                                            </button>
+                                        </form>
+                                    @endif
+                                @endif
                             @else
                                 <div class="text-center p-3 border-2 border-dashed border-gray-100 rounded-lg">
                                     <p class="text-[10px] text-gray-400 font-bold uppercase italic text-center">Invoice Belum Tersedia</p>
