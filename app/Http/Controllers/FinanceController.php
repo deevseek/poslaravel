@@ -215,31 +215,6 @@ class FinanceController extends Controller
         return $this->storeTransaction($request, 'expense');
     }
 
-    public function storeDebt(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'debt_direction' => ['required', 'in:in,out'],
-            'nominal' => ['required', 'numeric', 'min:0'],
-            'note' => ['nullable', 'string', 'max:500'],
-            'recorded_at' => ['required', 'date'],
-        ]);
-
-        Finance::create([
-            'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
-            'type' => $validated['debt_direction'] === 'in' ? 'income' : 'expense',
-            'category' => 'Hutang',
-            'nominal' => $validated['nominal'],
-            'note' => $validated['note'] ?? null,
-            'recorded_at' => $validated['recorded_at'],
-            'impact_cash' => false,
-            'source' => 'debt',
-            'debt_direction' => $validated['debt_direction'],
-            'created_by' => auth()->id(),
-        ]);
-
-        return redirect()->route('finances.index')->with('success', 'Pencatatan hutang/piutang berhasil disimpan.');
-    }
-
     protected function storeTransaction(Request $request, string $type): RedirectResponse
     {
         $validated = $request->validate([
@@ -250,6 +225,10 @@ class FinanceController extends Controller
                 function (string $attribute, string $value, callable $fail): void {
                     if (stripos($value, 'persediaan') !== false) {
                         $fail('Kategori tidak boleh berisi Persediaan.');
+                    }
+
+                    if (strcasecmp(trim($value), 'Hutang') === 0) {
+                        $fail('Kategori Hutang/Piutang dicatat otomatis dari transaksi POS, service, dan pembelian.');
                     }
                 },
             ],

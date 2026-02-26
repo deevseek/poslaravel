@@ -215,6 +215,21 @@ class TransactionController extends BaseApiResourceController
                 'created_by' => auth()->id(),
             ]);
 
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'income',
+                'category' => 'Hutang',
+                'nominal' => -$amount,
+                'note' => 'Pengurang Piutang POS - ' . $transaction->invoice_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => false,
+                'source' => 'pos',
+                'reference_id' => $transaction->id,
+                'reference_type' => 'pos',
+                'debt_direction' => 'in',
+                'created_by' => auth()->id(),
+            ]);
+
             $cashAccount = CashAccount::query()->firstOrCreate(
                 ['name' => 'Kas Toko'],
                 ['balance' => 0]
