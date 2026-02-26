@@ -272,6 +272,21 @@ class PosController extends Controller
                         ['balance' => 0]
                     );
                     $cashAccount->increment('balance', $total);
+                } else {
+                    Finance::create([
+                        'cash_session_id' => $session?->id,
+                        'type' => 'income',
+                        'category' => 'Hutang',
+                        'nominal' => $total,
+                        'note' => 'Piutang POS - '.$transaction->invoice_number,
+                        'recorded_at' => $transaction->created_at->toDateString(),
+                        'impact_cash' => false,
+                        'source' => 'pos',
+                        'reference_id' => $transaction->id,
+                        'reference_type' => 'pos',
+                        'debt_direction' => 'in',
+                        'created_by' => auth()->id(),
+                    ]);
                 }
 
                 Finance::create([
@@ -346,6 +361,21 @@ class PosController extends Controller
                 'source' => 'pos',
                 'reference_id' => $transaction->id,
                 'reference_type' => 'pos',
+                'created_by' => auth()->id(),
+            ]);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'income',
+                'category' => 'Hutang',
+                'nominal' => -$amount,
+                'note' => 'Pengurang Piutang POS - ' . $transaction->invoice_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => false,
+                'source' => 'pos',
+                'reference_id' => $transaction->id,
+                'reference_type' => 'pos',
+                'debt_direction' => 'in',
                 'created_by' => auth()->id(),
             ]);
 

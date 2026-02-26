@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <h1 class="text-2xl font-semibold text-gray-900">Keuangan</h1>
-                <p class="text-gray-600">Catat pemasukan, pengeluaran, hutang/piutang serta kelola kas harian.</p>
+                <p class="text-gray-600">Catat pemasukan, pengeluaran, serta kelola kas harian. Hutang/piutang dicatat otomatis dari transaksi.</p>
             </div>
             <form method="GET" action="{{ route('finances.index') }}" class="flex flex-wrap items-center gap-3">
                 <label for="month" class="text-sm font-medium text-gray-700">Periode</label>
@@ -203,34 +203,7 @@
                         </form>
                     </div>
 
-                    <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                        <h2 class="text-lg font-semibold text-gray-900">Catat Hutang / Piutang</h2>
-                        <form action="{{ route('finances.debt.store') }}" method="POST" class="mt-4 space-y-4">
-                            @csrf
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700" for="debt_recorded_at">Tanggal</label>
-                                <input type="date" id="debt_recorded_at" name="recorded_at" value="{{ old('recorded_at', now()->toDateString()) }}" required
-                                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700" for="debt_direction">Jenis Hutang</label>
-                                <select id="debt_direction" name="debt_direction" required class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                                    <option value="in" @selected(old('debt_direction') === 'in')>Piutang (Customer berhutang ke toko)</option>
-                                    <option value="out" @selected(old('debt_direction') === 'out')>Hutang Supplier (Toko berhutang)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700" for="debt_nominal">Nominal</label>
-                                <input type="number" id="debt_nominal" name="nominal" min="0" step="0.01" value="{{ old('nominal') }}" required
-                                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700" for="debt_note">Catatan</label>
-                                <textarea id="debt_note" name="note" rows="2" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('note') }}</textarea>
-                            </div>
-                            <button type="submit" class="w-full rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">Simpan Hutang / Piutang</button>
-                        </form>
-                    </div>
+                    
                 </div>
 
                 <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
@@ -343,7 +316,8 @@
                                                     <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-700">POS</span>
                                                 @elseif ($finance->source === 'service')
                                                     <span class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-purple-700">SERVICE</span>
-                                                @elseif ($finance->source === 'debt')
+                                                @endif
+                                                @if ($finance->category === 'Hutang')
                                                     <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-amber-700">{{ $finance->debt_direction === 'in' ? 'PIUTANG' : 'HUTANG' }}</span>
                                                 @endif
                                             </div>

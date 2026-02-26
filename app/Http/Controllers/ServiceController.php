@@ -529,6 +529,21 @@ class ServiceController extends Controller
                 ]);
             }
 
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'income',
+                'category' => 'Hutang',
+                'nominal' => -$amount,
+                'note' => 'Pengurang Piutang Service - ' . $transaction->invoice_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => false,
+                'source' => 'service',
+                'debt_direction' => 'in',
+                'created_by' => auth()->id(),
+            ]);
+
             $cashAccount = CashAccount::query()->firstOrCreate(
                 ['name' => 'Kas Toko'],
                 ['balance' => 0]
@@ -976,6 +991,21 @@ class ServiceController extends Controller
                     ['balance' => 0]
                 );
                 $cashAccount->increment('balance', $subtotal);
+            } else {
+                Finance::create([
+                    'cash_session_id' => $session?->id,
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'income',
+                    'category' => 'Hutang',
+                    'nominal' => $subtotal,
+                    'note' => 'Piutang Service - ' . $transaction->invoice_number,
+                    'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'debt_direction' => 'in',
+                    'created_by' => auth()->id(),
+                ]);
             }
 
             if ($totalHpp > 0) {

@@ -163,6 +163,21 @@ class PurchaseController extends Controller
                     'reference_type' => 'purchase',
                     'created_by' => auth()->id(),
                 ]);
+            } else {
+                Finance::create([
+                    'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
+                    'type' => 'expense',
+                    'category' => 'Hutang',
+                    'nominal' => abs($purchase->total_amount),
+                    'note' => 'Hutang Pembelian - ' . $purchase->invoice_number,
+                    'recorded_at' => $purchase->purchase_date,
+                    'impact_cash' => false,
+                    'source' => 'purchase',
+                    'reference_id' => $purchase->id,
+                    'reference_type' => 'purchase',
+                    'debt_direction' => 'out',
+                    'created_by' => auth()->id(),
+                ]);
             }
         });
 
@@ -197,6 +212,22 @@ class PurchaseController extends Controller
                 'source' => 'purchase',
                 'reference_id' => $purchase->id,
                 'reference_type' => 'purchase',
+                'created_by' => auth()->id(),
+            ]);
+
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'expense',
+                'category' => 'Hutang',
+                'nominal' => -abs($purchase->total_amount),
+                'note' => 'Pengurang Hutang Pembelian - ' . $purchase->invoice_number,
+                'recorded_at' => $validated['recorded_at'],
+                'impact_cash' => false,
+                'source' => 'purchase',
+                'reference_id' => $purchase->id,
+                'reference_type' => 'purchase',
+                'debt_direction' => 'out',
                 'created_by' => auth()->id(),
             ]);
         });
