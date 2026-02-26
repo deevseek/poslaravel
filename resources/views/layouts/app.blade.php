@@ -203,6 +203,14 @@
                     } else {
                         form.submit();
                     }
+                    return;
+                }
+
+                const shouldAlertOk = (event.submitter?.dataset.confirmOk === '1') || (form.dataset.confirmOk === '1');
+                if (shouldAlertOk) {
+                    await window.appDialogs.alert('OK', {
+                        title: 'Informasi',
+                    });
                 }
             }, true);
 
