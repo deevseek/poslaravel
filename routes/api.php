@@ -95,6 +95,7 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('suppliers', SupplierController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('transactions', TransactionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::get('transactions/{transaction}/receipt', [TransactionController::class, 'receipt']);
+            Route::post('transactions/{transaction}/settle-debt', [TransactionController::class, 'settleDebt']);
             Route::apiResource('transaction-items', TransactionItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('users', UserController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('warranties', WarrantyController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
