@@ -117,6 +117,20 @@
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
                                 <div class="flex flex-col gap-2">
+                                    @if ($purchase->payment_status === \App\Models\Purchase::STATUS_DEBT)
+                                        @permission('purchase.approve')
+                                            <form action="{{ route('purchases.settle-debt', $purchase) }}" method="POST"
+                                                data-confirm="Yakin ingin melunasi hutang pembelian ini?">
+                                                @csrf
+                                                <input type="hidden" name="recorded_at" value="{{ now()->toDateString() }}">
+                                                <button type="submit"
+                                                    class="inline-flex w-full items-center justify-center rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 shadow-sm transition hover:bg-green-100">
+                                                    Lunasi Hutang
+                                                </button>
+                                            </form>
+                                        @endpermission
+                                    @endif
+
                                     @permission('purchase.delete')
                                         <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
                                             data-confirm="Yakin ingin menghapus pembelian ini?">
