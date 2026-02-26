@@ -114,7 +114,7 @@
                                     @if ($transaction->customer)
                                         <a href="{{ route('pos.receiver.print', $transaction) }}" class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak Penerima</a>
                                     @endif
-                                    @if ($transaction->payment_method === 'debt' && ((float) $transaction->paid_amount < (float) $transaction->total))
+                                    @if ($transaction->payment_method === 'debt' && ($remainingDebt >= 0.01))
                                         <form method="POST" action="{{ route('pos.transactions.settle-debt', $transaction) }}" data-confirm="Catat pelunasan hutang untuk transaksi ini?">
                                             @csrf
                                             <button type="submit" class="inline-flex items-center rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100">Bayar Hutang</button>

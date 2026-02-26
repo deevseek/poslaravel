@@ -301,32 +301,38 @@ class PosController extends Controller
 
     public function settleDebt(Request $request, Transaction $transaction): RedirectResponse
     {
-        if ($transaction->payment_method !== 'debt') {
-            return back()->withErrors([
-                'transaction' => 'Transaksi ini bukan pembayaran hutang.',
-            ]);
-        }
-
-        if ((float) $transaction->paid_amount >= (float) $transaction->total) {
-            return back()->withErrors([
-                'transaction' => 'Hutang transaksi ini sudah lunas.',
-            ]);
-        }
-
         $validated = $request->validate([
             'amount' => 'nullable|numeric|min:0.01',
         ]);
 
-        $remaining = (float) $transaction->total - (float) $transaction->paid_amount;
-        $amount = min((float) ($validated['amount'] ?? $remaining), $remaining);
+        $result = DB::transaction(function () use ($transaction, $validated): array {
+            $transaction = Transaction::query()->lockForUpdate()->findOrFail($transaction->id);
 
-        DB::transaction(function () use ($transaction, $amount): void {
+            if ($transaction->payment_method !== 'debt') {
+                return ['error' => 'Transaksi ini bukan pembayaran hutang.'];
+            }
+
+            $remaining = round((float) $transaction->total - (float) $transaction->paid_amount, 2);
+
+            if ($remaining < 0.01) {
+                return ['error' => 'Hutang transaksi ini sudah lunas.'];
+            }
+
+            $requestedAmount = isset($validated['amount'])
+                ? round((float) $validated['amount'], 2)
+                : $remaining;
+            $amount = min($requestedAmount, $remaining);
+
+            if ($amount < 0.01) {
+                return ['error' => 'Nominal pelunasan tidak valid.'];
+            }
+
             $session = CashSession::active()->latest('opened_at')->first();
+            $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
 
-            $transaction->increment('paid_amount', $amount);
-            $transaction->refresh();
             $transaction->update([
-                'change_amount' => max((float) $transaction->paid_amount - (float) $transaction->total, 0),
+                'paid_amount' => $newPaidAmount,
+                'change_amount' => round(max($newPaidAmount - (float) $transaction->total, 0), 2),
             ]);
 
             Finance::create([
@@ -348,11 +354,18 @@ class PosController extends Controller
                 ['balance' => 0]
             );
             $cashAccount->increment('balance', $amount);
+
+            return [
+                'remaining_after' => round(max((float) $transaction->total - $newPaidAmount, 0), 2),
+            ];
         });
 
-        $transaction->refresh();
-        $remainingAfter = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
-        $message = $remainingAfter > 0
+        if (isset($result['error'])) {
+            return back()->withErrors(['transaction' => $result['error']]);
+        }
+
+        $remainingAfter = (float) ($result['remaining_after'] ?? 0);
+        $message = $remainingAfter >= 0.01
             ? 'Pembayaran hutang berhasil dicatat. Sisa hutang: Rp ' . number_format($remainingAfter, 0, ',', '.')
             : 'Hutang transaksi berhasil dilunasi.';
 

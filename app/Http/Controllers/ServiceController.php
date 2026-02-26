@@ -470,42 +470,51 @@ class ServiceController extends Controller
 
     public function settleDebt(Request $request, Service $service): RedirectResponse
     {
-        $service->loadMissing('transaction');
-
-        if (! $service->transaction) {
-            return back()->withErrors([
-                'service' => 'Transaksi service belum tersedia.',
-            ]);
-        }
-
-        $transaction = $service->transaction;
-
-        if ($transaction->payment_method !== 'debt') {
-            return back()->withErrors([
-                'service' => 'Transaksi service ini bukan hutang.',
-            ]);
-        }
-
-        if ((float) $transaction->paid_amount >= (float) $transaction->total) {
-            return back()->withErrors([
-                'service' => 'Hutang service ini sudah lunas.',
-            ]);
-        }
-
         $validated = $request->validate([
             'amount' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
-        $remaining = (float) $transaction->total - (float) $transaction->paid_amount;
-        $amount = min((float) ($validated['amount'] ?? $remaining), $remaining);
+        $result = DB::transaction(function () use ($service, $validated): array {
+            $service = Service::query()
+                ->with('transaction')
+                ->lockForUpdate()
+                ->findOrFail($service->id);
 
-        DB::transaction(function () use ($service, $transaction, $amount): void {
+            if (! $service->transaction) {
+                return ['error' => 'Transaksi service belum tersedia.'];
+            }
+
+            $transaction = Transaction::query()->lockForUpdate()->find($service->transaction->id);
+
+            if (! $transaction) {
+                return ['error' => 'Transaksi service tidak ditemukan.'];
+            }
+
+            if ($transaction->payment_method !== 'debt') {
+                return ['error' => 'Transaksi service ini bukan hutang.'];
+            }
+
+            $remaining = round((float) $transaction->total - (float) $transaction->paid_amount, 2);
+
+            if ($remaining < 0.01) {
+                return ['error' => 'Hutang service ini sudah lunas.'];
+            }
+
+            $requestedAmount = isset($validated['amount'])
+                ? round((float) $validated['amount'], 2)
+                : $remaining;
+            $amount = min($requestedAmount, $remaining);
+
+            if ($amount < 0.01) {
+                return ['error' => 'Nominal pelunasan tidak valid.'];
+            }
+
             $session = CashSession::active()->latest('opened_at')->first();
+            $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
 
-            $transaction->increment('paid_amount', $amount);
-            $transaction->refresh();
             $transaction->update([
-                'change_amount' => max((float) $transaction->paid_amount - (float) $transaction->total, 0),
+                'paid_amount' => $newPaidAmount,
+                'change_amount' => round(max($newPaidAmount - (float) $transaction->total, 0), 2),
             ]);
 
             Finance::create([
@@ -529,12 +538,19 @@ class ServiceController extends Controller
             $cashAccount->increment('balance', $amount);
 
             $service->addLog('Pelunasan hutang service: Rp ' . number_format($amount, 0, ',', '.'));
+
+            return [
+                'remaining_after' => round(max((float) $transaction->total - $newPaidAmount, 0), 2),
+            ];
         });
 
-        $transaction->refresh();
-        $remainingAfter = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
+        if (isset($result['error'])) {
+            return back()->withErrors(['service' => $result['error']]);
+        }
 
-        return back()->with('success', $remainingAfter > 0
+        $remainingAfter = (float) ($result['remaining_after'] ?? 0);
+
+        return back()->with('success', $remainingAfter >= 0.01
             ? 'Pembayaran hutang service berhasil dicatat. Sisa hutang: Rp ' . number_format($remainingAfter, 0, ',', '.')
             : 'Hutang service berhasil dilunasi.');
     }

@@ -314,7 +314,7 @@
                                     <p class="text-xs font-semibold {{ $serviceRemainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }} text-center">
                                         {{ $serviceRemainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($serviceRemainingDebt, 0, ',', '.') : 'Hutang service lunas' }}
                                     </p>
-                                    @if ($serviceRemainingDebt > 0)
+                                    @if ($serviceRemainingDebt >= 0.01)
                                         <form action="{{ route('services.settle-debt', $service) }}" method="POST" data-confirm="Catat pelunasan hutang service ini?">
                                             @csrf
                                             <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700 shadow-sm hover:bg-amber-100 transition">
