@@ -110,6 +110,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('services.destroy')
             ->middleware(['feature:service', 'can:service.delete']);
         Route::post('services/{service}/status', 'updateStatus')->name('services.status')->middleware(['feature:service', 'can:service.update_status']);
+        Route::post('services/{service}/settle-debt', 'settleDebt')->name('services.settle-debt')->middleware(['feature:service', 'can:service.update_status']);
         Route::post('services/{service}/items', 'addItem')->name('services.items.store')->middleware(['feature:service', 'can:service.add_sparepart']);
         Route::delete('services/{service}/items/{item}', 'deleteItem')
             ->name('services.items.destroy')
@@ -247,6 +248,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::patch('pos/cart/{product}', 'updateCart')->name('pos.cart.update')->middleware(['feature:pos', 'can:pos.create']);
         Route::delete('pos/cart/{product}', 'removeFromCart')->name('pos.cart.remove')->middleware(['feature:pos', 'can:pos.create']);
         Route::post('pos/checkout', 'checkout')->name('pos.checkout')->middleware(['feature:pos', 'can:pos.create']);
+        Route::post('pos/transactions/{transaction}/settle-debt', 'settleDebt')->name('pos.transactions.settle-debt')->middleware(['feature:pos', 'can:pos.create']);
         Route::get('pos/transactions/{transaction}/receipt', 'receipt')->name('pos.receipt')->middleware(['feature:pos', 'can:pos.print']);
         Route::get('pos/transactions/{transaction}/receiver-print', 'printReceiver')->name('pos.receiver.print')->middleware(['feature:pos', 'can:pos.print']);
         Route::delete('pos/transactions/{transaction}', 'destroy')->name('pos.transactions.destroy')->middleware(['feature:pos', 'can:pos.delete']);
