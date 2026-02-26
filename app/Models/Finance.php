@@ -38,6 +38,7 @@ class Finance extends Model
         'reference_id',
         'reference_type',
         'source',
+        'debt_direction',
         'created_by',
     ];
 
