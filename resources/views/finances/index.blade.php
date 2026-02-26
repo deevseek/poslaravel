@@ -1,51 +1,59 @@
 <x-app-layout title="Keuangan">
-    <div class="flex flex-col gap-6">
-        <div class="flex items-center justify-between">
+    <div class="space-y-6">
+        <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div>
                 <h1 class="text-2xl font-semibold text-gray-900">Keuangan</h1>
                 <p class="text-gray-600">Catat pemasukan, pengeluaran, serta kelola kas harian. Hutang/piutang dicatat otomatis dari transaksi.</p>
             </div>
-            <form method="GET" action="{{ route('finances.index') }}" class="flex flex-wrap items-center gap-3">
-                <label for="month" class="text-sm font-medium text-gray-700">Periode</label>
-                <input type="month" id="month" name="month" value="{{ $month }}"
-                    class="rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                <label for="date" class="text-sm font-medium text-gray-700">Harian</label>
-                <input type="date" id="date" name="date" value="{{ $filterDate ?? '' }}"
-                    class="rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                <button type="submit"
-                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Filter</button>
-                <a href="{{ route('finances.index', ['month' => now()->format('Y-m')]) }}"
-                    class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
-                <div class="flex gap-2">
+            <form method="GET" action="{{ route('finances.index') }}" class="w-full rounded-xl border border-gray-200 bg-white p-4 shadow-sm xl:w-auto">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-[auto_auto_auto_auto] xl:items-end">
+                    <div>
+                        <label for="month" class="text-sm font-medium text-gray-700">Periode</label>
+                        <input type="month" id="month" name="month" value="{{ $month }}"
+                            class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                        <label for="date" class="text-sm font-medium text-gray-700">Harian</label>
+                        <input type="date" id="date" name="date" value="{{ $filterDate ?? '' }}"
+                            class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit"
+                            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Filter</button>
+                        <a href="{{ route('finances.index', ['month' => now()->format('Y-m')]) }}"
+                            class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
+                    </div>
+                    <div class="flex flex-wrap gap-2 xl:justify-end">
                     <a href="{{ route('finances.export', ['month' => $month]) }}"
                         class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50">📄 CSV</a>
                     <a href="{{ route('finances.export.xlsx', ['month' => $month]) }}"
                         class="rounded-lg border border-green-600 px-4 py-2 text-sm font-semibold text-green-600 hover:bg-green-50">📊 XLSX</a>
                     <a href="{{ route('finances.export.pdf', ['month' => $month]) }}"
                         class="rounded-lg border border-red-600 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">📋 PDF</a>
+                    </div>
                 </div>
             </form>
         </div>
 
         @if (session('success'))
-            <div class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
+            <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
         @endif
         @if (session('error'))
-            <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
         @endif
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid items-start gap-6 lg:grid-cols-3">
             <div class="space-y-6">
-                <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-semibold text-gray-900">Saldo Kas Toko Saat Ini</h2>
                     <p class="mt-2 text-2xl font-semibold text-gray-900">Rp {{ number_format($cashAccountBalance, 0, ',', '.') }}</p>
                     <p class="mt-1 text-xs text-gray-500">Saldo kas global (carry-over antar hari).</p>
                 </div>
 
-                <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-semibold text-gray-900">Kas Harian</h2>
-                @if ($activeSession)
-                    <p class="mt-1 text-sm text-gray-600">Kas dibuka pada {{ $activeSession->opened_at->format('d M Y H:i') }}.</p>
+                    @if ($activeSession)
+                        <p class="mt-1 text-sm text-gray-600">Kas dibuka pada {{ $activeSession->opened_at->format('d M Y H:i') }}.</p>
 
                     @php
                         $sessionIncome = $activeSession->finances()->where('type', 'income')->sum('nominal');
@@ -70,9 +78,9 @@
                         @enderror
                         <button type="submit" class="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Tutup Kas</button>
                     </form>
-                @else
-                    <p class="mt-1 text-sm text-gray-600">Belum ada kas yang dibuka hari ini.</p>
-                    <form action="{{ route('finances.cash.open') }}" method="POST" class="mt-4 space-y-3">
+                    @else
+                        <p class="mt-1 text-sm text-gray-600">Belum ada kas yang dibuka hari ini.</p>
+                        <form action="{{ route('finances.cash.open') }}" method="POST" class="mt-4 space-y-3">
                         @csrf
                         <div>
                             <label class="block text-sm font-medium text-gray-700" for="opening_balance">Saldo awal</label>
@@ -92,8 +100,8 @@
                             @enderror
                         </div>
                         <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Buka Kas</button>
-                    </form>
-                @endif
+                        </form>
+                    @endif
 
                     <div class="mt-6">
                     <h3 class="text-sm font-semibold text-gray-800">Riwayat Kas Terakhir</h3>
@@ -121,7 +129,7 @@
             </div>
             </div>
 
-            <div class="lg:col-span-2 space-y-6">
+            <div class="space-y-6 lg:col-span-2">
                 <div class="grid gap-4 md:grid-cols-2">
                     <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                         <h2 class="text-lg font-semibold text-gray-900">Catat Pemasukan</h2>
@@ -206,7 +214,7 @@
                     
                 </div>
 
-                <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                         <div>
                             <h2 class="text-lg font-semibold text-gray-900">{{ $periodTitle }}</h2>
@@ -216,7 +224,7 @@
                             $periodSurplus = $incomeTotal - $cashExpenseTotal;
                         @endphp
                         <div class="flex flex-col gap-2 text-sm md:items-end">
-                            <div class="flex flex-wrap gap-4">
+                            <div class="flex flex-wrap gap-2 md:justify-end">
                                 <span class="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-700">Total Pemasukan: Rp {{ number_format($incomeTotal, 0, ',', '.') }}</span>
                                 <span class="rounded-full bg-red-100 px-3 py-1 font-semibold text-red-700">Total Pengeluaran Kas: Rp {{ number_format($cashExpenseTotal, 0, ',', '.') }}</span>
                                 <span class="rounded-full bg-blue-100 px-3 py-1 font-semibold text-blue-700">Surplus / Defisit Periode: Rp {{ number_format($periodSurplus, 0, ',', '.') }}</span>
