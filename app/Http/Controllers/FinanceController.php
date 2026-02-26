@@ -161,6 +161,13 @@ class FinanceController extends Controller
 
         $inventoryAssetValue = $productInventoryValue;
 
+        $outstandingDebtCustomer = (float) Finance::where('category', 'Hutang')
+            ->where('debt_direction', 'in')
+            ->sum('nominal');
+        $outstandingDebtSupplier = (float) Finance::where('category', 'Hutang')
+            ->where('debt_direction', 'out')
+            ->sum('nominal');
+
         return view('finances.index', [
             'finances' => $finances,
             'incomeTotal' => $incomeTotal,
@@ -186,6 +193,8 @@ class FinanceController extends Controller
             'todayIncome' => $todayIncome,
             'todayExpense' => $todayExpense,
             'inventoryAssetValue' => $inventoryAssetValue,
+            'outstandingDebtCustomer' => $outstandingDebtCustomer,
+            'outstandingDebtSupplier' => $outstandingDebtSupplier,
             'month' => $month,
             'filterDate' => $filterDate,
             'periodTitle' => $periodTitle,
@@ -206,6 +215,31 @@ class FinanceController extends Controller
         return $this->storeTransaction($request, 'expense');
     }
 
+    public function storeDebt(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'debt_direction' => ['required', 'in:in,out'],
+            'nominal' => ['required', 'numeric', 'min:0'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'recorded_at' => ['required', 'date'],
+        ]);
+
+        Finance::create([
+            'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
+            'type' => $validated['debt_direction'] === 'in' ? 'income' : 'expense',
+            'category' => 'Hutang',
+            'nominal' => $validated['nominal'],
+            'note' => $validated['note'] ?? null,
+            'recorded_at' => $validated['recorded_at'],
+            'impact_cash' => false,
+            'source' => 'debt',
+            'debt_direction' => $validated['debt_direction'],
+            'created_by' => auth()->id(),
+        ]);
+
+        return redirect()->route('finances.index')->with('success', 'Pencatatan hutang/piutang berhasil disimpan.');
+    }
+
     protected function storeTransaction(Request $request, string $type): RedirectResponse
     {
         $validated = $request->validate([
@@ -222,12 +256,14 @@ class FinanceController extends Controller
             'nominal' => ['required', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
             'recorded_at' => ['required', 'date'],
+            'debt_direction' => ['nullable', 'in:in,out'],
         ]);
 
         $session = CashSession::active()->latest('opened_at')->first();
-        $impactCash = $type === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true);
+        $isDebtCategory = strcasecmp($validated['category'], 'Hutang') === 0;
+        $impactCash = ($type === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true)) && ! $isDebtCategory;
 
-        DB::transaction(function () use ($session, $type, $validated, $impactCash): void {
+        DB::transaction(function () use ($session, $type, $validated, $impactCash, $isDebtCategory): void {
             Finance::create([
                 'cash_session_id' => $session?->id,
                 'type' => $type,
@@ -236,6 +272,9 @@ class FinanceController extends Controller
                 'note' => $validated['note'] ?? null,
                 'recorded_at' => $validated['recorded_at'],
                 'impact_cash' => $impactCash,
+                'source' => null,
+                'debt_direction' => $isDebtCategory ? ($validated['debt_direction'] ?? 'in') : null,
+                'created_by' => auth()->id(),
             ]);
 
             if ($impactCash) {
@@ -447,8 +486,10 @@ class FinanceController extends Controller
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
         $totalAssets = $cashAccountBalance + $inventoryValue;
-        $totalLiabilities = 0;
-        $equity = $totalAssets - $totalLiabilities;
+        $customerDebt = (float) Finance::where('category', 'Hutang')->where('debt_direction', 'in')->sum('nominal');
+        $supplierDebt = (float) Finance::where('category', 'Hutang')->where('debt_direction', 'out')->sum('nominal');
+        $totalLiabilities = $supplierDebt;
+        $equity = $totalAssets + $customerDebt - $totalLiabilities;
 
         $storeName = Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER');
         $filename = 'laporan-keuangan-' . $start->format('Y-m-d_His');
@@ -614,8 +655,11 @@ class FinanceController extends Controller
         $balanceSheet->setCellValue('A' . $row, 'Persediaan');
         $balanceSheet->setCellValue('B' . $row, $inventoryValue);
         $row++;
+        $balanceSheet->setCellValue('A' . $row, 'Piutang (Hutang Customer)');
+        $balanceSheet->setCellValue('B' . $row, $customerDebt);
+        $row++;
         $balanceSheet->setCellValue('A' . $row, 'TOTAL ASET');
-        $balanceSheet->setCellValue('B' . $row, $totalAssets);
+        $balanceSheet->setCellValue('B' . $row, $totalAssets + $customerDebt);
         $sectionRows[] = $row;
         $row++;
 
@@ -671,7 +715,11 @@ class FinanceController extends Controller
 
         foreach ($finances as $finance) {
             $impactLabel = 'Lainnya';
-            if ($finance->type === 'income' && $finance->impact_cash) {
+            if ($finance->category === 'Hutang' && $finance->debt_direction === 'in') {
+                $impactLabel = 'Piutang';
+            } elseif ($finance->category === 'Hutang' && $finance->debt_direction === 'out') {
+                $impactLabel = 'Kewajiban';
+            } elseif ($finance->type === 'income' && $finance->impact_cash) {
                 $impactLabel = 'Kas & Laba';
             } elseif ($finance->type === 'expense' && in_array($finance->category, self::HPP_CATEGORIES, true) && !$finance->impact_cash) {
                 $impactLabel = 'Laba';

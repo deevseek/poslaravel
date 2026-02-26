@@ -85,8 +85,15 @@ class FinancialReportService
         $inventoryValue = (float) Product::where('stock', '>', 0)
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
-        $totalAssets = $cashAccountBalance + $inventoryValue;
-        $totalLiabilities = 0;
+        $customerDebt = (float) Finance::where('category', 'Hutang')
+            ->where('debt_direction', 'in')
+            ->sum('nominal');
+        $supplierDebt = (float) Finance::where('category', 'Hutang')
+            ->where('debt_direction', 'out')
+            ->sum('nominal');
+
+        $totalAssets = $cashAccountBalance + $inventoryValue + $customerDebt;
+        $totalLiabilities = $supplierDebt;
         $equity = $totalAssets - $totalLiabilities;
 
         return [
@@ -109,6 +116,8 @@ class FinancialReportService
             'netCashIncrease' => $netCashIncrease,
             'cashAccountBalance' => $cashAccountBalance,
             'inventoryValue' => $inventoryValue,
+            'customerDebt' => $customerDebt,
+            'supplierDebt' => $supplierDebt,
             'totalAssets' => $totalAssets,
             'totalLiabilities' => $totalLiabilities,
             'equity' => $equity,

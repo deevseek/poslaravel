@@ -254,6 +254,10 @@
             <td class="indent">Persediaan</td>
             <td class="text-right">{{ $formatRupiah($inventoryValue) }}</td>
         </tr>
+        <tr>
+            <td class="indent">Piutang (Hutang Customer)</td>
+            <td class="text-right">{{ $formatRupiah($customerDebt ?? 0) }}</td>
+        </tr>
         <tr class="subtotal">
             <td class="indent">Total Aset</td>
             <td class="text-right">{{ $formatRupiah($totalAssets) }}</td>
@@ -261,6 +265,10 @@
         <tr class="section-row">
             <td>KEWAJIBAN</td>
             <td></td>
+        </tr>
+        <tr>
+            <td class="indent">Hutang Supplier</td>
+            <td class="text-right">{{ $formatRupiah($supplierDebt ?? 0) }}</td>
         </tr>
         <tr class="subtotal">
             <td class="indent">Total Kewajiban</td>
@@ -299,7 +307,11 @@
         @forelse($finances as $finance)
             @php
                 $impactLabel = 'Lainnya';
-                if ($finance->type === 'income' && $finance->impact_cash) {
+                if ($finance->category === 'Hutang' && $finance->debt_direction === 'in') {
+                    $impactLabel = 'Piutang';
+                } elseif ($finance->category === 'Hutang' && $finance->debt_direction === 'out') {
+                    $impactLabel = 'Kewajiban';
+                } elseif ($finance->type === 'income' && $finance->impact_cash) {
                     $impactLabel = 'Kas & Laba';
                 } elseif ($finance->type === 'expense' && in_array($finance->category, ['HPP', 'HPP Garansi'], true)) {
                     $impactLabel = 'Laba';
