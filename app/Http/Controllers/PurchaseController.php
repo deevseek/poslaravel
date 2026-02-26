@@ -169,6 +169,41 @@ class PurchaseController extends Controller
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dicatat dan stok telah diperbarui.');
     }
 
+
+    public function settleDebt(Request $request, Purchase $purchase): RedirectResponse
+    {
+        if ($purchase->payment_status !== Purchase::STATUS_DEBT) {
+            return redirect()->route('purchases.index')->with('success', 'Pembelian ini sudah lunas.');
+        }
+
+        $validated = $request->validate([
+            'recorded_at' => ['required', 'date'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($purchase, $validated): void {
+            $purchase->forceFill(['payment_status' => Purchase::STATUS_PAID])->save();
+
+            $session = CashSession::active()->latest('opened_at')->first();
+            $note = $validated['note'] ?? 'Pelunasan hutang pembelian - ' . $purchase->invoice_number;
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'expense',
+                'category' => 'Pembelian',
+                'nominal' => abs($purchase->total_amount),
+                'note' => $note,
+                'recorded_at' => $validated['recorded_at'],
+                'source' => 'purchase',
+                'reference_id' => $purchase->id,
+                'reference_type' => 'purchase',
+                'created_by' => auth()->id(),
+            ]);
+        });
+
+        return redirect()->route('purchases.index')->with('success', 'Hutang pembelian berhasil dilunasi.');
+    }
+
     public function destroy(Purchase $purchase): RedirectResponse
     {
         DB::transaction(function () use ($purchase) {
