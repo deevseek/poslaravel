@@ -18,7 +18,7 @@
             <script>
                 window.addEventListener('load', async () => {
                     if (window.appDialogs?.alert) {
-                        await window.appDialogs.alert('OK', { title: 'Informasi' });
+                        await window.appDialogs.alert('pelunasan pembayaran service', { title: 'Informasi' });
                     } else {
                         window.alert('OK');
                     }
