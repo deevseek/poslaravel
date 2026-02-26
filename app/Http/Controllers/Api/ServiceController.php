@@ -452,52 +452,30 @@ class ServiceController extends BaseApiResourceController
             $amount = $remaining;
             $session = CashSession::active()->latest('opened_at')->first();
             $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
-            $totals = $this->calculateServiceSettlementTotals($service);
 
             $transaction->update([
                 'paid_amount' => $newPaidAmount,
                 'change_amount' => round(max($newPaidAmount - (float) $transaction->total, 0), 2),
             ]);
 
-            Finance::create([
-                'cash_session_id' => $session?->id,
-                'reference_type' => 'service',
-                'reference_id' => $service->id,
-                'type' => 'income',
-                'category' => 'service_payment',
-                'nominal' => $amount,
-                'note' => 'Pembayaran hutang service #' . $service->service_number,
-                'recorded_at' => now()->toDateString(),
-                'impact_cash' => true,
-                'source' => 'service',
-                'created_by' => auth()->id(),
-            ]);
+            $hasSalesEntry = Finance::query()
+                ->where('reference_type', 'service')
+                ->where('reference_id', $service->id)
+                ->where('type', 'income')
+                ->where('category', 'Penjualan')
+                ->exists();
 
-            Finance::create([
-                'cash_session_id' => $session?->id,
-                'reference_type' => 'service',
-                'reference_id' => $service->id,
-                'type' => 'income',
-                'category' => 'service_revenue',
-                'nominal' => $totals['service_revenue'],
-                'note' => 'Omset service #' . $service->service_number,
-                'recorded_at' => now()->toDateString(),
-                'impact_cash' => false,
-                'source' => 'service',
-                'created_by' => auth()->id(),
-            ]);
-
-            if ($totals['sparepart_hpp'] > 0) {
+            if (! $hasSalesEntry) {
                 Finance::create([
                     'cash_session_id' => $session?->id,
                     'reference_type' => 'service',
                     'reference_id' => $service->id,
-                    'type' => 'expense',
-                    'category' => 'hpp_sparepart',
-                    'nominal' => $totals['sparepart_hpp'],
-                    'note' => 'HPP sparepart service #' . $service->service_number,
+                    'type' => 'income',
+                    'category' => 'Penjualan',
+                    'nominal' => $amount,
+                    'note' => 'Pelunasan Hutang Service - ' . $transaction->invoice_number,
                     'recorded_at' => now()->toDateString(),
-                    'impact_cash' => false,
+                    'impact_cash' => true,
                     'source' => 'service',
                     'created_by' => auth()->id(),
                 ]);
@@ -514,8 +492,6 @@ class ServiceController extends BaseApiResourceController
 
             return [
                 'remaining_after' => round(max((float) $transaction->total - $newPaidAmount, 0), 2),
-                'service_revenue' => $totals['service_revenue'],
-                'sparepart_hpp' => $totals['sparepart_hpp'],
             ];
         });
 
@@ -530,8 +506,6 @@ class ServiceController extends BaseApiResourceController
             'data' => $service,
             'summary' => [
                 'remaining_after' => (float) ($result['remaining_after'] ?? 0),
-                'service_revenue' => (float) ($result['service_revenue'] ?? 0),
-                'sparepart_hpp' => (float) ($result['sparepart_hpp'] ?? 0),
             ],
         ]);
     }
@@ -1125,24 +1099,6 @@ class ServiceController extends BaseApiResourceController
         });
     }
 
-
-    protected function calculateServiceSettlementTotals(Service $service): array
-    {
-        $items = $service->items ?? collect();
-        $totalSparepartSale = (float) $items->sum(fn (ServiceItem $item): float => (float) $item->total);
-        $totalSparepartHpp = (float) $items->sum(function (ServiceItem $item): float {
-            $unitHpp = (float) ($item->hpp ?? $item->product?->cost_price ?? 0);
-
-            return $unitHpp * (float) $item->quantity;
-        });
-        $totalJasa = (float) ($service->service_fee ?? 0);
-
-        return [
-            'sparepart_sale' => round($totalSparepartSale, 2),
-            'sparepart_hpp' => round($totalSparepartHpp, 2),
-            'service_revenue' => round($totalJasa + ($totalSparepartSale - $totalSparepartHpp), 2),
-        ];
-    }
 
     protected function createServiceWarranty(Service $service): void
     {

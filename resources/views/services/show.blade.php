@@ -313,35 +313,37 @@
 
                         <button type="submit" class="w-full rounded-lg bg-black px-4 py-3 text-sm font-bold text-white shadow hover:bg-gray-800 transition">Update Status</button>
                         
-                        <div class="pt-2 space-y-2">
-                            @if ($service->transaction)
-                                <a href="{{ route('services.invoice', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-indigo-700 transition">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                                    </svg>
-                                    Invoice #{{ $service->transaction->invoice_number }}
-                                </a>
-                                @php($serviceRemainingDebt = max((float) $service->transaction->total - (float) $service->transaction->paid_amount, 0))
-                                @if ($service->transaction->payment_method === 'debt')
-                                    <p class="text-xs font-semibold {{ $serviceRemainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }} text-center">
-                                        {{ $serviceRemainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($serviceRemainingDebt, 0, ',', '.') : 'Hutang service lunas' }}
-                                    </p>
-                                    @if ($serviceRemainingDebt >= 0.01)
-                                        <form action="{{ route('services.settle-debt', $service) }}" method="POST" data-confirm="Apakah Anda yakin ingin melunasi pembayaran service ini?" data-confirm-ok="1">
-                                            @csrf
-                                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700 shadow-sm hover:bg-amber-100 transition">
-                                                Bayar Hutang Service
-                                            </button>
-                                        </form>
-                                    @endif
-                                @endif
-                            @else
-                                <div class="text-center p-3 border-2 border-dashed border-gray-100 rounded-lg">
-                                    <p class="text-[10px] text-gray-400 font-bold uppercase italic text-center">Invoice Belum Tersedia</p>
-                                </div>
-                            @endif
-                        </div>
                     </form>
+
+                    <div class="pt-2 space-y-2">
+                        @if ($service->transaction)
+                            <a href="{{ route('services.invoice', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-indigo-700 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                                Invoice #{{ $service->transaction->invoice_number }}
+                            </a>
+                            @php($serviceRemainingDebt = max((float) $service->transaction->total - (float) $service->transaction->paid_amount, 0))
+                            @if ($service->transaction->payment_method === 'debt')
+                                <p class="text-xs font-semibold {{ $serviceRemainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }} text-center">
+                                    {{ $serviceRemainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($serviceRemainingDebt, 0, ',', '.') : 'Hutang service lunas' }}
+                                </p>
+                                @if ($serviceRemainingDebt >= 0.01)
+                                    <form action="{{ route('services.settle-debt', $service) }}" method="POST" data-confirm="Apakah Anda yakin ingin melunasi pembayaran service ini?" data-confirm-ok="1">
+                                        @csrf
+                                        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700 shadow-sm hover:bg-amber-100 transition"
+                                            onclick="this.disabled = true; this.textContent = 'Memproses...'; this.form.submit();">
+                                            Bayar Hutang Service
+                                        </button>
+                                    </form>
+                                @endif
+                            @endif
+                        @else
+                            <div class="text-center p-3 border-2 border-dashed border-gray-100 rounded-lg">
+                                <p class="text-[10px] text-gray-400 font-bold uppercase italic text-center">Invoice Belum Tersedia</p>
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
                 {{-- Card Tracking Log (POSISI BARU) --}}
