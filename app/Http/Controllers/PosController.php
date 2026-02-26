@@ -65,6 +65,7 @@ class PosController extends Controller
                 'cash' => 'Tunai',
                 'transfer' => 'Transfer',
                 'e-wallet' => 'E-Wallet',
+                'debt' => 'Hutang',
             ],
         ]);
     }
@@ -159,7 +160,7 @@ class PosController extends Controller
 
         $validated = $request->validate([
             'discount' => 'nullable|numeric|min:0',
-            'payment_method' => 'required|in:cash,transfer,e-wallet',
+            'payment_method' => 'required|in:cash,transfer,e-wallet,debt',
             'paid_amount' => 'required|numeric|min:0',
             'customer_id' => 'nullable|exists:customers,id',
             'new_customer_name' => 'nullable|string|max:255|required_with:new_customer_email,new_customer_phone,new_customer_address',
@@ -183,10 +184,14 @@ class PosController extends Controller
             $customerId = $customer->id;
         }
 
-        if ($paidAmount < $total) {
+        if ($validated['payment_method'] !== 'debt' && $paidAmount < $total) {
             return back()->withErrors([
                 'paid_amount' => 'Jumlah pembayaran kurang dari total.',
             ]);
+        }
+
+        if ($validated['payment_method'] === 'debt') {
+            $paidAmount = 0;
         }
 
         try {
@@ -247,25 +252,27 @@ class PosController extends Controller
                     });
                 }
 
-                Finance::create([
-                    'cash_session_id' => $session?->id,
-                    'type' => 'income',
-                    'category' => 'Penjualan',
-                    'nominal' => $total,
-                    'note' => 'Pembayaran POS - '.$transaction->invoice_number,
-                    'recorded_at' => $transaction->created_at->toDateString(),
-                    'impact_cash' => true,
-                    'source' => 'pos',
-                    'reference_id' => $transaction->id,
-                    'reference_type' => 'pos',
-                    'created_by' => auth()->id(),
-                ]);
+                if ($validated['payment_method'] !== 'debt') {
+                    Finance::create([
+                        'cash_session_id' => $session?->id,
+                        'type' => 'income',
+                        'category' => 'Penjualan',
+                        'nominal' => $total,
+                        'note' => 'Pembayaran POS - '.$transaction->invoice_number,
+                        'recorded_at' => $transaction->created_at->toDateString(),
+                        'impact_cash' => true,
+                        'source' => 'pos',
+                        'reference_id' => $transaction->id,
+                        'reference_type' => 'pos',
+                        'created_by' => auth()->id(),
+                    ]);
 
-                $cashAccount = CashAccount::query()->firstOrCreate(
-                    ['name' => 'Kas Toko'],
-                    ['balance' => 0]
-                );
-                $cashAccount->increment('balance', $total);
+                    $cashAccount = CashAccount::query()->firstOrCreate(
+                        ['name' => 'Kas Toko'],
+                        ['balance' => 0]
+                    );
+                    $cashAccount->increment('balance', $total);
+                }
 
                 Finance::create([
                     'type' => 'expense',
@@ -289,6 +296,67 @@ class PosController extends Controller
         session()->forget('cart');
 
         return redirect()->route('pos.receipt', $transaction)->with('success', 'Transaksi berhasil disimpan.');
+    }
+
+
+    public function settleDebt(Request $request, Transaction $transaction): RedirectResponse
+    {
+        if ($transaction->payment_method !== 'debt') {
+            return back()->withErrors([
+                'transaction' => 'Transaksi ini bukan pembayaran hutang.',
+            ]);
+        }
+
+        if ((float) $transaction->paid_amount >= (float) $transaction->total) {
+            return back()->withErrors([
+                'transaction' => 'Hutang transaksi ini sudah lunas.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'amount' => 'nullable|numeric|min:0.01',
+        ]);
+
+        $remaining = (float) $transaction->total - (float) $transaction->paid_amount;
+        $amount = min((float) ($validated['amount'] ?? $remaining), $remaining);
+
+        DB::transaction(function () use ($transaction, $amount): void {
+            $session = CashSession::active()->latest('opened_at')->first();
+
+            $transaction->increment('paid_amount', $amount);
+            $transaction->refresh();
+            $transaction->update([
+                'change_amount' => max((float) $transaction->paid_amount - (float) $transaction->total, 0),
+            ]);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'income',
+                'category' => 'Penjualan',
+                'nominal' => $amount,
+                'note' => 'Pelunasan Hutang POS - ' . $transaction->invoice_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => true,
+                'source' => 'pos',
+                'reference_id' => $transaction->id,
+                'reference_type' => 'pos',
+                'created_by' => auth()->id(),
+            ]);
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $amount);
+        });
+
+        $transaction->refresh();
+        $remainingAfter = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
+        $message = $remainingAfter > 0
+            ? 'Pembayaran hutang berhasil dicatat. Sisa hutang: Rp ' . number_format($remainingAfter, 0, ',', '.')
+            : 'Hutang transaksi berhasil dilunasi.';
+
+        return back()->with('success', $message);
     }
 
     public function receipt(Transaction $transaction, TransactionWhatsAppNotification $whatsAppNotification)

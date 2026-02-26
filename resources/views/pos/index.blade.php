@@ -102,11 +102,23 @@
                                         {{ $transaction->customer?->name ?? 'Tanpa customer' }}
                                     </p>
                                     <p class="text-sm font-semibold text-emerald-600">Rp {{ number_format($transaction->total, 0, ',', '.') }}</p>
+                                    @php($remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0))
+                                    @if ($transaction->payment_method === 'debt')
+                                        <p class="text-xs font-semibold {{ $remainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }}">
+                                            {{ $remainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($remainingDebt, 0, ',', '.') : 'Lunas' }}
+                                        </p>
+                                    @endif
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <a href="{{ route('pos.receipt', $transaction) }}" class="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">Cetak Ulang</a>
                                     @if ($transaction->customer)
                                         <a href="{{ route('pos.receiver.print', $transaction) }}" class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak Penerima</a>
+                                    @endif
+                                    @if ($transaction->payment_method === 'debt' && ((float) $transaction->paid_amount < (float) $transaction->total))
+                                        <form method="POST" action="{{ route('pos.transactions.settle-debt', $transaction) }}" data-confirm="Catat pelunasan hutang untuk transaksi ini?">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100">Bayar Hutang</button>
+                                        </form>
                                     @endif
                                     @can('pos.delete')
                                         <form method="POST" action="{{ route('pos.transactions.destroy', $transaction) }}" data-confirm="Hapus transaksi ini?">
@@ -251,6 +263,7 @@
 
             const discountInput = checkoutForm.querySelector('#discount');
             const paidAmountInput = checkoutForm.querySelector('#paid_amount');
+            const paymentMethodSelect = checkoutForm.querySelector('#payment_method');
             const subtotal = Number(checkoutForm.dataset.subtotal || 0);
 
             const updatePaidAmount = () => {
@@ -258,10 +271,17 @@
                 const discountValue = Number(discountInput.value || 0);
                 const normalizedDiscount = Math.min(Math.max(discountValue, 0), subtotal);
                 const updatedPaidAmount = Math.max(subtotal - normalizedDiscount, 0);
+
+                if ((paymentMethodSelect?.value || '') === 'debt') {
+                    paidAmountInput.value = '0.00';
+                    return;
+                }
+
                 paidAmountInput.value = updatedPaidAmount.toFixed(2);
             };
 
             discountInput?.addEventListener('input', updatePaidAmount);
+            paymentMethodSelect?.addEventListener('change', updatePaidAmount);
             updatePaidAmount();
 
             const customerSearchInput = checkoutForm.querySelector('#customer_search');
