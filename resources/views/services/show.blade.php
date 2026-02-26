@@ -14,6 +14,18 @@
                 });
             </script>
         @endif
+        @if (session('settle_debt_alert_ok'))
+            <script>
+                window.addEventListener('load', async () => {
+                    if (window.appDialogs?.alert) {
+                        await window.appDialogs.alert('OK', { title: 'Informasi' });
+                    } else {
+                        window.alert('OK');
+                    }
+                });
+            </script>
+        @endif
+
 
         @if ($errors->any())
             <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 border border-red-200">
@@ -315,7 +327,7 @@
                                         {{ $serviceRemainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($serviceRemainingDebt, 0, ',', '.') : 'Hutang service lunas' }}
                                     </p>
                                     @if ($serviceRemainingDebt >= 0.01)
-                                        <form action="{{ route('services.settle-debt', $service) }}" method="POST" data-confirm="Catat pelunasan hutang service ini?">
+                                        <form action="{{ route('services.settle-debt', $service) }}" method="POST" data-confirm="Apakah Anda yakin ingin melunasi pembayaran service ini?" data-confirm-ok="1">
                                             @csrf
                                             <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-700 shadow-sm hover:bg-amber-100 transition">
                                                 Bayar Hutang Service

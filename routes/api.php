@@ -87,6 +87,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('services/{service}/receipt', [ServiceController::class, 'receipt']);
             Route::get('services/{service}/invoice', [ServiceController::class, 'invoice']);
             Route::patch('services/{service}/status', [ServiceController::class, 'updateStatus']);
+            Route::post('services/{service}/settle-debt', [ServiceController::class, 'settleDebt']);
             Route::apiResource('service-items', ServiceItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('service-logs', ServiceLogController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('settings', SettingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

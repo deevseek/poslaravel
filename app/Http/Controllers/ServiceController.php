@@ -470,13 +470,9 @@ class ServiceController extends Controller
 
     public function settleDebt(Request $request, Service $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'amount' => ['nullable', 'numeric', 'min:0.01'],
-        ]);
-
-        $result = DB::transaction(function () use ($service, $validated): array {
+        $result = DB::transaction(function () use ($service): array {
             $service = Service::query()
-                ->with('transaction')
+                ->with(['transaction', 'items.product'])
                 ->lockForUpdate()
                 ->findOrFail($service->id);
 
@@ -500,17 +496,11 @@ class ServiceController extends Controller
                 return ['error' => 'Hutang service ini sudah lunas.'];
             }
 
-            $requestedAmount = isset($validated['amount'])
-                ? round((float) $validated['amount'], 2)
-                : $remaining;
-            $amount = min($requestedAmount, $remaining);
-
-            if ($amount < 0.01) {
-                return ['error' => 'Nominal pelunasan tidak valid.'];
-            }
+            $amount = $remaining;
 
             $session = CashSession::active()->latest('opened_at')->first();
             $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
+            $totals = $this->calculateServiceSettlementTotals($service);
 
             $transaction->update([
                 'paid_amount' => $newPaidAmount,
@@ -522,14 +512,44 @@ class ServiceController extends Controller
                 'reference_type' => 'service',
                 'reference_id' => $service->id,
                 'type' => 'income',
-                'category' => 'Penjualan',
+                'category' => 'service_payment',
                 'nominal' => $amount,
-                'note' => 'Pelunasan Hutang Service - ' . $transaction->invoice_number,
+                'note' => 'Pembayaran hutang service #' . $service->service_number,
                 'recorded_at' => now()->toDateString(),
                 'impact_cash' => true,
                 'source' => 'service',
                 'created_by' => auth()->id(),
             ]);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'income',
+                'category' => 'service_revenue',
+                'nominal' => $totals['service_revenue'],
+                'note' => 'Omset service #' . $service->service_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => false,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+
+            if ($totals['sparepart_hpp'] > 0) {
+                Finance::create([
+                    'cash_session_id' => $session?->id,
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'expense',
+                    'category' => 'hpp_sparepart',
+                    'nominal' => $totals['sparepart_hpp'],
+                    'note' => 'HPP sparepart service #' . $service->service_number,
+                    'recorded_at' => now()->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
+            }
 
             $cashAccount = CashAccount::query()->firstOrCreate(
                 ['name' => 'Kas Toko'],
@@ -538,9 +558,12 @@ class ServiceController extends Controller
             $cashAccount->increment('balance', $amount);
 
             $service->addLog('Pelunasan hutang service: Rp ' . number_format($amount, 0, ',', '.'));
+            $service->addLog('Status pembayaran service diperbarui: lunas');
 
             return [
                 'remaining_after' => round(max((float) $transaction->total - $newPaidAmount, 0), 2),
+                'service_revenue' => $totals['service_revenue'],
+                'sparepart_hpp' => $totals['sparepart_hpp'],
             ];
         });
 
@@ -552,7 +575,26 @@ class ServiceController extends Controller
 
         return back()->with('success', $remainingAfter >= 0.01
             ? 'Pembayaran hutang service berhasil dicatat. Sisa hutang: Rp ' . number_format($remainingAfter, 0, ',', '.')
-            : 'Hutang service berhasil dilunasi.');
+            : 'Hutang service berhasil dilunasi.')
+            ->with('settle_debt_alert_ok', true);
+    }
+
+    protected function calculateServiceSettlementTotals(Service $service): array
+    {
+        $items = $service->items ?? collect();
+        $totalSparepartSale = (float) $items->sum(fn (ServiceItem $item): float => (float) $item->total);
+        $totalSparepartHpp = (float) $items->sum(function (ServiceItem $item): float {
+            $unitHpp = (float) ($item->hpp ?? $item->product?->cost_price ?? 0);
+
+            return $unitHpp * (float) $item->quantity;
+        });
+        $totalJasa = (float) ($service->service_fee ?? 0);
+
+        return [
+            'sparepart_sale' => round($totalSparepartSale, 2),
+            'sparepart_hpp' => round($totalSparepartHpp, 2),
+            'service_revenue' => round($totalJasa + ($totalSparepartSale - $totalSparepartHpp), 2),
+        ];
     }
 
     public function status(Service $service): JsonResponse

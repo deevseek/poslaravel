@@ -418,6 +418,124 @@ class ServiceController extends BaseApiResourceController
         ]);
     }
 
+
+    public function settleDebt(Request $request): JsonResponse
+    {
+        $service = $this->findModel($request);
+
+        $result = DB::transaction(function () use ($service): array {
+            $service = Service::query()
+                ->with(['transaction', 'items.product'])
+                ->lockForUpdate()
+                ->findOrFail($service->id);
+
+            if (! $service->transaction) {
+                return ['error' => 'Transaksi service belum tersedia.'];
+            }
+
+            $transaction = Transaction::query()->lockForUpdate()->find($service->transaction->id);
+
+            if (! $transaction) {
+                return ['error' => 'Transaksi service tidak ditemukan.'];
+            }
+
+            if ($transaction->payment_method !== 'debt') {
+                return ['error' => 'Transaksi service ini bukan hutang.'];
+            }
+
+            $remaining = round((float) $transaction->total - (float) $transaction->paid_amount, 2);
+
+            if ($remaining < 0.01) {
+                return ['error' => 'Hutang service ini sudah lunas.'];
+            }
+
+            $amount = $remaining;
+            $session = CashSession::active()->latest('opened_at')->first();
+            $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
+            $totals = $this->calculateServiceSettlementTotals($service);
+
+            $transaction->update([
+                'paid_amount' => $newPaidAmount,
+                'change_amount' => round(max($newPaidAmount - (float) $transaction->total, 0), 2),
+            ]);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'income',
+                'category' => 'service_payment',
+                'nominal' => $amount,
+                'note' => 'Pembayaran hutang service #' . $service->service_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => true,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'income',
+                'category' => 'service_revenue',
+                'nominal' => $totals['service_revenue'],
+                'note' => 'Omset service #' . $service->service_number,
+                'recorded_at' => now()->toDateString(),
+                'impact_cash' => false,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+
+            if ($totals['sparepart_hpp'] > 0) {
+                Finance::create([
+                    'cash_session_id' => $session?->id,
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'expense',
+                    'category' => 'hpp_sparepart',
+                    'nominal' => $totals['sparepart_hpp'],
+                    'note' => 'HPP sparepart service #' . $service->service_number,
+                    'recorded_at' => now()->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
+            }
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $amount);
+
+            $service->addLog('Pelunasan hutang service: Rp ' . number_format($amount, 0, ',', '.'));
+            $service->addLog('Status pembayaran service diperbarui: lunas');
+
+            return [
+                'remaining_after' => round(max((float) $transaction->total - $newPaidAmount, 0), 2),
+                'service_revenue' => $totals['service_revenue'],
+                'sparepart_hpp' => $totals['sparepart_hpp'],
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return response()->json(['message' => $result['error']], 422);
+        }
+
+        $service->refresh()->load(['customer', 'items.product', 'logs.user', 'transaction']);
+
+        return response()->json([
+            'message' => 'Hutang service berhasil dilunasi.',
+            'data' => $service,
+            'summary' => [
+                'remaining_after' => (float) ($result['remaining_after'] ?? 0),
+                'service_revenue' => (float) ($result['service_revenue'] ?? 0),
+                'sparepart_hpp' => (float) ($result['sparepart_hpp'] ?? 0),
+            ],
+        ]);
+    }
+
     public function addItem(Request $request, Service $service): JsonResponse
     {
         $validated = $request->validate([
@@ -1005,6 +1123,25 @@ class ServiceController extends BaseApiResourceController
                 ]);
             }
         });
+    }
+
+
+    protected function calculateServiceSettlementTotals(Service $service): array
+    {
+        $items = $service->items ?? collect();
+        $totalSparepartSale = (float) $items->sum(fn (ServiceItem $item): float => (float) $item->total);
+        $totalSparepartHpp = (float) $items->sum(function (ServiceItem $item): float {
+            $unitHpp = (float) ($item->hpp ?? $item->product?->cost_price ?? 0);
+
+            return $unitHpp * (float) $item->quantity;
+        });
+        $totalJasa = (float) ($service->service_fee ?? 0);
+
+        return [
+            'sparepart_sale' => round($totalSparepartSale, 2),
+            'sparepart_hpp' => round($totalSparepartHpp, 2),
+            'service_revenue' => round($totalJasa + ($totalSparepartSale - $totalSparepartHpp), 2),
+        ];
     }
 
     protected function createServiceWarranty(Service $service): void
