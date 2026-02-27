@@ -263,7 +263,7 @@ class ServiceController extends Controller
 
     public function destroy(Request $request, Service $service): RedirectResponse
     {
-        DB::transaction(function () use ($service, $paymentMethod) {
+        DB::transaction(function () use ($service) {
             $this->removeServiceFinanceRecords($service);
             $this->removeServiceTransaction($service);
             $this->removeServiceWarranty($service);
