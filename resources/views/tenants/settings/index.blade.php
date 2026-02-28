@@ -11,6 +11,12 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <form action="{{ route('tenant-settings.update') }}" method="POST" class="space-y-6">
             @csrf
 
@@ -155,4 +161,50 @@
             </div>
         </form>
     </div>
+
+    <div class="mt-6 rounded-lg border border-blue-100 bg-blue-50 p-6 shadow-sm">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h2 class="text-lg font-semibold text-blue-900">Backup Database Multi Tenant</h2>
+                <p class="mt-1 text-sm text-blue-800">
+                    Backup ini mencakup database central dan seluruh database tenant/subdomain dalam 1 file ZIP
+                    (berisi <code>central.sql</code>, folder <code>tenants/*.sql</code>, dan <code>manifest.json</code>)
+                    agar mudah dipindahkan ke perangkat/server lain lalu di-import ulang.
+                </p>
+            </div>
+            <form action="{{ route('tenant-settings.backup') }}" method="POST" class="shrink-0">
+                @csrf
+                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+                    Download Backup Lengkap
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <div class="mt-6 rounded-lg border border-amber-100 bg-amber-50 p-6 shadow-sm">
+        <div class="mb-4">
+            <h2 class="text-lg font-semibold text-amber-900">Import Backup Database Multi Tenant</h2>
+            <p class="mt-1 text-sm text-amber-800">
+                Upload file backup ZIP yang berisi <code>central.sql</code>, <code>tenants/*.sql</code>, dan <code>manifest.json</code>.
+                Proses ini akan menimpa data database central dan tenant sesuai isi backup.
+            </p>
+        </div>
+        <form action="{{ route('tenant-settings.import') }}" method="POST" enctype="multipart/form-data" class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+            @csrf
+            <div>
+                <label class="block text-sm font-medium text-amber-900" for="backup_file">File Backup (.zip)</label>
+                <input id="backup_file" name="backup_file" type="file" accept=".zip"
+                    class="mt-2 block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-amber-500 focus:ring-amber-500" required>
+                @error('backup_file')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+            <button type="submit" class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-amber-700">
+                Import Backup
+            </button>
+        </form>
+    </div>
+
 </x-app-layout>
+
