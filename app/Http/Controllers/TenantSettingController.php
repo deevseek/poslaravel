@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use App\Tenancy\Models\SubscriptionPlan;
+use App\Tenancy\Services\DatabaseBackupService;
 use Illuminate\Http\RedirectResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Http\Request;
+use Throwable;
 use Illuminate\View\View;
 
 class TenantSettingController extends Controller
@@ -100,5 +103,18 @@ class TenantSettingController extends Controller
         Setting::setValue(Setting::MIDTRANS_CLIENT_KEY, $validated['midtrans_client_key'] ?? '');
 
         return back()->with('success', 'Pengaturan tenant berhasil diperbarui.');
+    }
+
+    public function backup(DatabaseBackupService $databaseBackupService): BinaryFileResponse|RedirectResponse
+    {
+        try {
+            $backup = $databaseBackupService->createFullBackup();
+
+            return response()->download($backup['path'], $backup['filename'])->deleteFileAfterSend(true);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->with('error', 'Gagal membuat backup database: '.$exception->getMessage());
+        }
     }
 }
