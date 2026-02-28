@@ -105,6 +105,31 @@ class TenantSettingController extends Controller
         return back()->with('success', 'Pengaturan tenant berhasil diperbarui.');
     }
 
+
+    public function import(Request $request, DatabaseBackupService $databaseBackupService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'backup_file' => ['required', 'file', 'mimes:zip', 'max:512000'],
+        ]);
+
+        try {
+            $result = $databaseBackupService->importFullBackup($validated['backup_file']);
+
+            return back()->with(
+                'success',
+                sprintf(
+                    'Import backup berhasil. Database central [%s] dan %d database tenant telah dipulihkan.',
+                    $result['central_database'],
+                    $result['tenant_count']
+                )
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->with('error', 'Gagal import backup database: '.$exception->getMessage());
+        }
+    }
+
     public function backup(DatabaseBackupService $databaseBackupService): BinaryFileResponse|RedirectResponse
     {
         try {
