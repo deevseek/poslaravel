@@ -280,6 +280,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('tenant-settings.index');
         Route::post('tenant-settings', [TenantSettingController::class, 'update'])
             ->name('tenant-settings.update');
+        Route::post('tenant-settings/backup', [TenantSettingController::class, 'backup'])
+            ->name('tenant-settings.backup');
     });
 
 Route::resource('roles', RoleController::class)
