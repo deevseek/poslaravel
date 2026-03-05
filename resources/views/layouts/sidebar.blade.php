@@ -111,9 +111,25 @@
 
                 @feature('print')
                     @permission('print.manage')
-                        <a href="{{ route('print.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                        <a href="{{ route('print.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.dashboard') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                             <i class="fas fa-print text-base"></i>
-                            <span>Percetakan</span>
+                            <span>Dashboard Percetakan</span>
+                        </a>
+                        <a href="{{ route('print.products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.products.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-box text-base"></i>
+                            <span>Produk Print</span>
+                        </a>
+                        <a href="{{ route('print.materials.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.materials.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-layer-group text-base"></i>
+                            <span>Material Print</span>
+                        </a>
+                        <a href="{{ route('print.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.orders.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-clipboard-list text-base"></i>
+                            <span>Order Percetakan</span>
+                        </a>
+                        <a href="{{ route('print.reports.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.reports.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-chart-bar text-base"></i>
+                            <span>Laporan Print</span>
                         </a>
                     @endpermission
                 @endfeature
