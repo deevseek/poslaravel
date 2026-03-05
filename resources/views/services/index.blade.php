@@ -55,10 +55,6 @@
         </div>
     @endif
 
-    @php
-        $serviceNow = now()->startOfDay();
-    @endphp
-
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
@@ -76,10 +72,7 @@
             <tbody class="divide-y divide-gray-100 bg-white">
                 @forelse ($services as $service)
                     @php
-                        $serviceReceivedAt = $service->received_at ?? $service->created_at;
-                        $serviceDays = $serviceReceivedAt
-                            ? $serviceReceivedAt->copy()->startOfDay()->diffInDays($serviceNow)
-                            : null;
+                        $serviceDays = $service->serviceDurationDays();
                         $sparepartTotal = (float) ($service->items_sum_total ?? 0);
                         $totalCost = (float) $service->service_fee + $sparepartTotal;
                     @endphp

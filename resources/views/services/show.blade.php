@@ -39,9 +39,7 @@
 
         @php
             $serviceReceivedAt = $service->received_at ?? $service->created_at;
-            $serviceDays = $serviceReceivedAt
-                ? $serviceReceivedAt->copy()->startOfDay()->diffInDays(now()->startOfDay())
-                : null;
+            $serviceDays = $service->serviceDurationDays();
             
             $totalSpareparts = $service->items->sum('total');
             $grandTotal = $service->service_fee + $totalSpareparts;

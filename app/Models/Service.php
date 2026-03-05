@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class Service extends Model
@@ -109,5 +110,31 @@ class Service extends Model
         $fallbackDate = $date instanceof \DateTimeInterface ? $date : now();
 
         return sprintf('SVC-%s-%04d', $fallbackDate->format('Ymd'), $this->id);
+    }
+
+    public function serviceEndedAt(): ?Carbon
+    {
+        if ($this->status === self::STATUS_DIAMBIL) {
+            return $this->picked_up_at ?? $this->updated_at;
+        }
+
+        if ($this->status === self::STATUS_BATAL) {
+            return $this->updated_at;
+        }
+
+        return null;
+    }
+
+    public function serviceDurationDays(): ?int
+    {
+        $startedAt = $this->received_at ?? $this->created_at;
+
+        if (! $startedAt instanceof Carbon) {
+            return null;
+        }
+
+        $endedAt = $this->serviceEndedAt() ?? now();
+
+        return $startedAt->copy()->startOfDay()->diffInDays($endedAt->copy()->startOfDay());
     }
 }
