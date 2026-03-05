@@ -256,15 +256,17 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     });
 
 
-    Route::get('print/dashboard', [PrintProductionController::class, 'dashboard'])->name('print.dashboard');
-    Route::get('print/products', [PrintProductionController::class, 'products'])->name('print.products.index');
-    Route::post('print/products', [PrintProductionController::class, 'storeProduct'])->name('print.products.store');
-    Route::get('print/materials', [PrintProductionController::class, 'materials'])->name('print.materials.index');
-    Route::post('print/materials', [PrintProductionController::class, 'storeMaterial'])->name('print.materials.store');
-    Route::get('print/orders', [PrintProductionController::class, 'orders'])->name('print.orders.index');
-    Route::post('print/orders', [PrintProductionController::class, 'storeOrder'])->name('print.orders.store');
-    Route::patch('print/orders/{printOrder}/status', [PrintProductionController::class, 'updateStatus'])->name('print.orders.status');
-    Route::get('print/reports', [PrintProductionController::class, 'reports'])->name('print.reports.index');
+    Route::middleware(['feature:print', 'can:print.manage'])->group(function () {
+        Route::get('print/dashboard', [PrintProductionController::class, 'dashboard'])->name('print.dashboard');
+        Route::get('print/products', [PrintProductionController::class, 'products'])->name('print.products.index');
+        Route::post('print/products', [PrintProductionController::class, 'storeProduct'])->name('print.products.store');
+        Route::get('print/materials', [PrintProductionController::class, 'materials'])->name('print.materials.index');
+        Route::post('print/materials', [PrintProductionController::class, 'storeMaterial'])->name('print.materials.store');
+        Route::get('print/orders', [PrintProductionController::class, 'orders'])->name('print.orders.index');
+        Route::post('print/orders', [PrintProductionController::class, 'storeOrder'])->name('print.orders.store');
+        Route::patch('print/orders/{printOrder}/status', [PrintProductionController::class, 'updateStatus'])->name('print.orders.status');
+        Route::get('print/reports', [PrintProductionController::class, 'reports'])->name('print.reports.index');
+    });
 
     Route::middleware(['central.domain', 'feature:tenants', 'can:tenant.manage'])->group(function () {
         Route::resource('tenants', TenantController::class)

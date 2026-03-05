@@ -108,6 +108,15 @@
                         </a>
                     @endpermission
                 @endfeature
+
+                @feature('print')
+                    @permission('print.manage')
+                        <a href="{{ route('print.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-print text-base"></i>
+                            <span>Percetakan</span>
+                        </a>
+                    @endpermission
+                @endfeature
             </div>
 
             {{-- MODUL HRD --}}
