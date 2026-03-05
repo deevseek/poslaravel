@@ -1,5 +1,39 @@
 <x-app-layout title="Material Print">
     <h1 class="mb-4 text-2xl font-semibold">Material / Bahan Print</h1>
+
+    @if (session('csv_success'))
+        <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+            {{ session('csv_success') }}
+        </div>
+    @endif
+
+    @if (session('csv_errors'))
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <ul class="list-inside list-disc space-y-1">
+                @foreach (session('csv_errors') as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="mb-4 rounded-lg bg-white p-4 shadow">
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('print.materials.template', ['format' => 'csv']) }}" class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
+                Download Template CSV
+            </a>
+            <a href="{{ route('print.materials.template', ['format' => 'xlsx']) }}" class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
+                Download Template XLSX
+            </a>
+        </div>
+
+        <form action="{{ route('print.materials.import') }}" method="POST" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
+            @csrf
+            <input type="file" name="csv" accept=".csv,.xlsx,.xls,text/csv" required class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-gray-200" />
+            <button type="submit" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">Import CSV/XLSX</button>
+        </form>
+    </div>
+
     <form action="{{ route('print.materials.store') }}" method="POST" class="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-white p-4 shadow md:grid-cols-3">
         @csrf
         <input name="name" placeholder="Nama" class="rounded border-gray-300" required>

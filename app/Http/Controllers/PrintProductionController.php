@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class PrintProductionController extends Controller
 {
@@ -210,6 +212,148 @@ class PrintProductionController extends Controller
         PrintMaterial::create($data);
 
         return back()->with('success', 'Bahan print berhasil ditambahkan.');
+    }
+
+    public function importMaterialCsv(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $rows = $this->readSpreadsheetFile($request->file('csv'));
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('print.materials.index')
+                ->with('csv_errors', ['Gagal membaca file: ' . $e->getMessage()]);
+        }
+
+        if (empty($rows) || ! is_array($rows[0] ?? null)) {
+            return redirect()
+                ->route('print.materials.index')
+                ->with('csv_errors', ['Header tidak ditemukan atau file kosong.']);
+        }
+
+        $headerMap = array_map(function ($header) {
+            return match ($this->normalizeCsvHeader((string) $header)) {
+                'nama' => 'name',
+                'tipe_material', 'jenis_material' => 'material_type',
+                'lebar_cm', 'lebar' => 'width_cm',
+                'panjang_cm', 'panjang' => 'length_cm',
+                'stok' => 'stock_qty',
+                'satuan' => 'unit',
+                'biaya_per_unit', 'harga_per_unit' => 'cost_per_unit',
+                default => $this->normalizeCsvHeader((string) $header),
+            };
+        }, $rows[0]);
+
+        $required = ['name', 'material_type', 'stock_qty', 'unit', 'cost_per_unit'];
+        if ($missing = array_diff($required, $headerMap)) {
+            return redirect()
+                ->route('print.materials.index')
+                ->with('csv_errors', ['Kolom wajib tidak lengkap: ' . implode(', ', $missing)]);
+        }
+
+        $created = 0;
+        $updated = 0;
+        $errors = [];
+        $rowNumber = 1;
+
+        foreach (array_slice($rows, 1) as $row) {
+            $rowNumber++;
+
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $data = [];
+            foreach ($headerMap as $index => $key) {
+                if ($key === '') {
+                    continue;
+                }
+
+                $value = $row[$index] ?? null;
+                $data[$key] = is_string($value) ? trim($value) : $value;
+            }
+
+            if ($this->isEmptyRow($data)) {
+                continue;
+            }
+
+            $validator = Validator::make($data, [
+                'name' => ['required', 'string', 'max:255'],
+                'material_type' => ['required', 'string', 'max:255'],
+                'width_cm' => ['nullable', 'numeric', 'min:0'],
+                'length_cm' => ['nullable', 'numeric', 'min:0'],
+                'stock_qty' => ['required', 'numeric', 'min:0'],
+                'unit' => ['required', 'in:meter,lembar,roll'],
+                'cost_per_unit' => ['required', 'numeric', 'min:0'],
+            ]);
+
+            if ($validator->fails()) {
+                $errors[] = "Baris {$rowNumber}: " . implode(', ', $validator->errors()->all());
+
+                continue;
+            }
+
+            $validated = $validator->validated();
+            $material = PrintMaterial::where('name', $validated['name'])
+                ->where('material_type', $validated['material_type'])
+                ->first();
+
+            if ($material) {
+                $material->update($validated);
+                $updated++;
+            } else {
+                PrintMaterial::create($validated);
+                $created++;
+            }
+        }
+
+        if ($created === 0 && $updated === 0 && ! empty($errors)) {
+            return redirect()
+                ->route('print.materials.index')
+                ->with('csv_errors', $errors);
+        }
+
+        $message = "Import bahan print selesai. {$created} dibuat, {$updated} diperbarui.";
+
+        return redirect()
+            ->route('print.materials.index')
+            ->with('csv_success', $message)
+            ->with('csv_errors', $errors);
+    }
+
+    public function downloadMaterialTemplate(string $format)
+    {
+        $headers = ['name', 'material_type', 'width_cm', 'length_cm', 'stock_qty', 'unit', 'cost_per_unit'];
+        $example = ['Flexi China', 'Banner', '125', '5000', '3', 'roll', '350000'];
+
+        if ($format === 'csv') {
+            return response()->streamDownload(function () use ($headers, $example) {
+                $handle = fopen('php://output', 'w');
+                fputcsv($handle, $headers);
+                fputcsv($handle, $example);
+                fclose($handle);
+            }, 'Template_Material_Print.csv', [
+                'Content-Type' => 'text/csv',
+            ]);
+        }
+
+        if ($format === 'xlsx') {
+            return response()->streamDownload(function () use ($headers, $example) {
+                $spreadsheet = new Spreadsheet();
+                $sheet = $spreadsheet->getActiveSheet();
+                $sheet->fromArray([$headers, $example], null, 'A1');
+
+                $writer = new Xlsx($spreadsheet);
+                $writer->save('php://output');
+            }, 'Template_Material_Print.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        }
+
+        abort(404);
     }
 
     public function orders(): View
