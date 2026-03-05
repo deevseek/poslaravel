@@ -108,7 +108,10 @@
                         </a>
                     @endpermission
                 @endfeature
-
+                
+                    <div class="space-y-2">
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
+                    <div class="space-y-1">
                 @feature('print')
                     @permission('print.manage')
                         <a href="{{ route('print.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.dashboard') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
