@@ -109,7 +109,7 @@ Route::prefix('v1')->group(function (): void {
 });
 
 
-Route::prefix('print')->middleware('api.token')->group(function (): void {
+Route::prefix('print')->middleware(['api.token', 'feature:print', 'can:print.manage'])->group(function (): void {
     Route::get('orders', [ApiPrintOrderController::class, 'index']);
     Route::post('orders', [ApiPrintOrderController::class, 'store']);
     Route::get('materials', [ApiPrintMaterialController::class, 'index']);
