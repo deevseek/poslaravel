@@ -28,6 +28,10 @@ use App\Http\Controllers\Api\TransactionItemController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WarrantyClaimController;
 use App\Http\Controllers\Api\WarrantyController;
+use App\Http\Controllers\Api\Print\PrintMaterialController as ApiPrintMaterialController;
+use App\Http\Controllers\Api\Print\PrintOrderController as ApiPrintOrderController;
+use App\Http\Controllers\Api\Print\PrintProductController as ApiPrintProductController;
+use App\Http\Controllers\Api\Print\PrintReportController as ApiPrintReportController;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\TenantRegistrationController;
 use App\Tenancy\Middleware\InitializeTenant;
@@ -102,4 +106,15 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('warranty-claims', WarrantyClaimController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         });
     });
+});
+
+
+Route::prefix('print')->middleware('api.token')->group(function (): void {
+    Route::get('orders', [ApiPrintOrderController::class, 'index']);
+    Route::post('orders', [ApiPrintOrderController::class, 'store']);
+    Route::get('materials', [ApiPrintMaterialController::class, 'index']);
+    Route::post('materials', [ApiPrintMaterialController::class, 'store']);
+    Route::get('products', [ApiPrintProductController::class, 'index']);
+    Route::post('products', [ApiPrintProductController::class, 'store']);
+    Route::get('reports', [ApiPrintReportController::class, 'index']);
 });

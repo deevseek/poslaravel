@@ -1,0 +1,265 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Customer;
+use App\Models\Finance;
+use App\Models\InkProfile;
+use App\Models\PrintMaterial;
+use App\Models\PrintOrder;
+use App\Models\PrintProduct;
+use App\Models\StockMovement;
+use App\Services\PrintProduction\PrintCalculationService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class PrintProductionController extends Controller
+{
+    public function __construct(private readonly PrintCalculationService $calculator)
+    {
+    }
+
+    public function dashboard(): View
+    {
+        $today = now()->toDateString();
+        $orderToday = PrintOrder::whereDate('created_at', $today)->count();
+        $orderProcess = PrintOrder::whereIn('status', ['design', 'production', 'printing', 'finishing'])->count();
+        $orderDone = PrintOrder::where('status', PrintOrder::STATUS_COMPLETED)->count();
+        $lowMaterials = PrintMaterial::where('stock_qty', '<=', 10)->orderBy('stock_qty')->take(5)->get();
+        $estimatedProfit = (float) PrintOrder::where('status', PrintOrder::STATUS_COMPLETED)->sum('profit');
+
+        return view('print.dashboard', compact('orderToday', 'orderProcess', 'orderDone', 'lowMaterials', 'estimatedProfit'));
+    }
+
+    public function products(): View
+    {
+        $products = PrintProduct::latest()->paginate(10);
+
+        return view('print.products.index', compact('products'));
+    }
+
+    public function storeProduct(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255'],
+            'material_type' => ['nullable', 'string', 'max:255'],
+            'ink_type' => ['nullable', 'string', 'max:255'],
+            'base_price' => ['required', 'numeric', 'min:0'],
+            'minimum_order' => ['required', 'integer', 'min:1'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $data['is_active'] = (bool) ($data['is_active'] ?? true);
+        PrintProduct::create($data);
+
+        return back()->with('success', 'Produk print berhasil ditambahkan.');
+    }
+
+    public function materials(): View
+    {
+        $materials = PrintMaterial::with(['supplier', 'inventoryProduct'])->latest()->paginate(10);
+
+        return view('print.materials.index', [
+            'materials' => $materials,
+            'suppliers' => \App\Models\Supplier::orderBy('name')->get(),
+            'inventoryProducts' => \App\Models\Product::orderBy('name')->get(),
+        ]);
+    }
+
+    public function storeMaterial(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'material_type' => ['required', 'string', 'max:255'],
+            'width_cm' => ['nullable', 'numeric', 'min:0'],
+            'length_cm' => ['nullable', 'numeric', 'min:0'],
+            'stock_qty' => ['required', 'numeric', 'min:0'],
+            'unit' => ['required', 'in:meter,lembar,roll'],
+            'cost_per_unit' => ['required', 'numeric', 'min:0'],
+            'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'inventory_product_id' => ['nullable', 'exists:products,id'],
+        ]);
+
+        PrintMaterial::create($data);
+
+        return back()->with('success', 'Bahan print berhasil ditambahkan.');
+    }
+
+    public function orders(): View
+    {
+        $orders = PrintOrder::with(['customer', 'product', 'material', 'inkProfile'])->latest()->paginate(10);
+
+        return view('print.orders.index', [
+            'orders' => $orders,
+            'customers' => Customer::orderBy('name')->get(),
+            'products' => PrintProduct::where('is_active', true)->orderBy('name')->get(),
+            'materials' => PrintMaterial::orderBy('name')->get(),
+            'inkProfiles' => InkProfile::orderBy('printer_type')->get(),
+        ]);
+    }
+
+    public function storeOrder(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'customer_id' => ['nullable', 'exists:customers,id'],
+            'product_id' => ['required', 'exists:print_products,id'],
+            'width' => ['required', 'numeric', 'gt:0'],
+            'height' => ['required', 'numeric', 'gt:0'],
+            'unit' => ['required', 'in:mm,cm,m'],
+            'qty' => ['required', 'integer', 'min:1'],
+            'material_id' => ['nullable', 'exists:print_materials,id'],
+            'ink_profile_id' => ['nullable', 'exists:ink_profiles,id'],
+            'finishing_cost' => ['nullable', 'numeric', 'min:0'],
+            'operator_cost' => ['nullable', 'numeric', 'min:0'],
+            'selling_price' => ['nullable', 'numeric', 'min:0'],
+            'status' => ['nullable', 'in:draft,design,production,printing,finishing,completed,cancelled'],
+        ]);
+
+        $product = PrintProduct::findOrFail($data['product_id']);
+        $material = isset($data['material_id']) ? PrintMaterial::find($data['material_id']) : null;
+        $inkProfile = isset($data['ink_profile_id']) ? InkProfile::find($data['ink_profile_id']) : null;
+
+        $area = $this->calculator->areaM2((float) $data['width'], (float) $data['height'], $data['unit'], (int) $data['qty']);
+        $materialUsage = $this->calculator->materialLengthNeeded($area, $material);
+        $materialCost = round($materialUsage * (float) ($material->cost_per_unit ?? 0), 2);
+        $ink = $this->calculator->inkUsage($area, $inkProfile);
+        $finishing = (float) ($data['finishing_cost'] ?? 0);
+        $operator = (float) ($data['operator_cost'] ?? 0);
+        $productionCost = $this->calculator->productionCost($materialCost, $ink['ink_cost'], $finishing, $operator);
+        $selling = (float) ($data['selling_price'] ?? ($area * (float) $product->base_price));
+
+        $order = PrintOrder::create([
+            ...$data,
+            'order_number' => 'PRN-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
+            'status' => $data['status'] ?? PrintOrder::STATUS_DRAFT,
+            'total_area' => $area,
+            'total_material_usage' => $materialUsage,
+            'estimated_ink_usage' => $ink['ink_usage'],
+            'material_cost' => $materialCost,
+            'ink_cost' => $ink['ink_cost'],
+            'finishing_cost' => $finishing,
+            'operator_cost' => $operator,
+            'production_cost' => $productionCost,
+            'selling_price' => $selling,
+            'profit' => round($selling - $productionCost, 2),
+            'items_per_sheet' => $this->resolveItemsPerSheet($material, (float) $data['width'], (float) $data['height'], $data['unit']),
+        ]);
+
+        if ($order->status === PrintOrder::STATUS_PRODUCTION) {
+            $this->consumeStock($order);
+        }
+
+        if ($order->status === PrintOrder::STATUS_COMPLETED) {
+            $this->recordFinanceIncome($order);
+        }
+
+        return back()->with('success', 'Order print berhasil dibuat.');
+    }
+
+    public function updateStatus(Request $request, PrintOrder $printOrder): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:draft,design,production,printing,finishing,completed,cancelled'],
+        ]);
+
+        $previousStatus = $printOrder->status;
+        $printOrder->update(['status' => $validated['status']]);
+
+        if ($validated['status'] === PrintOrder::STATUS_PRODUCTION && $previousStatus !== PrintOrder::STATUS_PRODUCTION) {
+            $this->consumeStock($printOrder);
+        }
+
+        if ($validated['status'] === PrintOrder::STATUS_COMPLETED && $previousStatus !== PrintOrder::STATUS_COMPLETED) {
+            $this->recordFinanceIncome($printOrder);
+        }
+
+        return back()->with('success', 'Status order berhasil diperbarui.');
+    }
+
+    public function reports(): View
+    {
+        $orders = PrintOrder::with(['product', 'material'])->latest()->get();
+
+        return view('print.reports.index', [
+            'orders' => $orders,
+            'productionCount' => $orders->count(),
+            'materialUsage' => (float) $orders->sum('total_material_usage'),
+            'inkUsage' => (float) $orders->sum('estimated_ink_usage'),
+            'profit' => (float) $orders->sum('profit'),
+            'turnover' => (float) $orders->sum('selling_price'),
+        ]);
+    }
+
+    private function consumeStock(PrintOrder $order): void
+    {
+        DB::transaction(function () use ($order): void {
+            $order->loadMissing(['material.inventoryProduct']);
+            $material = $order->material;
+
+            if (! $material || $order->total_material_usage <= 0) {
+                return;
+            }
+
+            $material->stock_qty = max(0, (float) $material->stock_qty - (float) $order->total_material_usage);
+            $material->save();
+
+            if ($material->inventoryProduct) {
+                StockMovement::create([
+                    'product_id' => $material->inventoryProduct->id,
+                    'print_material_id' => $material->id,
+                    'print_order_id' => $order->id,
+                    'type' => StockMovement::TYPE_OUT,
+                    'source' => 'print_production',
+                    'movement_type' => StockMovement::MOVEMENT_TYPE_PRODUCTION_USAGE,
+                    'reference' => $order->id,
+                    'quantity' => (int) ceil($order->total_material_usage),
+                    'note' => 'Pemakaian bahan produksi percetakan ' . $order->order_number,
+                ]);
+            }
+        });
+    }
+
+    private function recordFinanceIncome(PrintOrder $order): void
+    {
+        $exists = Finance::where('source', 'print_production')
+            ->where('reference_id', $order->id)
+            ->where('reference_type', PrintOrder::class)
+            ->exists();
+
+        if ($exists) {
+            return;
+        }
+
+        Finance::create([
+            'type' => 'income',
+            'category' => 'Pendapatan Percetakan',
+            'nominal' => $order->selling_price,
+            'note' => 'Pendapatan Percetakan - ' . $order->order_number,
+            'recorded_at' => now()->toDateString(),
+            'reference_id' => $order->id,
+            'reference_type' => PrintOrder::class,
+            'source' => 'print_production',
+            'impact_cash' => true,
+            'created_by' => auth()->id(),
+        ]);
+    }
+
+    private function resolveItemsPerSheet(?PrintMaterial $material, float $width, float $height, string $unit): ?int
+    {
+        if (! $material || $material->unit !== 'lembar' || ! $material->width_cm || ! $material->length_cm) {
+            return null;
+        }
+
+        $nesting = $this->calculator->simpleNesting(
+            (float) $material->width_cm,
+            (float) $material->length_cm,
+            $unit === 'm' ? $width * 100 : ($unit === 'mm' ? $width / 10 : $width),
+            $unit === 'm' ? $height * 100 : ($unit === 'mm' ? $height / 10 : $height)
+        );
+
+        return $nesting['total_per_sheet'];
+    }
+}
