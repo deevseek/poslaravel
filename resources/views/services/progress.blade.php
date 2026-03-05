@@ -14,9 +14,7 @@
     <main class="min-h-screen bg-slate-50 px-4 py-10">
         @php
             $serviceReceivedAt = $service->received_at ?? $service->created_at;
-            $serviceDays = $serviceReceivedAt
-                ? $serviceReceivedAt->copy()->startOfDay()->diffInDays(now()->startOfDay())
-                : null;
+            $serviceDays = $service->serviceDurationDays();
         @endphp
 
         <div class="mx-auto max-w-2xl space-y-6">
