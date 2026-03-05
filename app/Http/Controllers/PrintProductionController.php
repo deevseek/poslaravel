@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Customer;
 use App\Models\Finance;
 use App\Models\InkProfile;
@@ -13,10 +14,14 @@ use App\Services\PrintProduction\PrintCalculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PrintProductionController extends Controller
 {
+    use CsvXlsxImportTrait;
+
     public function __construct(private readonly PrintCalculationService $calculator)
     {
     }
@@ -56,6 +61,125 @@ class PrintProductionController extends Controller
         PrintProduct::create($data);
 
         return back()->with('success', 'Produk print berhasil ditambahkan.');
+    }
+
+    public function importProductCsv(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
+        ]);
+
+        try {
+            $rows = $this->readSpreadsheetFile($request->file('csv'));
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('print.products.index')
+                ->with('csv_errors', ['Gagal membaca file: ' . $e->getMessage()]);
+        }
+
+        if (empty($rows) || ! is_array($rows[0] ?? null)) {
+            return redirect()
+                ->route('print.products.index')
+                ->with('csv_errors', ['Header tidak ditemukan atau file kosong.']);
+        }
+
+        $headerMap = array_map(function ($header) {
+            return match ($this->normalizeCsvHeader((string) $header)) {
+                'nama' => 'name',
+                'kategori' => 'category',
+                'tipe_material' => 'material_type',
+                'jenis_material' => 'material_type',
+                'tipe_tinta' => 'ink_type',
+                'jenis_tinta' => 'ink_type',
+                'harga_dasar' => 'base_price',
+                'min_order', 'minimum_pesanan' => 'minimum_order',
+                'aktif' => 'is_active',
+                default => $this->normalizeCsvHeader((string) $header),
+            };
+        }, $rows[0]);
+
+        $required = ['name', 'category', 'base_price', 'minimum_order'];
+        if ($missing = array_diff($required, $headerMap)) {
+            return redirect()
+                ->route('print.products.index')
+                ->with('csv_errors', ['Kolom wajib tidak lengkap: ' . implode(', ', $missing)]);
+        }
+
+        $created = 0;
+        $updated = 0;
+        $errors = [];
+        $rowNumber = 1;
+
+        foreach (array_slice($rows, 1) as $row) {
+            $rowNumber++;
+
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $data = [];
+            foreach ($headerMap as $index => $key) {
+                if ($key === '') {
+                    continue;
+                }
+
+                $value = $row[$index] ?? null;
+                $data[$key] = is_string($value) ? trim($value) : $value;
+            }
+
+            if ($this->isEmptyRow($data)) {
+                continue;
+            }
+
+            if (isset($data['is_active'])) {
+                $data['is_active'] = filter_var($data['is_active'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+                $data['is_active'] = $data['is_active'] ?? true;
+            }
+
+            $validator = Validator::make($data, [
+                'name' => ['required', 'string', 'max:255'],
+                'category' => ['required', 'string', 'max:255'],
+                'material_type' => ['nullable', 'string', 'max:255'],
+                'ink_type' => ['nullable', 'string', 'max:255'],
+                'base_price' => ['required', 'numeric', 'min:0'],
+                'minimum_order' => ['required', 'integer', 'min:1'],
+                'is_active' => ['nullable', 'boolean'],
+            ]);
+
+            if ($validator->fails()) {
+                $errors[] = "Baris {$rowNumber}: " . implode(', ', $validator->errors()->all());
+
+                continue;
+            }
+
+            $validated = $validator->validated();
+            $validated['is_active'] = (bool) ($validated['is_active'] ?? true);
+
+            $product = PrintProduct::where('name', $validated['name'])
+                ->where('category', $validated['category'])
+                ->first();
+
+            if ($product) {
+                $product->update($validated);
+                $updated++;
+            } else {
+                PrintProduct::create($validated);
+                $created++;
+            }
+        }
+
+        if ($created === 0 && $updated === 0 && ! empty($errors)) {
+            return redirect()
+                ->route('print.products.index')
+                ->with('csv_errors', $errors);
+        }
+
+        $message = "Import produk percetakan selesai. {$created} dibuat, {$updated} diperbarui.";
+
+        return redirect()
+            ->route('print.products.index')
+            ->with('csv_success', $message)
+            ->with('csv_errors', $errors);
     }
 
     public function materials(): View
@@ -261,5 +385,26 @@ class PrintProductionController extends Controller
         );
 
         return $nesting['total_per_sheet'];
+    }
+
+    private function normalizeCsvHeader(string $header): string
+    {
+        return Str::of($header)
+            ->lower()
+            ->trim()
+            ->replace([' ', '-'], '_')
+            ->replaceMatches('/[^a-z0-9_]/', '')
+            ->toString();
+    }
+
+    private function isEmptyRow(array $data): bool
+    {
+        foreach ($data as $value) {
+            if ($value !== null && $value !== '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
