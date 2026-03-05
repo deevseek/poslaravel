@@ -1,5 +1,10 @@
 <x-app-layout title="Master Produk Print">
-    <h1 class="mb-4 text-2xl font-semibold">Print Product Master</h1>
+    <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <h1 class="text-2xl font-semibold">Print Product Master</h1>
+        <a href="{{ asset('Template_Produk_Percetakan.csv') }}" download class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
+            Download Template Produk Percetakan (CSV)
+        </a>
+    </div>
     <form action="{{ route('print.products.store') }}" method="POST" class="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-white p-4 shadow md:grid-cols-3">
         @csrf
         <input name="name" placeholder="Nama" class="rounded border-gray-300" required>
