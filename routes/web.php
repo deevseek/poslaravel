@@ -263,6 +263,10 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::post('print/products/import', [PrintProductionController::class, 'importProductCsv'])->name('print.products.import');
         Route::get('print/materials', [PrintProductionController::class, 'materials'])->name('print.materials.index');
         Route::post('print/materials', [PrintProductionController::class, 'storeMaterial'])->name('print.materials.store');
+        Route::post('print/materials/import', [PrintProductionController::class, 'importMaterialCsv'])->name('print.materials.import');
+        Route::get('print/materials/template/{format}', [PrintProductionController::class, 'downloadMaterialTemplate'])
+            ->whereIn('format', ['csv', 'xlsx'])
+            ->name('print.materials.template');
         Route::get('print/orders', [PrintProductionController::class, 'orders'])->name('print.orders.index');
         Route::post('print/orders', [PrintProductionController::class, 'storeOrder'])->name('print.orders.store');
         Route::patch('print/orders/{printOrder}/status', [PrintProductionController::class, 'updateStatus'])->name('print.orders.status');
