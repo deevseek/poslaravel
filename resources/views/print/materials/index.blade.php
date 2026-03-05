@@ -1,5 +1,5 @@
-<x-app-layout title="Material Print">
-    <h1 class="mb-4 text-2xl font-semibold">Material / Bahan Print</h1>
+<x-app-layout title="Material Percetakan">
+    <h1 class="mb-4 text-2xl font-semibold">Bahan & Material Percetakan</h1>
 
     @if (session('csv_success'))
         <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
