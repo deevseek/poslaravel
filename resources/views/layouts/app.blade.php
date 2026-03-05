@@ -119,6 +119,20 @@
         </div>
     </div>
 
+    <div id="app-global-loading" class="pointer-events-none fixed inset-0 z-[95] hidden items-center justify-center px-4">
+        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
+        <div class="relative flex w-full max-w-sm items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xl">
+            <svg class="h-6 w-6 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-90" fill="currentColor" d="M12 2a10 10 0 0 1 10 10h-4a6 6 0 0 0-6-6V2z"></path>
+            </svg>
+            <div>
+                <p class="text-sm font-semibold text-slate-900">Sedang memproses data...</p>
+                <p class="text-xs text-slate-500">Mohon tunggu sebentar, jangan tutup halaman ini.</p>
+            </div>
+        </div>
+    </div>
+
     
 <script>
         (() => {
@@ -131,8 +145,22 @@
             const cancelBtn = document.getElementById('app-modern-dialog-cancel');
             const iconEl = document.getElementById('app-modern-dialog-icon');
             const overlayEl = modal.querySelector('[data-overlay]');
+            const globalLoading = document.getElementById('app-global-loading');
 
             let resolver = null;
+            let submitLock = false;
+
+            const setLoadingState = (isLoading) => {
+                if (!globalLoading) return;
+
+                globalLoading.classList.toggle('hidden', !isLoading);
+                globalLoading.classList.toggle('flex', isLoading);
+                globalLoading.classList.toggle('pointer-events-none', !isLoading);
+
+                document.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((button) => {
+                    button.disabled = isLoading;
+                });
+            };
 
             const closeDialog = (result = false) => {
                 modal.classList.add('hidden', 'pointer-events-none');
@@ -198,6 +226,10 @@
 
                 if (isConfirmed) {
                     form.dataset.confirmBypass = '1';
+                    if (!submitLock) {
+                        submitLock = true;
+                        setLoadingState(true);
+                    }
                     if (typeof form.requestSubmit === 'function') {
                         form.requestSubmit(event.submitter || undefined);
                     } else {
@@ -213,6 +245,17 @@
                     });
                 }
             }, true);
+
+            document.addEventListener('submit', (event) => {
+                const form = event.target;
+                if (!(form instanceof HTMLFormElement) || event.defaultPrevented || submitLock) return;
+
+                const formMethod = (form.getAttribute('method') || 'get').toLowerCase();
+                if (formMethod === 'get') return;
+
+                submitLock = true;
+                setLoadingState(true);
+            }, false);
 
             document.addEventListener('click', async (event) => {
                 const trigger = event.target.closest('a[data-confirm]');
