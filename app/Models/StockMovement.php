@@ -11,12 +11,16 @@ class StockMovement extends Model
 
     public const TYPE_IN = 'in';
     public const TYPE_OUT = 'out';
+    public const MOVEMENT_TYPE_PRODUCTION_USAGE = 'production_usage';
 
     protected $fillable = [
         'product_id',
+        'print_material_id',
         'type',
         'source',
+        'movement_type',
         'reference',
+        'print_order_id',
         'quantity',
         'note',
     ];
@@ -51,6 +55,16 @@ class StockMovement extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function printMaterial()
+    {
+        return $this->belongsTo(PrintMaterial::class);
+    }
+
+    public function printOrder()
+    {
+        return $this->belongsTo(PrintOrder::class);
     }
 
     protected function applyStockChange(string $type, int $quantity): void

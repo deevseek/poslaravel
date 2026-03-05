@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Services\PrintProduction;
+
+use App\Models\InkProfile;
+use App\Models\PrintMaterial;
+
+class PrintCalculationService
+{
+    public function areaM2(float $width, float $height, string $unit, int $qty): float
+    {
+        [$widthCm, $heightCm] = $this->toCentimeters($width, $height, $unit);
+
+        return round(($widthCm / 100) * ($heightCm / 100) * $qty, 4);
+    }
+
+    public function materialLengthNeeded(float $areaM2, ?PrintMaterial $material): float
+    {
+        if (! $material || ! $material->width_cm) {
+            return 0;
+        }
+
+        $rollWidthMeter = (float) $material->width_cm / 100;
+        if ($rollWidthMeter <= 0) {
+            return 0;
+        }
+
+        return round($areaM2 / $rollWidthMeter, 4);
+    }
+
+    public function simpleNesting(float $sheetWidthCm, float $sheetHeightCm, float $itemWidthCm, float $itemHeightCm): array
+    {
+        if ($itemWidthCm <= 0 || $itemHeightCm <= 0) {
+            return ['items_per_row' => 0, 'items_per_col' => 0, 'total_per_sheet' => 0];
+        }
+
+        $itemsPerRow = (int) floor($sheetWidthCm / $itemWidthCm);
+        $itemsPerCol = (int) floor($sheetHeightCm / $itemHeightCm);
+
+        return [
+            'items_per_row' => $itemsPerRow,
+            'items_per_col' => $itemsPerCol,
+            'total_per_sheet' => $itemsPerRow * $itemsPerCol,
+        ];
+    }
+
+    public function inkUsage(float $areaM2, ?InkProfile $inkProfile): array
+    {
+        if (! $inkProfile) {
+            return ['ink_usage' => 0, 'ink_cost' => 0];
+        }
+
+        $usage = round($areaM2 * (float) $inkProfile->ink_ml_per_m2, 4);
+        $cost = round($usage * (float) $inkProfile->cost_per_ml, 2);
+
+        return [
+            'ink_usage' => $usage,
+            'ink_cost' => $cost,
+        ];
+    }
+
+    public function productionCost(float $materialCost, float $inkCost, float $finishingCost, float $operatorCost): float
+    {
+        return round($materialCost + $inkCost + $finishingCost + $operatorCost, 2);
+    }
+
+    private function toCentimeters(float $width, float $height, string $unit): array
+    {
+        return match ($unit) {
+            'mm' => [$width / 10, $height / 10],
+            'm' => [$width * 100, $height * 100],
+            default => [$width, $height],
+        };
+    }
+}
