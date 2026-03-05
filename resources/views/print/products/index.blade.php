@@ -1,6 +1,6 @@
-<x-app-layout title="Master Produk Print">
+<x-app-layout title="Produk Percetakan">
     <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <h1 class="text-2xl font-semibold">Print Product Master</h1>
+        <h1 class="text-2xl font-semibold">Produk Percetakan</h1>
         <a href="{{ asset('Template_Produk_Percetakan.csv') }}" download class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
             Download Template Produk Percetakan (CSV)
         </a>

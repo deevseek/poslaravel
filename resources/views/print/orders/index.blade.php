@@ -1,5 +1,5 @@
-<x-app-layout title="Order Percetakan">
-    <h1 class="mb-4 text-2xl font-semibold">Print Orders</h1>
+<x-app-layout title="Pesanan Percetakan">
+    <h1 class="mb-4 text-2xl font-semibold">Pesanan Percetakan</h1>
     <div class="mb-3 text-sm">Workflow: Order Masuk → Design → Production → Printing → Finishing → Completed</div>
     <form action="{{ route('print.orders.store') }}" method="POST" class="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-white p-4 shadow md:grid-cols-4">
         @csrf
