@@ -14,6 +14,7 @@ use App\Services\PrintProduction\PrintCalculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -57,9 +58,40 @@ class PrintProductionController extends Controller
 
     public function products(): View
     {
-        $products = PrintProduct::latest()->paginate(10);
+        $search = trim((string) request('search'));
+        $category = trim((string) request('category'));
 
-        return view('print.products.index', compact('products'));
+        $query = PrintProduct::query();
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('material_type', 'like', "%{$search}%")
+                    ->orWhere('ink_type', 'like', "%{$search}%");
+            });
+        }
+
+        if ($category !== '') {
+            $query->where('category', $category);
+        }
+
+        $products = $query->latest()->paginate(10)->withQueryString();
+
+        $products->getCollection()->transform(function (PrintProduct $product): PrintProduct {
+            $material = $product->material_type ?: 'material standar';
+            $ink = $product->ink_type ?: 'tinta standar';
+            $product->ui_description = sprintf('%s untuk printing %s.', $material, $ink);
+
+            return $product;
+        });
+
+        $categories = PrintProduct::query()
+            ->select('category')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        return view('print.products.index', compact('products', 'search', 'category', 'categories'));
     }
 
     public function storeProduct(Request $request): RedirectResponse
@@ -72,12 +104,46 @@ class PrintProductionController extends Controller
             'base_price' => ['required', 'numeric', 'min:0'],
             'minimum_order' => ['required', 'integer', 'min:1'],
             'is_active' => ['nullable', 'boolean'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
+        if (! Schema::hasColumn('print_products', 'description')) {
+            unset($data['description']);
+        }
         PrintProduct::create($data);
 
         return back()->with('success', 'Produk print berhasil ditambahkan.');
+    }
+
+    public function updateProduct(Request $request, PrintProduct $printProduct): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255'],
+            'material_type' => ['nullable', 'string', 'max:255'],
+            'ink_type' => ['nullable', 'string', 'max:255'],
+            'base_price' => ['required', 'numeric', 'min:0'],
+            'minimum_order' => ['required', 'integer', 'min:1'],
+            'is_active' => ['nullable', 'boolean'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $data['is_active'] = (bool) ($data['is_active'] ?? false);
+        if (! Schema::hasColumn('print_products', 'description')) {
+            unset($data['description']);
+        }
+
+        $printProduct->update($data);
+
+        return back()->with('success', 'Produk print berhasil diperbarui.');
+    }
+
+    public function destroyProduct(PrintProduct $printProduct): RedirectResponse
+    {
+        $printProduct->delete();
+
+        return back()->with('success', 'Produk print berhasil dihapus.');
     }
 
     public function importProductCsv(Request $request): RedirectResponse

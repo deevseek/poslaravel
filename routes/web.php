@@ -260,6 +260,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('print/dashboard', [PrintProductionController::class, 'dashboard'])->name('print.dashboard');
         Route::get('print/products', [PrintProductionController::class, 'products'])->name('print.products.index');
         Route::post('print/products', [PrintProductionController::class, 'storeProduct'])->name('print.products.store');
+        Route::put('print/products/{printProduct}', [PrintProductionController::class, 'updateProduct'])->name('print.products.update');
+        Route::delete('print/products/{printProduct}', [PrintProductionController::class, 'destroyProduct'])->name('print.products.destroy');
         Route::post('print/products/import', [PrintProductionController::class, 'importProductCsv'])->name('print.products.import');
         Route::get('print/materials', [PrintProductionController::class, 'materials'])->name('print.materials.index');
         Route::post('print/materials', [PrintProductionController::class, 'storeMaterial'])->name('print.materials.store');

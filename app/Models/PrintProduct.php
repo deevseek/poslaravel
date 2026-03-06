@@ -18,6 +18,7 @@ class PrintProduct extends Model
         'base_price',
         'minimum_order',
         'is_active',
+        'description',
     ];
 
     protected $casts = [
