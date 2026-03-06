@@ -662,6 +662,27 @@ class PrintProductionController extends Controller
         return back()->with('success', 'Status order berhasil diperbarui.');
     }
 
+    public function destroyOrder(PrintOrder $printOrder): RedirectResponse
+    {
+        if (StockMovement::where('print_order_id', $printOrder->id)->exists()) {
+            return back()->with('error', 'Order tidak bisa dihapus karena sudah memiliki riwayat pemakaian stok.');
+        }
+
+        $hasFinanceRecord = Finance::query()
+            ->where('source', 'print_production')
+            ->where('reference_id', $printOrder->id)
+            ->where('reference_type', PrintOrder::class)
+            ->exists();
+
+        if ($hasFinanceRecord) {
+            return back()->with('error', 'Order tidak bisa dihapus karena sudah tercatat di keuangan.');
+        }
+
+        $printOrder->delete();
+
+        return back()->with('success', 'Order print berhasil dihapus.');
+    }
+
     public function showOrder(PrintOrder $printOrder): View
     {
         $printOrder->loadMissing(['customer', 'product', 'material']);

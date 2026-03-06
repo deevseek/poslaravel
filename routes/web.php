@@ -276,6 +276,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::post('print/orders', [PrintProductionController::class, 'storeOrder'])->name('print.orders.store');
         Route::get('print/orders/{printOrder}', [PrintProductionController::class, 'showOrder'])->name('print.orders.show');
         Route::patch('print/orders/{printOrder}/status', [PrintProductionController::class, 'updateStatus'])->name('print.orders.status');
+        Route::delete('print/orders/{printOrder}', [PrintProductionController::class, 'destroyOrder'])->name('print.orders.destroy');
         Route::get('print/reports', [PrintProductionController::class, 'reports'])->name('print.reports.index');
         Route::get('print/settings', [PrintProductionController::class, 'settings'])->name('print.settings.index');
         Route::post('print/settings', [PrintProductionController::class, 'updateSettings'])->name('print.settings.update');

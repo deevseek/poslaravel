@@ -187,6 +187,11 @@
                                             </select>
                                             <button class="rounded bg-blue-600 px-2 py-1 text-xs text-white">Update</button>
                                         </form>
+                                        <form method="POST" action="{{ route('print.orders.destroy', $order) }}" onsubmit="return confirm('Hapus order ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="rounded bg-rose-600 px-2 py-1 text-xs text-white hover:bg-rose-700">Hapus</button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
