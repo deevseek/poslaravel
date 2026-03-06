@@ -9,6 +9,7 @@ use App\Models\InkProfile;
 use App\Models\PrintMaterial;
 use App\Models\PrintOrder;
 use App\Models\PrintProduct;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Services\PrintProduction\PrintCalculationService;
 use Illuminate\Http\RedirectResponse;
@@ -562,6 +563,7 @@ class PrintProductionController extends Controller
             'inkProfiles' => InkProfile::orderBy('printer_type')->get(),
             'statusOptions' => $this->statusOptions(),
             'statusClasses' => $this->statusClasses(),
+            'printPricingSettings' => $this->printPricingSettings(),
         ]);
     }
 
@@ -586,10 +588,12 @@ class PrintProductionController extends Controller
         $material = isset($data['material_id']) ? PrintMaterial::find($data['material_id']) : null;
         $inkProfile = isset($data['ink_profile_id']) ? InkProfile::find($data['ink_profile_id']) : null;
 
+        $pricingSettings = $this->printPricingSettings();
         $finishing = (float) ($data['finishing_cost'] ?? 0);
-        $operator = (float) ($data['operator_cost'] ?? 0);
+        $operator = (float) ($data['operator_cost'] ?? $pricingSettings['default_operator_cost']);
         $area = $this->calculator->areaM2((float) $data['width'], (float) $data['height'], $data['unit'], (int) $data['qty']);
-        $selling = (float) ($data['selling_price'] ?? ($area * (float) $product->base_price));
+        $sellingInput = isset($data['selling_price']) ? (float) $data['selling_price'] : null;
+        $sellingFromBase = $area * (float) $product->base_price;
         $metrics = $this->calculator->calculateOrderMetrics(
             $data['unit'] === 'm' ? (float) $data['width'] * 100 : ($data['unit'] === 'mm' ? (float) $data['width'] / 10 : (float) $data['width']),
             $data['unit'] === 'm' ? (float) $data['height'] * 100 : ($data['unit'] === 'mm' ? (float) $data['height'] / 10 : (float) $data['height']),
@@ -598,8 +602,17 @@ class PrintProductionController extends Controller
             $inkProfile,
             $finishing,
             $operator,
-            $selling
+            $sellingInput ?? $sellingFromBase
         );
+
+        if ($sellingInput === null) {
+            $metrics['selling_price'] = $this->calculator->suggestedSellingPrice(
+                (float) $metrics['production_cost'],
+                $pricingSettings['markup_percent'],
+                $pricingSettings['minimum_profit']
+            );
+            $metrics['profit'] = round((float) $metrics['selling_price'] - (float) $metrics['production_cost'], 2);
+        }
 
         $order = PrintOrder::create([
             ...$data,
@@ -741,6 +754,47 @@ class PrintProductionController extends Controller
         );
 
         return $nesting['total_per_sheet'];
+    }
+
+
+    public function settings(): View
+    {
+        return view('print.settings.index', [
+            'settings' => $this->printPricingSettings(),
+        ]);
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'markup_percent' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'minimum_profit' => ['required', 'numeric', 'min:0'],
+            'default_operator_cost' => ['required', 'numeric', 'min:0'],
+            'finishing_eyelet_cost' => ['required', 'numeric', 'min:0'],
+            'finishing_lamination_cost' => ['required', 'numeric', 'min:0'],
+            'finishing_cutting_cost' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        Setting::setValue(Setting::PRINT_PRICE_MARKUP_PERCENT, $validated['markup_percent']);
+        Setting::setValue(Setting::PRINT_MINIMUM_PROFIT, $validated['minimum_profit']);
+        Setting::setValue(Setting::PRINT_DEFAULT_OPERATOR_COST, $validated['default_operator_cost']);
+        Setting::setValue(Setting::PRINT_FINISHING_EYELET_COST, $validated['finishing_eyelet_cost']);
+        Setting::setValue(Setting::PRINT_FINISHING_LAMINATION_COST, $validated['finishing_lamination_cost']);
+        Setting::setValue(Setting::PRINT_FINISHING_CUTTING_COST, $validated['finishing_cutting_cost']);
+
+        return back()->with('success', 'Pengaturan harga percetakan berhasil diperbarui.');
+    }
+
+    private function printPricingSettings(): array
+    {
+        return [
+            'markup_percent' => Setting::getNumericValue(Setting::PRINT_PRICE_MARKUP_PERCENT) ?? 20,
+            'minimum_profit' => Setting::getNumericValue(Setting::PRINT_MINIMUM_PROFIT) ?? 10000,
+            'default_operator_cost' => Setting::getNumericValue(Setting::PRINT_DEFAULT_OPERATOR_COST) ?? 5000,
+            'finishing_eyelet_cost' => Setting::getNumericValue(Setting::PRINT_FINISHING_EYELET_COST) ?? 8000,
+            'finishing_lamination_cost' => Setting::getNumericValue(Setting::PRINT_FINISHING_LAMINATION_COST) ?? 12000,
+            'finishing_cutting_cost' => Setting::getNumericValue(Setting::PRINT_FINISHING_CUTTING_COST) ?? 5000,
+        ];
     }
 
     private function normalizeCsvHeader(string $header): string
