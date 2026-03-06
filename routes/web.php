@@ -262,6 +262,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('print/product-composition', [PrintProductionController::class, 'productComposition'])->name('print.products.composition');
         Route::post('print/products', [PrintProductionController::class, 'storeProduct'])->name('print.products.store');
         Route::post('print/products/{printProduct}/components', [PrintProductionController::class, 'storeProductComponent'])->name('print.products.components.store');
+        Route::put('print/products/components/{printProductComponent}', [PrintProductionController::class, 'updateProductComponent'])->name('print.products.components.update');
         Route::delete('print/products/components/{printProductComponent}', [PrintProductionController::class, 'destroyProductComponent'])->name('print.products.components.destroy');
         Route::put('print/products/{printProduct}', [PrintProductionController::class, 'updateProduct'])->name('print.products.update');
         Route::delete('print/products/{printProduct}', [PrintProductionController::class, 'destroyProduct'])->name('print.products.destroy');

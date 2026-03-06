@@ -579,7 +579,17 @@ class PrintProductionController extends Controller
 
     public function productComposition(): View
     {
-        $products = PrintProduct::with(['components.material'])->orderBy('name')->get();
+        $search = trim((string) request('search'));
+
+        $products = PrintProduct::with(['components.material'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($builder) use ($search) {
+                    $builder->where('name', 'like', "%{$search}%")
+                        ->orWhere('category', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->get();
 
         return view('print.products.composition', [
             'products' => $products,
@@ -594,6 +604,32 @@ class PrintProductionController extends Controller
     }
 
     public function storeProductComponent(Request $request, PrintProduct $printProduct): RedirectResponse
+    {
+        $validated = $this->validateProductComponent($request);
+
+        if ($validated instanceof RedirectResponse) {
+            return $validated;
+        }
+
+        $printProduct->components()->create($validated);
+
+        return back()->with('success', 'Komponen produk berhasil ditambahkan.');
+    }
+
+    public function updateProductComponent(Request $request, PrintProductComponent $printProductComponent): RedirectResponse
+    {
+        $validated = $this->validateProductComponent($request);
+
+        if ($validated instanceof RedirectResponse) {
+            return $validated;
+        }
+
+        $printProductComponent->update($validated);
+
+        return back()->with('success', 'Komponen produk berhasil diperbarui.');
+    }
+
+    private function validateProductComponent(Request $request): array|RedirectResponse
     {
         $validated = $request->validate([
             'component_name' => ['required', 'string', 'max:255'],
@@ -615,10 +651,10 @@ class PrintProductionController extends Controller
             }
         }
 
+        $validated['material_id'] = $validated['material_id'] ?: null;
         $validated['cost'] = (float) ($validated['cost'] ?? 0);
-        $printProduct->components()->create($validated);
 
-        return back()->with('success', 'Komponen produk berhasil ditambahkan.');
+        return $validated;
     }
 
     public function destroyProductComponent(PrintProductComponent $printProductComponent): RedirectResponse
