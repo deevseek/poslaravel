@@ -267,12 +267,62 @@ class PrintProductionController extends Controller
 
     public function materials(): View
     {
-        $materials = PrintMaterial::with(['supplier', 'inventoryProduct'])->latest()->paginate(10);
+        $search = trim((string) request('search'));
+        $materialType = trim((string) request('material_type'));
+
+        $query = PrintMaterial::with(['supplier', 'inventoryProduct'])->latest();
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($search) {
+                $builder->where('name', 'like', "%{$search}%")
+                    ->orWhere('material_type', 'like', "%{$search}%");
+
+                if (Schema::hasColumn('print_materials', 'description')) {
+                    $builder->orWhere('description', 'like', "%{$search}%");
+                }
+            });
+        }
+
+        if ($materialType !== '') {
+            $query->where('material_type', $materialType);
+        }
+
+        $materials = $query->paginate(10)->withQueryString();
+
+        $materials->getCollection()->transform(function (PrintMaterial $material): PrintMaterial {
+            $defaultMinimumStock = 10;
+            $minimumStock = Schema::hasColumn('print_materials', 'minimum_stock')
+                ? (float) ($material->minimum_stock ?? $defaultMinimumStock)
+                : $defaultMinimumStock;
+
+            $material->ui_minimum_stock = $minimumStock;
+            $material->ui_is_low_stock = (float) $material->stock_qty < $minimumStock;
+            $material->ui_length_meter = $material->length_cm
+                ? round(((float) $material->length_cm) / 100, 2)
+                : null;
+
+            if (Schema::hasColumn('print_materials', 'description')) {
+                $material->ui_description = $material->description;
+            } else {
+                $material->ui_description = null;
+            }
+
+            return $material;
+        });
+
+        $materialTypes = PrintMaterial::query()
+            ->select('material_type')
+            ->distinct()
+            ->orderBy('material_type')
+            ->pluck('material_type');
 
         return view('print.materials.index', [
             'materials' => $materials,
             'suppliers' => \App\Models\Supplier::orderBy('name')->get(),
             'inventoryProducts' => \App\Models\Product::orderBy('name')->get(),
+            'search' => $search,
+            'materialType' => $materialType,
+            'materialTypes' => $materialTypes,
         ]);
     }
 
@@ -282,17 +332,80 @@ class PrintProductionController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'material_type' => ['required', 'string', 'max:255'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
-            'length_cm' => ['nullable', 'numeric', 'min:0'],
+            'length_meter' => ['nullable', 'numeric', 'min:0'],
             'stock_qty' => ['required', 'numeric', 'min:0'],
             'unit' => ['required', 'in:meter,lembar,roll'],
             'cost_per_unit' => ['required', 'numeric', 'min:0'],
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
             'inventory_product_id' => ['nullable', 'exists:products,id'],
+            'minimum_stock' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $data['length_cm'] = isset($data['length_meter']) ? ((float) $data['length_meter'] * 100) : null;
+        unset($data['length_meter']);
+
+        if (! Schema::hasColumn('print_materials', 'minimum_stock')) {
+            unset($data['minimum_stock']);
+        }
+
+        if (! Schema::hasColumn('print_materials', 'description')) {
+            unset($data['description']);
+        }
 
         PrintMaterial::create($data);
 
         return back()->with('success', 'Bahan print berhasil ditambahkan.');
+    }
+
+    public function updateMaterial(Request $request, PrintMaterial $printMaterial): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'material_type' => ['required', 'string', 'max:255'],
+            'width_cm' => ['nullable', 'numeric', 'min:0'],
+            'length_meter' => ['nullable', 'numeric', 'min:0'],
+            'stock_qty' => ['required', 'numeric', 'min:0'],
+            'unit' => ['required', 'in:meter,lembar,roll'],
+            'cost_per_unit' => ['required', 'numeric', 'min:0'],
+            'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            'inventory_product_id' => ['nullable', 'exists:products,id'],
+            'minimum_stock' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $data['length_cm'] = isset($data['length_meter']) ? ((float) $data['length_meter'] * 100) : null;
+        unset($data['length_meter']);
+
+        if (! Schema::hasColumn('print_materials', 'minimum_stock')) {
+            unset($data['minimum_stock']);
+        }
+
+        if (! Schema::hasColumn('print_materials', 'description')) {
+            unset($data['description']);
+        }
+
+        $printMaterial->update($data);
+
+        return back()->with('success', 'Material berhasil diperbarui.');
+    }
+
+    public function destroyMaterial(PrintMaterial $printMaterial): RedirectResponse
+    {
+        $printMaterial->delete();
+
+        return back()->with('success', 'Material berhasil dihapus.');
+    }
+
+    public function addMaterialStock(Request $request, PrintMaterial $printMaterial): RedirectResponse
+    {
+        $validated = $request->validate([
+            'stock_addition' => ['required', 'numeric', 'min:0.01'],
+        ]);
+
+        $printMaterial->increment('stock_qty', (float) $validated['stock_addition']);
+
+        return back()->with('success', 'Stok material berhasil ditambahkan.');
     }
 
     public function importMaterialCsv(Request $request): RedirectResponse
