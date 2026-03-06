@@ -100,6 +100,18 @@ class PrintCalculationService
         return round($materialCost + $inkCost + $finishingCost + $operatorCost, 2);
     }
 
+
+    public function suggestedSellingPrice(float $productionCost, float $markupPercent, float $minimumProfit = 0): float
+    {
+        $markupPercent = max(0, $markupPercent);
+        $minimumProfit = max(0, $minimumProfit);
+
+        $priceWithMarkup = $productionCost + ($productionCost * ($markupPercent / 100));
+        $priceWithMinimumProfit = $productionCost + $minimumProfit;
+
+        return round(max($priceWithMarkup, $priceWithMinimumProfit), 2);
+    }
+
     private function toCentimeters(float $width, float $height, string $unit): array
     {
         return match ($unit) {

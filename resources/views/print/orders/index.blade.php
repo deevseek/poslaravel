@@ -7,6 +7,16 @@
             </div>
         </div>
 
+        <div class="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
+            <p class="font-semibold">Aturan Harga Aktif</p>
+            <p>
+                Markup: <span class="font-semibold">{{ number_format((float) $printPricingSettings['markup_percent'], 2, ',', '.') }}%</span>,
+                Minimum Profit: <span class="font-semibold">Rp {{ number_format((float) $printPricingSettings['minimum_profit'], 0, ',', '.') }}</span>,
+                Operator Default: <span class="font-semibold">Rp {{ number_format((float) $printPricingSettings['default_operator_cost'], 0, ',', '.') }}</span>.
+                <a href="{{ route('print.settings.index') }}" class="underline font-semibold">Ubah pengaturan</a>
+            </p>
+        </div>
+
         <form action="{{ route('print.orders.store') }}" method="POST" class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             @csrf
 
@@ -94,7 +104,7 @@
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Selling Price</label>
-                        <input x-model.number="sellingPrice" name="selling_price" type="number" min="0" step="0.01" class="w-full rounded-lg border-slate-300 text-sm" required>
+                        <input x-model.number="sellingPrice" name="selling_price" type="number" min="0" step="0.01" class="w-full rounded-lg border-slate-300 text-sm" :placeholder="'Otomatis: ' + currency(suggestedSellingPrice)">
                     </div>
                 </div>
             </div>
@@ -120,6 +130,7 @@
                     </div>
                     <div class="rounded-lg bg-emerald-50 p-3">
                         <p class="text-xs text-slate-500">Estimated Profit</p>
+                        <p class="mt-1 text-[11px] text-slate-500" x-text="'Harga jual dipakai: ' + currency(effectiveSellingPrice)"></p>
                         <p class="text-sm font-semibold text-emerald-700" x-text="currency(profit)"></p>
                     </div>
                 </div>
@@ -198,12 +209,12 @@
                 width: 100,
                 height: 100,
                 qty: 1,
-                sellingPrice: 0,
+                sellingPrice: null,
                 materialWidthCm: 0,
                 materialCostPerUnit: 0,
                 inkMlPerM2: 0,
                 inkCostPerMl: 0,
-                operatorCost: 5000,
+                operatorCost: Number(@js((float) $printPricingSettings['default_operator_cost'])),
                 finishings: {
                     eyelet: false,
                     lamination: false,
@@ -220,9 +231,9 @@
                     return this.areaM2 * this.inkMlPerM2;
                 },
                 get finishingCost() {
-                    return (this.finishings.eyelet ? 8000 : 0)
-                        + (this.finishings.lamination ? 12000 : 0)
-                        + (this.finishings.cutting ? 5000 : 0);
+                    return (this.finishings.eyelet ? Number(@js((float) $printPricingSettings['finishing_eyelet_cost'])) : 0)
+                        + (this.finishings.lamination ? Number(@js((float) $printPricingSettings['finishing_lamination_cost'])) : 0)
+                        + (this.finishings.cutting ? Number(@js((float) $printPricingSettings['finishing_cutting_cost'])) : 0);
                 },
                 get materialCost() {
                     return this.materialUsage * this.materialCostPerUnit;
@@ -233,8 +244,18 @@
                 get productionCost() {
                     return this.materialCost + this.inkCost + this.finishingCost + this.operatorCost;
                 },
+                get suggestedSellingPrice() {
+                    const markupPercent = Number(@js((float) $printPricingSettings['markup_percent']));
+                    const minimumProfit = Number(@js((float) $printPricingSettings['minimum_profit']));
+                    const byMarkup = this.productionCost + (this.productionCost * (markupPercent / 100));
+                    const byProfit = this.productionCost + minimumProfit;
+                    return Math.max(byMarkup, byProfit);
+                },
+                get effectiveSellingPrice() {
+                    return Number(this.sellingPrice || 0) > 0 ? Number(this.sellingPrice) : this.suggestedSellingPrice;
+                },
                 get profit() {
-                    return this.sellingPrice - this.productionCost;
+                    return this.effectiveSellingPrice - this.productionCost;
                 },
                 updateMaterialMeta(event) {
                     const selected = event.target.selectedOptions[0];
