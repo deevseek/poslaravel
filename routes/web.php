@@ -269,6 +269,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('print.materials.template');
         Route::get('print/orders', [PrintProductionController::class, 'orders'])->name('print.orders.index');
         Route::post('print/orders', [PrintProductionController::class, 'storeOrder'])->name('print.orders.store');
+        Route::get('print/orders/{printOrder}', [PrintProductionController::class, 'showOrder'])->name('print.orders.show');
         Route::patch('print/orders/{printOrder}/status', [PrintProductionController::class, 'updateStatus'])->name('print.orders.status');
         Route::get('print/reports', [PrintProductionController::class, 'reports'])->name('print.reports.index');
     });

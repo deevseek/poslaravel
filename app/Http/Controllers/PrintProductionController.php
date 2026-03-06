@@ -32,12 +32,27 @@ class PrintProductionController extends Controller
     {
         $today = now()->toDateString();
         $orderToday = PrintOrder::whereDate('created_at', $today)->count();
-        $orderProcess = PrintOrder::whereIn('status', ['design', 'production', 'printing', 'finishing'])->count();
+        $orderProcess = PrintOrder::whereIn('status', ['design', 'printing', 'finishing'])->count();
         $orderDone = PrintOrder::where('status', PrintOrder::STATUS_COMPLETED)->count();
         $lowMaterials = PrintMaterial::where('stock_qty', '<=', 10)->orderBy('stock_qty')->take(5)->get();
+        $todayRevenue = (float) PrintOrder::whereDate('created_at', $today)
+            ->where('status', PrintOrder::STATUS_COMPLETED)
+            ->sum('selling_price');
         $estimatedProfit = (float) PrintOrder::where('status', PrintOrder::STATUS_COMPLETED)->sum('profit');
+        $recentOrders = PrintOrder::with(['customer', 'product'])
+            ->latest()
+            ->take(8)
+            ->get();
 
-        return view('print.dashboard', compact('orderToday', 'orderProcess', 'orderDone', 'lowMaterials', 'estimatedProfit'));
+        return view('print.dashboard', compact(
+            'orderToday',
+            'orderProcess',
+            'orderDone',
+            'lowMaterials',
+            'estimatedProfit',
+            'todayRevenue',
+            'recentOrders'
+        ));
     }
 
     public function products(): View
@@ -358,7 +373,7 @@ class PrintProductionController extends Controller
 
     public function orders(): View
     {
-        $orders = PrintOrder::with(['customer', 'product', 'material', 'inkProfile'])->latest()->paginate(10);
+        $orders = PrintOrder::with(['customer', 'product', 'material'])->latest()->paginate(10);
 
         return view('print.orders.index', [
             'orders' => $orders,
@@ -366,6 +381,8 @@ class PrintProductionController extends Controller
             'products' => PrintProduct::where('is_active', true)->orderBy('name')->get(),
             'materials' => PrintMaterial::orderBy('name')->get(),
             'inkProfiles' => InkProfile::orderBy('printer_type')->get(),
+            'statusOptions' => $this->statusOptions(),
+            'statusClasses' => $this->statusClasses(),
         ]);
     }
 
@@ -383,40 +400,46 @@ class PrintProductionController extends Controller
             'finishing_cost' => ['nullable', 'numeric', 'min:0'],
             'operator_cost' => ['nullable', 'numeric', 'min:0'],
             'selling_price' => ['nullable', 'numeric', 'min:0'],
-            'status' => ['nullable', 'in:draft,design,production,printing,finishing,completed,cancelled'],
+            'status' => ['nullable', 'in:draft,design,printing,finishing,completed,cancelled'],
         ]);
 
         $product = PrintProduct::findOrFail($data['product_id']);
         $material = isset($data['material_id']) ? PrintMaterial::find($data['material_id']) : null;
         $inkProfile = isset($data['ink_profile_id']) ? InkProfile::find($data['ink_profile_id']) : null;
 
-        $area = $this->calculator->areaM2((float) $data['width'], (float) $data['height'], $data['unit'], (int) $data['qty']);
-        $materialUsage = $this->calculator->materialLengthNeeded($area, $material);
-        $materialCost = round($materialUsage * (float) ($material->cost_per_unit ?? 0), 2);
-        $ink = $this->calculator->inkUsage($area, $inkProfile);
         $finishing = (float) ($data['finishing_cost'] ?? 0);
         $operator = (float) ($data['operator_cost'] ?? 0);
-        $productionCost = $this->calculator->productionCost($materialCost, $ink['ink_cost'], $finishing, $operator);
+        $area = $this->calculator->areaM2((float) $data['width'], (float) $data['height'], $data['unit'], (int) $data['qty']);
         $selling = (float) ($data['selling_price'] ?? ($area * (float) $product->base_price));
+        $metrics = $this->calculator->calculateOrderMetrics(
+            $data['unit'] === 'm' ? (float) $data['width'] * 100 : ($data['unit'] === 'mm' ? (float) $data['width'] / 10 : (float) $data['width']),
+            $data['unit'] === 'm' ? (float) $data['height'] * 100 : ($data['unit'] === 'mm' ? (float) $data['height'] / 10 : (float) $data['height']),
+            (int) $data['qty'],
+            $material,
+            $inkProfile,
+            $finishing,
+            $operator,
+            $selling
+        );
 
         $order = PrintOrder::create([
             ...$data,
             'order_number' => 'PRN-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
             'status' => $data['status'] ?? PrintOrder::STATUS_DRAFT,
-            'total_area' => $area,
-            'total_material_usage' => $materialUsage,
-            'estimated_ink_usage' => $ink['ink_usage'],
-            'material_cost' => $materialCost,
-            'ink_cost' => $ink['ink_cost'],
-            'finishing_cost' => $finishing,
-            'operator_cost' => $operator,
-            'production_cost' => $productionCost,
-            'selling_price' => $selling,
-            'profit' => round($selling - $productionCost, 2),
+            'total_area' => $metrics['area_m2'],
+            'total_material_usage' => $metrics['material_usage'],
+            'estimated_ink_usage' => $metrics['ink_usage'],
+            'material_cost' => $metrics['material_cost'],
+            'ink_cost' => $metrics['ink_cost'],
+            'finishing_cost' => $metrics['finishing_cost'],
+            'operator_cost' => $metrics['operator_cost'],
+            'production_cost' => $metrics['production_cost'],
+            'selling_price' => $metrics['selling_price'],
+            'profit' => $metrics['profit'],
             'items_per_sheet' => $this->resolveItemsPerSheet($material, (float) $data['width'], (float) $data['height'], $data['unit']),
         ]);
 
-        if ($order->status === PrintOrder::STATUS_PRODUCTION) {
+        if ($order->status === PrintOrder::STATUS_PRINTING) {
             $this->consumeStock($order);
         }
 
@@ -430,13 +453,13 @@ class PrintProductionController extends Controller
     public function updateStatus(Request $request, PrintOrder $printOrder): RedirectResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:draft,design,production,printing,finishing,completed,cancelled'],
+            'status' => ['required', 'in:draft,design,printing,finishing,completed,cancelled'],
         ]);
 
         $previousStatus = $printOrder->status;
         $printOrder->update(['status' => $validated['status']]);
 
-        if ($validated['status'] === PrintOrder::STATUS_PRODUCTION && $previousStatus !== PrintOrder::STATUS_PRODUCTION) {
+        if ($validated['status'] === PrintOrder::STATUS_PRINTING && $previousStatus !== PrintOrder::STATUS_PRINTING) {
             $this->consumeStock($printOrder);
         }
 
@@ -445,6 +468,16 @@ class PrintProductionController extends Controller
         }
 
         return back()->with('success', 'Status order berhasil diperbarui.');
+    }
+
+    public function showOrder(PrintOrder $printOrder): View
+    {
+        $printOrder->loadMissing(['customer', 'product', 'material']);
+
+        return view('print.orders.show', [
+            'order' => $printOrder,
+            'statusClasses' => $this->statusClasses(),
+        ]);
     }
 
     public function reports(): View
@@ -550,5 +583,22 @@ class PrintProductionController extends Controller
         }
 
         return true;
+    }
+
+    private function statusOptions(): array
+    {
+        return ['draft', 'design', 'printing', 'finishing', 'completed', 'cancelled'];
+    }
+
+    private function statusClasses(): array
+    {
+        return [
+            'draft' => 'bg-gray-100 text-gray-700',
+            'design' => 'bg-blue-100 text-blue-700',
+            'printing' => 'bg-amber-100 text-amber-700',
+            'finishing' => 'bg-purple-100 text-purple-700',
+            'completed' => 'bg-green-100 text-green-700',
+            'cancelled' => 'bg-red-100 text-red-700',
+        ];
     }
 }

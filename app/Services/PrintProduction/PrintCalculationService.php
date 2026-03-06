@@ -7,10 +7,46 @@ use App\Models\PrintMaterial;
 
 class PrintCalculationService
 {
+    public function calculateOrderMetrics(
+        float $widthCm,
+        float $heightCm,
+        int $qty,
+        ?PrintMaterial $material,
+        ?InkProfile $inkProfile,
+        float $finishingCost,
+        float $operatorCost,
+        float $sellingPrice
+    ): array {
+        $areaM2 = $this->areaM2FromCm($widthCm, $heightCm, $qty);
+        $materialUsage = $this->materialLengthNeeded($areaM2, $material);
+        $materialCost = round($materialUsage * (float) ($material?->cost_per_unit ?? 0), 2);
+
+        $ink = $this->inkUsage($areaM2, $inkProfile);
+        $productionCost = $this->productionCost($materialCost, $ink['ink_cost'], $finishingCost, $operatorCost);
+
+        return [
+            'area_m2' => $areaM2,
+            'material_usage' => $materialUsage,
+            'ink_usage' => $ink['ink_usage'],
+            'material_cost' => $materialCost,
+            'ink_cost' => $ink['ink_cost'],
+            'finishing_cost' => round($finishingCost, 2),
+            'operator_cost' => round($operatorCost, 2),
+            'production_cost' => $productionCost,
+            'selling_price' => round($sellingPrice, 2),
+            'profit' => round($sellingPrice - $productionCost, 2),
+        ];
+    }
+
     public function areaM2(float $width, float $height, string $unit, int $qty): float
     {
         [$widthCm, $heightCm] = $this->toCentimeters($width, $height, $unit);
 
+        return $this->areaM2FromCm($widthCm, $heightCm, $qty);
+    }
+
+    public function areaM2FromCm(float $widthCm, float $heightCm, int $qty): float
+    {
         return round(($widthCm / 100) * ($heightCm / 100) * $qty, 4);
     }
 
