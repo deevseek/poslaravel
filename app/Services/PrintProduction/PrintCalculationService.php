@@ -4,6 +4,8 @@ namespace App\Services\PrintProduction;
 
 use App\Models\InkProfile;
 use App\Models\PrintMaterial;
+use App\Models\PrintProductComponent;
+use Illuminate\Support\Collection;
 
 class PrintCalculationService
 {
@@ -22,7 +24,7 @@ class PrintCalculationService
         $materialCost = round($materialUsage * (float) ($material?->cost_per_unit ?? 0), 2);
 
         $ink = $this->inkUsage($areaM2, $inkProfile);
-        $productionCost = $this->productionCost($materialCost, $ink['ink_cost'], $finishingCost, $operatorCost);
+        $productionCost = $this->productionCost($materialCost, $ink['ink_cost'], 0, $finishingCost, $operatorCost);
 
         return [
             'area_m2' => $areaM2,
@@ -30,11 +32,42 @@ class PrintCalculationService
             'ink_usage' => $ink['ink_usage'],
             'material_cost' => $materialCost,
             'ink_cost' => $ink['ink_cost'],
+            'inventory_cost' => 0,
             'finishing_cost' => round($finishingCost, 2),
             'operator_cost' => round($operatorCost, 2),
             'production_cost' => $productionCost,
             'selling_price' => round($sellingPrice, 2),
             'profit' => round($sellingPrice - $productionCost, 2),
+        ];
+    }
+
+    public function calculateBomComponentCosts(Collection $components, int $qty): array
+    {
+        $details = $components->map(function (PrintProductComponent $component) use ($qty): array {
+            $requiredQty = round((float) $component->quantity * $qty, 4);
+            $unitCost = (float) $component->cost;
+
+            if ($component->component_type === PrintProductComponent::TYPE_MATERIAL && $component->material) {
+                $unitCost = (float) $component->material->cost_per_unit;
+            }
+
+            return [
+                'component' => $component,
+                'quantity' => $requiredQty,
+                'unit_cost' => round($unitCost, 2),
+                'total_cost' => round($requiredQty * $unitCost, 2),
+            ];
+        });
+
+        $materialCost = (float) $details->where('component.component_type', PrintProductComponent::TYPE_MATERIAL)->sum('total_cost');
+        $finishingCost = (float) $details->where('component.component_type', PrintProductComponent::TYPE_FINISHING)->sum('total_cost');
+        $inventoryCost = (float) $details->where('component.component_type', PrintProductComponent::TYPE_INVENTORY)->sum('total_cost');
+
+        return [
+            'details' => $details->values()->all(),
+            'material_cost' => round($materialCost, 2),
+            'finishing_cost' => round($finishingCost, 2),
+            'inventory_cost' => round($inventoryCost, 2),
         ];
     }
 
@@ -95,11 +128,10 @@ class PrintCalculationService
         ];
     }
 
-    public function productionCost(float $materialCost, float $inkCost, float $finishingCost, float $operatorCost): float
+    public function productionCost(float $materialCost, float $inkCost, float $inventoryCost, float $finishingCost, float $operatorCost): float
     {
-        return round($materialCost + $inkCost + $finishingCost + $operatorCost, 2);
+        return round($materialCost + $inkCost + $inventoryCost + $finishingCost + $operatorCost, 2);
     }
-
 
     public function suggestedSellingPrice(float $productionCost, float $markupPercent, float $minimumProfit = 0): float
     {

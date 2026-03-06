@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 class PrintOrder extends Model
 {
     use HasFactory;
@@ -34,6 +36,7 @@ class PrintOrder extends Model
         'estimated_ink_usage',
         'material_cost',
         'ink_cost',
+        'inventory_cost',
         'finishing_cost',
         'operator_cost',
         'production_cost',
@@ -50,6 +53,7 @@ class PrintOrder extends Model
         'estimated_ink_usage' => 'decimal:4',
         'material_cost' => 'decimal:2',
         'ink_cost' => 'decimal:2',
+        'inventory_cost' => 'decimal:2',
         'finishing_cost' => 'decimal:2',
         'operator_cost' => 'decimal:2',
         'production_cost' => 'decimal:2',
@@ -76,4 +80,11 @@ class PrintOrder extends Model
     {
         return $this->belongsTo(InkProfile::class);
     }
+
+
+    public function components(): HasMany
+    {
+        return $this->hasMany(PrintOrderComponent::class, 'print_order_id');
+    }
+
 }

@@ -37,6 +37,7 @@
 
             <div>
                 <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">SECTION: Print Specification</h2>
+                <p class="mb-3 text-xs text-slate-500">Produk akan otomatis memakai semua komponen BOM (material, finishing, inventory).</p>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Produk Cetak</label>
@@ -59,15 +60,6 @@
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Qty</label>
                         <input x-model.number="qty" name="qty" type="number" min="1" class="w-full rounded-lg border-slate-300 text-sm" required>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700">Material</label>
-                        <select name="material_id" x-model="materialId" @change="updateMaterialMeta" class="w-full rounded-lg border-slate-300 text-sm">
-                            <option value="">Pilih Material</option>
-                            @foreach($materials as $m)
-                                <option value="{{ $m->id }}" data-width-cm="{{ (float) $m->width_cm }}" data-cost="{{ (float) $m->cost_per_unit }}">{{ $m->name }}</option>
-                            @endforeach
-                        </select>
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-slate-700">Ink Profile (opsional)</label>
@@ -155,7 +147,7 @@
                             <th class="py-2">Product</th>
                             <th class="py-2">Size</th>
                             <th class="py-2">Qty</th>
-                            <th class="py-2">Material</th>
+                            <th class="py-2">Komponen</th>
                             <th class="py-2">Selling Price</th>
                             <th class="py-2">Status</th>
                             <th class="py-2">Action</th>
@@ -169,7 +161,7 @@
                                 <td class="py-2">{{ $order->product?->name ?? '-' }}</td>
                                 <td class="py-2">{{ $order->width }} x {{ $order->height }} {{ $order->unit }}</td>
                                 <td class="py-2">{{ $order->qty }}</td>
-                                <td class="py-2">{{ $order->material?->name ?? '-' }}</td>
+                                <td class="py-2">{{ $order->components->count() }} item</td>
                                 <td class="py-2">Rp {{ number_format((float) $order->selling_price, 0, ',', '.') }}</td>
                                 <td class="py-2">
                                     <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $statusClasses[$order->status] ?? 'bg-slate-100 text-slate-700' }}">{{ $order->status }}</span>
@@ -209,7 +201,6 @@
         function printOrderForm() {
             return {
                 customerId: '',
-                materialId: '',
                 inkProfileId: '',
                 width: 100,
                 height: 100,
@@ -261,11 +252,6 @@
                 },
                 get profit() {
                     return this.effectiveSellingPrice - this.productionCost;
-                },
-                updateMaterialMeta(event) {
-                    const selected = event.target.selectedOptions[0];
-                    this.materialWidthCm = Number(selected?.dataset?.widthCm || 0);
-                    this.materialCostPerUnit = Number(selected?.dataset?.cost || 0);
                 },
                 updateInkMeta(event) {
                     const selected = event.target.selectedOptions[0];
