@@ -7,6 +7,10 @@
                     Produk Percetakan
                 </h1>
                 <p class="text-sm text-slate-500">Kelola produk percetakan agar input operator lebih cepat dan jelas.</p>
+                <a href="{{ route('print.products.composition') }}" class="mt-2 inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                    <i data-lucide="spline" class="h-4 w-4"></i>
+                    Buka Product Composition
+                </a>
             </div>
             <a href="{{ asset('Template_Produk_Percetakan.csv') }}" download class="inline-flex items-center gap-2 rounded-xl border border-emerald-600 px-4 py-2 text-xs font-semibold text-emerald-600 hover:bg-emerald-50">
                 <i data-lucide="download" class="h-4 w-4"></i>
@@ -77,6 +81,34 @@
                     <textarea name="description" rows="2" placeholder="Spanduk outdoor flexi china untuk printing eco solvent." class="w-full rounded-xl border-slate-300 text-sm"></textarea>
                 </div>
 
+
+                <div class="md:col-span-2 xl:col-span-3">
+                    <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">Komponen Awal (BOM)</label>
+                    <div class="space-y-2">
+                        @for($i = 0; $i < 3; $i++)
+                            <div class="grid grid-cols-1 gap-2 md:grid-cols-5">
+                                <input name="components[{{ $i }}][component_name]" placeholder="Nama komponen" class="rounded-lg border-slate-300 text-xs md:col-span-2">
+                                <select name="components[{{ $i }}][component_type]" class="rounded-lg border-slate-300 text-xs">
+                                    <option value="">Tipe</option>
+                                    <option value="printing">Printing</option>
+                                    <option value="material">Material</option>
+                                    <option value="finishing">Finishing</option>
+                                    <option value="inventory">Inventory</option>
+                                </select>
+                                <select name="components[{{ $i }}][material_id]" class="rounded-lg border-slate-300 text-xs">
+                                    <option value="">Material Master</option>
+                                    @foreach(($materials ?? collect()) as $material)
+                                        <option value="{{ $material->id }}">{{ $material->name }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input name="components[{{ $i }}][quantity]" type="number" step="0.0001" min="0" placeholder="Qty" class="rounded-lg border-slate-300 text-xs">
+                                    <input name="components[{{ $i }}][cost]" type="number" step="0.01" min="0" placeholder="Cost" class="rounded-lg border-slate-300 text-xs">
+                                </div>
+                            </div>
+                        @endfor
+                    </div>
+                </div>
                 <div>
                     <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Status</label>
                     <select name="is_active" class="w-full rounded-xl border-slate-300 text-sm">
@@ -192,7 +224,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-5 text-center text-slate-500">Belum ada produk percetakan.</td>
+                                <td colspan="8" class="py-5 text-center text-slate-500">Belum ada produk percetakan.</td>
                             </tr>
                         @endforelse
                     </tbody>

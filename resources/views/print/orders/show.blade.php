@@ -29,6 +29,21 @@
             </div>
         </div>
 
+
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Komponen Produksi</h2>
+            <ul class="space-y-2 text-sm">
+                @forelse($order->components as $component)
+                    <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
+                        <span>{{ $component->component_name }} <span class="text-xs text-slate-500">({{ $component->component_type }})</span></span>
+                        <span class="font-medium">{{ number_format((float) $component->quantity, 2) }}</span>
+                    </li>
+                @empty
+                    <li class="text-slate-500">Tidak ada komponen tersimpan.</li>
+                @endforelse
+            </ul>
+        </div>
+
         <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Calculation</h2>
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -44,6 +59,7 @@
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between"><span>Material Cost</span><span>Rp {{ number_format((float) $order->material_cost, 0, ',', '.') }}</span></div>
                 <div class="flex justify-between"><span>Ink Cost</span><span>Rp {{ number_format((float) $order->ink_cost, 0, ',', '.') }}</span></div>
+                <div class="flex justify-between"><span>Inventory Cost</span><span>Rp {{ number_format((float) $order->inventory_cost, 0, ',', '.') }}</span></div>
                 <div class="flex justify-between"><span>Operator Cost</span><span>Rp {{ number_format((float) $order->operator_cost, 0, ',', '.') }}</span></div>
                 <div class="flex justify-between"><span>Finishing Cost</span><span>Rp {{ number_format((float) $order->finishing_cost, 0, ',', '.') }}</span></div>
                 <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold"><span>Total Cost</span><span>Rp {{ number_format((float) $order->production_cost, 0, ',', '.') }}</span></div>

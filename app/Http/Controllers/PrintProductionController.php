@@ -8,7 +8,9 @@ use App\Models\Finance;
 use App\Models\InkProfile;
 use App\Models\PrintMaterial;
 use App\Models\PrintOrder;
+use App\Models\PrintOrderComponent;
 use App\Models\PrintProduct;
+use App\Models\PrintProductComponent;
 use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Services\PrintProduction\PrintCalculationService;
@@ -62,7 +64,7 @@ class PrintProductionController extends Controller
         $search = trim((string) request('search'));
         $category = trim((string) request('category'));
 
-        $query = PrintProduct::query();
+        $query = PrintProduct::with(['components.material']);
 
         if ($search !== '') {
             $query->where(function ($builder) use ($search) {
@@ -92,7 +94,8 @@ class PrintProductionController extends Controller
             ->orderBy('category')
             ->pluck('category');
 
-        return view('print.products.index', compact('products', 'search', 'category', 'categories'));
+        return view('print.products.index', compact('products', 'search', 'category', 'categories'))
+            ->with('materials', PrintMaterial::orderBy('name')->get());
     }
 
     public function storeProduct(Request $request): RedirectResponse
@@ -106,13 +109,36 @@ class PrintProductionController extends Controller
             'minimum_order' => ['required', 'integer', 'min:1'],
             'is_active' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'components' => ['nullable', 'array'],
+            'components.*.component_name' => ['nullable', 'string', 'max:255'],
+            'components.*.component_type' => ['nullable', 'in:printing,material,finishing,inventory'],
+            'components.*.material_id' => ['nullable', 'exists:print_materials,id'],
+            'components.*.quantity' => ['nullable', 'numeric', 'gt:0'],
+            'components.*.cost' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
         if (! Schema::hasColumn('print_products', 'description')) {
             unset($data['description']);
         }
-        PrintProduct::create($data);
+        $components = $data['components'] ?? [];
+        unset($data['components']);
+
+        $product = PrintProduct::create($data);
+
+        foreach ($components as $component) {
+            if (empty($component['component_name']) || empty($component['component_type'])) {
+                continue;
+            }
+
+            $product->components()->create([
+                'component_name' => $component['component_name'],
+                'component_type' => $component['component_type'],
+                'material_id' => $component['material_id'] ?: null,
+                'quantity' => (float) ($component['quantity'] ?? 1),
+                'cost' => (float) ($component['cost'] ?? 0),
+            ]);
+        }
 
         return back()->with('success', 'Produk print berhasil ditambahkan.');
     }
@@ -551,15 +577,65 @@ class PrintProductionController extends Controller
         abort(404);
     }
 
+    public function productComposition(): View
+    {
+        $products = PrintProduct::with(['components.material'])->orderBy('name')->get();
+
+        return view('print.products.composition', [
+            'products' => $products,
+            'materials' => PrintMaterial::orderBy('name')->get(),
+            'componentTypes' => [
+                PrintProductComponent::TYPE_PRINTING,
+                PrintProductComponent::TYPE_MATERIAL,
+                PrintProductComponent::TYPE_FINISHING,
+                PrintProductComponent::TYPE_INVENTORY,
+            ],
+        ]);
+    }
+
+    public function storeProductComponent(Request $request, PrintProduct $printProduct): RedirectResponse
+    {
+        $validated = $request->validate([
+            'component_name' => ['required', 'string', 'max:255'],
+            'component_type' => ['required', 'in:printing,material,finishing,inventory'],
+            'material_id' => ['nullable', 'exists:print_materials,id'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'cost' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        if (in_array($validated['component_type'], [PrintProductComponent::TYPE_MATERIAL, PrintProductComponent::TYPE_INVENTORY], true)
+            && empty($validated['material_id'])) {
+            return back()->with('error', 'Komponen material/inventory wajib memilih material master.');
+        }
+
+        if ($validated['component_type'] === PrintProductComponent::TYPE_MATERIAL && ! empty($validated['material_id'])) {
+            $material = PrintMaterial::find($validated['material_id']);
+            if ($material) {
+                $validated['cost'] = (float) $material->cost_per_unit;
+            }
+        }
+
+        $validated['cost'] = (float) ($validated['cost'] ?? 0);
+        $printProduct->components()->create($validated);
+
+        return back()->with('success', 'Komponen produk berhasil ditambahkan.');
+    }
+
+    public function destroyProductComponent(PrintProductComponent $printProductComponent): RedirectResponse
+    {
+        $printProductComponent->delete();
+
+        return back()->with('success', 'Komponen produk berhasil dihapus.');
+    }
+
     public function orders(): View
     {
-        $orders = PrintOrder::with(['customer', 'product', 'material'])->latest()->paginate(10);
+        $orders = PrintOrder::with(['customer', 'product', 'material', 'components'])->latest()->paginate(10);
 
         return view('print.orders.index', [
             'orders' => $orders,
             'customers' => Customer::orderBy('name')->get(),
             'products' => PrintProduct::where('is_active', true)->orderBy('name')->get(),
-            'materials' => PrintMaterial::orderBy('name')->get(),
             'inkProfiles' => InkProfile::orderBy('printer_type')->get(),
             'statusOptions' => $this->statusOptions(),
             'statusClasses' => $this->statusClasses(),
@@ -576,7 +652,6 @@ class PrintProductionController extends Controller
             'height' => ['required', 'numeric', 'gt:0'],
             'unit' => ['required', 'in:mm,cm,m'],
             'qty' => ['required', 'integer', 'min:1'],
-            'material_id' => ['nullable', 'exists:print_materials,id'],
             'ink_profile_id' => ['nullable', 'exists:ink_profiles,id'],
             'finishing_cost' => ['nullable', 'numeric', 'min:0'],
             'operator_cost' => ['nullable', 'numeric', 'min:0'],
@@ -584,38 +659,68 @@ class PrintProductionController extends Controller
             'status' => ['nullable', 'in:draft,design,printing,finishing,completed,cancelled'],
         ]);
 
-        $product = PrintProduct::findOrFail($data['product_id']);
-        $material = isset($data['material_id']) ? PrintMaterial::find($data['material_id']) : null;
-        $inkProfile = isset($data['ink_profile_id']) ? InkProfile::find($data['ink_profile_id']) : null;
+        $product = PrintProduct::with(['components.material'])->findOrFail($data['product_id']);
+        $components = $product->components;
 
+        if ($components->isEmpty()) {
+            return back()->with('error', 'Produk belum memiliki komposisi/BOM. Tambahkan komponen terlebih dahulu.');
+        }
+
+        $inkProfile = isset($data['ink_profile_id']) ? InkProfile::find($data['ink_profile_id']) : null;
         $pricingSettings = $this->printPricingSettings();
-        $finishing = (float) ($data['finishing_cost'] ?? 0);
+        $additionalFinishing = (float) ($data['finishing_cost'] ?? 0);
         $operator = (float) ($data['operator_cost'] ?? $pricingSettings['default_operator_cost']);
-        $area = $this->calculator->areaM2((float) $data['width'], (float) $data['height'], $data['unit'], (int) $data['qty']);
+        $qty = (int) $data['qty'];
+        $area = $this->calculator->areaM2((float) $data['width'], (float) $data['height'], $data['unit'], $qty);
         $sellingInput = isset($data['selling_price']) ? (float) $data['selling_price'] : null;
-        $sellingFromBase = $area * (float) $product->base_price;
-        $metrics = $this->calculator->calculateOrderMetrics(
-            $data['unit'] === 'm' ? (float) $data['width'] * 100 : ($data['unit'] === 'mm' ? (float) $data['width'] / 10 : (float) $data['width']),
-            $data['unit'] === 'm' ? (float) $data['height'] * 100 : ($data['unit'] === 'mm' ? (float) $data['height'] / 10 : (float) $data['height']),
-            (int) $data['qty'],
-            $material,
-            $inkProfile,
-            $finishing,
-            $operator,
-            $sellingInput ?? $sellingFromBase
+
+        $componentMetrics = $this->calculator->calculateBomComponentCosts($components, $qty);
+        $ink = $this->calculator->inkUsage($area, $inkProfile);
+        $finishingCost = (float) $componentMetrics['finishing_cost'] + $additionalFinishing;
+        $productionCost = $this->calculator->productionCost(
+            (float) $componentMetrics['material_cost'],
+            (float) $ink['ink_cost'],
+            (float) $componentMetrics['inventory_cost'],
+            $finishingCost,
+            $operator
         );
 
+        $sellingFromBase = $area * (float) $product->base_price;
+        $sellingPrice = $sellingInput ?? $sellingFromBase;
+
         if ($sellingInput === null) {
-            $metrics['selling_price'] = $this->calculator->suggestedSellingPrice(
-                (float) $metrics['production_cost'],
+            $sellingPrice = $this->calculator->suggestedSellingPrice(
+                $productionCost,
                 $pricingSettings['markup_percent'],
                 $pricingSettings['minimum_profit']
             );
-            $metrics['profit'] = round((float) $metrics['selling_price'] - (float) $metrics['production_cost'], 2);
         }
+
+        $primaryMaterialComponent = $components->first(fn (PrintProductComponent $component) =>
+            in_array($component->component_type, [PrintProductComponent::TYPE_MATERIAL, PrintProductComponent::TYPE_INVENTORY], true)
+            && $component->material
+        );
+        $material = $primaryMaterialComponent?->material;
+
+        $metrics = [
+            'area_m2' => $area,
+            'material_usage' => (float) $components
+                ->whereIn('component_type', [PrintProductComponent::TYPE_MATERIAL, PrintProductComponent::TYPE_INVENTORY])
+                ->sum(fn (PrintProductComponent $component) => (float) $component->quantity * $qty),
+            'ink_usage' => (float) $ink['ink_usage'],
+            'material_cost' => (float) $componentMetrics['material_cost'],
+            'ink_cost' => (float) $ink['ink_cost'],
+            'inventory_cost' => (float) $componentMetrics['inventory_cost'],
+            'finishing_cost' => round($finishingCost, 2),
+            'operator_cost' => round($operator, 2),
+            'production_cost' => round($productionCost, 2),
+            'selling_price' => round($sellingPrice, 2),
+            'profit' => round($sellingPrice - $productionCost, 2),
+        ];
 
         $order = PrintOrder::create([
             ...$data,
+            'material_id' => $material?->id,
             'order_number' => 'PRN-' . now()->format('Ymd') . '-' . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
             'status' => $data['status'] ?? PrintOrder::STATUS_DRAFT,
             'total_area' => $metrics['area_m2'],
@@ -623,6 +728,7 @@ class PrintProductionController extends Controller
             'estimated_ink_usage' => $metrics['ink_usage'],
             'material_cost' => $metrics['material_cost'],
             'ink_cost' => $metrics['ink_cost'],
+            'inventory_cost' => $metrics['inventory_cost'],
             'finishing_cost' => $metrics['finishing_cost'],
             'operator_cost' => $metrics['operator_cost'],
             'production_cost' => $metrics['production_cost'],
@@ -630,6 +736,21 @@ class PrintProductionController extends Controller
             'profit' => $metrics['profit'],
             'items_per_sheet' => $this->resolveItemsPerSheet($material, (float) $data['width'], (float) $data['height'], $data['unit']),
         ]);
+
+        foreach ($componentMetrics['details'] as $detail) {
+            /** @var PrintProductComponent $component */
+            $component = $detail['component'];
+            PrintOrderComponent::create([
+                'print_order_id' => $order->id,
+                'print_product_component_id' => $component->id,
+                'component_name' => $component->component_name,
+                'component_type' => $component->component_type,
+                'material_id' => $component->material_id,
+                'quantity' => $detail['quantity'],
+                'unit_cost' => $detail['unit_cost'],
+                'total_cost' => $detail['total_cost'],
+            ]);
+        }
 
         if ($order->status === PrintOrder::STATUS_PRINTING) {
             $this->consumeStock($order);
@@ -685,7 +806,7 @@ class PrintProductionController extends Controller
 
     public function showOrder(PrintOrder $printOrder): View
     {
-        $printOrder->loadMissing(['customer', 'product', 'material']);
+        $printOrder->loadMissing(['customer', 'product', 'material', 'components.material']);
 
         return view('print.orders.show', [
             'order' => $printOrder,
@@ -710,9 +831,41 @@ class PrintProductionController extends Controller
     private function consumeStock(PrintOrder $order): void
     {
         DB::transaction(function () use ($order): void {
-            $order->loadMissing(['material.inventoryProduct']);
-            $material = $order->material;
+            $order->loadMissing(['components.material.inventoryProduct', 'material.inventoryProduct']);
 
+            if ($order->components->isNotEmpty()) {
+                foreach ($order->components as $component) {
+                    if (! in_array($component->component_type, [PrintProductComponent::TYPE_MATERIAL, PrintProductComponent::TYPE_INVENTORY], true)) {
+                        continue;
+                    }
+
+                    if (! $component->material || (float) $component->quantity <= 0) {
+                        continue;
+                    }
+
+                    $material = $component->material;
+                    $material->stock_qty = max(0, (float) $material->stock_qty - (float) $component->quantity);
+                    $material->save();
+
+                    if ($material->inventoryProduct) {
+                        StockMovement::create([
+                            'product_id' => $material->inventoryProduct->id,
+                            'print_material_id' => $material->id,
+                            'print_order_id' => $order->id,
+                            'type' => StockMovement::TYPE_OUT,
+                            'source' => 'print_production',
+                            'movement_type' => StockMovement::MOVEMENT_TYPE_PRODUCTION_USAGE,
+                            'reference' => $order->id,
+                            'quantity' => (int) ceil((float) $component->quantity),
+                            'note' => sprintf('Pemakaian komponen %s untuk order %s', $component->component_name, $order->order_number),
+                        ]);
+                    }
+                }
+
+                return;
+            }
+
+            $material = $order->material;
             if (! $material || $order->total_material_usage <= 0) {
                 return;
             }

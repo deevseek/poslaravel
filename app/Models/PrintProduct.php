@@ -26,6 +26,12 @@ class PrintProduct extends Model
         'is_active' => 'boolean',
     ];
 
+
+    public function components(): HasMany
+    {
+        return $this->hasMany(PrintProductComponent::class, 'product_id');
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(PrintOrder::class, 'product_id');

@@ -126,6 +126,10 @@
                             <i class="fas fa-box text-base"></i>
                             <span>Produk Percetakan</span>
                         </a>
+                        <a href="{{ route('print.products.composition') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.products.composition') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                            <i class="fas fa-sitemap text-base"></i>
+                            <span>Product Composition</span>
+                        </a>
                         <a href="{{ route('print.materials.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.materials.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                             <i class="fas fa-layer-group text-base"></i>
                             <span>Bahan & Material</span>
