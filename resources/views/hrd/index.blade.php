@@ -110,53 +110,19 @@
 
         <div class="grid gap-4 lg:grid-cols-3">
             <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-2">
-                <h2 class="text-lg font-semibold text-gray-900">{{ $faceRecognitionEnabled ? 'Integrasi Face Recognition' : 'Mode Absensi Foto' }}</h2>
-                <p class="mt-1 text-sm text-gray-500">
-                    {{ $faceRecognitionEnabled ? 'Status layanan dan endpoint API yang digunakan untuk registrasi serta verifikasi absensi.' : 'Face recognition nonaktif. Ringkasan ini menampilkan mode absensi berbasis foto akun login.' }}
-                </p>
+                <h2 class="text-lg font-semibold text-gray-900">Status Face Recognition</h2>
+                <p class="mt-1 text-sm text-gray-500">Ringkasan HRD hanya menampilkan status layanan online atau offline.</p>
 
                 <div class="mt-4 flex flex-wrap items-center gap-2">
                     <span class="text-sm font-semibold text-gray-700">Status:</span>
-                    <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold {{ $faceRecognitionStatus['status'] === 'disabled' ? 'bg-gray-100 text-gray-700' : ($faceRecognitionStatus['healthy'] ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') }}">
-                        <span class="h-2 w-2 rounded-full {{ $faceRecognitionStatus['status'] === 'disabled' ? 'bg-gray-500' : ($faceRecognitionStatus['healthy'] ? 'bg-green-500' : 'bg-red-500') }}"></span>
-                        {{ strtoupper($faceRecognitionStatus['status']) }}
+                    @php
+                        $isOnline = $faceRecognitionEnabled && $faceRecognitionStatus['healthy'];
+                    @endphp
+                    <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold {{ $isOnline ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
+                        <span class="h-2 w-2 rounded-full {{ $isOnline ? 'bg-green-500' : 'bg-red-500' }}"></span>
+                        {{ $isOnline ? 'ONLINE' : 'OFFLINE' }}
                     </span>
-                    <span class="text-xs text-gray-500">{{ $faceRecognitionStatus['message'] }}</span>
                 </div>
-
-                @if ($faceRecognitionEnabled)
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                            <p class="text-xs uppercase text-gray-500">Base URL</p>
-                            <p class="mt-1 break-all font-semibold">{{ $faceRecognitionStatus['base_url'] }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                            <p class="text-xs uppercase text-gray-500">Health Check</p>
-                            <p class="mt-1 break-all font-semibold">{{ $faceRecognitionStatus['health_url'] }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                            <p class="text-xs uppercase text-gray-500">Endpoint Register</p>
-                            <p class="mt-1 break-all font-semibold">{{ $faceRecognitionStatus['register_path'] }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                            <p class="text-xs uppercase text-gray-500">Endpoint Verify</p>
-                            <p class="mt-1 break-all font-semibold">{{ $faceRecognitionStatus['verify_path'] }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                            <p class="text-xs uppercase text-gray-500">Endpoint Identify</p>
-                            <p class="mt-1 break-all font-semibold">{{ $faceRecognitionStatus['identify_path'] }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                            <p class="text-xs uppercase text-gray-500">Timeout & Confidence</p>
-                            <p class="mt-1 font-semibold">{{ $faceRecognitionStatus['timeout'] }}s • {{ number_format($faceRecognitionStatus['confidence_threshold'], 2) }}</p>
-                        </div>
-                    </div>
-                @else
-                    <div class="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-4 text-sm text-gray-700">
-                        <p class="font-semibold text-gray-800">Face recognition tenant sedang nonaktif.</p>
-                        <p class="mt-1 text-xs text-gray-600">Absensi tetap aktif dengan foto akun login. Anda dapat mengaktifkan kembali dari menu Pengaturan HRD kapan saja.</p>
-                    </div>
-                @endif
             </div>
 
             <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
