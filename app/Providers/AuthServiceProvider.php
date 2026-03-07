@@ -25,6 +25,10 @@ class AuthServiceProvider extends ServiceProvider
                 return null;
             }
 
+            if ($ability === 'warranty.approve' && $user->hasRole('teknisi')) {
+                return true;
+            }
+
             $hasPermission = $user->hasPermission($ability);
 
             // === CENTRAL DOMAIN ===
@@ -50,7 +54,7 @@ class AuthServiceProvider extends ServiceProvider
         });
 
         Gate::define('warranty-claim-approve', function ($user): bool {
-            return $user->hasPermission('warranty.approve');
+            return $user->hasPermission('warranty.approve') || $user->hasRole('teknisi');
         });
     }
 }
