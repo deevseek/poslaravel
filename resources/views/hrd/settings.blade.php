@@ -87,35 +87,14 @@
         </div>
 
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-semibold text-gray-900">Face Recognition</h2>
-            <p class="mt-1 text-sm text-gray-500">Status layanan dan parameter integrasi absensi.</p>
+            <h2 class="text-lg font-semibold text-gray-900">Status Face Recognition</h2>
 
             <div class="mt-4 flex items-center gap-2 text-sm">
                 <span class="font-semibold text-gray-700">Status:</span>
                 <span class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold {{ $faceRecognitionStatus['healthy'] ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
                     <span class="h-2 w-2 rounded-full {{ $faceRecognitionStatus['healthy'] ? 'bg-green-500' : 'bg-red-500' }}"></span>
-                    {{ strtoupper($faceRecognitionStatus['status']) }}
+                    {{ $faceRecognitionStatus['healthy'] ? 'ONLINE' : 'OFFLINE' }}
                 </span>
-            </div>
-            <p class="mt-2 text-xs text-gray-500">{{ $faceRecognitionStatus['message'] }}</p>
-
-            <div class="mt-4 space-y-3 text-sm text-gray-700">
-                <div>
-                    <p class="text-xs uppercase text-gray-500">Base URL</p>
-                    <p class="break-all font-semibold">{{ $faceRecognitionStatus['base_url'] }}</p>
-                </div>
-                <div>
-                    <p class="text-xs uppercase text-gray-500">Health Check</p>
-                    <p class="break-all font-semibold">{{ $faceRecognitionStatus['health_url'] }}</p>
-                </div>
-                <div>
-                    <p class="text-xs uppercase text-gray-500">Timeout</p>
-                    <p class="font-semibold">{{ $faceRecognitionStatus['timeout'] }}s</p>
-                </div>
-                <div>
-                    <p class="text-xs uppercase text-gray-500">Confidence Threshold</p>
-                    <p class="font-semibold">{{ number_format($faceRecognitionStatus['confidence_threshold'], 2) }}</p>
-                </div>
             </div>
         </div>
     </div>
