@@ -223,6 +223,34 @@
             </div>
 
             <div class="space-y-6">
+                <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+                    <div class="mb-4 flex items-center justify-between">
+                        <h2 class="text-lg font-semibold text-gray-900">WhatsApp Notifikasi</h2>
+                        @if ($whatsappNotifications['phone'])
+                            <span class="rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs text-gray-600">{{ $whatsappNotifications['phone'] }}</span>
+                        @endif
+                    </div>
+
+                    @if (! $whatsappNotifications['phone'])
+                        <p class="text-sm text-gray-500">Nomor WhatsApp customer belum tersedia.</p>
+                    @else
+                        <div class="space-y-3">
+                            @foreach ($whatsappNotifications['items'] as $item)
+                                <div class="rounded-lg border border-gray-100 p-3">
+                                    <p class="text-sm font-semibold text-gray-800">{{ $item['label'] }}</p>
+                                    <p class="mt-1 text-xs italic text-gray-500">"{{ Str::limit($item['message'], 120) }}"</p>
+
+                                    @if ($item['link'])
+                                        <a href="{{ $item['link'] }}" target="_blank" class="mt-3 inline-flex rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-700 hover:bg-green-100">
+                                            Kirim WA
+                                        </a>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
                 @can('warranty.claim')
                     <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
                         <h2 class="text-lg font-semibold text-gray-900 mb-4">Tambah Klaim</h2>
