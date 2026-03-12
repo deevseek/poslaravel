@@ -190,7 +190,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
 
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])
-        ->middleware(['feature:hrd', 'can:leave.request|leave.approve'])
+        ->middleware(['feature:hrd', 'permission:leave.request|leave.approve'])
         ->name('leave-requests.index');
     Route::get('leave-requests/create', [LeaveRequestController::class, 'create'])
         ->middleware(['feature:hrd', 'can:leave.request'])
