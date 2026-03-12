@@ -44,6 +44,7 @@ class TenantController extends Controller
 
         $tenants = $tenantsQuery->paginate(10)->appends($filters);
         $plans = SubscriptionPlan::orderBy('price')->get();
+        $tenantOptions = Tenant::query()->orderBy('name')->get(['id', 'name', 'subdomain']);
         $activeTenantsForUser = $this->resolveActiveTenantsForUser(Auth::id(), $tenantManager);
         $tenantAuthLogs = TenantAuthLog::query()
             ->with('tenant:id,name,subdomain')
@@ -51,7 +52,7 @@ class TenantController extends Controller
             ->limit(60)
             ->get();
 
-        return view('tenants.index', compact('tenants', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs'));
+        return view('tenants.index', compact('tenants', 'tenantOptions', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs'));
     }
 
     public function create(): View
@@ -139,8 +140,14 @@ class TenantController extends Controller
 
     public function syncRoles(): RedirectResponse
     {
+        $validated = request()->validate([
+            'tenant_id' => ['required', 'exists:tenants,id'],
+        ]);
+
         try {
-            Artisan::call('tenant:seed');
+            Artisan::call('tenant:seed', [
+                '--tenant' => [$validated['tenant_id']],
+            ]);
         } catch (Throwable $e) {
             report($e);
 
@@ -151,7 +158,7 @@ class TenantController extends Controller
 
         return redirect()
             ->route('tenants.index')
-            ->with('success', 'Sinkronisasi role tenant berhasil dijalankan.');
+            ->with('success', 'Sinkronisasi role tenant berhasil dijalankan untuk tenant yang dipilih.');
     }
 
     public function resetDatabase(Tenant $tenant, TenantManager $tenantManager): RedirectResponse
