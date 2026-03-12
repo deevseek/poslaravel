@@ -14,15 +14,25 @@
                         <span>Sinkron Tabel</span>
                     </button>
                 </form>
-                <form action="{{ route('tenants.sync-roles') }}" method="POST" class="flex flex-wrap items-center gap-2" data-confirm="Jalankan sinkronisasi role untuk tenant yang dipilih?">
+                <form action="{{ route('tenants.sync-roles') }}" method="POST" id="sync-role-form" class="flex flex-wrap items-center gap-2" data-confirm="Jalankan sinkronisasi role untuk tenant yang dipilih?">
                     @csrf
-                    <label for="sync_role_tenant_id" class="sr-only">Pilih tenant sinkron role</label>
-                    <select id="sync_role_tenant_id" name="tenant_id" required class="rounded-lg border-emerald-200 py-2 text-sm text-emerald-700 shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
-                        <option value="">Pilih Tenant</option>
-                        @foreach ($tenantOptions as $tenantOption)
-                            <option value="{{ $tenantOption->id }}">{{ $tenantOption->name }} ({{ $tenantOption->subdomain }})</option>
-                        @endforeach
-                    </select>
+                    <div>
+                        <label for="sync_role_tenant_search" class="sr-only">Cari tenant sinkron role</label>
+                        <input
+                            id="sync_role_tenant_search"
+                            type="text"
+                            list="sync_role_tenant_options"
+                            autocomplete="off"
+                            placeholder="Cari tenant"
+                            class="rounded-lg border-emerald-200 py-2 text-sm text-emerald-700 shadow-sm placeholder:text-emerald-500 focus:border-emerald-500 focus:ring-emerald-500"
+                        >
+                        <datalist id="sync_role_tenant_options">
+                            @foreach ($tenantOptions as $tenantOption)
+                                <option value="{{ $tenantOption->name }} ({{ $tenantOption->subdomain }})"></option>
+                            @endforeach
+                        </datalist>
+                        <input id="sync_role_tenant_id" type="hidden" name="tenant_id" required>
+                    </div>
                     <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-white border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
                         <span>🧩</span>
                         <span>Sinkron Role</span>
@@ -404,5 +414,41 @@
                 },
             };
         }
+
+        function initSyncRoleTenantSearch() {
+            const form = document.getElementById('sync-role-form');
+            const searchInput = document.getElementById('sync_role_tenant_search');
+            const tenantIdInput = document.getElementById('sync_role_tenant_id');
+
+            if (!form || !searchInput || !tenantIdInput) {
+                return;
+            }
+
+            const tenantMap = @json(
+                $tenantOptions
+                    ->mapWithKeys(fn ($tenant) => [strtolower($tenant->name.' ('.$tenant->subdomain.')') => $tenant->id])
+                    ->all()
+            );
+
+            const updateSelectedTenant = () => {
+                const selectedTenantId = tenantMap[searchInput.value.trim().toLowerCase()] || '';
+
+                tenantIdInput.value = selectedTenantId;
+                tenantIdInput.setCustomValidity(selectedTenantId ? '' : 'Pilih tenant dari daftar yang tersedia.');
+            };
+
+            searchInput.addEventListener('input', updateSelectedTenant);
+            form.addEventListener('submit', (event) => {
+                updateSelectedTenant();
+
+                if (!tenantIdInput.value) {
+                    event.preventDefault();
+                    searchInput.focus();
+                    form.reportValidity();
+                }
+            });
+        }
+
+        initSyncRoleTenantSearch();
     </script>
 </x-app-layout>
