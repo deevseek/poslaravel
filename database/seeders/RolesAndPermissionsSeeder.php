@@ -136,6 +136,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'warranty.view',
                     'warranty.claim',
                     'warranty.approve',
+                    'leave.request',
                     'report.view',
                 ])->pluck('id'),
             ],

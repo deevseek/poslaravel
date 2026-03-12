@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -115,5 +116,33 @@ class LeaveRequestKaryawanAccessTest extends TestCase
             ->get(route('leave-requests.index'))
             ->assertOk()
             ->assertSee('Create Ijin');
+    }
+
+    public function test_teknisi_default_role_can_submit_leave_request_after_seeding_permissions(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $teknisiRole = Role::where('slug', 'teknisi')->firstOrFail();
+
+        $user = User::factory()->create();
+        $user->roles()->attach($teknisiRole);
+
+        $employee = Employee::create([
+            'user_id' => $user->id,
+            'name' => 'Teknisi Test',
+        ]);
+
+        $response = $this->actingAs($user)
+            ->post(route('leave-requests.store'), [
+                'leave_date' => now()->addDay()->toDateString(),
+                'reason' => 'Izin keperluan keluarga.',
+            ]);
+
+        $response->assertRedirect(route('leave-requests.index'));
+
+        $this->assertDatabaseHas('leave_requests', [
+            'employee_id' => $employee->id,
+            'status' => 'pending',
+        ]);
     }
 }
