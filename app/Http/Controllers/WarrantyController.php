@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\User;
 use App\Models\Warranty;
+use App\Services\WarrantyWhatsAppNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -54,7 +55,7 @@ class WarrantyController extends Controller
         return redirect()->route('warranties.index')->with('success', 'Garansi berhasil dibuat.');
     }
 
-    public function show(Warranty $warranty): View
+    public function show(Warranty $warranty, WarrantyWhatsAppNotification $whatsAppNotification): View
     {
         Warranty::refreshExpired();
 
@@ -68,6 +69,7 @@ class WarrantyController extends Controller
         return view('warranties.show', [
             'warranty' => $warranty,
             'technicians' => User::orderBy('name')->get(),
+            'whatsappNotifications' => $whatsAppNotification->forWarranty($warranty),
         ]);
     }
 
