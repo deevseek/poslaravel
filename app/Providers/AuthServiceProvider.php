@@ -38,8 +38,14 @@ class AuthServiceProvider extends ServiceProvider
             }
 
             // === TENANT ===
-            // Ability bukan bagian subscription → cek permission biasa
+            // Ability bukan bagian subscription:
+            // - jika merupakan custom gate, biarkan Gate::define yang memutuskan
+            // - selain itu, cek sebagai permission biasa
             if (! $permissionAbilities->contains($ability)) {
+                if (Gate::has($ability)) {
+                    return null;
+                }
+
                 return $hasPermission;
             }
 
