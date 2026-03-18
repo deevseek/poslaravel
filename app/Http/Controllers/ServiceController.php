@@ -107,6 +107,7 @@ class ServiceController extends Controller
             'complaint' => ['required', 'string'],
             'deposit' => ['nullable', 'numeric', 'min:0'],
             'service_fee' => ['nullable', 'numeric', 'min:0'],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -132,6 +133,8 @@ class ServiceController extends Controller
             'complaint' => $validated['complaint'],
             'deposit' => $validated['deposit'] ?? 0,
             'service_fee' => $validated['service_fee'] ?? 0,
+            'tax_rate' => $validated['tax_rate'] ?? 0,
+            'tax_amount' => $this->calculateInclusiveTaxAmount((float) ($validated['service_fee'] ?? 0), (float) ($validated['tax_rate'] ?? 0)),
             'warranty_days' => $validated['warranty_days'] ?? 0,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
@@ -190,10 +193,14 @@ class ServiceController extends Controller
             'diagnosis' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
             'service_fee' => ['required', 'numeric', 'min:0'],
+            'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'items' => ['sometimes', 'array'],
             'items.*.price' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        $itemsPayload = $validated['items'] ?? [];
+        unset($validated['items']);
 
         $service->fill($validated);
         $dirty = $service->getDirty();
@@ -221,6 +228,12 @@ class ServiceController extends Controller
             $logMessages[] = "Biaya jasa diperbarui: Rp {$before} → Rp {$after}";
         }
 
+        if (array_key_exists('tax_rate', $dirty)) {
+            $before = number_format((float) ($original['tax_rate'] ?? 0), 2, ',', '.');
+            $after = number_format((float) ($service->tax_rate ?? 0), 2, ',', '.');
+            $logMessages[] = "PPN service diperbarui: {$before}% → {$after}%";
+        }
+
         if (array_key_exists('warranty_days', $dirty)) {
             $before = (int) ($original['warranty_days'] ?? 0);
             $after = (int) ($service->warranty_days ?? 0);
@@ -235,7 +248,6 @@ class ServiceController extends Controller
             $service->addLog($message);
         }
 
-        $itemsPayload = $validated['items'] ?? [];
         if ($itemsPayload !== []) {
             $serviceItems = $service->items()->with('product')->get()->keyBy('id');
             foreach ($itemsPayload as $itemId => $itemData) {
@@ -247,6 +259,7 @@ class ServiceController extends Controller
                 if (array_key_exists('price', $itemData) && $itemData['price'] !== null) {
                     $before = (float) $item->price;
                     $item->price = $itemData['price'];
+                    $item->total = round((float) $item->price * (int) $item->quantity, 2);
                     $item->save();
 
                     if ($before !== (float) $item->price) {
@@ -257,6 +270,10 @@ class ServiceController extends Controller
                 }
             }
         }
+
+        $service->tax_amount = $this->calculateInclusiveTaxAmount($service->subtotalBeforeTax(), (float) $service->tax_rate);
+        $service->save();
+        $this->syncPostedServiceTransaction($service);
 
         return back()->with('success', 'Data service diperbarui.');
     }
@@ -792,83 +809,7 @@ class ServiceController extends Controller
         float $itemTotal,
         float $itemHppTotal
     ): void {
-        $service->loadMissing('transaction.items');
-        $transaction = $service->transaction;
-
-        if (! $transaction) {
-            return;
-        }
-
-        $transactionItem = $transaction->items()
-            ->where('product_id', $item->product_id)
-            ->where('price', $item->price)
-            ->where('quantity', $item->quantity)
-            ->first();
-
-        if (! $transactionItem) {
-            $transactionItem = $transaction->items()
-                ->where('product_id', $item->product_id)
-                ->orderByDesc('id')
-                ->first();
-        }
-
-        if ($transactionItem) {
-            $transactionItem->delete();
-        }
-
-        $transaction->update([
-            'subtotal' => max(0, (float) $transaction->subtotal - $itemTotal),
-            'total' => max(0, (float) $transaction->total - $itemTotal),
-            'paid_amount' => max(0, (float) $transaction->paid_amount - $itemTotal),
-            'change_amount' => 0,
-        ]);
-
-        $income = Finance::where('reference_type', 'service')
-            ->where('reference_id', $service->id)
-            ->where('type', 'income')
-            ->where('note', 'like', 'Pembayaran Service -%')
-            ->orderByDesc('id')
-            ->first();
-
-        if ($income) {
-            $updatedNominal = max(0, (float) $income->nominal - $itemTotal);
-
-            if ($updatedNominal > 0) {
-                $income->update(['nominal' => $updatedNominal]);
-            } else {
-                $income->delete();
-            }
-        }
-
-        $cashAccount = CashAccount::query()->firstOrCreate(
-            ['name' => 'Kas Toko'],
-            ['balance' => 0]
-        );
-        $cashAccount->update([
-            'balance' => max(0, (float) $cashAccount->balance - $itemTotal),
-        ]);
-
-        if ($itemHppTotal > 0) {
-            $expenseCategory = $this->resolveServiceItemHppCategory($service, $item);
-
-            $expense = Finance::where('reference_type', 'service')
-                ->where('reference_id', $service->id)
-                ->where('type', 'expense')
-                ->where('category', $expenseCategory)
-                ->orderByDesc('id')
-                ->first();
-
-            if ($expense) {
-                $updatedNominal = max(0, (float) $expense->nominal - $itemHppTotal);
-
-                if ($updatedNominal > 0) {
-                    $expense->update(['nominal' => $updatedNominal]);
-                } else {
-                    $expense->delete();
-                }
-            }
-        }
-
+        $this->syncPostedServiceTransaction($service, $item);
         $service->addLog('Pendapatan service diperbarui karena penghapusan sparepart.');
     }
 
@@ -882,8 +823,8 @@ class ServiceController extends Controller
             }
 
             $items = $service->items()->with('product')->get();
-            $itemsTotal = $items->sum('total');
-            $subtotal = $itemsTotal + (float) $service->service_fee;
+            $subtotal = $service->subtotalBeforeTax();
+            $taxAmount = $this->calculateInclusiveTaxAmount($subtotal, (float) $service->tax_rate);
             $totalHpp = 0;
             $totalWarrantyHpp = 0;
             $session = CashSession::active()->latest('opened_at')->first();
@@ -900,6 +841,8 @@ class ServiceController extends Controller
                         'customer_id' => $service->customer_id,
                         'subtotal' => $subtotal,
                         'discount' => 0,
+                        'tax_rate' => $service->tax_rate,
+                        'tax_amount' => $taxAmount,
                         'total' => $subtotal,
                         'payment_method' => $paymentMethod,
                         'paid_amount' => $paymentMethod === 'debt' ? 0 : $subtotal,
@@ -971,6 +914,21 @@ class ServiceController extends Controller
             $service->update(['transaction_id' => $transaction->id]);
             $service->addLog('Transaksi POS otomatis dibuat: ' . $transaction->invoice_number);
 
+            if ($taxAmount > 0) {
+                Finance::create([
+                    'reference_type' => 'service',
+                    'reference_id' => $service->id,
+                    'type' => 'expense',
+                    'category' => 'PPN Keluaran',
+                    'nominal' => $taxAmount,
+                    'note' => 'PPN Service - ' . $transaction->invoice_number,
+                    'recorded_at' => $transaction->created_at->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'service',
+                    'created_by' => auth()->id(),
+                ]);
+            }
+
             if ($paymentMethod !== 'debt') {
                 Finance::create([
                     'cash_session_id' => $session?->id,
@@ -1038,6 +996,139 @@ class ServiceController extends Controller
                 ]);
             }
         });
+    }
+
+    protected function calculateInclusiveTaxAmount(float $amount, float $taxRate): float
+    {
+        $normalizedRate = max(0, min(100, $taxRate));
+        $normalizedAmount = max(0, $amount);
+
+        if ($normalizedRate <= 0 || $normalizedAmount <= 0) {
+            return 0;
+        }
+
+        return round($normalizedAmount - ($normalizedAmount * (100 / (100 + $normalizedRate))), 2);
+    }
+
+    protected function syncPostedServiceTransaction(Service $service, ?ServiceItem $removedItem = null): void
+    {
+        $service->refresh()->load(['items.product', 'transaction.items']);
+        $transaction = $service->transaction;
+
+        if (! $transaction) {
+            return;
+        }
+
+        if ($removedItem) {
+            $transactionItem = $transaction->items()
+                ->where('product_id', $removedItem->product_id)
+                ->where('price', $removedItem->price)
+                ->where('quantity', $removedItem->quantity)
+                ->first();
+
+            if (! $transactionItem) {
+                $transactionItem = $transaction->items()->where('product_id', $removedItem->product_id)->orderByDesc('id')->first();
+            }
+
+            $transactionItem?->delete();
+        }
+
+        $subtotal = $service->subtotalBeforeTax();
+        $taxAmount = $this->calculateInclusiveTaxAmount($subtotal, (float) $service->tax_rate);
+        $paidAmount = $transaction->payment_method === 'debt'
+            ? min((float) $transaction->paid_amount, $subtotal)
+            : $subtotal;
+
+        $transaction->update([
+            'subtotal' => $subtotal,
+            'tax_rate' => $service->tax_rate,
+            'tax_amount' => $taxAmount,
+            'total' => $subtotal,
+            'paid_amount' => $paidAmount,
+            'change_amount' => 0,
+        ]);
+
+        $service->updateQuietly(['tax_amount' => $taxAmount]);
+
+        Finance::where('reference_type', 'service')->where('reference_id', $service->id)->where('category', 'PPN Keluaran')->delete();
+        if ($taxAmount > 0) {
+            Finance::create([
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'expense',
+                'category' => 'PPN Keluaran',
+                'nominal' => $taxAmount,
+                'note' => 'PPN Service - ' . $transaction->invoice_number,
+                'recorded_at' => $transaction->created_at->toDateString(),
+                'impact_cash' => false,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+        }
+
+        $salesCategory = $transaction->payment_method === 'debt' ? 'Hutang' : 'Penjualan';
+        $salesNote = $transaction->payment_method === 'debt' ? 'Piutang Service - ' : 'Pembayaran Service - ';
+        $previousCashIncome = (float) Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->where('category', 'Penjualan')
+            ->sum('nominal');
+        Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->whereIn('category', ['Penjualan', 'Hutang'])
+            ->delete();
+
+        Finance::create([
+            'cash_session_id' => CashSession::active()->latest('opened_at')->first()?->id,
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => $salesCategory,
+            'nominal' => $subtotal,
+            'note' => $salesNote . $transaction->invoice_number,
+            'recorded_at' => $transaction->created_at->toDateString(),
+            'impact_cash' => $transaction->payment_method !== 'debt',
+            'source' => 'service',
+            'debt_direction' => $transaction->payment_method === 'debt' ? 'in' : null,
+            'created_by' => auth()->id(),
+        ]);
+
+        if ($transaction->payment_method !== 'debt') {
+            $cashAccount = CashAccount::query()->firstOrCreate(['name' => 'Kas Toko'], ['balance' => 0]);
+            $cashAccount->increment('balance', $subtotal - $previousCashIncome);
+        } elseif ($previousCashIncome > 0) {
+            $cashAccount = CashAccount::query()->firstOrCreate(['name' => 'Kas Toko'], ['balance' => 0]);
+            $cashAccount->decrement('balance', $previousCashIncome);
+        }
+
+        Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->whereIn('category', ['HPP', 'HPP Garansi'])
+            ->delete();
+
+        $hppTotals = ['HPP' => 0, 'HPP Garansi' => 0];
+        foreach ($service->items as $serviceItem) {
+            $category = $this->resolveServiceItemHppCategory($service, $serviceItem);
+            $hppTotals[$category] += (float) ($serviceItem->hpp ?? $serviceItem->product?->cost_price ?? 0) * (int) $serviceItem->quantity;
+        }
+
+        foreach ($hppTotals as $category => $nominal) {
+            if ($nominal <= 0) {
+                continue;
+            }
+
+            Finance::create([
+                'reference_type' => 'service',
+                'reference_id' => $service->id,
+                'type' => 'expense',
+                'category' => $category,
+                'nominal' => $nominal,
+                'note' => $category . ' Service - ' . $transaction->invoice_number,
+                'recorded_at' => $transaction->created_at->toDateString(),
+                'impact_cash' => false,
+                'source' => 'service',
+                'created_by' => auth()->id(),
+            ]);
+        }
     }
 
     protected function resolveServiceItemHppCategory(Service $service, ServiceItem $item): string

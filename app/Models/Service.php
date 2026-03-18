@@ -40,6 +40,8 @@ class Service extends Model
         'notes',
         'deposit',
         'service_fee',
+        'tax_rate',
+        'tax_amount',
         'warranty_days',
         'status',
         'received_at',
@@ -49,6 +51,8 @@ class Service extends Model
     protected $casts = [
         'deposit' => 'decimal:2',
         'service_fee' => 'decimal:2',
+        'tax_rate' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
         'warranty_days' => 'integer',
         'received_at' => 'datetime',
         'picked_up_at' => 'datetime',
@@ -82,6 +86,34 @@ class Service extends Model
     public function totalItems(): float
     {
         return (float) $this->items()->sum('total');
+    }
+
+
+    public function subtotalBeforeTax(): float
+    {
+        return round($this->totalItems() + (float) $this->service_fee, 2);
+    }
+
+    public function taxBaseAmount(): float
+    {
+        $subtotal = $this->subtotalBeforeTax();
+        $taxRate = max(0, min(100, (float) $this->tax_rate));
+
+        if ($taxRate <= 0 || $subtotal <= 0) {
+            return $subtotal;
+        }
+
+        return round($subtotal * (100 / (100 + $taxRate)), 2);
+    }
+
+    public function calculatedTaxAmount(): float
+    {
+        return round(max($this->subtotalBeforeTax() - $this->taxBaseAmount(), 0), 2);
+    }
+
+    public function grandTotal(): float
+    {
+        return round($this->subtotalBeforeTax(), 2);
     }
 
     public function addLog(string $message): void
