@@ -240,7 +240,7 @@
                 <div>
                     <label for="tax_rate" class="text-sm font-semibold text-gray-700">PPN (%)</label>
                     <input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    <p class="mt-1 text-xs text-gray-500">Harga jual dianggap sudah termasuk PPN. DPP dihitung dengan rumus 100/(100+PPN) × total setelah diskon.</p>
+                    <p class="mt-1 text-xs text-gray-500">Total tagihan dihitung dari harga jual setelah diskon ditambah PPN.</p>
                 </div>
 
                 <div class="rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 text-sm">
@@ -269,7 +269,7 @@
 
                 <div>
                     <label for="paid_amount" class="text-sm font-semibold text-gray-700">Jumlah Bayar</label>
-                    <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $subtotal) }}" min="0" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                 </div>
 
                 <button type="submit" class="w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700">Selesaikan Pembayaran</button>
@@ -298,9 +298,9 @@
                 const discountValue = Number(discountInput.value || 0);
                 const normalizedDiscount = Math.min(Math.max(discountValue, 0), subtotal);
                 const taxRate = Math.min(Math.max(Number(taxRateInput?.value || 0), 0), 100);
-                const grandTotal = Math.max(subtotal - normalizedDiscount, 0);
-                const taxBase = taxRate > 0 ? (grandTotal * 100) / (100 + taxRate) : grandTotal;
-                const taxAmount = Math.max(grandTotal - taxBase, 0);
+                const taxBase = Math.max(subtotal - normalizedDiscount, 0);
+                const taxAmount = Math.max(taxBase * (taxRate / 100), 0);
+                const grandTotal = taxBase + taxAmount;
 
                 if (taxBasePreview) taxBasePreview.textContent = formatCurrency(taxBase);
                 if (taxAmountPreview) taxAmountPreview.textContent = formatCurrency(taxAmount);
