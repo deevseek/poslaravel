@@ -766,7 +766,7 @@ class FinanceController extends Controller
         $sheet->setCellValue('A2', 'PERIODE: ' . $start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
 
         $sheet->mergeCells('A3:' . $lastColumn . '3');
-        $sheet->setCellValue('A3', 'Organisasi: ' . $storeName);
+        $sheet->setCellValue('A3', 'Nama Toko: ' . $storeName);
         $sheet->getStyle('A1:A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
     }
 

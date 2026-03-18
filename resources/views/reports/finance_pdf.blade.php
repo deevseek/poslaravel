@@ -121,7 +121,7 @@
     <div class="section-title">LAPORAN LABA RUGI</div>
     <div class="section-meta">
         <div>Periode: {{ $start->translatedFormat('d F Y') }} s/d {{ $end->translatedFormat('d F Y') }}</div>
-        <div>Organisasi: {{ $companyName }}</div>
+        <div>Nama Toko: {{ $storeName }}</div>
     </div>
     <table class="table">
         <thead>
