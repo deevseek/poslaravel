@@ -14,6 +14,8 @@ class Transaction extends Model
         'customer_id',
         'subtotal',
         'discount',
+        'tax_rate',
+        'tax_amount',
         'total',
         'payment_method',
         'paid_amount',
@@ -23,6 +25,8 @@ class Transaction extends Model
     protected $casts = [
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
+        'tax_rate' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
         'total' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'change_amount' => 'decimal:2',

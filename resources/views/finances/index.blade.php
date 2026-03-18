@@ -231,6 +231,7 @@
                             </div>
                             <div class="space-y-1 text-xs text-gray-500">
                                 <p>Total Beban Usaha: Rp {{ number_format($businessExpense, 0, ',', '.') }}</p>
+                                <p>PPN Keluaran Tercatat: Rp {{ number_format($taxExpense, 0, ',', '.') }}</p>
                                 <p>Pembentukan Stok: Rp {{ number_format($stockFormationExpense, 0, ',', '.') }}</p>
                                 <p>Pembentukan stok tidak mengurangi laba, hanya mengubah bentuk kas menjadi persediaan.</p>
                             </div>
@@ -259,6 +260,10 @@
                             <p class="text-xl font-semibold text-amber-700">Rp {{ number_format($outstandingDebtSupplier, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                            <p class="text-sm text-gray-600">Utang PPN Keluaran</p>
+                            <p class="text-xl font-semibold text-amber-700">Rp {{ number_format($outstandingTaxPayable, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">HPP POS</p>
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($posHpp, 0, ',', '.') }}</p>
                         </div>
@@ -269,6 +274,11 @@
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">HPP Garansi Service</p>
                             <p class="text-xl font-semibold text-red-700">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                            <p class="text-sm text-gray-600">PPN Keluaran</p>
+                            <p class="text-xl font-semibold text-amber-700">Rp {{ number_format($taxExpense, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Tercatat otomatis dari transaksi POS dan tidak mengurangi laba usaha.</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">Belanja Modal / Pembentukan Stok</p>

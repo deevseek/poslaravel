@@ -36,11 +36,16 @@ class PosController extends Controller
             ->withQueryString();
 
         [$cartItems, $subtotal] = $this->cartItems();
+        $defaultTaxRate = $this->defaultTaxRate();
+        $taxSummary = $this->calculateTaxSummary($subtotal, 0, $defaultTaxRate);
 
         return view('pos.index', [
             'products' => $products,
             'cartItems' => $cartItems,
             'subtotal' => $subtotal,
+            'defaultTaxRate' => $defaultTaxRate,
+            'defaultTaxAmount' => $taxSummary['tax_amount'],
+            'defaultGrandTotal' => $taxSummary['grand_total'],
             'customers' => Customer::orderBy('name')->get(),
             'transactions' => Transaction::with('customer')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
@@ -160,6 +165,7 @@ class PosController extends Controller
 
         $validated = $request->validate([
             'discount' => 'nullable|numeric|min:0',
+            'tax_rate' => 'nullable|numeric|min:0|max:100',
             'payment_method' => 'required|in:cash,transfer,e-wallet,debt',
             'paid_amount' => 'required|numeric|min:0',
             'customer_id' => 'nullable|exists:customers,id',
@@ -170,7 +176,10 @@ class PosController extends Controller
         ]);
 
         $discount = min($validated['discount'] ?? 0, $subtotal);
-        $total = $subtotal - $discount;
+        $taxRate = (float) ($validated['tax_rate'] ?? $this->defaultTaxRate());
+        $taxSummary = $this->calculateTaxSummary($subtotal, $discount, $taxRate);
+        $taxAmount = $taxSummary['tax_amount'];
+        $total = $taxSummary['grand_total'];
         $paidAmount = $validated['paid_amount'];
 
         $customerId = $validated['customer_id'] ?? null;
@@ -195,7 +204,7 @@ class PosController extends Controller
         }
 
         try {
-            $transaction = DB::transaction(function () use ($cartItems, $discount, $subtotal, $total, $customerId, $validated, $paidAmount) {
+            $transaction = DB::transaction(function () use ($cartItems, $discount, $subtotal, $taxRate, $taxAmount, $total, $customerId, $validated, $paidAmount) {
                 $totalHpp = 0;
                 $session = CashSession::active()->latest('opened_at')->first();
 
@@ -204,6 +213,8 @@ class PosController extends Controller
                     'customer_id' => $customerId,
                     'subtotal' => $subtotal,
                     'discount' => $discount,
+                    'tax_rate' => $taxRate,
+                    'tax_amount' => $taxAmount,
                     'total' => $total,
                     'payment_method' => $validated['payment_method'],
                     'paid_amount' => $paidAmount,
@@ -250,6 +261,21 @@ class PosController extends Controller
                             'note' => 'Penjualan POS - '.$transaction->invoice_number,
                         ]);
                     });
+                }
+
+                if ($taxAmount > 0) {
+                    Finance::create([
+                        'type' => 'expense',
+                        'category' => 'PPN Keluaran',
+                        'nominal' => $taxAmount,
+                        'note' => 'PPN POS - ' . $transaction->invoice_number,
+                        'recorded_at' => $transaction->created_at->toDateString(),
+                        'impact_cash' => false,
+                        'source' => 'pos',
+                        'reference_id' => $transaction->id,
+                        'reference_type' => 'pos',
+                        'created_by' => auth()->id(),
+                    ]);
                 }
 
                 if ($validated['payment_method'] !== 'debt') {
@@ -473,6 +499,28 @@ class PosController extends Controller
         });
 
         return back()->with('success', 'Transaksi berhasil dihapus.');
+    }
+
+
+    protected function defaultTaxRate(): float
+    {
+        return max(0, min(100, (float) (Setting::getNumericValue(Setting::POS_DEFAULT_PPN_RATE) ?? 0)));
+    }
+
+    protected function calculateTaxSummary(float $subtotal, float $discount = 0, float $taxRate = 0): array
+    {
+        $grandTotal = max($subtotal - $discount, 0);
+        $normalizedRate = max(0, min(100, $taxRate));
+        $taxBase = $normalizedRate > 0
+            ? round(($grandTotal * 100) / (100 + $normalizedRate), 2)
+            : $grandTotal;
+        $taxAmount = round(max($grandTotal - $taxBase, 0), 2);
+
+        return [
+            'grand_total' => round($grandTotal, 2),
+            'tax_base' => $taxBase,
+            'tax_amount' => $taxAmount,
+        ];
     }
 
     protected function cartItems(): array

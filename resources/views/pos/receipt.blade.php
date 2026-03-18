@@ -225,6 +225,18 @@
             <td width="60%">
                 <table width="100%" style="font-size: 11pt;">
                     <tr>
+                        <td class="text-right">SUBTOTAL :</td>
+                        <td class="text-right">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-right">DISKON :</td>
+                        <td class="text-right">Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-right">PPN {{ number_format($transaction->tax_rate ?? 0, 0, ',', '.') }}% :</td>
+                        <td class="text-right">Rp {{ number_format($transaction->tax_amount ?? 0, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
                         <td class="text-right">TOTAL :</td>
                         <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                     </tr>

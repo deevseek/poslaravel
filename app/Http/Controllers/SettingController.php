@@ -27,6 +27,7 @@ class SettingController extends Controller
             Setting::STORE_LATITUDE,
             Setting::STORE_LONGITUDE,
             Setting::GOOGLE_REVIEW_URL,
+            Setting::POS_DEFAULT_PPN_RATE,
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
@@ -65,6 +66,7 @@ class SettingController extends Controller
             Setting::STORE_LATITUDE,
             Setting::STORE_LONGITUDE,
             Setting::GOOGLE_REVIEW_URL,
+            Setting::POS_DEFAULT_PPN_RATE,
         ])->pluck('value', 'key');
 
         $logoPath = $current[Setting::STORE_LOGO_PATH] ?? '';
@@ -88,6 +90,7 @@ class SettingController extends Controller
             Setting::STORE_LATITUDE => $request->input(Setting::STORE_LATITUDE, $current[Setting::STORE_LATITUDE] ?? null),
             Setting::STORE_LONGITUDE => $request->input(Setting::STORE_LONGITUDE, $current[Setting::STORE_LONGITUDE] ?? null),
             Setting::GOOGLE_REVIEW_URL => $request->input(Setting::GOOGLE_REVIEW_URL, $current[Setting::GOOGLE_REVIEW_URL] ?? null),
+            Setting::POS_DEFAULT_PPN_RATE => $request->input(Setting::POS_DEFAULT_PPN_RATE, $current[Setting::POS_DEFAULT_PPN_RATE] ?? 0),
         ];
 
         $validated = validator($payload, [
@@ -101,6 +104,7 @@ class SettingController extends Controller
             Setting::STORE_LATITUDE => ['nullable', 'numeric', 'between:-90,90'],
             Setting::STORE_LONGITUDE => ['nullable', 'numeric', 'between:-180,180'],
             Setting::GOOGLE_REVIEW_URL => ['nullable', 'url', 'max:255'],
+            Setting::POS_DEFAULT_PPN_RATE => ['required', 'numeric', 'min:0', 'max:100'],
         ])->validate();
 
         foreach ($validated as $key => $value) {

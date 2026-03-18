@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 class FinancialReportService
 {
     private const HPP_CATEGORIES = ['HPP', 'HPP Garansi'];
+    private const NON_OPERATIONAL_EXPENSE_CATEGORIES = ['PPN Keluaran'];
 
     public function buildPdfData(Carbon $start, Carbon $end): array
     {
@@ -48,10 +49,15 @@ class FinancialReportService
             ->sum('nominal');
         $totalHpp = $hppPos + $hppService + $hppWarranty;
 
+        $taxExpense = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'PPN Keluaran')
+            ->sum('nominal');
+
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->whereNotIn('category', self::HPP_CATEGORIES)
+            ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -73,7 +79,7 @@ class FinancialReportService
         $operationalCash = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->whereNotIn('category', self::HPP_CATEGORIES)
+            ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -91,9 +97,10 @@ class FinancialReportService
         $supplierDebt = (float) Finance::where('category', 'Hutang')
             ->where('debt_direction', 'out')
             ->sum('nominal');
+        $taxPayable = (float) Finance::where('category', 'PPN Keluaran')->sum('nominal');
 
         $totalAssets = $cashAccountBalance + $inventoryValue + $customerDebt;
-        $totalLiabilities = $supplierDebt;
+        $totalLiabilities = $supplierDebt + $taxPayable;
         $equity = $totalAssets - $totalLiabilities;
 
         return [
@@ -107,6 +114,7 @@ class FinancialReportService
             'hppService' => $hppService,
             'hppWarranty' => $hppWarranty,
             'totalHpp' => $totalHpp,
+            'taxExpense' => $taxExpense,
             'operationalExpense' => $operationalExpense,
             'grossProfit' => $grossProfit,
             'netProfit' => $netProfit,
@@ -118,6 +126,7 @@ class FinancialReportService
             'inventoryValue' => $inventoryValue,
             'customerDebt' => $customerDebt,
             'supplierDebt' => $supplierDebt,
+            'taxPayable' => $taxPayable,
             'totalAssets' => $totalAssets,
             'totalLiabilities' => $totalLiabilities,
             'equity' => $equity,

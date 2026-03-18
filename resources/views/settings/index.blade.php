@@ -121,6 +121,20 @@
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::POS_DEFAULT_PPN_RATE }}">PPN Default POS (%)</label>
+                        <input type="number" min="0" max="100" step="0.01" id="{{ App\Models\Setting::POS_DEFAULT_PPN_RATE }}"
+                            name="{{ App\Models\Setting::POS_DEFAULT_PPN_RATE }}"
+                            value="{{ old(App\Models\Setting::POS_DEFAULT_PPN_RATE, $settings[App\Models\Setting::POS_DEFAULT_PPN_RATE] ?? 0) }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                        <p class="mt-1 text-xs text-gray-500">Digunakan sebagai nilai awal PPN di checkout POS. Bisa diubah saat transaksi.</p>
+                        @error(App\Models\Setting::POS_DEFAULT_PPN_RATE)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
                         <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::TRANSACTION_PREFIX }}">Prefix Nomor Transaksi</label>
                         <input type="text" id="{{ App\Models\Setting::TRANSACTION_PREFIX }}"
                             name="{{ App\Models\Setting::TRANSACTION_PREFIX }}"

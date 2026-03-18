@@ -188,7 +188,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('pos.checkout') }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4" data-subtotal="{{ $subtotal }}">
+            <form method="POST" action="{{ route('pos.checkout') }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4" data-subtotal="{{ $subtotal }}" data-default-tax-rate="{{ $defaultTaxRate }}">
                 @csrf
                 <div>
                     <label for="customer_search" class="text-sm font-semibold text-gray-700">Customer</label>
@@ -238,6 +238,27 @@
                 </div>
 
                 <div>
+                    <label for="tax_rate" class="text-sm font-semibold text-gray-700">PPN (%)</label>
+                    <input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    <p class="mt-1 text-xs text-gray-500">Harga jual dianggap sudah termasuk PPN. DPP dihitung dengan rumus 100/(100+PPN) × total setelah diskon.</p>
+                </div>
+
+                <div class="rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 text-sm">
+                    <div class="flex items-center justify-between text-gray-700">
+                        <span>DPP</span>
+                        <span id="tax_base_preview">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-gray-700">
+                        <span>PPN Keluaran</span>
+                        <span id="tax_amount_preview">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between font-semibold text-gray-900">
+                        <span>Total Tagihan</span>
+                        <span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                <div>
                     <label for="payment_method" class="text-sm font-semibold text-gray-700">Metode Pembayaran</label>
                     <select id="payment_method" name="payment_method" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                         @foreach ($paymentMethods as $value => $label)
@@ -262,25 +283,39 @@
             if (!checkoutForm) return;
 
             const discountInput = checkoutForm.querySelector('#discount');
+            const taxRateInput = checkoutForm.querySelector('#tax_rate');
             const paidAmountInput = checkoutForm.querySelector('#paid_amount');
             const paymentMethodSelect = checkoutForm.querySelector('#payment_method');
+            const taxBasePreview = checkoutForm.querySelector('#tax_base_preview');
+            const taxAmountPreview = checkoutForm.querySelector('#tax_amount_preview');
+            const grandTotalPreview = checkoutForm.querySelector('#grand_total_preview');
             const subtotal = Number(checkoutForm.dataset.subtotal || 0);
+
+            const formatCurrency = (value) => `Rp ${new Intl.NumberFormat('id-ID').format(Math.round(value || 0))}`;
 
             const updatePaidAmount = () => {
                 if (!discountInput || !paidAmountInput) return;
                 const discountValue = Number(discountInput.value || 0);
                 const normalizedDiscount = Math.min(Math.max(discountValue, 0), subtotal);
-                const updatedPaidAmount = Math.max(subtotal - normalizedDiscount, 0);
+                const taxRate = Math.min(Math.max(Number(taxRateInput?.value || 0), 0), 100);
+                const grandTotal = Math.max(subtotal - normalizedDiscount, 0);
+                const taxBase = taxRate > 0 ? (grandTotal * 100) / (100 + taxRate) : grandTotal;
+                const taxAmount = Math.max(grandTotal - taxBase, 0);
+
+                if (taxBasePreview) taxBasePreview.textContent = formatCurrency(taxBase);
+                if (taxAmountPreview) taxAmountPreview.textContent = formatCurrency(taxAmount);
+                if (grandTotalPreview) grandTotalPreview.textContent = formatCurrency(grandTotal);
 
                 if ((paymentMethodSelect?.value || '') === 'debt') {
                     paidAmountInput.value = '0.00';
                     return;
                 }
 
-                paidAmountInput.value = updatedPaidAmount.toFixed(2);
+                paidAmountInput.value = grandTotal.toFixed(2);
             };
 
             discountInput?.addEventListener('input', updatePaidAmount);
+            taxRateInput?.addEventListener('input', updatePaidAmount);
             paymentMethodSelect?.addEventListener('change', updatePaidAmount);
             updatePaidAmount();
 

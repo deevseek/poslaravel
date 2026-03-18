@@ -178,6 +178,10 @@
             <td>D. Biaya Operasional</td>
             <td class="text-right">{{ $formatRupiah($operationalExpense) }}</td>
         </tr>
+        <tr>
+            <td class="indent">PPN Keluaran</td>
+            <td class="text-right">{{ $formatRupiah($taxExpense ?? 0) }}</td>
+        </tr>
 
         <tr class="section-row subtotal">
             <td>E. Laba Bersih</td>
@@ -269,6 +273,10 @@
         <tr>
             <td class="indent">Hutang Supplier</td>
             <td class="text-right">{{ $formatRupiah($supplierDebt ?? 0) }}</td>
+        </tr>
+        <tr>
+            <td class="indent">Utang PPN Keluaran</td>
+            <td class="text-right">{{ $formatRupiah($taxPayable ?? 0) }}</td>
         </tr>
         <tr class="subtotal">
             <td class="indent">Total Kewajiban</td>
