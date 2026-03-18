@@ -130,7 +130,7 @@ class FinancialReportService
             'totalAssets' => $totalAssets,
             'totalLiabilities' => $totalLiabilities,
             'equity' => $equity,
-            'companyName' => Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER'),
+            'storeName' => Setting::getValue(Setting::STORE_NAME, 'POS KOMPUTER'),
             'appName' => config('app.name', 'Sistem Keuangan'),
         ];
     }
