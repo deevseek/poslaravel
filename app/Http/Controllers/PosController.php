@@ -509,15 +509,13 @@ class PosController extends Controller
 
     protected function calculateTaxSummary(float $subtotal, float $discount = 0, float $taxRate = 0): array
     {
-        $grandTotal = max($subtotal - $discount, 0);
         $normalizedRate = max(0, min(100, $taxRate));
-        $taxBase = $normalizedRate > 0
-            ? round(($grandTotal * 100) / (100 + $normalizedRate), 2)
-            : $grandTotal;
-        $taxAmount = round(max($grandTotal - $taxBase, 0), 2);
+        $taxBase = round(max($subtotal - $discount, 0), 2);
+        $taxAmount = round($taxBase * ($normalizedRate / 100), 2);
+        $grandTotal = round($taxBase + $taxAmount, 2);
 
         return [
-            'grand_total' => round($grandTotal, 2),
+            'grand_total' => $grandTotal,
             'tax_base' => $taxBase,
             'tax_amount' => $taxAmount,
         ];
