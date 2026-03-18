@@ -131,6 +131,15 @@
                 </div>
 
                 <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">PPN (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="tax_rate" value="{{ old('tax_rate', 0) }}" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" />
+                    <p class="mt-1 text-xs text-gray-500">Default 0%. Jika diisi 11%, nilai PPN dihitung inklusif dari harga jual.</p>
+                    @error('tax_rate')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Masa Garansi Service (hari)</label>
                     <input type="number" name="warranty_days" min="0" value="{{ old('warranty_days', 0) }}" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" />
                     @error('warranty_days')

@@ -42,7 +42,8 @@
             $serviceDays = $service->serviceDurationDays();
             
             $totalSpareparts = $service->items->sum('total');
-            $grandTotal = $service->service_fee + $totalSpareparts;
+            $grandTotal = $service->grandTotal();
+            $taxAmount = $service->tax_amount ?? $service->calculatedTaxAmount();
         @endphp
 
         {{-- Header Page --}}
@@ -102,6 +103,10 @@
                         <div class="pt-2 border-t border-gray-50">
                             <dt class="text-gray-400">Masa Garansi</dt>
                             <dd class="font-semibold text-gray-900">{{ $service->warranty_days }} hari</dd>
+                        </div>
+                        <div class="pt-2 border-t border-gray-50">
+                            <dt class="text-gray-400">PPN</dt>
+                            <dd class="font-semibold text-gray-900">{{ number_format((float) $service->tax_rate, 2, ',', '.') }}% · Rp {{ number_format($taxAmount, 0, ',', '.') }}</dd>
                         </div>
                         <div>
                             <dt class="text-gray-400">Waktu Masuk</dt>
@@ -232,6 +237,10 @@
                                 <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="js-service-fee w-full rounded-lg border-gray-300 text-sm font-bold" />
                             </div>
                             <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-1">PPN (%)</label>
+                                <input type="number" step="0.01" min="0" max="100" name="tax_rate" value="{{ old('tax_rate', $service->tax_rate) }}" class="w-full rounded-lg border-gray-300 text-sm" />
+                            </div>
+                            <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Garansi (Hr)</label>
                                 <input type="number" name="warranty_days" value="{{ old('warranty_days', $service->warranty_days) }}" class="w-full rounded-lg border-gray-300 text-sm" />
                             </div>
@@ -240,6 +249,7 @@
                         <div class="p-4 bg-gray-900 rounded-xl text-white shadow-lg">
                             <p class="text-[10px] font-bold uppercase text-gray-400 italic mb-1">Estimasi Total :</p>
                             <p class="js-estimated-total text-2xl font-black text-blue-400">Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-300">Termasuk PPN: Rp {{ number_format($taxAmount, 0, ',', '.') }}</p>
                         </div>
 
                         <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95">Simpan Perubahan</button>
