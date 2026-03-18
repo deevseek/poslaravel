@@ -70,9 +70,11 @@ class TransactionController extends BaseApiResourceController
         $validated = $request->validate([
             'invoice_number' => ['nullable', 'string', 'max:255', 'unique:transactions,invoice_number'],
             'customer_id' => ['nullable', 'exists:customers,id'],
-            'payment_method' => ['required', 'in:cash,transfer,e-wallet'],
+            'payment_method' => ['required', 'in:cash,transfer,e-wallet,debt'],
             'paid_amount' => ['required', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'tax_amount' => ['nullable', 'numeric', 'min:0'],
             'subtotal' => ['required_without:items', 'numeric', 'min:0'],
             'total' => ['nullable', 'numeric', 'min:0'],
             'change_amount' => ['nullable', 'numeric', 'min:0'],
@@ -93,7 +95,9 @@ class TransactionController extends BaseApiResourceController
             $subtotal = (float) ($validated['subtotal'] ?? collect($itemsPayload)
                 ->sum(fn (array $item): float => (float) $item['price'] * (int) $item['quantity']));
 
+            $taxRate = (float) ($validated['tax_rate'] ?? 0);
             $total = (float) ($validated['total'] ?? max($subtotal - $discount, 0));
+            $taxAmount = (float) ($validated['tax_amount'] ?? ($taxRate > 0 ? round($total - (($total * 100) / (100 + $taxRate)), 2) : 0));
             $paidAmount = (float) $validated['paid_amount'];
 
             if ($paidAmount < $total) {
@@ -107,6 +111,8 @@ class TransactionController extends BaseApiResourceController
                 'customer_id' => $validated['customer_id'] ?? null,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
+                'tax_rate' => $taxRate,
+                'tax_amount' => $taxAmount,
                 'total' => $total,
                 'payment_method' => $validated['payment_method'],
                 'paid_amount' => $paidAmount,

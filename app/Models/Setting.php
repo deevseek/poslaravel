@@ -22,6 +22,7 @@ class Setting extends Model
     public const STORE_LATITUDE = 'store_latitude';
     public const STORE_LONGITUDE = 'store_longitude';
     public const GOOGLE_REVIEW_URL = 'google_review_url';
+    public const POS_DEFAULT_PPN_RATE = 'pos_default_ppn_rate';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
     public const HRD_SHIFT_COUNT = 'hrd_shift_count';

@@ -25,6 +25,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 class FinanceController extends Controller
 {
     private const HPP_CATEGORIES = ['HPP', 'HPP Garansi'];
+    private const NON_OPERATIONAL_EXPENSE_CATEGORIES = ['PPN Keluaran'];
 
     public function index(Request $request): View
     {
@@ -118,6 +119,11 @@ class FinanceController extends Controller
 
         $totalHpp = $hppPos + $hppService + $hppWarranty;
 
+        $taxExpense = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'PPN Keluaran')
+            ->sum('nominal');
+
         $purchaseExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('source', 'purchase')
@@ -125,7 +131,7 @@ class FinanceController extends Controller
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
-            ->whereNotIn('category', self::HPP_CATEGORIES)
+            ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhere('source', '!=', 'purchase');
@@ -167,6 +173,8 @@ class FinanceController extends Controller
         $outstandingDebtSupplier = (float) Finance::where('category', 'Hutang')
             ->where('debt_direction', 'out')
             ->sum('nominal');
+        $outstandingTaxPayable = (float) Finance::where('category', 'PPN Keluaran')
+            ->sum('nominal');
 
         return view('finances.index', [
             'finances' => $finances,
@@ -185,6 +193,7 @@ class FinanceController extends Controller
             'hpp_warranty' => $hppWarranty,
             'total_hpp' => $totalHpp,
             'total_expense' => $operationalExpense,
+            'taxExpense' => $taxExpense,
             'purchaseExpense' => $purchaseExpense,
             'businessExpense' => $businessExpense,
             'stockFormationExpense' => $stockFormationExpense,
@@ -195,6 +204,7 @@ class FinanceController extends Controller
             'inventoryAssetValue' => $inventoryAssetValue,
             'outstandingDebtCustomer' => $outstandingDebtCustomer,
             'outstandingDebtSupplier' => $outstandingDebtSupplier,
+            'outstandingTaxPayable' => $outstandingTaxPayable,
             'month' => $month,
             'filterDate' => $filterDate,
             'periodTitle' => $periodTitle,
