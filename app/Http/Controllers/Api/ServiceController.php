@@ -135,6 +135,9 @@ class ServiceController extends BaseApiResourceController
             );
         }
 
+        $serviceFee = (float) ($validated['service_fee'] ?? 0);
+        $taxRate = (float) ($validated['tax_rate'] ?? 0);
+
         $service = Service::create([
             'customer_id' => $customerId ?? $customer->id,
             'device' => $validated['device'],
@@ -143,9 +146,9 @@ class ServiceController extends BaseApiResourceController
             'accessories' => $validated['accessories'] ?? null,
             'complaint' => $validated['complaint'],
             'deposit' => $validated['deposit'] ?? 0,
-            'service_fee' => $validated['service_fee'] ?? 0,
-            'tax_rate' => $validated['tax_rate'] ?? 0,
-            'tax_amount' => $this->calculateInclusiveTaxAmount((float) ($validated['service_fee'] ?? 0), (float) ($validated['tax_rate'] ?? 0)),
+            'service_fee' => $serviceFee,
+            'tax_rate' => $taxRate,
+            'tax_amount' => $this->calculateInclusiveTaxAmount($serviceFee, $taxRate),
             'warranty_days' => $validated['warranty_days'] ?? 0,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
@@ -630,6 +633,9 @@ class ServiceController extends BaseApiResourceController
             ], 422);
         }
 
+        $service->tax_amount = $this->calculateInclusiveTaxAmount($service->subtotalBeforeTax(), (float) $service->tax_rate);
+        $service->save();
+        $this->syncPostedServiceTransaction($service);
         $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
 
         return response()->json([

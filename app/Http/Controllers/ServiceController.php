@@ -124,6 +124,9 @@ class ServiceController extends Controller
             );
         }
 
+        $serviceFee = (float) ($validated['service_fee'] ?? 0);
+        $taxRate = (float) ($validated['tax_rate'] ?? 0);
+
         $service = Service::create([
             'customer_id' => $validated['customer_id'] ?? $customer->id,
             'device' => $validated['device'],
@@ -132,9 +135,9 @@ class ServiceController extends Controller
             'accessories' => $validated['accessories'] ?? null,
             'complaint' => $validated['complaint'],
             'deposit' => $validated['deposit'] ?? 0,
-            'service_fee' => $validated['service_fee'] ?? 0,
-            'tax_rate' => $validated['tax_rate'] ?? 0,
-            'tax_amount' => $this->calculateInclusiveTaxAmount((float) ($validated['service_fee'] ?? 0), (float) ($validated['tax_rate'] ?? 0)),
+            'service_fee' => $serviceFee,
+            'tax_rate' => $taxRate,
+            'tax_amount' => $this->calculateInclusiveTaxAmount($serviceFee, $taxRate),
             'warranty_days' => $validated['warranty_days'] ?? 0,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
@@ -381,6 +384,10 @@ class ServiceController extends Controller
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
         }
+
+        $service->tax_amount = $this->calculateInclusiveTaxAmount($service->subtotalBeforeTax(), (float) $service->tax_rate);
+        $service->save();
+        $this->syncPostedServiceTransaction($service);
 
         return back()->with('success', 'Sparepart ditambahkan.');
     }

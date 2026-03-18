@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -96,6 +98,74 @@ class ApiServiceCrudTest extends TestCase
         $response->assertJsonPath('data.tracking.progress_url', url(route('services.progress', $service, false)));
     }
 
+    public function test_api_services_store_calculates_inclusive_tax_from_service_fee(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Tax',
+            'phone' => '0855555555',
+        ]);
+
+        $response = $this->postJson('/api/v1/services', [
+            'customer_id' => $customer->id,
+            'device' => 'Asus ROG',
+            'complaint' => 'Overheat',
+            'service_fee' => 112000,
+            'tax_rate' => 12,
+        ]);
+
+        $response->assertCreated();
+        $response->assertJsonPath('data.service_fee', '112000.00');
+        $response->assertJsonPath('data.tax_rate', '12.00');
+        $response->assertJsonPath('data.tax_amount', '12000.00');
+        $this->assertDatabaseHas('services', [
+            'customer_id' => $customer->id,
+            'device' => 'Asus ROG',
+            'tax_amount' => 12000,
+        ]);
+    }
+
+    public function test_api_services_add_item_recalculates_inclusive_tax_from_service_and_sparepart(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Sparepart Tax',
+            'phone' => '0855555556',
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Asus TUF',
+            'complaint' => 'Fan noise',
+            'service_fee' => 112000,
+            'tax_rate' => 12,
+            'tax_amount' => 12000,
+            'status' => Service::STATUS_MENUNGGU,
+        ]);
+
+        $category = Category::create(['name' => 'Sparepart']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Cooling Fan',
+            'sku' => 'FAN-001',
+            'price' => 56000,
+            'stock' => 10,
+        ]);
+
+        $response = $this->postJson('/api/v1/services/' . $service->id . '/items', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ]);
+
+        $response->assertCreated();
+        $response->assertJsonPath('data.tax_amount', '18000.00');
+        $this->assertDatabaseHas('services', [
+            'id' => $service->id,
+            'tax_amount' => 18000,
+        ]);
+    }
 
     public function test_api_service_notify_whatsapp_returns_whatsapp_link_from_system_template(): void
     {
