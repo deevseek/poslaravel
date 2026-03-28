@@ -26,15 +26,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if ($user?->hasRole('teknisi')) {
-            return redirect()->route('services.index');
-        }
-
-        if ($user?->hasRole('karyawan')) {
-            return redirect()->to('/attendances');
-        }
-
-        return redirect()->intended(route('dashboard'));
+        return redirect()->route('dashboard');
     }
 
     public function destroy(Request $request, TenantAuthLogService $tenantAuthLogService): RedirectResponse
