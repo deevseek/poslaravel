@@ -189,6 +189,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Pengelolaan Tenant',
                 'description' => 'Mengelola pengaturan dan data tenant di domain pusat',
                 'permissions' => $permissions->only([
+                    'dashboard.view',
                     'tenant.manage',
                 ])->pluck('id'),
             ],

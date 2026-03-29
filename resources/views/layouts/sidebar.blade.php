@@ -19,11 +19,8 @@
             {{-- MENU UTAMA --}}
             <div class="space-y-1">
                 @php
-                    $canViewDashboardMenu = auth()->user()?->hasRole(['admin', 'owner']) || (
-                        app(\App\Support\SubscriptionFeatureService::class)->hasFeature('dashboard')
-                        && auth()->user()?->can('dashboard.view')
-                        && ! auth()->user()?->hasRole(['karyawan', 'teknisi'])
-                    );
+                    $canViewDashboardMenu = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('dashboard')
+                        && auth()->user()?->can('dashboard.view');
                 @endphp
 
                 @if($canViewDashboardMenu)
