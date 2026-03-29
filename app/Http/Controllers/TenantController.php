@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Role;
+use App\Models\User;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\Tenant;
@@ -226,6 +228,52 @@ class TenantController extends Controller
         return redirect()
             ->route('tenants.index')
             ->with('success', "Database tenant {$tenant->name} berhasil direset.");
+    }
+
+    public function resetAdminCredentials(Tenant $tenant, TenantManager $tenantManager): RedirectResponse
+    {
+        $tenantConnection = config('tenancy.tenant_connection', 'tenant');
+        $previousDefaultConnection = config('database.default');
+        $previousTenantDatabase = config("database.connections.{$tenantConnection}.database");
+        $defaultDomain = (string) config('app.domain', 'contoh.com');
+        $resetEmail = "{$tenant->subdomain}@{$defaultDomain}";
+
+        try {
+            $tenantManager->switchToTenantConnection($tenant);
+
+            $ownerRoleId = Role::on($tenantConnection)->where('slug', 'owner')->value('id');
+
+            $adminUser = User::on($tenantConnection)
+                ->when($ownerRoleId, fn ($query) => $query->whereHas('roles', fn ($roleQuery) => $roleQuery->where('roles.id', $ownerRoleId)))
+                ->orderBy('id')
+                ->first();
+
+            if (! $adminUser) {
+                return redirect()
+                    ->route('tenants.index')
+                    ->withErrors(['general' => 'User admin tenant tidak ditemukan. Reset username/password dibatalkan.']);
+            }
+
+            $adminUser->forceFill([
+                'email' => $resetEmail,
+                'password' => 'admin123',
+            ])->save();
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('tenants.index')
+                ->withErrors(['general' => 'Gagal mereset username/password tenant. Silakan coba lagi.']);
+        } finally {
+            config(['database.default' => $previousDefaultConnection]);
+            config(["database.connections.{$tenantConnection}.database" => $previousTenantDatabase]);
+            DB::purge($tenantConnection);
+            DB::reconnect($previousDefaultConnection);
+        }
+
+        return redirect()
+            ->route('tenants.index')
+            ->with('success', "Username tenant direset ke {$resetEmail} dan password menjadi admin123.");
     }
 
     public function authLogsFeed(Request $request): JsonResponse
