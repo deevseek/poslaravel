@@ -295,6 +295,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('tenants.sync-roles');
         Route::post('tenants/{tenant}/reset-database', [TenantController::class, 'resetDatabase'])
             ->name('tenants.reset-database');
+        Route::post('tenants/{tenant}/reset-admin-credentials', [TenantController::class, 'resetAdminCredentials'])
+            ->name('tenants.reset-admin-credentials');
         Route::get('tenants/auth-logs/feed', [TenantController::class, 'authLogsFeed'])
             ->name('tenants.auth-logs.feed');
 

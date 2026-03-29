@@ -305,6 +305,10 @@
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <div class="flex items-center justify-end gap-3">
                                         <a href="{{ route('tenants.edit', $tenant) }}" class="text-sm font-semibold text-blue-600 hover:text-blue-900 transition">Kelola</a>
+                                        <form action="{{ route('tenants.reset-admin-credentials', $tenant) }}" method="POST" data-confirm="Reset username & password tenant ini? Username akan menjadi {{ $tenant->subdomain }}@{{ config('app.domain', 'contoh.com') }} dan password menjadi admin123.">
+                                            @csrf
+                                            <button type="submit" class="text-sm font-semibold text-amber-600 hover:text-amber-900 transition">Reset User</button>
+                                        </form>
                                         <form action="{{ route('tenants.reset-database', $tenant) }}" method="POST" data-confirm="Reset database tenant ini? Data yang tersisa hanya user, role, dan pengaturan toko.">
                                             @csrf
                                             <button type="submit" class="text-sm font-semibold text-red-600 hover:text-red-900 transition">Reset DB</button>
