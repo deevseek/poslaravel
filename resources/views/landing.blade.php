@@ -292,7 +292,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             @endforelse
                         </ul>
 
-                        <a href="#daftar" class="block w-full py-4 px-6 rounded-xl text-center text-sm font-bold transition shadow-lg
+                        <a href="#daftar" data-select-plan="{{ $plan->id }}" class="block w-full py-4 px-6 rounded-xl text-center text-sm font-bold transition shadow-lg
                             {{ $index == 2 ? 'bg-blue-600 text-white hover:bg-blue-500 shadow-blue-600/20' : 'bg-white/10 text-white hover:bg-white/20' }}">
                             Pilih Paket Ini
                         </a>
@@ -519,6 +519,31 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     }
                 }
             };
+
+            const selectPlan = (planId) => {
+                if (!planId) {
+                    return;
+                }
+
+                const hasOption = Array.from(planSelect.options).some((option) => option.value === String(planId));
+                if (!hasOption) {
+                    return;
+                }
+
+                planSelect.value = String(planId);
+                updateTotalPrice();
+            };
+
+            document.querySelectorAll('[data-select-plan]').forEach((element) => {
+                element.addEventListener('click', () => {
+                    selectPlan(element.getAttribute('data-select-plan'));
+                });
+            });
+
+            const planFromQuery = new URLSearchParams(window.location.search).get('plan_id');
+            if (planFromQuery && !planSelect.value) {
+                selectPlan(planFromQuery);
+            }
 
             planSelect.addEventListener('change', updateTotalPrice);
             updateTotalPrice();
