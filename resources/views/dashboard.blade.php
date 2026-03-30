@@ -16,7 +16,7 @@
     </div>
 
     {{-- ================= KPI ================= --}}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <div class="rounded-xl bg-white p-5 shadow border">
             <p class="text-xs uppercase text-gray-500">Penjualan Hari Ini</p>
             <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -52,12 +52,6 @@
             </p>
         </div>
 
-        <div class="rounded-xl bg-white p-5 shadow border">
-            <p class="text-xs uppercase text-gray-500">Laba Bersih Bulan Ini</p>
-            <p class="mt-2 text-2xl font-semibold text-gray-900">
-                {{ $formatCurrency($monthlyNetIncome) }}
-            </p>
-        </div>
     </div>
 
     {{-- ================= CHART ================= --}}
@@ -138,6 +132,41 @@
                 </div>
             @empty
                 <p class="text-sm text-gray-500">Belum ada layanan.</p>
+            @endforelse
+        </div>
+    </div>
+
+    {{-- ================= TOP LIST ================= --}}
+    <div class="grid gap-4 lg:grid-cols-2">
+        <div class="rounded-xl bg-white p-6 shadow border">
+            <h2 class="mb-4 text-lg font-semibold">Top 5 Produk Terlaris</h2>
+
+            @forelse ($topProducts as $index => $item)
+                <div class="flex items-center justify-between border-b py-3 last:border-0">
+                    <div>
+                        <p class="font-medium">{{ $index + 1 }}. {{ $item->product->name ?? 'Produk tidak tersedia' }}</p>
+                        <p class="text-xs text-gray-500">{{ (int) $item->total_quantity }} item terjual</p>
+                    </div>
+                    <p class="font-medium text-right">{{ $formatCurrency($item->total_sales) }}</p>
+                </div>
+            @empty
+                <p class="text-sm text-gray-500">Belum ada data penjualan produk.</p>
+            @endforelse
+        </div>
+
+        <div class="rounded-xl bg-white p-6 shadow border">
+            <h2 class="mb-4 text-lg font-semibold">Top 5 Customer</h2>
+
+            @forelse ($topCustomers as $index => $item)
+                <div class="flex items-center justify-between border-b py-3 last:border-0">
+                    <div>
+                        <p class="font-medium">{{ $index + 1 }}. {{ $item->customer->name ?? 'Pelanggan tidak tersedia' }}</p>
+                        <p class="text-xs text-gray-500">{{ (int) $item->total_transactions }} transaksi</p>
+                    </div>
+                    <p class="font-medium text-right">{{ $formatCurrency($item->total_spent) }}</p>
+                </div>
+            @empty
+                <p class="text-sm text-gray-500">Belum ada data customer.</p>
             @endforelse
         </div>
     </div>
