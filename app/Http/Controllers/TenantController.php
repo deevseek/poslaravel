@@ -236,7 +236,8 @@ class TenantController extends Controller
         $previousDefaultConnection = config('database.default');
         $previousTenantDatabase = config("database.connections.{$tenantConnection}.database");
         $defaultDomain = (string) config('app.domain', 'contoh.com');
-        $resetEmail = "{$tenant->subdomain}@{$defaultDomain}";
+        $baseResetEmail = "{$tenant->subdomain}@{$defaultDomain}";
+        $resetEmail = $baseResetEmail;
 
         try {
             $tenantManager->switchToTenantConnection($tenant);
@@ -252,6 +253,15 @@ class TenantController extends Controller
                 return redirect()
                     ->route('tenants.index')
                     ->withErrors(['general' => 'User admin tenant tidak ditemukan. Reset username/password dibatalkan.']);
+            }
+
+            $emailSuffix = null;
+            while (User::on($tenantConnection)
+                ->where('email', $resetEmail)
+                ->where('id', '!=', $adminUser->id)
+                ->exists()) {
+                $emailSuffix = $emailSuffix === null ? "owner{$adminUser->id}" : "{$emailSuffix}1";
+                $resetEmail = "{$tenant->subdomain}+{$emailSuffix}@{$defaultDomain}";
             }
 
             $adminUser->forceFill([
