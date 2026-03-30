@@ -47,7 +47,7 @@ class FinanceController extends Controller
 
         if (!$date) {
             try {
-                $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+                $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
             } catch (\Exception $e) {
                 $start = now()->startOfMonth();
                 $month = $start->format('Y-m');
@@ -59,7 +59,7 @@ class FinanceController extends Controller
         $periodTitle = $filterDate ? 'Laporan Harian' : 'Laporan Bulanan';
         $periodSubtitle = $filterDate
             ? Carbon::createFromFormat('Y-m-d', $filterDate)->translatedFormat('d F Y')
-            : Carbon::createFromFormat('Y-m', $month)->translatedFormat('F Y');
+            : Carbon::createFromFormat('!Y-m', $month)->translatedFormat('F Y');
 
         $finances = Finance::with('cashSession')
             ->whereBetween('recorded_at', [$start, $end])
@@ -351,7 +351,7 @@ class FinanceController extends Controller
         $month = $request->input('month', now()->format('Y-m'));
 
         try {
-            $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
         } catch (\Exception $e) {
             $start = now()->startOfMonth();
         }
@@ -389,7 +389,7 @@ class FinanceController extends Controller
         $month = $request->input('month', now()->format('Y-m'));
 
         try {
-            $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
         } catch (\Exception $e) {
             $start = now()->startOfMonth();
         }
@@ -811,7 +811,7 @@ class FinanceController extends Controller
         $month = $request->input('month', now()->format('Y-m'));
 
         try {
-            $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
         } catch (\Exception $e) {
             $start = now()->startOfMonth();
         }

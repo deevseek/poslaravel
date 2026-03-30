@@ -39,7 +39,7 @@ class FinanceController extends BaseApiResourceController
 
         if (! $date) {
             try {
-                $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+                $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
             } catch (\Exception $e) {
                 $start = now()->startOfMonth();
                 $month = $start->format('Y-m');
