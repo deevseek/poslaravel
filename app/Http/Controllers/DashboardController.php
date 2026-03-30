@@ -26,13 +26,6 @@ class DashboardController extends Controller
             ->where('category', 'Penjualan')
             ->whereIn('source', $salesSources)
             ->sum('nominal');
-        $monthlySales = Finance::withoutProductAssets()
-            ->whereYear('recorded_at', $today->year)
-            ->whereMonth('recorded_at', $today->month)
-            ->where('type', 'income')
-            ->where('category', 'Penjualan')
-            ->whereIn('source', $salesSources)
-            ->sum('nominal');
         $transactionsToday = Finance::whereDate('recorded_at', $today)
             ->where('type', 'income')
             ->where('category', 'Penjualan')
@@ -104,7 +97,6 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'todaySales' => $todaySales,
-            'monthlySales' => $monthlySales,
             'transactionsToday' => $transactionsToday,
             'averageTransactionToday' => $averageTransactionToday,
             'customersCount' => $customersCount,
