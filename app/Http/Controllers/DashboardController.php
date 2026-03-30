@@ -8,8 +8,10 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Service;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Carbon\CarbonPeriod;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -39,44 +41,6 @@ class DashboardController extends Controller
         $averageTransactionToday = $transactionsToday > 0
             ? $todaySales / $transactionsToday
             : 0;
-
-        $omsetPos = Finance::withoutProductAssets()
-            ->whereYear('recorded_at', $today->year)
-            ->whereMonth('recorded_at', $today->month)
-            ->where('type', 'income')
-            ->where('category', 'Penjualan')
-            ->where('source', 'pos')
-            ->sum('nominal');
-        $omsetService = Finance::withoutProductAssets()
-            ->whereYear('recorded_at', $today->year)
-            ->whereMonth('recorded_at', $today->month)
-            ->where('type', 'income')
-            ->where('category', 'Penjualan')
-            ->where('source', 'service')
-            ->sum('nominal');
-        $hppPos = Finance::whereYear('recorded_at', $today->year)
-            ->whereMonth('recorded_at', $today->month)
-            ->where('type', 'expense')
-            ->where('category', 'HPP')
-            ->where('source', 'pos')
-            ->sum('nominal');
-        $hppService = Finance::whereYear('recorded_at', $today->year)
-            ->whereMonth('recorded_at', $today->month)
-            ->where('type', 'expense')
-            ->where('category', 'HPP')
-            ->where('source', 'service')
-            ->sum('nominal');
-        $operationalExpense = Finance::whereYear('recorded_at', $today->year)
-            ->whereMonth('recorded_at', $today->month)
-            ->where('type', 'expense')
-            ->where('category', '!=', 'HPP')
-            ->where(function ($query) {
-                $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
-            })
-            ->sum('nominal');
-        $grossProfit = ($omsetPos + $omsetService) - ($hppPos + $hppService);
-        $monthlyNetIncome = $grossProfit - $operationalExpense;
 
         $customersCount = Customer::count();
         $productsCount = Product::count();
@@ -117,6 +81,27 @@ class DashboardController extends Controller
             $financeChartExpense[] = (float) ($financeSummary[$formattedDate]->expense ?? 0);
         }
 
+        $topProducts = TransactionItem::query()
+            ->select('product_id')
+            ->selectRaw('SUM(quantity) as total_quantity')
+            ->selectRaw('SUM(total) as total_sales')
+            ->with('product:id,name')
+            ->groupBy('product_id')
+            ->orderByDesc('total_quantity')
+            ->limit(5)
+            ->get();
+
+        $topCustomers = Transaction::query()
+            ->select('customer_id')
+            ->selectRaw('COUNT(*) as total_transactions')
+            ->selectRaw('SUM(total) as total_spent')
+            ->with('customer:id,name')
+            ->whereNotNull('customer_id')
+            ->groupBy('customer_id')
+            ->orderByDesc(DB::raw('SUM(total)'))
+            ->limit(5)
+            ->get();
+
         return view('dashboard', [
             'todaySales' => $todaySales,
             'monthlySales' => $monthlySales,
@@ -126,12 +111,13 @@ class DashboardController extends Controller
             'productsCount' => $productsCount,
             'activeServicesCount' => $activeServicesCount,
             'outstandingPurchases' => $outstandingPurchases,
-            'monthlyNetIncome' => $monthlyNetIncome,
             'recentTransactions' => $recentTransactions,
             'recentServices' => $recentServices,
             'financeChartLabels' => $financeChartLabels,
             'financeChartIncome' => $financeChartIncome,
             'financeChartExpense' => $financeChartExpense,
+            'topProducts' => $topProducts,
+            'topCustomers' => $topCustomers,
         ]);
     }
 }
