@@ -238,6 +238,7 @@ class TenantController extends Controller
         $defaultDomain = (string) config('app.domain', 'contoh.com');
         $baseResetEmail = "{$tenant->subdomain}@{$defaultDomain}";
         $resetEmail = $baseResetEmail;
+        $adminUserCreated = false;
 
         try {
             $tenantManager->switchToTenantConnection($tenant);
@@ -250,9 +251,17 @@ class TenantController extends Controller
                 ->first();
 
             if (! $adminUser) {
-                return redirect()
-                    ->route('tenants.index')
-                    ->withErrors(['general' => 'User admin tenant tidak ditemukan. Reset username/password dibatalkan.']);
+                $adminUser = User::on($tenantConnection)->create([
+                    'name' => "Admin {$tenant->name}",
+                    'email' => $resetEmail,
+                    'password' => 'admin123',
+                ]);
+
+                if ($ownerRoleId) {
+                    $adminUser->roles()->attach($ownerRoleId);
+                }
+
+                $adminUserCreated = true;
             }
 
             $emailSuffix = null;
@@ -283,7 +292,9 @@ class TenantController extends Controller
 
         return redirect()
             ->route('tenants.index')
-            ->with('success', "Username tenant direset ke {$resetEmail} dan password menjadi admin123.");
+            ->with('success', $adminUserCreated
+                ? "User admin tenant tidak ditemukan, akun baru dibuat dengan username {$resetEmail} dan password admin123."
+                : "Username tenant direset ke {$resetEmail} dan password menjadi admin123.");
     }
 
     public function authLogsFeed(Request $request): JsonResponse
