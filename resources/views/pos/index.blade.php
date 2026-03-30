@@ -25,9 +25,9 @@
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 space-y-6">
-            <form method="GET" action="{{ route('pos.index') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('pos.index') }}" class="flex items-center gap-2" id="product-search-form">
                 <div class="relative flex-1">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk atau SKU..." class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk atau SKU..." class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="product-search-input" autocomplete="off" />
                     <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">🔍</button>
                 </div>
             </form>
@@ -279,6 +279,24 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const productSearchForm = document.querySelector('#product-search-form');
+            const productSearchInput = document.querySelector('#product-search-input');
+
+            if (productSearchForm && productSearchInput) {
+                let searchTimeout;
+                const currentSearchValue = productSearchInput.value;
+
+                productSearchInput.addEventListener('input', () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        if (productSearchInput.value === currentSearchValue) {
+                            return;
+                        }
+                        productSearchForm.submit();
+                    }, 250);
+                });
+            }
+
             const checkoutForm = document.querySelector('form[action="{{ route('pos.checkout') }}"]');
             if (!checkoutForm) return;
 
