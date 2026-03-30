@@ -30,6 +30,7 @@ class FinanceController extends Controller
     public function index(Request $request): View
     {
         $month = $request->input('month', now()->format('Y-m'));
+        $year = $request->input('year');
         $date = $request->input('date');
         $filterDate = null;
 
@@ -45,7 +46,18 @@ class FinanceController extends Controller
             }
         }
 
-        if (!$date) {
+        if (!$date && $year) {
+            try {
+                $start = Carbon::createFromFormat('!Y', $year)->startOfYear();
+                $end = (clone $start)->endOfYear();
+                $month = $start->format('Y-m');
+                $year = $start->format('Y');
+            } catch (\Exception $e) {
+                $year = null;
+            }
+        }
+
+        if (!$date && !$year) {
             try {
                 $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
             } catch (\Exception $e) {
@@ -56,10 +68,10 @@ class FinanceController extends Controller
             $end = (clone $start)->endOfMonth();
         }
 
-        $periodTitle = $filterDate ? 'Laporan Harian' : 'Laporan Bulanan';
+        $periodTitle = $filterDate ? 'Laporan Harian' : ($year ? 'Laporan Tahunan' : 'Laporan Bulanan');
         $periodSubtitle = $filterDate
             ? Carbon::createFromFormat('Y-m-d', $filterDate)->translatedFormat('d F Y')
-            : Carbon::createFromFormat('!Y-m', $month)->translatedFormat('F Y');
+            : ($year ? Carbon::createFromFormat('!Y', $year)->translatedFormat('Y') : Carbon::createFromFormat('!Y-m', $month)->translatedFormat('F Y'));
 
         $finances = Finance::with('cashSession')
             ->whereBetween('recorded_at', [$start, $end])
@@ -206,6 +218,7 @@ class FinanceController extends Controller
             'outstandingDebtSupplier' => $outstandingDebtSupplier,
             'outstandingTaxPayable' => $outstandingTaxPayable,
             'month' => $month,
+            'year' => $year,
             'filterDate' => $filterDate,
             'periodTitle' => $periodTitle,
             'periodSubtitle' => $periodSubtitle,
@@ -349,20 +362,31 @@ class FinanceController extends Controller
     public function export(Request $request)
     {
         $month = $request->input('month', now()->format('Y-m'));
+        $year = $request->input('year');
 
-        try {
-            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
-        } catch (\Exception $e) {
-            $start = now()->startOfMonth();
+        if ($year) {
+            try {
+                $start = Carbon::createFromFormat('!Y', $year)->startOfYear();
+                $end = (clone $start)->endOfYear();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+                $end = (clone $start)->endOfMonth();
+            }
+        } else {
+            try {
+                $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+            }
+
+            $end = (clone $start)->endOfMonth();
         }
-
-        $end = (clone $start)->endOfMonth();
 
         $finances = Finance::whereBetween('recorded_at', [$start, $end])
             ->orderBy('recorded_at')
             ->get();
 
-        $filename = 'laporan-keuangan-' . $start->format('Y-m') . '.csv';
+        $filename = 'laporan-keuangan-' . ($year ? $start->format('Y') : $start->format('Y-m')) . '.csv';
 
         return Response::streamDownload(function () use ($finances) {
             $handle = fopen('php://output', 'w');
@@ -387,14 +411,25 @@ class FinanceController extends Controller
     public function exportXlsx(Request $request)
     {
         $month = $request->input('month', now()->format('Y-m'));
+        $year = $request->input('year');
 
-        try {
-            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
-        } catch (\Exception $e) {
-            $start = now()->startOfMonth();
+        if ($year) {
+            try {
+                $start = Carbon::createFromFormat('!Y', $year)->startOfYear();
+                $end = (clone $start)->endOfYear();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+                $end = (clone $start)->endOfMonth();
+            }
+        } else {
+            try {
+                $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+            }
+
+            $end = (clone $start)->endOfMonth();
         }
-
-        $end = (clone $start)->endOfMonth();
 
         $finances = Finance::whereBetween('recorded_at', [$start, $end])
             ->orderBy('recorded_at')
@@ -809,18 +844,29 @@ class FinanceController extends Controller
     public function exportPdf(Request $request, FinancialReportService $reportService)
     {
         $month = $request->input('month', now()->format('Y-m'));
+        $year = $request->input('year');
 
-        try {
-            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
-        } catch (\Exception $e) {
-            $start = now()->startOfMonth();
+        if ($year) {
+            try {
+                $start = Carbon::createFromFormat('!Y', $year)->startOfYear();
+                $end = (clone $start)->endOfYear();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+                $end = (clone $start)->endOfMonth();
+            }
+        } else {
+            try {
+                $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+            } catch (\Exception $e) {
+                $start = now()->startOfMonth();
+            }
+
+            $end = (clone $start)->endOfMonth();
         }
-
-        $end = (clone $start)->endOfMonth();
 
         $data = $reportService->buildPdfData($start, $end);
 
         $pdf = Pdf::loadView('reports.finance_pdf', $data)->setPaper('a4', 'portrait');
-        return $pdf->download('laporan-keuangan-' . $start->format('Y-m') . '.pdf');
+        return $pdf->download('laporan-keuangan-' . ($year ? $start->format('Y') : $start->format('Y-m')) . '.pdf');
     }
 }
