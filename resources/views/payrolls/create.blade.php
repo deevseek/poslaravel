@@ -10,7 +10,7 @@
     @php
         $selectedEmployee = $employees->firstWhere('id', old('employee_id', $selectedEmployeeId));
         $defaultSalary = $selectedEmployee?->base_salary ?? 0;
-        $defaultDailySalary = old('daily_salary', $defaultSalary);
+        $defaultDailySalary = old('daily_salary', $defaultDailySalary ?? 0);
     @endphp
 
     <form action="{{ route('payrolls.store') }}" method="POST" class="space-y-6">

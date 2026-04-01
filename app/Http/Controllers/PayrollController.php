@@ -32,8 +32,9 @@ class PayrollController extends Controller
         $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
         $selectedEmployeeId = request('employee_id');
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
+        $defaultDailySalary = Setting::payrollDailyNominal();
 
-        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll'));
+        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'defaultDailySalary'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -44,7 +45,7 @@ class PayrollController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'pay_date' => ['required', 'date'],
             'base_salary' => ['required', 'numeric', 'min:0'],
-            'daily_salary' => [Setting::payrollByAttendanceEnabled() ? 'required' : 'nullable', 'numeric', 'min:0'],
+            'daily_salary' => ['nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -110,8 +111,9 @@ class PayrollController extends Controller
             ->get();
 
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
+        $defaultDailySalary = Setting::payrollDailyNominal();
 
-        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll'));
+        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'defaultDailySalary'));
     }
 
     public function update(Request $request, Payroll $payroll): RedirectResponse
@@ -122,7 +124,7 @@ class PayrollController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'pay_date' => ['required', 'date'],
             'base_salary' => ['required', 'numeric', 'min:0'],
-            'daily_salary' => [Setting::payrollByAttendanceEnabled() ? 'required' : 'nullable', 'numeric', 'min:0'],
+            'daily_salary' => ['nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -197,8 +199,11 @@ class PayrollController extends Controller
         }
 
         $attendanceCount = $this->countAttendanceDays($validated);
+        $dailySalary = array_key_exists('daily_salary', $validated)
+            ? (float) ($validated['daily_salary'] ?? 0)
+            : Setting::payrollDailyNominal();
 
-        return $attendanceCount * (float) ($validated['daily_salary'] ?? 0);
+        return $attendanceCount * $dailySalary;
     }
 
     private function countAttendanceDays(array $validated): int
