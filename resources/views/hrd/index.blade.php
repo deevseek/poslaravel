@@ -106,6 +106,42 @@
                 </div>
             </form>
             <p class="mt-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ $report['periodLabel'] }}</p>
+
+            <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Estimasi Gaji dari Absensi</p>
+                        <p class="mt-1 text-sm text-emerald-800">Perhitungan: total hari hadir dibayar × gaji harian default (Rp {{ number_format($salarySummary['dailySalary'], 0, ',', '.') }}).</p>
+                    </div>
+                    <p class="text-xl font-bold text-emerald-700">Rp {{ number_format($salarySummary['totalSalary'], 0, ',', '.') }}</p>
+                </div>
+                <p class="mt-2 text-xs text-emerald-700">Total hari hadir dibayar: {{ $salarySummary['totalAttendanceDays'] }} hari.</p>
+            </div>
+
+            <div class="mt-4 overflow-hidden rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left font-semibold text-gray-700">Karyawan</th>
+                            <th class="px-4 py-2 text-right font-semibold text-gray-700">Hari Hadir Dibayar</th>
+                            <th class="px-4 py-2 text-right font-semibold text-gray-700">Estimasi Gaji</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 bg-white">
+                        @forelse ($salarySummary['details'] as $salaryDetail)
+                            <tr>
+                                <td class="px-4 py-2 text-gray-700">{{ $salaryDetail['employee_name'] }}</td>
+                                <td class="px-4 py-2 text-right text-gray-700">{{ $salaryDetail['attendance_days'] }} hari</td>
+                                <td class="px-4 py-2 text-right font-semibold text-gray-900">Rp {{ number_format($salaryDetail['salary_total'], 0, ',', '.') }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="px-4 py-3 text-center text-gray-500">Tidak ada data karyawan untuk filter ini.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <div class="grid gap-4 lg:grid-cols-3">

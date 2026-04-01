@@ -14,6 +14,8 @@ use Illuminate\View\View;
 
 class HrdDashboardController extends Controller
 {
+    private const PRESENT_STATUSES = ['Hadir', 'Izin Sakit'];
+
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
     )
@@ -64,6 +66,7 @@ class HrdDashboardController extends Controller
         }
 
         $report = $this->buildAttendanceReportData($request);
+        $salarySummary = $this->buildSalarySummary($report);
         $reportEmployees = Employee::where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name']);
@@ -84,6 +87,7 @@ class HrdDashboardController extends Controller
             'faceRecognitionEnabled' => $faceRecognitionEnabled,
             'faceRecognitionStatus' => $faceRecognitionStatus,
             'report' => $report,
+            'salarySummary' => $salarySummary,
             'reportEmployees' => $reportEmployees,
         ]);
     }
@@ -252,6 +256,52 @@ class HrdDashboardController extends Controller
             'selectedWeek' => $selectedWeek,
             'selectedMonth' => $selectedMonth,
             'employeeId' => $employeeId,
+        ];
+    }
+
+    private function buildSalarySummary(array $report): array
+    {
+        $dailySalary = Setting::payrollDailyNominal();
+
+        $attendanceSummary = Attendance::query()
+            ->selectRaw('employee_id, COUNT(DISTINCT attendance_date) as attendance_days')
+            ->whereBetween('attendance_date', [$report['startDate']->toDateString(), $report['endDate']->toDateString()])
+            ->when($report['employeeId'], fn ($query) => $query->where('employee_id', $report['employeeId']))
+            ->where(function ($query): void {
+                $query->whereIn('status', self::PRESENT_STATUSES)
+                    ->orWhere(function ($lateQuery): void {
+                        $lateQuery->where('status', 'Terlambat')
+                            ->whereHas('lateRemark', fn ($remarkQuery) => $remarkQuery->where('decision_status', 'approved'));
+                    });
+            })
+            ->groupBy('employee_id')
+            ->pluck('attendance_days', 'employee_id');
+
+        $employees = Employee::query()
+            ->when(
+                $report['employeeId'],
+                fn ($query) => $query->where('id', $report['employeeId']),
+                fn ($query) => $query->where('is_active', true)
+            )
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $details = $employees->map(function (Employee $employee) use ($attendanceSummary, $dailySalary) {
+            $attendanceDays = (int) ($attendanceSummary[$employee->id] ?? 0);
+            $salaryTotal = $attendanceDays * $dailySalary;
+
+            return [
+                'employee_name' => $employee->name,
+                'attendance_days' => $attendanceDays,
+                'salary_total' => $salaryTotal,
+            ];
+        });
+
+        return [
+            'dailySalary' => $dailySalary,
+            'totalAttendanceDays' => $details->sum('attendance_days'),
+            'totalSalary' => $details->sum('salary_total'),
+            'details' => $details,
         ];
     }
 }
