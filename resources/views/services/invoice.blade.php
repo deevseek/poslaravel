@@ -181,6 +181,22 @@ td { vertical-align: top; padding: 2px 0; }
 
     <div class="line-dashed"></div>
 
+    {{-- DIAGNOSA & CATATAN INTERNAL --}}
+    <table style="margin-bottom: 10px;">
+        <tr>
+            <td width="20%" style="vertical-align: top;">DIAGNOSA</td>
+            <td width="2%" style="vertical-align: top;">:</td>
+            <td width="78%" style="white-space: pre-line;">{{ $service->diagnosis ?: '-' }}</td>
+        </tr>
+        <tr>
+            <td style="vertical-align: top;">CATATAN INTERNAL</td>
+            <td style="vertical-align: top;">:</td>
+            <td style="white-space: pre-line;">{{ $service->notes ?: '-' }}</td>
+        </tr>
+    </table>
+
+    <div class="line-dashed"></div>
+
     {{-- TOTALS --}}
     <table>
         <tr>
