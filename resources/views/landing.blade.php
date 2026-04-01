@@ -184,6 +184,32 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             </div>
         </section>
 
+        <section id="update-aplikasi" class="py-20 border-y border-white/5 bg-[#0B1120]">
+            <div class="mx-auto max-w-7xl px-6">
+                <div class="mb-10 text-center">
+                    <h2 class="text-3xl font-bold text-white">Update Aplikasi Terbaru</h2>
+                    <p class="mt-3 text-slate-400">Daftar pembaruan yang dirilis di aplikasi kami.</p>
+                </div>
+
+                <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @forelse ($appUpdates as $update)
+                        <article class="rounded-2xl border border-white/10 bg-[#131B2E]/80 p-6">
+                            <div class="mb-4 flex items-center justify-between">
+                                <span class="rounded-full bg-blue-500/15 px-3 py-1 text-xs font-semibold text-blue-300">Versi {{ $update->version }}</span>
+                                <span class="text-xs text-slate-400">{{ $update->released_at?->format('d M Y') ?? 'Segera' }}</span>
+                            </div>
+                            <h3 class="text-lg font-semibold text-white">{{ $update->title }}</h3>
+                            <p class="mt-3 line-clamp-4 text-sm leading-relaxed text-slate-400">{{ $update->description }}</p>
+                        </article>
+                    @empty
+                        <div class="col-span-full rounded-2xl border border-white/10 bg-[#131B2E]/80 p-6 text-center text-slate-400">
+                            Belum ada informasi update aplikasi yang dipublikasikan.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+
         <section id="fitur" class="py-24">
             <div class="mx-auto max-w-7xl px-6">
                 <div class="grid lg:grid-cols-2 gap-16 items-center">

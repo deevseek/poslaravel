@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\TenantRegistrationReceived;
+use App\Tenancy\Models\AppUpdate;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
@@ -32,7 +33,14 @@ class TenantRegistrationController extends Controller
         }
 
         $plans = SubscriptionPlan::orderBy('price')->get();
-        return view('landing', compact('plans'));
+        $appUpdates = AppUpdate::query()
+            ->where('is_published', true)
+            ->latest('released_at')
+            ->latest()
+            ->take(6)
+            ->get();
+
+        return view('landing', compact('plans', 'appUpdates'));
     }
 
     public function store(Request $request, MidtransPaymentService $midtrans): RedirectResponse
