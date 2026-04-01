@@ -29,6 +29,7 @@ use App\Http\Controllers\HrdSettingController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\PrintProductionController;
 use App\Http\Controllers\AppUpdateController;
+use App\Http\Controllers\UpdateHistoryController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
@@ -66,6 +67,10 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::post('settings/subscription/renew', [SettingController::class, 'renewSubscription'])
         ->middleware(['feature:settings', 'can:settings.update'])
         ->name('settings.subscription.renew');
+
+    Route::get('update-history', [UpdateHistoryController::class, 'index'])
+        ->middleware(['feature:settings', 'can:settings.view'])
+        ->name('update-history.index');
 
     Route::post('customers/import', [CustomerController::class, 'importCsv'])
         ->middleware(['feature:customers', 'can:customer.manage'])

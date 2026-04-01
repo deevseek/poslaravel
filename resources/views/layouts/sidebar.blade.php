@@ -242,6 +242,13 @@
                             <i class="fas fa-cog text-base"></i>
                             <span>Pengaturan</span>
                         </a>
+
+                        @if (! $isCentralDomain)
+                            <a href="{{ route('update-history.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('update-history.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                                <i class="fas fa-history text-base"></i>
+                                <span>History Update</span>
+                            </a>
+                        @endif
                     @endpermission
                 @endfeature
             </div>
