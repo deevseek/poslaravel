@@ -45,6 +45,9 @@ Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
 Route::get('services/{service}/status', [ServiceController::class, 'status'])
     ->name('services.status.show');
 
+Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
+    ->name('app-updates.public');
+
 Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('/dashboard', DashboardController::class)
         ->middleware(['feature:dashboard', 'can:dashboard.view'])
@@ -320,7 +323,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::resource('subscription-plans', SubscriptionPlanController::class)
             ->except(['show']);
 
-        Route::resource('app-updates', AppUpdateController::class);
+        Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
 
         Route::get('tenant-settings', [TenantSettingController::class, 'index'])
             ->name('tenant-settings.index');
