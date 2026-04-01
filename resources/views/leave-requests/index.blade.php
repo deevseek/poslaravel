@@ -26,6 +26,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Tanggal</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Karyawan</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Alasan</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Jenis</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase text-gray-500">Diproses Oleh</th>
                     @if ($isHrd)
@@ -39,6 +40,12 @@
                         <td class="px-6 py-4 text-sm text-gray-700">{{ $item->leave_date?->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-900">{{ $item->employee?->name ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $item->reason }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            {{ $item->leave_type === 'sick' ? 'Sakit' : (($item->leave_type ?? 'other') === 'family' ? 'Acara Keluarga' : 'Lainnya') }}
+                            @if ($item->doctor_note_path)
+                                <a href="{{ asset('storage/' . $item->doctor_note_path) }}" target="_blank" class="block text-xs text-blue-600 hover:underline">Lihat surat dokter</a>
+                            @endif
+                        </td>
                         <td class="px-6 py-4 text-sm">
                             @if($item->status === 'approved')
                                 <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">Disetujui</span>
@@ -76,7 +83,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $isHrd ? 6 : 5 }}" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada pengajuan ijin.</td>
+                        <td colspan="{{ $isHrd ? 7 : 6 }}" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada pengajuan ijin.</td>
                     </tr>
                 @endforelse
             </tbody>

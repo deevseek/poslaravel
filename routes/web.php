@@ -187,6 +187,12 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::resource('attendances', AttendanceController::class)
         ->only(['index', 'create', 'store', 'show'])
         ->middleware(['feature:hrd', 'can:attendance.manage']);
+    Route::post('attendances/{attendance}/late-remark', [AttendanceController::class, 'submitLateRemark'])
+        ->middleware(['feature:hrd', 'can:attendance.manage'])
+        ->name('attendances.late-remark.submit');
+    Route::patch('attendances/{attendance}/late-remark/decision', [AttendanceController::class, 'decideLateRemark'])
+        ->middleware(['feature:hrd', 'can:leave.approve'])
+        ->name('attendances.late-remark.decision');
 
 
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\AttendanceLateRemark;
 use App\Models\Employee;
 use App\Models\Setting;
 use App\Exceptions\FaceApiBadResponseException;
@@ -35,7 +36,7 @@ class AttendanceController extends Controller
     {
         $report = $this->buildAttendanceReportData($request);
 
-        $attendances = Attendance::with('employee.user')
+        $attendances = Attendance::with(['employee.user', 'lateRemark'])
             ->whereBetween('attendance_date', [$report['startDate']->toDateString(), $report['endDate']->toDateString()])
             ->when($report['employeeId'], fn ($query) => $query->where('employee_id', $report['employeeId']))
             ->orderByDesc('attendance_date')
@@ -487,9 +488,69 @@ class AttendanceController extends Controller
 
     public function show(Attendance $attendance): View
     {
-        $attendance->load('employee.user');
+        $attendance->load(['employee.user', 'lateRemark.reviewer']);
 
         return view('attendances.show', compact('attendance'));
+    }
+
+    public function submitLateRemark(Request $request, Attendance $attendance): RedirectResponse
+    {
+        abort_unless((int) $attendance->employee_id === (int) ($request->user()?->employee?->id ?? 0), 403);
+
+        if ((int) ($attendance->late_minutes ?? 0) <= 0) {
+            return back()->with('error', 'Remark hanya untuk absensi terlambat.');
+        }
+
+        $validated = $request->validate([
+            'remark' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        AttendanceLateRemark::updateOrCreate(
+            ['attendance_id' => $attendance->id],
+            [
+                'remark' => $validated['remark'],
+                'decision_status' => 'pending',
+                'decision_note' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+            ]
+        );
+
+        return back()->with('success', 'Remark keterlambatan berhasil diajukan ke HRD.');
+    }
+
+    public function decideLateRemark(Request $request, Attendance $attendance): RedirectResponse
+    {
+        abort_unless($request->user()->can('leave.approve'), 403);
+
+        $remark = $attendance->lateRemark;
+        if (! $remark) {
+            return back()->with('error', 'Remark keterlambatan belum diajukan.');
+        }
+
+        if ($remark->decision_status !== 'pending') {
+            return back()->with('error', 'Remark ini sudah diproses.');
+        }
+
+        $validated = $request->validate([
+            'decision_status' => ['required', 'in:approved,deducted,rejected'],
+            'decision_note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $remark->update([
+            'decision_status' => $validated['decision_status'],
+            'decision_note' => $validated['decision_note'] ?? null,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+
+        if ($validated['decision_status'] === 'rejected') {
+            $attendance->update(['status' => 'Alpha']);
+        } elseif ($validated['decision_status'] === 'approved') {
+            $attendance->update(['status' => 'Hadir']);
+        }
+
+        return back()->with('success', 'Remark keterlambatan berhasil diproses.');
     }
 
     public function identify(Request $request): JsonResponse
