@@ -28,6 +28,7 @@ use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\HrdSettingController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\PrintProductionController;
+use App\Http\Controllers\AppUpdateController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
@@ -318,6 +319,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
         Route::resource('subscription-plans', SubscriptionPlanController::class)
             ->except(['show']);
+
+        Route::resource('app-updates', AppUpdateController::class);
 
         Route::get('tenant-settings', [TenantSettingController::class, 'index'])
             ->name('tenant-settings.index');
