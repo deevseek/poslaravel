@@ -114,12 +114,17 @@
                             <span class="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700">{{ $methodLabel }}</span>
                         </td>
                         <td class="px-6 py-4 text-sm">
-                            @if ($attendance->status === 'Izin')
+                            @if (in_array($attendance->status, ['Izin', 'Izin Sakit'], true))
                                 <span class="rounded-full bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-700">Izin</span>
+                            @elseif ($attendance->status === 'Alpha')
+                                <span class="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">Alpha</span>
                             @elseif (in_array($attendance->status, ['Terlambat', 'Pulang cepat'], true))
                                 <span class="rounded-full bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-700">{{ $attendance->status }}</span>
                             @else
                                 <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">{{ $attendance->status }}</span>
+                            @endif
+                            @if ($attendance->status === 'Terlambat' && $attendance->lateRemark)
+                                <p class="mt-1 text-xs text-gray-500">Remark: {{ $attendance->lateRemark->decision_status }}</p>
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">

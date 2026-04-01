@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class PayrollController extends Controller
 {
-    private const PRESENT_STATUSES = ['Hadir', 'Terlambat', 'Pulang cepat'];
+    private const PRESENT_STATUSES = ['Hadir', 'Izin Sakit'];
 
     public function index(Request $request): JsonResponse
     {
@@ -174,7 +174,13 @@ class PayrollController extends Controller
         return Attendance::query()
             ->where('employee_id', $validated['employee_id'])
             ->whereBetween('attendance_date', [$validated['period_start'], $validated['period_end']])
-            ->whereIn('status', self::PRESENT_STATUSES)
+            ->where(function ($query): void {
+                $query->whereIn('status', self::PRESENT_STATUSES)
+                    ->orWhere(function ($lateQuery): void {
+                        $lateQuery->where('status', 'Terlambat')
+                            ->whereHas('lateRemark', fn ($remarkQuery) => $remarkQuery->where('decision_status', 'approved'));
+                    });
+            })
             ->distinct('attendance_date')
             ->count('attendance_date');
     }

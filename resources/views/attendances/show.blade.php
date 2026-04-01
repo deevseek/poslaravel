@@ -8,6 +8,13 @@
     </div>
 
     <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-6">
+        @if (session('success'))
+            <div class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+        @endif
+
         <div class="flex items-center justify-between">
             <div>
                 <p class="text-sm text-gray-500">Karyawan</p>
@@ -64,6 +71,49 @@
                 <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">{{ $attendance->status }}</span>
             @endif
         </div>
+
+        @if ($attendance->late_minutes > 0)
+            <div class="rounded-lg border border-amber-100 bg-amber-50 p-4 space-y-3">
+                <p class="text-sm font-semibold text-amber-800">Remark Keterlambatan</p>
+                @if (! $attendance->lateRemark)
+                    @if ((int) ($attendance->employee_id) === (int) (auth()->user()?->employee?->id ?? 0))
+                        <form action="{{ route('attendances.late-remark.submit', $attendance) }}" method="POST" class="space-y-2">
+                            @csrf
+                            <textarea name="remark" rows="3" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Jelaskan alasan keterlambatan..." required>{{ old('remark') }}</textarea>
+                            <button class="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700">Ajukan Remark</button>
+                        </form>
+                    @else
+                        <p class="text-xs text-amber-700">Karyawan belum mengajukan remark keterlambatan.</p>
+                    @endif
+                @else
+                    <p class="text-sm text-gray-700">{{ $attendance->lateRemark->remark }}</p>
+                    <p class="text-xs text-gray-600">
+                        Status:
+                        <span class="font-semibold">{{ strtoupper($attendance->lateRemark->decision_status) }}</span>
+                        @if ($attendance->lateRemark->reviewer)
+                            • Diproses oleh {{ $attendance->lateRemark->reviewer->name }}
+                        @endif
+                    </p>
+                    @if ($attendance->lateRemark->decision_note)
+                        <p class="text-xs text-gray-600">Catatan HRD: {{ $attendance->lateRemark->decision_note }}</p>
+                    @endif
+
+                    @if (auth()->user()?->can('leave.approve') && $attendance->lateRemark->decision_status === 'pending')
+                        <form action="{{ route('attendances.late-remark.decision', $attendance) }}" method="POST" class="flex flex-wrap items-center gap-2">
+                            @csrf
+                            @method('PATCH')
+                            <select name="decision_status" class="rounded-lg border-gray-300 text-xs">
+                                <option value="approved">Setuju</option>
+                                <option value="deducted">Potong Gaji</option>
+                                <option value="rejected">Tolak (Alpha)</option>
+                            </select>
+                            <input type="text" name="decision_note" placeholder="Catatan HRD (opsional)" class="rounded-lg border-gray-300 px-2 py-1 text-xs">
+                            <button class="rounded-lg bg-slate-800 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-700">Proses</button>
+                        </form>
+                    @endif
+                @endif
+            </div>
+        @endif
 
         @if ($attendance->note)
             <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">

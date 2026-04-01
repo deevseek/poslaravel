@@ -60,7 +60,9 @@ class LeaveRequestController extends Controller
 
         $validated = $request->validate([
             'leave_date' => ['required', 'date', 'after_or_equal:today'],
+            'leave_type' => ['required', 'in:sick,family,other'],
             'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'doctor_note' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048', 'required_if:leave_type,sick'],
         ]);
 
         $alreadyRequested = LeaveRequest::query()
@@ -76,7 +78,9 @@ class LeaveRequestController extends Controller
         LeaveRequest::create([
             'employee_id' => $employee->id,
             'leave_date' => $validated['leave_date'],
+            'leave_type' => $validated['leave_type'],
             'reason' => $validated['reason'],
+            'doctor_note_path' => $request->file('doctor_note')?->store('doctor-notes', 'public'),
             'status' => 'pending',
         ]);
 
@@ -109,7 +113,7 @@ class LeaveRequestController extends Controller
                 'check_in_time' => null,
                 'check_out_time' => null,
                 'method' => 'izin',
-                'status' => 'Izin',
+                'status' => $leaveRequest->leave_type === 'sick' ? 'Izin Sakit' : 'Alpha',
                 'late_minutes' => 0,
                 'note' => $leaveRequest->reason,
                 'shift_number' => 1,

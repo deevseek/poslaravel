@@ -15,7 +15,7 @@
         @endif
 
         <div class="rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
-            <form method="POST" action="{{ route('leave-requests.store') }}" class="grid grid-cols-1 gap-4">
+            <form method="POST" action="{{ route('leave-requests.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 gap-4">
                 @csrf
 
                 <div>
@@ -27,9 +27,29 @@
                 </div>
 
                 <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Jenis Ijin</label>
+                    <select name="leave_type" class="w-full rounded-lg border-gray-300 text-sm">
+                        <option value="sick" {{ old('leave_type') === 'sick' ? 'selected' : '' }}>Sakit (tetap dihitung gaji, wajib surat dokter)</option>
+                        <option value="family" {{ old('leave_type') === 'family' ? 'selected' : '' }}>Acara Keluarga (tidak dihitung gaji/alpha)</option>
+                        <option value="other" {{ old('leave_type') === 'other' ? 'selected' : '' }}>Lainnya (tidak dihitung gaji/alpha)</option>
+                    </select>
+                    @error('leave_type')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
                     <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Alasan</label>
                     <textarea name="reason" rows="4" placeholder="Contoh: Ijin sakit / urusan keluarga" class="w-full rounded-lg border-gray-300 text-sm">{{ old('reason') }}</textarea>
                     @error('reason')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">Lampiran Surat Dokter (wajib jika sakit)</label>
+                    <input type="file" name="doctor_note" accept=".jpg,.jpeg,.png,.pdf" class="w-full rounded-lg border-gray-300 text-sm">
+                    @error('doctor_note')
                         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
