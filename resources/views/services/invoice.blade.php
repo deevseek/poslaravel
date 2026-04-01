@@ -181,7 +181,7 @@ td { vertical-align: top; padding: 2px 0; }
 
     <div class="line-dashed"></div>
 
-    {{-- DIAGNOSA & CATATAN INTERNAL --}}
+    {{-- DIAGNOSA & CATATAN --}}
     <table style="margin-bottom: 10px;">
         <tr>
             <td width="20%" style="vertical-align: top;">DIAGNOSA</td>
@@ -189,7 +189,7 @@ td { vertical-align: top; padding: 2px 0; }
             <td width="78%" style="white-space: pre-line;">{{ $service->diagnosis ?: '-' }}</td>
         </tr>
         <tr>
-            <td style="vertical-align: top;">CATATAN INTERNAL</td>
+            <td style="vertical-align: top;">CATATAN </td>
             <td style="vertical-align: top;">:</td>
             <td style="white-space: pre-line;">{{ $service->notes ?: '-' }}</td>
         </tr>
