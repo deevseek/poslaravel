@@ -33,7 +33,7 @@ class PayrollController extends Controller
         $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
         $selectedEmployeeId = request('employee_id');
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
-        $defaultDailySalary = Setting::payrollDailyNominal();
+        $defaultDailySalary = 0;
 
         return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'defaultDailySalary'));
     }
@@ -112,7 +112,7 @@ class PayrollController extends Controller
             ->get();
 
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
-        $defaultDailySalary = Setting::payrollDailyNominal();
+        $defaultDailySalary = 0;
 
         return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'defaultDailySalary'));
     }

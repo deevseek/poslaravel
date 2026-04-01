@@ -261,8 +261,6 @@ class HrdDashboardController extends Controller
 
     private function buildSalarySummary(array $report): array
     {
-        $dailySalary = Setting::payrollDailyNominal();
-
         $attendanceSummary = Attendance::query()
             ->selectRaw('employee_id, COUNT(DISTINCT attendance_date) as attendance_days')
             ->whereBetween('attendance_date', [$report['startDate']->toDateString(), $report['endDate']->toDateString()])
@@ -284,21 +282,25 @@ class HrdDashboardController extends Controller
                 fn ($query) => $query->where('is_active', true)
             )
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'base_salary']);
 
-        $details = $employees->map(function (Employee $employee) use ($attendanceSummary, $dailySalary) {
+        $periodDays = max(1, $report['startDate']->diffInDays($report['endDate']) + 1);
+
+        $details = $employees->map(function (Employee $employee) use ($attendanceSummary, $periodDays) {
             $attendanceDays = (int) ($attendanceSummary[$employee->id] ?? 0);
+            $dailySalary = ((float) ($employee->base_salary ?? 0)) / $periodDays;
             $salaryTotal = $attendanceDays * $dailySalary;
 
             return [
                 'employee_name' => $employee->name,
                 'attendance_days' => $attendanceDays,
+                'daily_salary' => $dailySalary,
                 'salary_total' => $salaryTotal,
             ];
         });
 
         return [
-            'dailySalary' => $dailySalary,
+            'periodDays' => $periodDays,
             'totalAttendanceDays' => $details->sum('attendance_days'),
             'totalSalary' => $details->sum('salary_total'),
             'details' => $details,
