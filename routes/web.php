@@ -205,6 +205,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         ->middleware(['feature:hrd', 'can:leave.approve'])
         ->name('leave-requests.reject');
 
+    Route::get('payrolls/attendance-summary', [PayrollController::class, 'attendanceSummary'])
+        ->middleware(['feature:payroll', 'can:payroll.manage'])
+        ->name('payrolls.attendance-summary');
     Route::resource('payrolls', PayrollController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
         ->middleware(['feature:payroll', 'can:payroll.manage']);

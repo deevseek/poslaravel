@@ -3,15 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\CashSession;
 use App\Models\Finance;
 use App\Models\Payroll;
+use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PayrollController extends Controller
 {
+    private const PRESENT_STATUSES = ['Hadir', 'Terlambat', 'Pulang cepat'];
+
     public function index(Request $request): JsonResponse
     {
         $query = Payroll::with('employee.user')
@@ -128,6 +132,7 @@ class PayrollController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'pay_date' => ['required', 'date'],
             'base_salary' => ['required', 'numeric', 'min:0'],
+            'daily_salary' => [Setting::payrollByAttendanceEnabled() ? 'required' : 'nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -138,7 +143,7 @@ class PayrollController extends Controller
     {
         $allowance = (float) ($validated['allowance'] ?? 0);
         $deduction = (float) ($validated['deduction'] ?? 0);
-        $baseSalary = (float) $validated['base_salary'];
+        $baseSalary = $this->resolvePayrollBaseSalary($validated);
 
         return [
             'employee_id' => $validated['employee_id'],
@@ -151,6 +156,27 @@ class PayrollController extends Controller
             'total' => $baseSalary + $allowance - $deduction,
             'note' => $validated['note'] ?? null,
         ];
+    }
+
+    private function resolvePayrollBaseSalary(array $validated): float
+    {
+        if (! Setting::payrollByAttendanceEnabled()) {
+            return (float) $validated['base_salary'];
+        }
+
+        $attendanceCount = $this->countAttendanceDays($validated);
+
+        return $attendanceCount * (float) ($validated['daily_salary'] ?? 0);
+    }
+
+    private function countAttendanceDays(array $validated): int
+    {
+        return Attendance::query()
+            ->where('employee_id', $validated['employee_id'])
+            ->whereBetween('attendance_date', [$validated['period_start'], $validated['period_end']])
+            ->whereIn('status', self::PRESENT_STATUSES)
+            ->distinct('attendance_date')
+            ->count('attendance_date');
     }
 
     private function syncFinance(Payroll $payroll, ?string $note, bool $isCreate): void
