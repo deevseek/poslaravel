@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\CashSession;
+use App\Models\Employee;
 use App\Models\Finance;
 use App\Models\Payroll;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class PayrollController extends Controller
@@ -165,11 +167,24 @@ class PayrollController extends Controller
         }
 
         $attendanceCount = $this->countAttendanceDays($validated);
-        $dailySalary = array_key_exists('daily_salary', $validated)
-            ? (float) ($validated['daily_salary'] ?? 0)
-            : Setting::payrollDailyNominal();
+        $dailySalary = $this->resolveEmployeeDailySalary($validated);
 
         return $attendanceCount * $dailySalary;
+    }
+
+    private function resolveEmployeeDailySalary(array $validated): float
+    {
+        $employee = Employee::query()->find($validated['employee_id']);
+        $monthlySalary = (float) ($employee?->base_salary ?? 0);
+        if ($monthlySalary <= 0) {
+            return 0;
+        }
+
+        $periodStart = Carbon::parse($validated['period_start']);
+        $periodEnd = Carbon::parse($validated['period_end']);
+        $periodDays = max(1, $periodStart->diffInDays($periodEnd) + 1);
+
+        return $monthlySalary / $periodDays;
     }
 
     private function countAttendanceDays(array $validated): int

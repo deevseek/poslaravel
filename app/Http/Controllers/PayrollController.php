@@ -11,6 +11,7 @@ use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class PayrollController extends Controller
@@ -32,7 +33,7 @@ class PayrollController extends Controller
         $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
         $selectedEmployeeId = request('employee_id');
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
-        $defaultDailySalary = Setting::payrollDailyNominal();
+        $defaultDailySalary = 0;
 
         return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'defaultDailySalary'));
     }
@@ -111,7 +112,7 @@ class PayrollController extends Controller
             ->get();
 
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
-        $defaultDailySalary = Setting::payrollDailyNominal();
+        $defaultDailySalary = 0;
 
         return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'defaultDailySalary'));
     }
@@ -189,6 +190,7 @@ class PayrollController extends Controller
 
         return response()->json([
             'attendance_days' => $this->countAttendanceDays($validated),
+            'daily_salary' => $this->resolveEmployeeDailySalary($validated),
         ]);
     }
 
@@ -199,11 +201,24 @@ class PayrollController extends Controller
         }
 
         $attendanceCount = $this->countAttendanceDays($validated);
-        $dailySalary = array_key_exists('daily_salary', $validated)
-            ? (float) ($validated['daily_salary'] ?? 0)
-            : Setting::payrollDailyNominal();
+        $dailySalary = $this->resolveEmployeeDailySalary($validated);
 
         return $attendanceCount * $dailySalary;
+    }
+
+    private function resolveEmployeeDailySalary(array $validated): float
+    {
+        $employee = Employee::query()->find($validated['employee_id']);
+        $monthlySalary = (float) ($employee?->base_salary ?? 0);
+        if ($monthlySalary <= 0) {
+            return 0;
+        }
+
+        $periodStart = Carbon::parse($validated['period_start']);
+        $periodEnd = Carbon::parse($validated['period_end']);
+        $periodDays = max(1, $periodStart->diffInDays($periodEnd) + 1);
+
+        return $monthlySalary / $periodDays;
     }
 
     private function countAttendanceDays(array $validated): int
