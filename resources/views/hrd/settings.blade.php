@@ -95,6 +95,23 @@
                     @error(App\Models\Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED)
                         <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
                     @enderror
+
+                    <div class="mt-4">
+                        <label class="block text-xs font-medium text-gray-600" for="{{ App\Models\Setting::HRD_PAYROLL_DAILY_NOMINAL }}">Nominal Gaji Harian Default</label>
+                        <input
+                            type="number"
+                            id="{{ App\Models\Setting::HRD_PAYROLL_DAILY_NOMINAL }}"
+                            name="{{ App\Models\Setting::HRD_PAYROLL_DAILY_NOMINAL }}"
+                            min="0"
+                            step="0.01"
+                            value="{{ old(App\Models\Setting::HRD_PAYROLL_DAILY_NOMINAL, $settings[App\Models\Setting::HRD_PAYROLL_DAILY_NOMINAL] ?? 0) }}"
+                            class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        >
+                        <p class="mt-1 text-xs text-gray-500">Dipakai sebagai nilai default gaji harian saat membuat payroll otomatis dari absensi.</p>
+                        @error(App\Models\Setting::HRD_PAYROLL_DAILY_NOMINAL)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
