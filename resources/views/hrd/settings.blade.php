@@ -75,6 +75,28 @@
                     @enderror
                 </div>
 
+                <div class="rounded-lg border border-gray-200 p-4">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-800">Payroll otomatis dari absensi</p>
+                            <p class="mt-1 text-xs text-gray-600">Jika aktif, gaji pokok payroll dihitung otomatis: jumlah hari hadir × gaji harian.</p>
+                        </div>
+                        <label class="inline-flex cursor-pointer items-center">
+                            <input
+                                type="checkbox"
+                                name="{{ App\Models\Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED }}"
+                                value="1"
+                                class="peer sr-only"
+                                {{ old(App\Models\Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED, $settings[App\Models\Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED] ?? '0') == '1' ? 'checked' : '' }}
+                            >
+                            <div class="peer relative h-6 w-11 rounded-full bg-gray-200 transition-colors peer-checked:bg-blue-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-500 peer-focus:ring-offset-2 after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
+                        </label>
+                    </div>
+                    @error(App\Models\Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED)
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
                     <p class="font-semibold">Integrasi Absensi</p>
                     <p class="text-xs text-blue-600">Absensi akan menggunakan jadwal shift yang dipilih saat check-in/check-out, termasuk shift malam lintas hari.</p>

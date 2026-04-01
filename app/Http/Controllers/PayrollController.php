@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Attendance;
 use App\Models\CashSession;
 use App\Models\Employee;
 use App\Models\Finance;
 use App\Models\Payroll;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PayrollController extends Controller
 {
+    private const PRESENT_STATUSES = ['Hadir', 'Terlambat', 'Pulang cepat'];
+
     public function index(): View
     {
         $payrolls = Payroll::with('employee.user')
@@ -27,8 +31,9 @@ class PayrollController extends Controller
     {
         $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
         $selectedEmployeeId = request('employee_id');
+        $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
 
-        return view('payrolls.create', compact('employees', 'selectedEmployeeId'));
+        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -39,15 +44,18 @@ class PayrollController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'pay_date' => ['required', 'date'],
             'base_salary' => ['required', 'numeric', 'min:0'],
+            'daily_salary' => [Setting::payrollByAttendanceEnabled() ? 'required' : 'nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $validated['base_salary'] = $this->resolvePayrollBaseSalary($validated);
         $validated['allowance'] = $validated['allowance'] ?? 0;
         $validated['deduction'] = $validated['deduction'] ?? 0;
         $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'];
         $validated['created_by'] = auth()->id();
+        unset($validated['daily_salary']);
 
         $payroll = Payroll::create($validated);
 
@@ -101,7 +109,9 @@ class PayrollController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('payrolls.edit', compact('payroll', 'employees'));
+        $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
+
+        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll'));
     }
 
     public function update(Request $request, Payroll $payroll): RedirectResponse
@@ -112,14 +122,17 @@ class PayrollController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'pay_date' => ['required', 'date'],
             'base_salary' => ['required', 'numeric', 'min:0'],
+            'daily_salary' => [Setting::payrollByAttendanceEnabled() ? 'required' : 'nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $validated['base_salary'] = $this->resolvePayrollBaseSalary($validated);
         $validated['allowance'] = $validated['allowance'] ?? 0;
         $validated['deduction'] = $validated['deduction'] ?? 0;
         $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'];
+        unset($validated['daily_salary']);
 
         $payroll->update($validated);
 
@@ -162,5 +175,39 @@ class PayrollController extends Controller
         $payroll->delete();
 
         return redirect()->route('payrolls.index')->with('success', 'Payroll berhasil dihapus.');
+    }
+
+    public function attendanceSummary(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'employee_id' => ['required', 'exists:employees,id'],
+            'period_start' => ['required', 'date'],
+            'period_end' => ['required', 'date', 'after_or_equal:period_start'],
+        ]);
+
+        return response()->json([
+            'attendance_days' => $this->countAttendanceDays($validated),
+        ]);
+    }
+
+    private function resolvePayrollBaseSalary(array $validated): float
+    {
+        if (! Setting::payrollByAttendanceEnabled()) {
+            return (float) $validated['base_salary'];
+        }
+
+        $attendanceCount = $this->countAttendanceDays($validated);
+
+        return $attendanceCount * (float) ($validated['daily_salary'] ?? 0);
+    }
+
+    private function countAttendanceDays(array $validated): int
+    {
+        return Attendance::query()
+            ->where('employee_id', $validated['employee_id'])
+            ->whereBetween('attendance_date', [$validated['period_start'], $validated['period_end']])
+            ->whereIn('status', self::PRESENT_STATUSES)
+            ->distinct('attendance_date')
+            ->count('attendance_date');
     }
 }

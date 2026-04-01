@@ -33,6 +33,7 @@ class Setting extends Model
     public const HRD_SHIFT_3_START = 'hrd_shift_3_start';
     public const HRD_SHIFT_3_END = 'hrd_shift_3_end';
     public const HRD_FACE_RECOGNITION_ENABLED = 'hrd_face_recognition_enabled';
+    public const HRD_PAYROLL_BY_ATTENDANCE_ENABLED = 'hrd_payroll_by_attendance_enabled';
     public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
     public const TENANT_DEFAULT_STATUS = 'tenant_default_status';
     public const TENANT_DEFAULT_FEATURES = 'tenant_default_features';
@@ -121,5 +122,14 @@ class Setting extends Model
             FILTER_VALIDATE_BOOL,
             FILTER_NULL_ON_FAILURE,
         ) ?? true;
+    }
+
+    public static function payrollByAttendanceEnabled(): bool
+    {
+        return filter_var(
+            static::getValue(static::HRD_PAYROLL_BY_ATTENDANCE_ENABLED, '0'),
+            FILTER_VALIDATE_BOOL,
+            FILTER_NULL_ON_FAILURE,
+        ) ?? false;
     }
 }

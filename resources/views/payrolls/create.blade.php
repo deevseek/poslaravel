@@ -10,6 +10,7 @@
     @php
         $selectedEmployee = $employees->firstWhere('id', old('employee_id', $selectedEmployeeId));
         $defaultSalary = $selectedEmployee?->base_salary ?? 0;
+        $defaultDailySalary = old('daily_salary', $defaultSalary);
     @endphp
 
     <form action="{{ route('payrolls.store') }}" method="POST" class="space-y-6">
@@ -64,12 +65,31 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700" for="base_salary">Gaji Pokok</label>
-                    <input type="number" id="base_salary" name="base_salary" min="0" step="0.01" value="{{ old('base_salary', $defaultSalary) }}" required
+                    <input type="number" id="base_salary" name="base_salary" min="0" step="0.01" value="{{ old('base_salary', $defaultSalary) }}" required {{ $useAttendancePayroll ? 'readonly' : '' }}
                         class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                    @if ($useAttendancePayroll)
+                        <p class="mt-1 text-xs text-gray-500">Dihitung otomatis dari absensi × gaji harian.</p>
+                    @endif
                     @error('base_salary')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
+                @if ($useAttendancePayroll)
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700" for="daily_salary">Gaji Harian</label>
+                        <input type="number" id="daily_salary" name="daily_salary" min="0" step="0.01" value="{{ $defaultDailySalary }}" required
+                            class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                        @error('daily_salary')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700" for="attendance_days_preview">Jumlah Kehadiran</label>
+                        <input type="number" id="attendance_days_preview" value="0" readonly
+                            class="mt-1 w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                        <p class="mt-1 text-xs text-gray-500">Diambil otomatis dari absensi sesuai periode payroll.</p>
+                    </div>
+                @endif
                 <div>
                     <label class="block text-sm font-semibold text-gray-700" for="allowance">Tunjangan</label>
                     <input type="number" id="allowance" name="allowance" min="0" step="0.01" value="{{ old('allowance', 0) }}"
@@ -103,4 +123,60 @@
             <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Payroll</button>
         </div>
     </form>
+    @if ($useAttendancePayroll)
+        <script>
+            const employeeInput = document.getElementById('employee_id');
+            const periodStartInput = document.getElementById('period_start');
+            const periodEndInput = document.getElementById('period_end');
+            const dailySalaryInput = document.getElementById('daily_salary');
+            const baseSalaryInput = document.getElementById('base_salary');
+            const attendancePreviewInput = document.getElementById('attendance_days_preview');
+            const summaryUrl = '{{ route('payrolls.attendance-summary') }}';
+
+            const updateBaseSalary = () => {
+                const attendanceDays = Number(attendancePreviewInput.value || 0);
+                const dailySalary = Number(dailySalaryInput.value || 0);
+                baseSalaryInput.value = (attendanceDays * dailySalary).toFixed(2);
+            };
+
+            const refreshAttendanceSummary = async () => {
+                if (!employeeInput.value || !periodStartInput.value || !periodEndInput.value) {
+                    attendancePreviewInput.value = 0;
+                    updateBaseSalary();
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    employee_id: employeeInput.value,
+                    period_start: periodStartInput.value,
+                    period_end: periodEndInput.value,
+                });
+
+                try {
+                    const response = await fetch(`${summaryUrl}?${params.toString()}`, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to load attendance summary');
+                    }
+
+                    const payload = await response.json();
+                    attendancePreviewInput.value = Number(payload.attendance_days || 0);
+                    updateBaseSalary();
+                } catch (_error) {
+                    attendancePreviewInput.value = 0;
+                    updateBaseSalary();
+                }
+            };
+
+            [employeeInput, periodStartInput, periodEndInput].forEach((input) => {
+                input.addEventListener('change', refreshAttendanceSummary);
+            });
+            dailySalaryInput.addEventListener('input', updateBaseSalary);
+            refreshAttendanceSummary();
+        </script>
+    @endif
 </x-app-layout>
