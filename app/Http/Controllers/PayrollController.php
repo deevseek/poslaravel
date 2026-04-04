@@ -215,10 +215,19 @@ class PayrollController extends Controller
         }
 
         $periodStart = Carbon::parse($validated['period_start']);
-        $periodEnd = Carbon::parse($validated['period_end']);
-        $periodDays = max(1, $periodStart->diffInDays($periodEnd) + 1);
+        $divisor = $this->payrollDivisorFromDate($periodStart);
 
-        return $monthlySalary / $periodDays;
+        return $monthlySalary / $divisor;
+    }
+
+    private function payrollDivisorFromDate(Carbon $date): int
+    {
+        return match ($date->daysInMonth) {
+            28, 29 => 24,
+            30 => 26,
+            31 => 27,
+            default => max(1, $date->daysInMonth),
+        };
     }
 
     private function countAttendanceDays(array $validated): int
