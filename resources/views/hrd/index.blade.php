@@ -111,7 +111,7 @@
                 <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Estimasi Gaji dari Absensi</p>
-                        <p class="mt-1 text-sm text-emerald-800">Perhitungan: total hari hadir dibayar × gaji harian karyawan (gaji pokok karyawan ÷ {{ $salarySummary['periodDays'] }} hari periode).</p>
+                        <p class="mt-1 text-sm text-emerald-800">Perhitungan: total hari hadir dibayar × gaji harian karyawan (gaji pokok ÷ pembagi bulan: 28→24, 29→5, 30→26, 31→27; periode ini: {{ $salarySummary['periodDays'] }}).</p>
                     </div>
                     <p class="text-xl font-bold text-emerald-700">Rp {{ number_format($salarySummary['totalSalary'], 0, ',', '.') }}</p>
                 </div>

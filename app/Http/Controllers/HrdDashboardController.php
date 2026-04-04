@@ -259,6 +259,17 @@ class HrdDashboardController extends Controller
         ];
     }
 
+    private function payrollDivisorFromDate(Carbon $date): int
+    {
+        return match ($date->daysInMonth) {
+            28 => 24,
+            29 => 5,
+            30 => 26,
+            31 => 27,
+            default => max(1, $date->daysInMonth),
+        };
+    }
+
     private function buildSalarySummary(array $report): array
     {
         $attendanceSummary = Attendance::query()
@@ -284,7 +295,7 @@ class HrdDashboardController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'base_salary']);
 
-        $periodDays = max(1, $report['startDate']->diffInDays($report['endDate']) + 1);
+        $periodDays = $this->payrollDivisorFromDate($report['startDate']);
 
         $details = $employees->map(function (Employee $employee) use ($attendanceSummary, $periodDays) {
             $attendanceDays = (int) ($attendanceSummary[$employee->id] ?? 0);
