@@ -202,6 +202,7 @@ class PayrollController extends Controller
         return Attendance::query()
             ->where('employee_id', $validated['employee_id'])
             ->whereBetween('attendance_date', [$validated['period_start'], $validated['period_end']])
+            ->whereNotNull('check_out_time')
             ->where(function ($query): void {
                 $query->whereIn('status', self::PRESENT_STATUSES)
                     ->orWhere(function ($lateQuery): void {
