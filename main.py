@@ -33,11 +33,12 @@ KNN_K = int(os.getenv("FACE_KNN_K", "3"))
 SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.35"))
 MAX_FACES = 1
 
-LIVENESS_MIN_FACE_SIZE = int(os.getenv("FACE_LIVENESS_MIN_FACE_SIZE", "140"))
-LIVENESS_MIN_FACE_AREA_RATIO = float(os.getenv("FACE_LIVENESS_MIN_FACE_AREA_RATIO", "0.08"))
-LIVENESS_MIN_SHARPNESS = float(os.getenv("FACE_LIVENESS_MIN_SHARPNESS", "45.0"))
-LIVENESS_MIN_EDGE_DENSITY = float(os.getenv("FACE_LIVENESS_MIN_EDGE_DENSITY", "0.03"))
-LIVENESS_MAX_OVEREXPOSURE_RATIO = float(os.getenv("FACE_LIVENESS_MAX_OVEREXPOSURE_RATIO", "0.55"))
+LIVENESS_MIN_FACE_SIZE = int(os.getenv("FACE_LIVENESS_MIN_FACE_SIZE", "110"))
+LIVENESS_MIN_FACE_AREA_RATIO = float(os.getenv("FACE_LIVENESS_MIN_FACE_AREA_RATIO", "0.05"))
+LIVENESS_MIN_SHARPNESS = float(os.getenv("FACE_LIVENESS_MIN_SHARPNESS", "28.0"))
+LIVENESS_MIN_EDGE_DENSITY = float(os.getenv("FACE_LIVENESS_MIN_EDGE_DENSITY", "0.018"))
+LIVENESS_MAX_OVEREXPOSURE_RATIO = float(os.getenv("FACE_LIVENESS_MAX_OVEREXPOSURE_RATIO", "0.70"))
+LIVENESS_FAIL_SCORE = int(os.getenv("FACE_LIVENESS_FAIL_SCORE", "2"))
 
 CACHE_MAX_EMB = 30
 CACHE_REFRESH_SEC = 10
@@ -162,12 +163,13 @@ def evaluate_liveness(img: np.ndarray, face) -> Tuple[bool, Optional[str]]:
     face_w = x2 - x1
     face_h = y2 - y1
     face_area_ratio = (face_w * face_h) / float(w * h)
+    fail_score = 0
 
     if face_w < LIVENESS_MIN_FACE_SIZE or face_h < LIVENESS_MIN_FACE_SIZE:
-        return False, "liveness_failed"
+        fail_score += 1
 
     if face_area_ratio < LIVENESS_MIN_FACE_AREA_RATIO:
-        return False, "liveness_failed"
+        fail_score += 1
 
     face_crop = img[y1:y2, x1:x2]
     if face_crop.size == 0:
@@ -176,15 +178,18 @@ def evaluate_liveness(img: np.ndarray, face) -> Tuple[bool, Optional[str]]:
     gray = cv2.cvtColor(face_crop, cv2.COLOR_BGR2GRAY)
     sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
     if sharpness < LIVENESS_MIN_SHARPNESS:
-        return False, "liveness_failed"
+        fail_score += 1
 
     edges = cv2.Canny(gray, 80, 180)
     edge_density = float(np.count_nonzero(edges)) / float(edges.size)
     if edge_density < LIVENESS_MIN_EDGE_DENSITY:
-        return False, "liveness_failed"
+        fail_score += 1
 
     overexposed_ratio = float(np.count_nonzero(gray >= 245)) / float(gray.size)
     if overexposed_ratio > LIVENESS_MAX_OVEREXPOSURE_RATIO:
+        fail_score += 1
+
+    if fail_score >= LIVENESS_FAIL_SCORE:
         return False, "liveness_failed"
 
     return True, None
@@ -265,6 +270,7 @@ def health():
             "min_sharpness": LIVENESS_MIN_SHARPNESS,
             "min_edge_density": LIVENESS_MIN_EDGE_DENSITY,
             "max_overexposure_ratio": LIVENESS_MAX_OVEREXPOSURE_RATIO,
+            "fail_score": LIVENESS_FAIL_SCORE,
         },
     }
 
