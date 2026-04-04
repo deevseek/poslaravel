@@ -566,6 +566,7 @@ class AttendanceController extends Controller
         $validated = $request->validate([
             'face_recognition_snapshot' => ['required', 'string', 'regex:/^data:image\\/(png|jpeg|jpg|webp);base64,/'],
             'attendance_date' => ['nullable', 'date'],
+            'shift_number' => ['required', 'integer', Rule::in(range(1, Setting::configuredShiftCount()))],
         ]);
 
         try {
@@ -630,6 +631,7 @@ class AttendanceController extends Controller
             if (! empty($validated['attendance_date'])) {
                 $attendance = Attendance::where('employee_id', $employee->id)
                     ->where('attendance_date', $validated['attendance_date'])
+                    ->where('shift_number', (int) $validated['shift_number'])
                     ->first();
                 $alreadyAttended = (bool) $attendance;
                 $hasCheckedOut = $attendance ? (bool) $attendance->check_out_time : false;

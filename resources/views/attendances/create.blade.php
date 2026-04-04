@@ -352,6 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     face_recognition_snapshot: snap,
                     attendance_date: attendanceDateInput?.value || null,
+                    shift_number: shiftInput?.value || null,
                 })
             });
 
