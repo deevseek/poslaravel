@@ -192,7 +192,6 @@ class AttendanceController extends BaseApiResourceController
 
         $attendance = Attendance::where('employee_id', $employee->id)
             ->where('attendance_date', $attendanceDate)
-            ->where('shift_number', (int) $validated['shift_number'])
             ->first();
 
         $shiftSchedule = $this->resolveShiftSchedule((int) $validated['shift_number']);
@@ -230,7 +229,7 @@ class AttendanceController extends BaseApiResourceController
 
         if ($attendance) {
             throw ValidationException::withMessages([
-                'employee_id' => 'Absensi untuk karyawan, tanggal, dan shift tersebut sudah ada.',
+                'employee_id' => 'Absensi untuk karyawan dan tanggal tersebut sudah ada.',
             ]);
         }
 
