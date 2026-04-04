@@ -262,7 +262,8 @@ class HrdDashboardController extends Controller
     private function payrollDivisorFromDate(Carbon $date): int
     {
         return match ($date->daysInMonth) {
-            28, 29 => 24,
+            28 => 24,
+            29 => 25,
             30 => 26,
             31 => 27,
             default => max(1, $date->daysInMonth),
