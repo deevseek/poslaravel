@@ -276,6 +276,7 @@ class HrdDashboardController extends Controller
             ->selectRaw('employee_id, COUNT(DISTINCT attendance_date) as attendance_days')
             ->whereBetween('attendance_date', [$report['startDate']->toDateString(), $report['endDate']->toDateString()])
             ->when($report['employeeId'], fn ($query) => $query->where('employee_id', $report['employeeId']))
+            ->whereNotNull('check_out_time')
             ->where(function ($query): void {
                 $query->whereIn('status', self::PRESENT_STATUSES)
                     ->orWhere(function ($lateQuery): void {
