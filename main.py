@@ -33,6 +33,12 @@ KNN_K = int(os.getenv("FACE_KNN_K", "3"))
 SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.35"))
 MAX_FACES = 1
 
+LIVENESS_MIN_FACE_SIZE = int(os.getenv("FACE_LIVENESS_MIN_FACE_SIZE", "140"))
+LIVENESS_MIN_FACE_AREA_RATIO = float(os.getenv("FACE_LIVENESS_MIN_FACE_AREA_RATIO", "0.08"))
+LIVENESS_MIN_SHARPNESS = float(os.getenv("FACE_LIVENESS_MIN_SHARPNESS", "45.0"))
+LIVENESS_MIN_EDGE_DENSITY = float(os.getenv("FACE_LIVENESS_MIN_EDGE_DENSITY", "0.03"))
+LIVENESS_MAX_OVEREXPOSURE_RATIO = float(os.getenv("FACE_LIVENESS_MAX_OVEREXPOSURE_RATIO", "0.55"))
+
 CACHE_MAX_EMB = 30
 CACHE_REFRESH_SEC = 10
 
@@ -137,6 +143,52 @@ def emp_dir(emp_id: int) -> str:
     os.makedirs(d, exist_ok=True)
     return d
 
+def evaluate_liveness(img: np.ndarray, face) -> Tuple[bool, Optional[str]]:
+    bbox = getattr(face, "bbox", None)
+    if bbox is None or len(bbox) != 4:
+        return False, "liveness_failed"
+
+    x1, y1, x2, y2 = [int(v) for v in bbox]
+    h, w = img.shape[:2]
+
+    x1 = max(0, min(x1, w - 1))
+    x2 = max(1, min(x2, w))
+    y1 = max(0, min(y1, h - 1))
+    y2 = max(1, min(y2, h))
+
+    if x2 <= x1 or y2 <= y1:
+        return False, "liveness_failed"
+
+    face_w = x2 - x1
+    face_h = y2 - y1
+    face_area_ratio = (face_w * face_h) / float(w * h)
+
+    if face_w < LIVENESS_MIN_FACE_SIZE or face_h < LIVENESS_MIN_FACE_SIZE:
+        return False, "liveness_failed"
+
+    if face_area_ratio < LIVENESS_MIN_FACE_AREA_RATIO:
+        return False, "liveness_failed"
+
+    face_crop = img[y1:y2, x1:x2]
+    if face_crop.size == 0:
+        return False, "liveness_failed"
+
+    gray = cv2.cvtColor(face_crop, cv2.COLOR_BGR2GRAY)
+    sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    if sharpness < LIVENESS_MIN_SHARPNESS:
+        return False, "liveness_failed"
+
+    edges = cv2.Canny(gray, 80, 180)
+    edge_density = float(np.count_nonzero(edges)) / float(edges.size)
+    if edge_density < LIVENESS_MIN_EDGE_DENSITY:
+        return False, "liveness_failed"
+
+    overexposed_ratio = float(np.count_nonzero(gray >= 245)) / float(gray.size)
+    if overexposed_ratio > LIVENESS_MAX_OVEREXPOSURE_RATIO:
+        return False, "liveness_failed"
+
+    return True, None
+
 # ==========================================================
 # CACHE
 # ==========================================================
@@ -207,6 +259,13 @@ def health():
         "ctx_id": CURRENT_CTX_ID,
         "match_mode": MATCH_MODE,
         "cached_users": len(EMBED_CACHE),
+        "liveness": {
+            "min_face_size": LIVENESS_MIN_FACE_SIZE,
+            "min_face_area_ratio": LIVENESS_MIN_FACE_AREA_RATIO,
+            "min_sharpness": LIVENESS_MIN_SHARPNESS,
+            "min_edge_density": LIVENESS_MIN_EDGE_DENSITY,
+            "max_overexposure_ratio": LIVENESS_MAX_OVEREXPOSURE_RATIO,
+        },
     }
 
 # ===== REGISTER FACE =====
@@ -234,6 +293,10 @@ def register_face(payload: RegisterPayload, request: Request):
         return {"registered": False, "faces_detected": 0, "error": "no_face_detected"}
     if len(faces) > MAX_FACES:
         return {"registered": False, "faces_detected": len(faces), "error": "multiple_faces_detected"}
+
+    is_live, liveness_error = evaluate_liveness(img, faces[0])
+    if not is_live:
+        return {"registered": False, "faces_detected": 1, "error": liveness_error}
 
     emb = faces[0].embedding
     np.save(os.path.join(emp_dir(payload.user_id), f"emb_{int(time.time())}.npy"), emb)
@@ -269,6 +332,10 @@ def identify_face(payload: FacePayload, request: Request):
         return {"matched": False, "faces_detected": 0, "error": "no_face_detected"}
     if len(faces) > MAX_FACES:
         return {"matched": False, "faces_detected": len(faces), "error": "multiple_faces_detected"}
+
+    is_live, liveness_error = evaluate_liveness(img, faces[0])
+    if not is_live:
+        return {"matched": False, "faces_detected": 1, "error": liveness_error}
 
     probe = faces[0].embedding
 
