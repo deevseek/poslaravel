@@ -188,13 +188,16 @@ class PayrollController extends Controller
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
         ]);
 
+        $dailySalary = $this->resolveEmployeeDailySalary($validated);
+
         return response()->json([
             'attendance_days' => $this->countAttendanceDays($validated),
-            'daily_salary' => $this->resolveEmployeeDailySalary($validated),
+            'daily_salary' => $dailySalary,
+            'late_deduction' => $this->calculateLateDeduction($validated, $dailySalary),
         ]);
     }
 
-    private function resolvePayrollBaseSalary(array $validated): float
+    private function resolvePayrollBaseSalary(array &$validated): float
     {
         if (! Setting::payrollByAttendanceEnabled()) {
             return (float) $validated['base_salary'];
@@ -202,6 +205,7 @@ class PayrollController extends Controller
 
         $attendanceCount = $this->countAttendanceDays($validated);
         $dailySalary = $this->resolveEmployeeDailySalary($validated);
+        $validated['deduction'] = $this->calculateLateDeduction($validated, $dailySalary);
 
         return $attendanceCount * $dailySalary;
     }
@@ -218,6 +222,54 @@ class PayrollController extends Controller
         $divisor = $this->payrollDivisorFromDate($periodStart);
 
         return $monthlySalary / $divisor;
+    }
+
+
+    private function calculateLateDeduction(array $validated, float $dailySalary): float
+    {
+        if ($dailySalary <= 0) {
+            return 0;
+        }
+
+        $shiftSchedules = Setting::getShiftSchedules();
+
+        return Attendance::query()
+            ->where('employee_id', $validated['employee_id'])
+            ->whereBetween('attendance_date', [$validated['period_start'], $validated['period_end']])
+            ->whereNotNull('check_out_time')
+            ->where(function ($query): void {
+                $query->whereIn('status', self::PRESENT_STATUSES)
+                    ->orWhere(function ($lateQuery): void {
+                        $lateQuery->where('status', 'Terlambat')
+                            ->whereHas('lateRemark', fn ($remarkQuery) => $remarkQuery->where('decision_status', 'approved'));
+                    });
+            })
+            ->get(['late_minutes', 'shift_number'])
+            ->sum(function (Attendance $attendance) use ($dailySalary, $shiftSchedules): float {
+                $lateMinutes = max(0, (int) $attendance->late_minutes);
+                if ($lateMinutes === 0) {
+                    return 0;
+                }
+
+                $shiftNumber = (int) ($attendance->shift_number ?? 1);
+                $shiftMinutes = $this->resolveShiftDurationMinutes($shiftSchedules, $shiftNumber);
+
+                return ($dailySalary / $shiftMinutes) * $lateMinutes;
+            });
+    }
+
+    private function resolveShiftDurationMinutes(array $shiftSchedules, int $shiftNumber): int
+    {
+        $schedule = $shiftSchedules[$shiftNumber] ?? ['start' => '09:00', 'end' => '17:00'];
+
+        $shiftStart = Carbon::parse((string) $schedule['start']);
+        $shiftEnd = Carbon::parse((string) $schedule['end']);
+
+        if ($shiftEnd->lessThanOrEqualTo($shiftStart)) {
+            $shiftEnd->addDay();
+        }
+
+        return max(1, $shiftStart->diffInMinutes($shiftEnd));
     }
 
     private function payrollDivisorFromDate(Carbon $date): int
