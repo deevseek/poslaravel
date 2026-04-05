@@ -99,10 +99,12 @@
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700" for="deduction">Potongan</label>
-                    <input type="number" id="deduction" name="deduction" min="0" step="0.01" value="{{ old('deduction', $payroll->deduction ?? 0) }}" {{ $useAttendancePayroll ? 'readonly' : '' }}
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none {{ $useAttendancePayroll ? 'bg-gray-50 text-gray-700' : '' }}">
-                    @if ($useAttendancePayroll)
+                    <input type="number" id="deduction" name="deduction" min="0" step="0.01" value="{{ old('deduction', $payroll->deduction ?? 0) }}" {{ $useAttendancePayroll && $useAutoDeduction ? 'readonly' : '' }}
+                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none {{ $useAttendancePayroll && $useAutoDeduction ? 'bg-gray-50 text-gray-700' : '' }}">
+                    @if ($useAttendancePayroll && $useAutoDeduction)
                         <p class="mt-1 text-xs text-gray-500">Otomatis dari total menit telat (gaji harian ÷ jam shift).</p>
+                    @elseif ($useAttendancePayroll)
+                        <p class="mt-1 text-xs text-gray-500">Isi manual. Potongan otomatis bisa diaktifkan dari Pengaturan HRD.</p>
                     @endif
                     @error('deduction')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -170,12 +172,16 @@
                     const payload = await response.json();
                     attendancePreviewInput.value = Number(payload.attendance_days || 0);
                     dailySalaryInput.value = Number(payload.daily_salary || 0).toFixed(2);
-                    deductionInput.value = Number(payload.late_deduction || 0).toFixed(2);
+                    if (payload.auto_deduction_enabled) {
+                        deductionInput.value = Number(payload.late_deduction || 0).toFixed(2);
+                    }
                     updateBaseSalary();
                 } catch (_error) {
                     attendancePreviewInput.value = 0;
                     dailySalaryInput.value = 0;
-                    deductionInput.value = 0;
+                    if ({{ $useAutoDeduction ? 'true' : 'false' }}) {
+                        deductionInput.value = 0;
+                    }
                     updateBaseSalary();
                 }
             };
