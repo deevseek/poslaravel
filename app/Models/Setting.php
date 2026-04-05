@@ -34,6 +34,7 @@ class Setting extends Model
     public const HRD_SHIFT_3_END = 'hrd_shift_3_end';
     public const HRD_FACE_RECOGNITION_ENABLED = 'hrd_face_recognition_enabled';
     public const HRD_PAYROLL_BY_ATTENDANCE_ENABLED = 'hrd_payroll_by_attendance_enabled';
+    public const HRD_MAX_LATE_CHECKIN_HOURS = 'hrd_max_late_checkin_hours';
     public const HRD_PAYROLL_DAILY_NOMINAL = 'hrd_payroll_daily_nominal';
     public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
     public const TENANT_DEFAULT_STATUS = 'tenant_default_status';
@@ -137,5 +138,17 @@ class Setting extends Model
     public static function payrollDailyNominal(): float
     {
         return max(0, static::getNumericValue(static::HRD_PAYROLL_DAILY_NOMINAL) ?? 0);
+    }
+
+    public static function maxLateCheckinHours(): int
+    {
+        $hours = (int) static::getValue(static::HRD_MAX_LATE_CHECKIN_HOURS, 2);
+
+        return min(max($hours, 0), 12);
+    }
+
+    public static function maxLateCheckinMinutes(): int
+    {
+        return static::maxLateCheckinHours() * 60;
     }
 }

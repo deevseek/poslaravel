@@ -25,6 +25,7 @@ class HrdSettingController extends Controller
         Setting::HRD_SHIFT_3_END,
         Setting::HRD_FACE_RECOGNITION_ENABLED,
         Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED,
+        Setting::HRD_MAX_LATE_CHECKIN_HOURS,
     ];
 
     public function __construct(
@@ -103,6 +104,7 @@ class HrdSettingController extends Controller
             Setting::HRD_SHIFT_3_END => ['required_if:'.Setting::HRD_SHIFT_COUNT.',3', 'nullable', 'date_format:H:i', 'different:'.Setting::HRD_SHIFT_3_START],
             Setting::HRD_FACE_RECOGNITION_ENABLED => ['nullable', 'boolean'],
             Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED => ['nullable', 'boolean'],
+            Setting::HRD_MAX_LATE_CHECKIN_HOURS => ['required', 'integer', 'between:0,12'],
         ]);
 
         $shiftCount = (int) $validated[Setting::HRD_SHIFT_COUNT];
@@ -118,6 +120,10 @@ class HrdSettingController extends Controller
         Setting::setValue(
             Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED,
             ! empty($validated[Setting::HRD_PAYROLL_BY_ATTENDANCE_ENABLED]) ? '1' : '0'
+        );
+        Setting::setValue(
+            Setting::HRD_MAX_LATE_CHECKIN_HOURS,
+            (int) $validated[Setting::HRD_MAX_LATE_CHECKIN_HOURS]
         );
         for ($shift = 1; $shift <= 3; $shift++) {
             $startKey = constant(Setting::class.'::HRD_SHIFT_'.$shift.'_START');
