@@ -33,9 +33,10 @@ class PayrollController extends Controller
         $employees = Employee::with('user')->where('is_active', true)->orderBy('name')->get();
         $selectedEmployeeId = request('employee_id');
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
+        $useAutoDeduction = Setting::payrollAutoDeductionEnabled();
         $defaultDailySalary = 0;
 
-        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'defaultDailySalary'));
+        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'useAutoDeduction', 'defaultDailySalary'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -112,9 +113,10 @@ class PayrollController extends Controller
             ->get();
 
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
+        $useAutoDeduction = Setting::payrollAutoDeductionEnabled();
         $defaultDailySalary = 0;
 
-        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'defaultDailySalary'));
+        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'useAutoDeduction', 'defaultDailySalary'));
     }
 
     public function update(Request $request, Payroll $payroll): RedirectResponse
@@ -194,6 +196,7 @@ class PayrollController extends Controller
             'attendance_days' => $this->countAttendanceDays($validated),
             'daily_salary' => $dailySalary,
             'late_deduction' => $this->calculateLateDeduction($validated, $dailySalary),
+            'auto_deduction_enabled' => Setting::payrollAutoDeductionEnabled(),
         ]);
     }
 
@@ -205,7 +208,9 @@ class PayrollController extends Controller
 
         $attendanceCount = $this->countAttendanceDays($validated);
         $dailySalary = $this->resolveEmployeeDailySalary($validated);
-        $validated['deduction'] = $this->calculateLateDeduction($validated, $dailySalary);
+        if (Setting::payrollAutoDeductionEnabled()) {
+            $validated['deduction'] = $this->calculateLateDeduction($validated, $dailySalary);
+        }
 
         return $attendanceCount * $dailySalary;
     }

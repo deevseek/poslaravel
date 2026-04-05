@@ -34,6 +34,7 @@ class Setting extends Model
     public const HRD_SHIFT_3_END = 'hrd_shift_3_end';
     public const HRD_FACE_RECOGNITION_ENABLED = 'hrd_face_recognition_enabled';
     public const HRD_PAYROLL_BY_ATTENDANCE_ENABLED = 'hrd_payroll_by_attendance_enabled';
+    public const HRD_PAYROLL_AUTO_DEDUCTION_ENABLED = 'hrd_payroll_auto_deduction_enabled';
     public const HRD_MAX_LATE_CHECKIN_HOURS = 'hrd_max_late_checkin_hours';
     public const HRD_PAYROLL_DAILY_NOMINAL = 'hrd_payroll_daily_nominal';
     public const TENANT_DEFAULT_PLAN_ID = 'tenant_default_plan_id';
@@ -133,6 +134,15 @@ class Setting extends Model
             FILTER_VALIDATE_BOOL,
             FILTER_NULL_ON_FAILURE,
         ) ?? false;
+    }
+
+    public static function payrollAutoDeductionEnabled(): bool
+    {
+        return filter_var(
+            static::getValue(static::HRD_PAYROLL_AUTO_DEDUCTION_ENABLED, '1'),
+            FILTER_VALIDATE_BOOL,
+            FILTER_NULL_ON_FAILURE,
+        ) ?? true;
     }
 
     public static function payrollDailyNominal(): float
