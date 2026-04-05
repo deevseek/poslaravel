@@ -52,6 +52,25 @@
                     @endfor
                 </div>
 
+                <div>
+                    <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::HRD_MAX_LATE_CHECKIN_HOURS }}">Maksimal Keterlambatan Check-in (jam)</label>
+                    <input
+                        type="number"
+                        min="0"
+                        max="12"
+                        step="1"
+                        id="{{ App\Models\Setting::HRD_MAX_LATE_CHECKIN_HOURS }}"
+                        name="{{ App\Models\Setting::HRD_MAX_LATE_CHECKIN_HOURS }}"
+                        value="{{ old(App\Models\Setting::HRD_MAX_LATE_CHECKIN_HOURS, (int) ($settings[App\Models\Setting::HRD_MAX_LATE_CHECKIN_HOURS] ?? 2)) }}"
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        required
+                    >
+                    <p class="mt-1 text-xs text-gray-500">Contoh: isi 2 agar check-in lebih dari 2 jam setelah jam masuk shift otomatis ditolak.</p>
+                    @error(App\Models\Setting::HRD_MAX_LATE_CHECKIN_HOURS)
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
 
                 <div class="rounded-lg border border-gray-200 p-4">
                     <div class="flex items-start justify-between gap-4">

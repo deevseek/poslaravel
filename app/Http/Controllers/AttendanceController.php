@@ -465,6 +465,15 @@ class AttendanceController extends Controller
         }
 
         $lateMinutes = $this->calculateLateMinutes($checkIn, $workStartTime);
+        $maxLateCheckinMinutes = Setting::maxLateCheckinMinutes();
+        if ($lateMinutes > $maxLateCheckinMinutes) {
+            return back()
+                ->withErrors([
+                    'check_in_time' => 'Batas keterlambatan check-in adalah '.Setting::maxLateCheckinHours().' jam setelah jam mulai shift.',
+                ])
+                ->withInput();
+        }
+
         $status = $lateMinutes > 0 ? 'Terlambat' : 'Hadir';
 
         Attendance::create([

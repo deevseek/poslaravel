@@ -242,6 +242,13 @@ class AttendanceController extends BaseApiResourceController
         }
 
         $lateMinutes = $this->calculateLateMinutes($checkIn, $workStartTime);
+        $maxLateCheckinMinutes = Setting::maxLateCheckinMinutes();
+        if ($lateMinutes > $maxLateCheckinMinutes) {
+            throw ValidationException::withMessages([
+                'check_in_time' => 'Batas keterlambatan check-in adalah '.Setting::maxLateCheckinHours().' jam setelah jam mulai shift.',
+            ]);
+        }
+
         $status = $lateMinutes > 0 ? 'Terlambat' : 'Hadir';
 
         $attendance = Attendance::create([
