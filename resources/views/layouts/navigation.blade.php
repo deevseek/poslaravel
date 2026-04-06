@@ -17,13 +17,20 @@
         </div>
     </div>
 
-    <div class="relative" x-data="{ open: false }">
-        <button type="button" class="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50" @click="open = !open">
-            <i class="far fa-user text-slate-500"></i>
-            <span class="hidden text-sm font-semibold sm:inline">{{ auth()->user()->name }}</span>
-            <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+    <div class="flex items-center gap-3">
+        <button id="theme-toggle" type="button" class="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50" aria-label="Aktifkan mode gelap" aria-pressed="false">
+            <i class="fas fa-moon text-slate-500" data-theme-icon-dark></i>
+            <i class="fas fa-sun hidden text-amber-500" data-theme-icon-light></i>
+            <span class="hidden sm:inline" data-theme-toggle-label>Mode Gelap</span>
         </button>
-        <div x-cloak x-show="open" x-transition.origin.top.right @click.outside="open = false" class="absolute right-0 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
+
+        <div class="relative" x-data="{ open: false }">
+            <button type="button" class="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50" @click="open = !open">
+                <i class="far fa-user text-slate-500"></i>
+                <span class="hidden text-sm font-semibold sm:inline">{{ auth()->user()->name }}</span>
+                <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+            <div x-cloak x-show="open" x-transition.origin.top.right @click.outside="open = false" class="absolute right-0 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
             <div class="border-b border-slate-100 px-4 py-3">
                 <p class="text-sm font-semibold text-slate-900">{{ auth()->user()->name }}</p>
                 <p class="text-xs text-slate-500">{{ auth()->user()->email }}</p>
@@ -37,6 +44,7 @@
                     </button>
                 </form>
             </div>
+        </div>
         </div>
     </div>
 </nav>
