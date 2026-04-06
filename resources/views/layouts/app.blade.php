@@ -9,8 +9,20 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
     <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script>
+        (() => {
+            const storageKey = 'pos-theme';
+            const root = document.documentElement;
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const savedTheme = localStorage.getItem(storageKey);
+            const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+
+            root.classList.toggle('dark', isDark);
+            root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        })();
+    </script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased" data-tenant-id="{{ auth()->user()?->tenant_id }}">
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased transition-colors duration-200" data-tenant-id="{{ auth()->user()?->tenant_id }}">
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 

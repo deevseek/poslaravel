@@ -13,3 +13,44 @@
 [x-cloak] {
     display: none !important;
 }
+
+@layer base {
+    html.dark body {
+        @apply bg-slate-950 text-slate-100;
+    }
+
+    html.dark .bg-white {
+        @apply bg-slate-900;
+    }
+
+    html.dark .bg-white\/80 {
+        background-color: rgb(15 23 42 / 0.88);
+    }
+
+    html.dark .border-slate-200,
+    html.dark .border-slate-100 {
+        @apply border-slate-700;
+    }
+
+    html.dark .text-slate-900 {
+        @apply text-slate-100;
+    }
+
+    html.dark .text-slate-700,
+    html.dark .text-slate-600,
+    html.dark .text-slate-500,
+    html.dark .text-slate-400 {
+        @apply text-slate-300;
+    }
+
+    html.dark .hover\:bg-slate-50:hover,
+    html.dark .hover\:bg-slate-100:hover {
+        @apply bg-slate-800;
+    }
+
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+        @apply border-slate-700 bg-slate-900 text-slate-100;
+    }
+}

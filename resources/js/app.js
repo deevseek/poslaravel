@@ -1,5 +1,58 @@
 import './bootstrap';
 
+const themeStorageKey = 'pos-theme';
+
+const applyTheme = (theme) => {
+    const root = document.documentElement;
+    const isDark = theme === 'dark';
+    root.classList.toggle('dark', isDark);
+    root.setAttribute('data-theme', theme);
+};
+
+const getInitialTheme = () => {
+    const savedTheme = localStorage.getItem(themeStorageKey);
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+        return savedTheme;
+    }
+
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
+
+const setupThemeToggle = () => {
+    const themeToggleButton = document.getElementById('theme-toggle');
+    if (!themeToggleButton) return;
+
+    const labelEl = themeToggleButton.querySelector('[data-theme-toggle-label]');
+    const darkIconEl = themeToggleButton.querySelector('[data-theme-icon-dark]');
+    const lightIconEl = themeToggleButton.querySelector('[data-theme-icon-light]');
+
+    const syncThemeUI = (theme) => {
+        const isDark = theme === 'dark';
+        themeToggleButton.setAttribute('aria-pressed', String(isDark));
+        themeToggleButton.setAttribute('aria-label', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
+        if (labelEl) {
+            labelEl.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+        }
+        darkIconEl?.classList.toggle('hidden', isDark);
+        lightIconEl?.classList.toggle('hidden', !isDark);
+    };
+
+    const initialTheme = getInitialTheme();
+    applyTheme(initialTheme);
+    syncThemeUI(initialTheme);
+
+    themeToggleButton.addEventListener('click', () => {
+        const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+        applyTheme(nextTheme);
+        localStorage.setItem(themeStorageKey, nextTheme);
+        syncThemeUI(nextTheme);
+    });
+};
+
+setupThemeToggle();
+
 window.refreshDashboardWidgets = window.refreshDashboardWidgets ?? ((eventPayload) => {
     window.dispatchEvent(new CustomEvent('dashboard-realtime', { detail: eventPayload }));
 });
