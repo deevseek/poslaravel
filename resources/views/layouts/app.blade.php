@@ -22,7 +22,7 @@
         })();
     </script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-900 dark:text-slate-100" data-tenant-id="{{ auth()->user()?->tenant_id }}">
+<body class="app-shell min-h-screen antialiased transition-colors duration-200" data-tenant-id="{{ auth()->user()?->tenant_id }}">
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 
@@ -31,20 +31,20 @@
 
             <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10">
                 @isset($header)
-                    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
+                    <div class="app-card mb-6 rounded-2xl p-6">
                         <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                             {{ $header }}
                         </div>
                     </div>
                 @elseif(View::hasSection('header'))
-                    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
+                    <div class="app-card mb-6 rounded-2xl p-6">
                         <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                             @yield('header')
                         </div>
                     </div>
                 @endif
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
+                <div class="app-card rounded-2xl p-6">
                     @isset($slot)
                         {{ $slot }}
                     @else
@@ -72,8 +72,8 @@
             role="dialog"
             aria-modal="true"
         >
-            <div class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
-            <div x-transition.scale class="relative w-full max-w-lg overflow-hidden rounded-3xl border border-violet-200 bg-white shadow-2xl">
+            <div class="app-overlay absolute inset-0 backdrop-blur-sm"></div>
+            <div x-transition.scale class="app-card relative w-full max-w-lg overflow-hidden rounded-3xl">
                 <div class="absolute -top-20 right-0 h-48 w-48 rounded-full bg-violet-500/20 blur-3xl"></div>
                 <div class="absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
 
@@ -97,10 +97,10 @@
                     </div>
 
                     <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
-                        <button type="button" @click="open = false" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">
+                        <button type="button" @click="open = false" class="app-btn-ghost rounded-xl px-4 py-2 text-sm font-semibold">
                             Saya Mengerti
                         </button>
-                        <a href="{{ route('settings.index') }}" class="rounded-xl bg-gradient-to-r from-fuchsia-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-300/40 transition hover:opacity-95">
+                        <a href="{{ route('settings.index') }}" class="app-btn-primary rounded-xl px-4 py-2 text-sm font-semibold shadow-lg shadow-blue-500/20 hover:opacity-95">
                             Buka Pengaturan
                         </a>
                     </div>
@@ -111,8 +111,8 @@
 
 
     <div id="app-modern-dialog" class="pointer-events-none fixed inset-0 z-[90] hidden items-center justify-center px-4" aria-live="assertive">
-        <div data-overlay class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
-        <div class="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div data-overlay class="app-overlay absolute inset-0 backdrop-blur-sm"></div>
+        <div class="app-card relative w-full max-w-md overflow-hidden rounded-3xl p-6">
             <div class="absolute -top-16 right-0 h-40 w-40 rounded-full bg-indigo-500/15 blur-3xl"></div>
             <div class="absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-fuchsia-500/15 blur-3xl"></div>
 
@@ -124,16 +124,16 @@
                 <p id="app-modern-dialog-message" class="mt-2 text-center text-sm leading-relaxed text-slate-600"></p>
 
                 <div class="mt-6 flex items-center justify-center gap-3">
-                    <button type="button" id="app-modern-dialog-cancel" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">Batal</button>
-                    <button type="button" id="app-modern-dialog-confirm" class="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-300/40 transition hover:opacity-95">Lanjutkan</button>
+                    <button type="button" id="app-modern-dialog-cancel" class="app-btn-ghost rounded-xl px-4 py-2 text-sm font-semibold">Batal</button>
+                    <button type="button" id="app-modern-dialog-confirm" class="app-btn-primary rounded-xl px-4 py-2 text-sm font-semibold shadow-lg shadow-blue-500/20 hover:opacity-95">Lanjutkan</button>
                 </div>
             </div>
         </div>
     </div>
 
     <div id="app-global-loading" class="pointer-events-none fixed inset-0 z-[95] hidden items-center justify-center px-4">
-        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]"></div>
-        <div class="relative flex w-full max-w-sm items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-2xl">
+        <div class="app-overlay absolute inset-0 backdrop-blur-[2px]"></div>
+        <div class="app-card relative flex w-full max-w-sm items-center gap-3 rounded-2xl px-5 py-4">
             <svg class="h-6 w-6 animate-spin text-blue-600" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-90" fill="currentColor" d="M12 2a10 10 0 0 1 10 10h-4a6 6 0 0 0-6-6V2z"></path>
