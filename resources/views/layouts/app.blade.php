@@ -22,7 +22,7 @@
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 
-        <div class="flex min-h-screen flex-1 flex-col lg:ml-64">
+        <div class="app-main-content flex min-h-screen flex-1 flex-col lg:ml-64">
             @include('layouts.navigation')
 
             <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10">
