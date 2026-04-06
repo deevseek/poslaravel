@@ -16,24 +16,24 @@
 
 @layer base {
     html.dark body {
-        @apply bg-slate-950 text-slate-100;
+        @apply bg-slate-900 text-slate-100;
     }
 
     html.dark .bg-white {
-        @apply bg-slate-900;
+        @apply bg-slate-800;
     }
 
     html.dark .bg-white\/80 {
-        background-color: rgb(15 23 42 / 0.88);
+        background-color: rgb(15 23 42 / 0.72);
     }
 
     html.dark .border-slate-200,
     html.dark .border-slate-100 {
-        @apply border-slate-700;
+        @apply border-slate-700/80;
     }
 
     html.dark .text-slate-900 {
-        @apply text-slate-100;
+        @apply text-slate-50;
     }
 
     html.dark .text-slate-700,
@@ -45,12 +45,38 @@
 
     html.dark .hover\:bg-slate-50:hover,
     html.dark .hover\:bg-slate-100:hover {
-        @apply bg-slate-800;
+        @apply bg-slate-700/70;
     }
 
     html.dark input,
     html.dark select,
     html.dark textarea {
-        @apply border-slate-700 bg-slate-900 text-slate-100;
+        @apply border-slate-700 bg-slate-800 text-slate-100;
+    }
+
+    html.dark .bg-blue-50 {
+        @apply bg-blue-500/15;
+    }
+
+    html.dark .text-blue-700 {
+        @apply text-blue-300;
+    }
+
+    html.dark .bg-red-50 {
+        @apply bg-red-500/10;
+    }
+
+    html.dark .border-red-200 {
+        @apply border-red-400/30;
+    }
+
+    html.dark .text-red-600 {
+        @apply text-red-300;
+    }
+
+    html.dark .shadow-sm,
+    html.dark .shadow-lg,
+    html.dark .shadow-2xl {
+        box-shadow: 0 20px 40px -28px rgb(0 0 0 / 0.75);
     }
 }
