@@ -11,14 +11,10 @@
     <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
     <script>
         (() => {
-            const storageKey = 'pos-theme';
-            const root = document.documentElement;
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const savedTheme = localStorage.getItem(storageKey);
-            const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
-
-            root.classList.toggle('dark', isDark);
-            root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
         })();
     </script>
 </head>

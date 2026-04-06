@@ -1,22 +1,41 @@
 import './bootstrap';
 
-const themeStorageKey = 'pos-theme';
+const themeStorageKey = 'theme';
 
 const applyTheme = (theme) => {
     const root = document.documentElement;
     const isDark = theme === 'dark';
-    root.classList.toggle('dark', isDark);
-    root.setAttribute('data-theme', theme);
+    if (isDark) {
+        root.setAttribute('data-theme', 'dark');
+        return;
+    }
+
+    root.removeAttribute('data-theme');
 };
 
 const getInitialTheme = () => {
     const savedTheme = localStorage.getItem(themeStorageKey);
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-        return savedTheme;
+    if (savedTheme === 'dark') {
+        return 'dark';
     }
 
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'light';
 };
+
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+
+    if (current === 'dark') {
+        html.removeAttribute('data-theme');
+        localStorage.setItem('theme', 'light');
+        return 'light';
+    }
+
+    html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+    return 'dark';
+}
 
 const setupThemeToggle = () => {
     const themeToggleButton = document.getElementById('theme-toggle');
@@ -42,11 +61,7 @@ const setupThemeToggle = () => {
     syncThemeUI(initialTheme);
 
     themeToggleButton.addEventListener('click', () => {
-        const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-
-        applyTheme(nextTheme);
-        localStorage.setItem(themeStorageKey, nextTheme);
+        const nextTheme = toggleTheme();
         syncThemeUI(nextTheme);
     });
 };
