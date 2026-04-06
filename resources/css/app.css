@@ -36,18 +36,18 @@
     --shadow-elevation: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 16px 32px -26px rgba(15, 23, 42, 0.2);
 }
 
-/* Keep main content light even when theme toggle sets data-theme="dark". */
+/* Dark mode uses gray surfaces to avoid bright white backgrounds. */
 [data-theme='dark'] {
-    --bg-main: #f8fafc;
-    --bg-surface: #ffffff;
-    --bg-card: #ffffff;
-    --text-primary: #111827;
-    --text-secondary: #374151;
-    --text-muted: #6b7280;
-    --border: #e5e7eb;
-    --overlay: rgba(15, 23, 42, 0.45);
-    --shadow-soft: 0 14px 30px -24px rgba(15, 23, 42, 0.35);
-    --shadow-elevation: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 16px 32px -26px rgba(15, 23, 42, 0.2);
+    --bg-main: #111827;
+    --bg-surface: #1f2937;
+    --bg-card: #1f2937;
+    --text-primary: #f3f4f6;
+    --text-secondary: #d1d5db;
+    --text-muted: #9ca3af;
+    --border: #374151;
+    --overlay: rgba(15, 23, 42, 0.65);
+    --shadow-soft: 0 14px 30px -24px rgba(2, 6, 23, 0.8);
+    --shadow-elevation: 0 0 0 1px rgba(148, 163, 184, 0.12), 0 16px 32px -26px rgba(2, 6, 23, 0.8);
 }
 
 [x-cloak] {
