@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class MidtransWebhookController extends Controller
 {
@@ -89,6 +90,8 @@ class MidtransWebhookController extends Controller
         MidtransPaymentService $midtrans,
     ): JsonResponse {
         $isPaid = $midtrans->isPaidStatus($payload['transaction_status'] ?? null, $payload['fraud_status'] ?? null);
+        $transactionStatus = Str::lower((string) ($payload['transaction_status'] ?? null));
+        $isClosed = in_array($transactionStatus, ['expire', 'expired', 'cancel', 'deny', 'failure'], true);
 
         $payment->update([
             'transaction_status' => $payload['transaction_status'] ?? null,
@@ -97,7 +100,7 @@ class MidtransWebhookController extends Controller
             'payment_payload' => $payload,
             'checked_at' => now(),
             'paid_at' => $isPaid ? now() : $payment->paid_at,
-            'status' => $isPaid ? 'paid' : $payment->status,
+            'status' => $isPaid ? 'paid' : ($isClosed ? 'expired' : $payment->status),
         ]);
 
         if (! $isPaid) {

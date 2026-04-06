@@ -45,6 +45,10 @@ class SettingController extends Controller
             ? TenantSubscriptionPayment::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('status', 'pending')
+                ->where(function ($query) {
+                    $query->whereNull('transaction_status')
+                        ->orWhereNotIn('transaction_status', ['expire', 'expired', 'cancel', 'deny', 'failure']);
+                })
                 ->whereNotNull('redirect_url')
                 ->latest()
                 ->first()
@@ -137,7 +141,34 @@ class SettingController extends Controller
             ->first();
 
         if ($pendingPayment) {
-            return redirect()->away($pendingPayment->redirect_url);
+            $currentStatus = Str::lower((string) $pendingPayment->transaction_status);
+
+            if (! $this->isClosedMidtransStatus($currentStatus)) {
+                try {
+                    $midtransStatus = $midtrans->fetchTransactionStatus($pendingPayment->order_id);
+                    $currentStatus = Str::lower((string) ($midtransStatus['transaction_status'] ?? $currentStatus));
+                    $isPaid = $midtrans->isPaidStatus(
+                        $midtransStatus['transaction_status'] ?? null,
+                        $midtransStatus['fraud_status'] ?? null
+                    );
+
+                    $pendingPayment->update([
+                        'transaction_status' => $midtransStatus['transaction_status'] ?? $pendingPayment->transaction_status,
+                        'payment_type' => $midtransStatus['payment_type'] ?? $pendingPayment->payment_type,
+                        'transaction_id' => $midtransStatus['transaction_id'] ?? $pendingPayment->transaction_id,
+                        'payment_payload' => $midtransStatus,
+                        'checked_at' => now(),
+                        'paid_at' => $isPaid ? now() : $pendingPayment->paid_at,
+                        'status' => $isPaid ? 'paid' : ($this->isClosedMidtransStatus($currentStatus) ? 'expired' : $pendingPayment->status),
+                    ]);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            if (! $this->isClosedMidtransStatus($currentStatus)) {
+                return redirect()->away($pendingPayment->redirect_url);
+            }
         }
 
         if (! $midtrans->isEnabled()) {
@@ -193,5 +224,10 @@ class SettingController extends Controller
         } while (TenantSubscriptionPayment::where('order_id', $orderId)->exists());
 
         return $orderId;
+    }
+
+    protected function isClosedMidtransStatus(?string $status): bool
+    {
+        return in_array(Str::lower((string) $status), ['expire', 'expired', 'cancel', 'deny', 'failure'], true);
     }
 }
