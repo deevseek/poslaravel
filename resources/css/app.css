@@ -22,6 +22,9 @@
     --border: #cbd5e1;
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
+    --primary-contrast: #dbeafe;
+    --danger: #ef4444;
+    --danger-soft: #fca5a5;
 
     --overlay: rgba(15, 23, 42, 0.45);
     --shadow-soft: 0 16px 36px -28px rgba(15, 23, 42, 0.35);
@@ -40,6 +43,9 @@
     --border: #334155;
     --primary: #3b82f6;
     --primary-hover: #2563eb;
+    --primary-contrast: #dbeafe;
+    --danger: #ef4444;
+    --danger-soft: #fca5a5;
 
     --overlay: rgba(2, 6, 23, 0.68);
     --shadow-soft: 0 18px 32px -26px rgba(2, 6, 23, 0.72);
@@ -150,7 +156,7 @@
 
     .app-btn-primary {
         background-color: var(--primary);
-        color: #dbeafe;
+        color: var(--primary-contrast);
         border: 1px solid color-mix(in srgb, var(--primary) 70%, var(--border));
     }
 
@@ -238,16 +244,16 @@
 
     html[data-theme='dark'] .bg-red-50,
     html[data-theme='dark'] .dark\:bg-red-500\/10 {
-        background-color: color-mix(in srgb, #ef4444 16%, var(--bg-card)) !important;
+        background-color: color-mix(in srgb, var(--danger) 16%, var(--bg-card)) !important;
     }
 
     html[data-theme='dark'] .text-red-600,
     html[data-theme='dark'] .dark\:text-red-300 {
-        color: #fca5a5 !important;
+        color: var(--danger-soft) !important;
     }
 
     html[data-theme='dark'] .border-red-200,
     html[data-theme='dark'] .dark\:border-red-400\/30 {
-        border-color: color-mix(in srgb, #ef4444 32%, var(--border)) !important;
+        border-color: color-mix(in srgb, var(--danger) 32%, var(--border)) !important;
     }
 }
