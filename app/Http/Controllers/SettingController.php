@@ -144,7 +144,7 @@ class SettingController extends Controller
             return back()->withErrors(['subscription' => 'Pembayaran Midtrans belum tersedia.']);
         }
 
-        $amount = (int) round((float) $plan->price);
+        $amount = (int) round((float) $plan->discounted_price);
         $orderId = $this->generateRenewalOrderId($tenant->id);
 
         $payment = TenantSubscriptionPayment::create([
