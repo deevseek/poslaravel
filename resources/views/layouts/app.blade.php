@@ -22,7 +22,7 @@
         })();
     </script>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased transition-colors duration-200" data-tenant-id="{{ auth()->user()?->tenant_id }}">
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-900 dark:text-slate-100" data-tenant-id="{{ auth()->user()?->tenant_id }}">
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 
@@ -31,20 +31,20 @@
 
             <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10">
                 @isset($header)
-                    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                        <div class="text-lg font-semibold text-slate-900">
+                    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
+                        <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                             {{ $header }}
                         </div>
                     </div>
                 @elseif(View::hasSection('header'))
-                    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                        <div class="text-lg font-semibold text-slate-900">
+                    <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
+                        <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                             @yield('header')
                         </div>
                     </div>
                 @endif
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
                     @isset($slot)
                         {{ $slot }}
                     @else
