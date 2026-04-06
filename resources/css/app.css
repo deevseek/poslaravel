@@ -50,6 +50,44 @@
     --shadow-elevation: 0 0 0 1px rgba(148, 163, 184, 0.12), 0 16px 32px -26px rgba(2, 6, 23, 0.8);
 }
 
+/* Utility fallback for legacy light classes so dark mode stays readable without bright whites. */
+[data-theme='dark'] .bg-white,
+[data-theme='dark'] .bg-gray-50,
+[data-theme='dark'] .bg-slate-50,
+[data-theme='dark'] .bg-gray-100,
+[data-theme='dark'] .bg-slate-100 {
+    background-color: var(--bg-surface) !important;
+}
+
+[data-theme='dark'] .text-black,
+[data-theme='dark'] .text-gray-900,
+[data-theme='dark'] .text-slate-900,
+[data-theme='dark'] .text-gray-800,
+[data-theme='dark'] .text-slate-800 {
+    color: var(--text-primary) !important;
+}
+
+[data-theme='dark'] .text-gray-700,
+[data-theme='dark'] .text-slate-700,
+[data-theme='dark'] .text-gray-600,
+[data-theme='dark'] .text-slate-600 {
+    color: var(--text-secondary) !important;
+}
+
+[data-theme='dark'] .text-gray-500,
+[data-theme='dark'] .text-slate-500 {
+    color: var(--text-muted) !important;
+}
+
+[data-theme='dark'] .border-gray-100,
+[data-theme='dark'] .border-slate-100,
+[data-theme='dark'] .border-gray-200,
+[data-theme='dark'] .border-slate-200,
+[data-theme='dark'] .border-gray-300,
+[data-theme='dark'] .border-slate-300 {
+    border-color: var(--border) !important;
+}
+
 [x-cloak] {
     display: none !important;
 }
