@@ -11,45 +11,43 @@
 }
 
 :root {
-    --bg-main: #f1f5f9;
-    --bg-surface: #ffffff;
+    /* LIGHT CONTENT */
+    --bg-main: #f8fafc;
     --bg-card: #ffffff;
+    --text-primary: #111827;
+    --border: #e5e7eb;
 
-    --text-primary: #0f172a;
-    --text-secondary: #334155;
-    --text-muted: #64748b;
+    /* DARK NAV */
+    --nav-bg: #0f172a;
+    --nav-hover: #1e293b;
+    --nav-text: #e5e7eb;
+    --nav-active: #3b82f6;
 
-    --border: #cbd5e1;
+    --bg-surface: #ffffff;
+    --text-secondary: #374151;
+    --text-muted: #6b7280;
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
     --primary-contrast: #dbeafe;
     --danger: #ef4444;
     --danger-soft: #fca5a5;
-
     --overlay: rgba(15, 23, 42, 0.45);
-    --shadow-soft: 0 16px 36px -28px rgba(15, 23, 42, 0.35);
-    --shadow-elevation: 0 0 0 1px rgba(15, 23, 42, 0.03), 0 16px 32px -24px rgba(15, 23, 42, 0.22);
+    --shadow-soft: 0 14px 30px -24px rgba(15, 23, 42, 0.35);
+    --shadow-elevation: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 16px 32px -26px rgba(15, 23, 42, 0.2);
 }
 
+/* Keep main content light even when theme toggle sets data-theme="dark". */
 [data-theme='dark'] {
-    --bg-main: #0f172a;
-    --bg-surface: #111827;
-    --bg-card: #1e293b;
-
-    --text-primary: #e2e8f0;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-
-    --border: #334155;
-    --primary: #3b82f6;
-    --primary-hover: #2563eb;
-    --primary-contrast: #dbeafe;
-    --danger: #ef4444;
-    --danger-soft: #fca5a5;
-
-    --overlay: rgba(2, 6, 23, 0.68);
-    --shadow-soft: 0 18px 32px -26px rgba(2, 6, 23, 0.72);
-    --shadow-elevation: 0 0 0 1px rgba(148, 163, 184, 0.08), 0 20px 38px -30px rgba(2, 6, 23, 0.9);
+    --bg-main: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-card: #ffffff;
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --overlay: rgba(15, 23, 42, 0.45);
+    --shadow-soft: 0 14px 30px -24px rgba(15, 23, 42, 0.35);
+    --shadow-elevation: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 16px 32px -26px rgba(15, 23, 42, 0.2);
 }
 
 [x-cloak] {
@@ -88,32 +86,16 @@
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
         outline: none;
     }
-
-    table thead th {
-        background-color: color-mix(in srgb, var(--bg-card) 88%, var(--bg-main));
-        color: var(--text-secondary);
-    }
-
-    table tbody tr {
-        border-color: var(--border);
-        transition: background-color 0.2s ease;
-    }
-
-    table tbody tr:hover {
-        background-color: color-mix(in srgb, var(--bg-card) 78%, var(--bg-main));
-    }
-
-    button,
-    a,
-    [role='button'] {
-        transition: all 0.2s ease;
-    }
 }
 
 @layer components {
     .app-shell {
         background-color: var(--bg-main);
         color: var(--text-primary);
+    }
+
+    .app-main-content {
+        background-color: var(--bg-main);
     }
 
     .app-surface {
@@ -129,25 +111,63 @@
     }
 
     .app-sidebar {
-        background-color: color-mix(in srgb, var(--bg-main) 88%, var(--bg-surface));
-        color: var(--text-primary);
-        border-right: 1px solid var(--border);
+        background-color: var(--nav-bg);
+        color: var(--nav-text);
+        border-right: 1px solid color-mix(in srgb, var(--nav-text) 14%, transparent);
+    }
+
+    .app-navbar {
+        background-color: var(--nav-bg);
+        color: var(--nav-text);
+        border-bottom: 1px solid color-mix(in srgb, var(--nav-text) 14%, transparent);
+    }
+
+    .app-nav-text {
+        color: var(--nav-text);
+    }
+
+    .app-nav-muted {
+        color: color-mix(in srgb, var(--nav-text) 70%, transparent);
+    }
+
+    .app-nav-chip {
+        background-color: color-mix(in srgb, var(--nav-active) 22%, transparent);
+        color: #bfdbfe;
+        border: 1px solid color-mix(in srgb, var(--nav-active) 48%, transparent);
+    }
+
+    .app-nav-item {
+        color: color-mix(in srgb, var(--nav-text) 88%, transparent);
+    }
+
+    .app-nav-item:hover {
+        background-color: var(--nav-hover);
+        color: var(--nav-text);
     }
 
     .app-sidebar-item {
-        color: var(--text-secondary);
+        color: color-mix(in srgb, var(--nav-text) 86%, transparent);
     }
 
     .app-sidebar-item:hover {
-        background-color: color-mix(in srgb, var(--bg-card) 75%, var(--bg-main));
-        color: var(--text-primary);
+        background-color: var(--nav-hover);
+        color: var(--nav-text);
     }
 
     .app-sidebar-item-active {
-        background-color: color-mix(in srgb, var(--primary) 16%, var(--bg-card));
-        color: color-mix(in srgb, var(--primary) 40%, var(--text-primary));
-        border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border));
-        box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.08);
+        background-color: color-mix(in srgb, var(--nav-active) 22%, var(--nav-bg));
+        color: #dbeafe;
+        border: 1px solid color-mix(in srgb, var(--nav-active) 50%, transparent);
+    }
+
+    .app-nav-btn {
+        background-color: color-mix(in srgb, var(--nav-hover) 86%, var(--nav-bg));
+        border: 1px solid color-mix(in srgb, var(--nav-text) 12%, transparent);
+        color: var(--nav-text);
+    }
+
+    .app-nav-btn:hover {
+        background-color: var(--nav-hover);
     }
 
     .app-overlay {
@@ -171,89 +191,7 @@
     }
 
     .app-btn-ghost:hover {
-        background-color: color-mix(in srgb, var(--bg-card) 85%, var(--bg-main));
+        background-color: color-mix(in srgb, var(--bg-card) 86%, var(--bg-main));
         color: var(--text-primary);
-    }
-}
-
-@layer utilities {
-    html[data-theme='dark'] .bg-white,
-    html[data-theme='dark'] .bg-slate-100,
-    html[data-theme='dark'] .bg-slate-50,
-    html[data-theme='dark'] .bg-slate-800,
-    html[data-theme='dark'] .bg-slate-900 {
-        background-color: var(--bg-surface) !important;
-    }
-
-    html[data-theme='dark'] .bg-white\/80,
-    html[data-theme='dark'] .bg-slate-900\/80 {
-        background-color: color-mix(in srgb, var(--bg-surface) 85%, transparent) !important;
-    }
-
-    html[data-theme='dark'] .dark\:bg-slate-800\/95,
-    html[data-theme='dark'] .dark\:bg-slate-900\/80 {
-        background-color: color-mix(in srgb, var(--bg-card) 92%, transparent) !important;
-    }
-
-    html[data-theme='dark'] .border-slate-100,
-    html[data-theme='dark'] .border-slate-200,
-    html[data-theme='dark'] .border-slate-700,
-    html[data-theme='dark'] .dark\:border-slate-700,
-    html[data-theme='dark'] .dark\:border-slate-700\/80 {
-        border-color: var(--border) !important;
-    }
-
-    html[data-theme='dark'] .text-slate-900,
-    html[data-theme='dark'] .dark\:text-slate-100,
-    html[data-theme='dark'] .text-white {
-        color: var(--text-primary) !important;
-    }
-
-    html[data-theme='dark'] .text-slate-700,
-    html[data-theme='dark'] .text-slate-600,
-    html[data-theme='dark'] .text-slate-500,
-    html[data-theme='dark'] .text-slate-400,
-    html[data-theme='dark'] .dark\:text-slate-300,
-    html[data-theme='dark'] .dark\:text-slate-400 {
-        color: var(--text-secondary) !important;
-    }
-
-    html[data-theme='dark'] .hover\:bg-slate-50:hover,
-    html[data-theme='dark'] .hover\:bg-slate-100:hover,
-    html[data-theme='dark'] .dark\:hover\:bg-slate-700:hover,
-    html[data-theme='dark'] .dark\:hover\:bg-slate-700\/70:hover {
-        background-color: color-mix(in srgb, var(--bg-card) 82%, var(--bg-main)) !important;
-    }
-
-    html[data-theme='dark'] .bg-blue-50,
-    html[data-theme='dark'] .dark\:bg-blue-500\/15 {
-        background-color: color-mix(in srgb, var(--primary) 18%, var(--bg-card)) !important;
-    }
-
-    html[data-theme='dark'] .text-blue-700,
-    html[data-theme='dark'] .dark\:text-blue-300 {
-        color: color-mix(in srgb, var(--primary) 56%, var(--text-primary)) !important;
-    }
-
-    html[data-theme='dark'] .shadow-sm,
-    html[data-theme='dark'] .shadow-lg,
-    html[data-theme='dark'] .shadow-2xl,
-    html[data-theme='dark'] .dark\:shadow-2xl {
-        box-shadow: var(--shadow-elevation) !important;
-    }
-
-    html[data-theme='dark'] .bg-red-50,
-    html[data-theme='dark'] .dark\:bg-red-500\/10 {
-        background-color: color-mix(in srgb, var(--danger) 16%, var(--bg-card)) !important;
-    }
-
-    html[data-theme='dark'] .text-red-600,
-    html[data-theme='dark'] .dark\:text-red-300 {
-        color: var(--danger-soft) !important;
-    }
-
-    html[data-theme='dark'] .border-red-200,
-    html[data-theme='dark'] .dark\:border-red-400\/30 {
-        border-color: color-mix(in srgb, var(--danger) 32%, var(--border)) !important;
     }
 }

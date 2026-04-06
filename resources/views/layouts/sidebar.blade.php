@@ -1,15 +1,15 @@
 <div x-cloak x-show="sidebarOpen" class="app-overlay fixed inset-0 z-40 lg:hidden" @click="sidebarOpen = false"></div>
 
 <aside class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 -translate-x-full transform transition duration-200 ease-in-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
-    <div class="flex items-center justify-between border-b border-slate-700/70 px-6 py-5">
+    <div class="flex items-center justify-between border-b border-white/10 px-6 py-5">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
             <x-application-logo class="h-10 w-10 rounded-full bg-white p-1" />
             <div>
-                <p class="text-sm font-semibold uppercase text-slate-100">POS Dealer</p>
-                <p class="text-xs text-slate-400">Komputer & Service</p>
+                <p class="text-sm font-semibold uppercase app-nav-text">POS Dealer</p>
+                <p class="text-xs app-nav-muted">Komputer & Service</p>
             </div>
         </a>
-        <button type="button" class="app-btn-ghost rounded-lg p-2 lg:hidden" @click="sidebarOpen = false">
+        <button type="button" class="app-nav-btn rounded-lg p-2 lg:hidden" @click="sidebarOpen = false">
             <i class="fas fa-times"></i>
         </button>
     </div>
@@ -113,7 +113,7 @@
 
             @if($hasPrintFeature && $canManagePrint)
                 <div class="space-y-2">
-                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Percetakan</p>
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Percetakan</p>
                     <div class="space-y-1">
                         <a href="{{ route('print.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.dashboard') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                             <i class="fas fa-print text-base"></i>
@@ -160,7 +160,7 @@
 
             @if(($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave)) || ($hasPayrollFeature && $canManagePayroll))
                 <div class="space-y-2">
-                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">HRD</p>
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">HRD</p>
                     <div class="space-y-1">
                         @if($hasHrdFeature)
                             @if($canManageHrd)
@@ -216,7 +216,7 @@
 
             @if(($hasUserFeature && $canManageUsers) || ($hasRoleFeature && $canManageRoles))
                 <div class="space-y-2">
-                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Pengguna</p>
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Pengguna</p>
                     <div class="space-y-1">
                         @if($hasUserFeature && $canManageUsers)
                             <a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('users.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
@@ -258,7 +258,7 @@
                 @permission('tenant.manage')
                     @if($isCentralDomain)
                         <div class="space-y-2">
-                            <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Tenant</p>
+                            <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Tenant</p>
                             <div class="space-y-1">
                                 <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenants.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-building text-base"></i>
@@ -283,7 +283,7 @@
                             </div>
                         </div>
                     @else
-                        <div class="px-4 py-3 text-xs text-slate-400">
+                        <div class="px-4 py-3 text-xs app-nav-muted">
                             Modul tenant hanya tersedia di domain pusat.
                         </div>
                     @endif
@@ -294,7 +294,7 @@
             @feature('warranty')
                 @if(auth()->user()->can('warranty.view') || auth()->user()->can('warranty.claim'))
                     <div class="space-y-2">
-                        <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Garansi</p>
+                        <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Garansi</p>
                         <div class="space-y-1">
                             @permission('warranty.view')
                                 <a href="{{ route('warranties.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('warranties.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
