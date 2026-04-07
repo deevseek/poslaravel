@@ -568,7 +568,87 @@ class FaceRecognitionService
                 ?? null;
         }
 
+        $out['error'] = $this->normalizeErrorCode($out, $context);
+
         return $out;
+    }
+
+    private function normalizeErrorCode(array $payload, string $context): ?string
+    {
+        $rawError = $payload['error'] ?? null;
+
+        if ($this->isLivenessFailed($payload)) {
+            return 'liveness_failed';
+        }
+
+        if (! is_string($rawError) || trim($rawError) === '') {
+            return null;
+        }
+
+        $error = strtolower(trim($rawError));
+        $combined = strtolower(trim(implode(' ', array_filter([
+            $error,
+            is_string($payload['detail'] ?? null) ? (string) $payload['detail'] : null,
+            is_string($payload['message'] ?? null) ? (string) $payload['message'] : null,
+            $context,
+        ]))));
+
+        $livenessKeywords = [
+            'liveness',
+            'spoof',
+            'fake',
+            'photo',
+            'screen',
+            'printed',
+            'replay',
+        ];
+
+        foreach ($livenessKeywords as $keyword) {
+            if (str_contains($combined, $keyword)) {
+                return 'liveness_failed';
+            }
+        }
+
+        return $error;
+    }
+
+    private function isLivenessFailed(array $payload): bool
+    {
+        foreach (['liveness_passed', 'liveness', 'is_live', 'live', 'is_real_face', 'real_face'] as $key) {
+            if (! array_key_exists($key, $payload)) {
+                continue;
+            }
+
+            $value = $payload[$key];
+            if ($this->isBooleanLike($value) && ! filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+                return true;
+            }
+        }
+
+        foreach (['liveness_score', 'anti_spoof_score', 'spoof_score'] as $scoreKey) {
+            if (! array_key_exists($scoreKey, $payload) || ! is_numeric($payload[$scoreKey])) {
+                continue;
+            }
+
+            if ((float) $payload[$scoreKey] < 0.5) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isBooleanLike(mixed $value): bool
+    {
+        if (is_bool($value) || is_int($value) || is_float($value)) {
+            return true;
+        }
+
+        if (! is_string($value)) {
+            return false;
+        }
+
+        return in_array(strtolower(trim($value)), ['true', 'false', '1', '0', 'yes', 'no'], true);
     }
 
     private function extractUserIdFromNested(array $payload): mixed
