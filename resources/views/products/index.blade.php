@@ -100,6 +100,7 @@
                         <span class="text-gray-400" title="HPP dihitung menggunakan metode rata-rata pembelian">ⓘ</span>
                     </th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Harga</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Keuntungan</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Pedagang Besar</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Pedagang Kecil</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Mode Harga</th>
@@ -129,6 +130,24 @@
                                 <p class="text-xs text-gray-500">Margin: {{ number_format($product->margin_percentage, 2) }}%</p>
                             @else
                                 <p class="text-xs text-gray-500">Harga manual</p>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            @if (!is_null($product->cost_price) && $product->cost_price > 0)
+                                @php
+                                    $profit = (float) $product->price - (float) $product->cost_price;
+                                    $profitPercentage = $product->cost_price > 0 ? ($profit / (float) $product->cost_price) * 100 : null;
+                                @endphp
+                                <p class="{{ $profit >= 0 ? 'text-green-700' : 'text-red-700' }} font-semibold">
+                                    Rp {{ number_format($profit, 0, ',', '.') }}
+                                </p>
+                                @if (!is_null($profitPercentage))
+                                    <p class="text-xs text-gray-500">{{ number_format($profitPercentage, 2) }}%</p>
+                                @endif
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                                    HPP belum ada
+                                </span>
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
@@ -182,7 +201,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="11" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data produk.</td>
+                        <td colspan="12" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data produk.</td>
                     </tr>
                 @endforelse
             </tbody>
