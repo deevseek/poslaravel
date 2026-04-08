@@ -151,7 +151,15 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
+                            @php
+                                $retailProfit = !is_null($product->cost_price) ? (float) ($product->retail_price ?? 0) - (float) $product->cost_price : null;
+                            @endphp
                             <p>Rp {{ number_format($product->retail_price ?? 0, 0, ',', '.') }}</p>
+                            @if (!is_null($retailProfit))
+                                <p class="text-xs {{ $retailProfit >= 0 ? 'text-green-600' : 'text-red-600' }}">
+                                    Keuntungan: Rp {{ number_format($retailProfit, 0, ',', '.') }}
+                                </p>
+                            @endif
                             @if ($product->retail_pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->retail_margin_percentage))
                                 <p class="text-xs text-gray-500">Margin: {{ number_format($product->retail_margin_percentage, 2) }}%</p>
                             @else
@@ -159,7 +167,15 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
+                            @php
+                                $wholesaleProfit = !is_null($product->cost_price) ? (float) ($product->wholesale_price ?? 0) - (float) $product->cost_price : null;
+                            @endphp
                             <p>Rp {{ number_format($product->wholesale_price ?? 0, 0, ',', '.') }}</p>
+                            @if (!is_null($wholesaleProfit))
+                                <p class="text-xs {{ $wholesaleProfit >= 0 ? 'text-green-600' : 'text-red-600' }}">
+                                    Keuntungan: Rp {{ number_format($wholesaleProfit, 0, ',', '.') }}
+                                </p>
+                            @endif
                             @if ($product->wholesale_pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->wholesale_margin_percentage))
                                 <p class="text-xs text-gray-500">Margin: {{ number_format($product->wholesale_margin_percentage, 2) }}%</p>
                             @else
