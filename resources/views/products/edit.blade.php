@@ -165,12 +165,18 @@
                                     <label class="block text-sm font-medium text-gray-700" for="{{ $prefix }}_price">Harga Jual</label>
                                     <input type="number" step="0.01" id="{{ $prefix }}_price" name="{{ $prefix }}_price" value="{{ old($prefix . '_price', $tier['price']) }}"
                                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    <label class="mt-3 block text-sm font-medium text-gray-700" for="{{ $prefix }}_profit">Keuntungan</label>
+                                    <input type="text" id="{{ $prefix }}_profit" readonly
+                                        class="mt-2 w-full rounded-lg border-gray-200 bg-gray-50 shadow-sm">
                                 </div>
                                 <div class="tier-percentage-field hidden">
                                     <label class="block text-sm font-medium text-gray-700" for="{{ $prefix }}_margin_percentage">Margin (%)</label>
                                     <input type="number" step="0.01" id="{{ $prefix }}_margin_percentage" name="{{ $prefix }}_margin_percentage" value="{{ old($prefix . '_margin_percentage', $tier['margin']) }}"
                                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                                     <input type="text" id="{{ $prefix }}_preview_price" readonly
+                                        class="mt-2 w-full rounded-lg border-gray-200 bg-gray-50 shadow-sm">
+                                    <label class="mt-2 block text-sm font-medium text-gray-700" for="{{ $prefix }}_preview_profit">Preview Keuntungan</label>
+                                    <input type="text" id="{{ $prefix }}_preview_profit" readonly
                                         class="mt-2 w-full rounded-lg border-gray-200 bg-gray-50 shadow-sm">
                                 </div>
                             </div>
@@ -306,9 +312,12 @@
                 const percentageRadio = document.querySelector(`input[name="${prefix}_pricing_mode"][value="percentage"]`);
                 const marginInput = document.getElementById(`${prefix}_margin_percentage`);
                 const previewInput = document.getElementById(`${prefix}_preview_price`);
+                const manualPriceInput = document.getElementById(`${prefix}_price`);
+                const manualProfitInput = document.getElementById(`${prefix}_profit`);
+                const previewProfitInput = document.getElementById(`${prefix}_preview_profit`);
                 const notice = percentageRadio?.closest('div.rounded-lg')?.querySelector('.tier-notice');
 
-                if (!manualField || !percentageField || !manualRadio || !percentageRadio || !marginInput || !previewInput) {
+                if (!manualField || !percentageField || !manualRadio || !percentageRadio || !marginInput || !previewInput || !manualPriceInput || !manualProfitInput || !previewProfitInput) {
                     return;
                 }
 
@@ -320,14 +329,29 @@
                         manualField.classList.remove('hidden');
                         percentageField.classList.add('hidden');
                         previewInput.value = '';
+                        previewProfitInput.value = '';
                     }
                 };
 
                 const updatePreview = () => {
                     const costPrice = parseFloat(costPriceInput.value);
                     const margin = parseFloat(marginInput.value);
-                    previewInput.value = !Number.isNaN(costPrice) && costPrice > 0 && !Number.isNaN(margin)
-                        ? (costPrice + (costPrice * margin / 100)).toFixed(2)
+                    if (!Number.isNaN(costPrice) && costPrice >= 0 && !Number.isNaN(margin)) {
+                        const calculatedPrice = costPrice + (costPrice * margin / 100);
+                        previewInput.value = calculatedPrice.toFixed(2);
+                        previewProfitInput.value = (calculatedPrice - costPrice).toFixed(2);
+                        return;
+                    }
+
+                    previewInput.value = '';
+                    previewProfitInput.value = '';
+                };
+
+                const updateManualProfit = () => {
+                    const costPrice = parseFloat(costPriceInput.value);
+                    const sellingPrice = parseFloat(manualPriceInput.value);
+                    manualProfitInput.value = !Number.isNaN(costPrice) && costPrice >= 0 && !Number.isNaN(sellingPrice)
+                        ? (sellingPrice - costPrice).toFixed(2)
                         : '';
                 };
 
@@ -346,15 +370,18 @@
                     radio.addEventListener('change', (event) => toggleMode(event.target.value));
                 });
                 marginInput.addEventListener('input', updatePreview);
+                manualPriceInput.addEventListener('input', updateManualProfit);
                 costPriceInput.addEventListener('input', () => {
                     syncAvailability();
                     updatePreview();
+                    updateManualProfit();
                 });
 
                 syncAvailability();
                 const checked = document.querySelector(`input[name="${prefix}_pricing_mode"]:checked`);
                 toggleMode(checked ? checked.value : 'manual');
                 updatePreview();
+                updateManualProfit();
             };
 
             document.querySelectorAll('input[name="pricing_mode"]').forEach((radio) => {
