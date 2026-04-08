@@ -100,6 +100,8 @@
                         <span class="text-gray-400" title="HPP dihitung menggunakan metode rata-rata pembelian">ⓘ</span>
                     </th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Harga</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Pedagang Besar</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Pedagang Kecil</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Mode Harga</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Stok</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Refund Garansi</th>
@@ -127,6 +129,22 @@
                                 <p class="text-xs text-gray-500">Margin: {{ number_format($product->margin_percentage, 2) }}%</p>
                             @else
                                 <p class="text-xs text-gray-500">Harga manual</p>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <p>Rp {{ number_format($product->wholesale_price ?? 0, 0, ',', '.') }}</p>
+                            @if ($product->wholesale_pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->wholesale_margin_percentage))
+                                <p class="text-xs text-gray-500">Margin: {{ number_format($product->wholesale_margin_percentage, 2) }}%</p>
+                            @else
+                                <p class="text-xs text-gray-500">Manual</p>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <p>Rp {{ number_format($product->retail_price ?? 0, 0, ',', '.') }}</p>
+                            @if ($product->retail_pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->retail_margin_percentage))
+                                <p class="text-xs text-gray-500">Margin: {{ number_format($product->retail_margin_percentage, 2) }}%</p>
+                            @else
+                                <p class="text-xs text-gray-500">Manual</p>
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
@@ -164,7 +182,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data produk.</td>
+                        <td colspan="11" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data produk.</td>
                     </tr>
                 @endforelse
             </tbody>

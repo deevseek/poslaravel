@@ -73,6 +73,18 @@ class ProductController extends Controller
                 Product::PRICING_MODE_PERCENTAGE,
             ])],
             'margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'wholesale_price' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'retail_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'retail_price' => ['nullable', 'numeric', 'min:0'],
+            'retail_margin_percentage' => ['nullable', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
@@ -145,6 +157,18 @@ class ProductController extends Controller
                 Product::PRICING_MODE_PERCENTAGE,
             ])],
             'margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'wholesale_price' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'retail_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'retail_price' => ['nullable', 'numeric', 'min:0'],
+            'retail_margin_percentage' => ['nullable', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
@@ -268,6 +292,18 @@ class ProductController extends Controller
                     Product::PRICING_MODE_PERCENTAGE,
                 ])],
                 'margin_percentage' => ['nullable', 'numeric', 'min:0'],
+                'wholesale_pricing_mode' => ['nullable', Rule::in([
+                    Product::PRICING_MODE_MANUAL,
+                    Product::PRICING_MODE_PERCENTAGE,
+                ])],
+                'wholesale_price' => ['nullable', 'numeric', 'min:0'],
+                'wholesale_margin_percentage' => ['nullable', 'numeric', 'min:0'],
+                'retail_pricing_mode' => ['nullable', Rule::in([
+                    Product::PRICING_MODE_MANUAL,
+                    Product::PRICING_MODE_PERCENTAGE,
+                ])],
+                'retail_price' => ['nullable', 'numeric', 'min:0'],
+                'retail_margin_percentage' => ['nullable', 'numeric', 'min:0'],
                 'stock' => ['required', 'integer', 'min:0'],
                 'warranty_days' => ['nullable', 'integer', 'min:0'],
                 'description' => ['nullable', 'string'],
@@ -289,6 +325,12 @@ class ProductController extends Controller
                 'price' => $validated['price'] ?? null,
                 'pricing_mode' => $validated['pricing_mode'],
                 'margin_percentage' => $validated['margin_percentage'] ?? null,
+                'wholesale_pricing_mode' => $validated['wholesale_pricing_mode'] ?? Product::PRICING_MODE_MANUAL,
+                'wholesale_price' => $validated['wholesale_price'] ?? null,
+                'wholesale_margin_percentage' => $validated['wholesale_margin_percentage'] ?? null,
+                'retail_pricing_mode' => $validated['retail_pricing_mode'] ?? Product::PRICING_MODE_MANUAL,
+                'retail_price' => $validated['retail_price'] ?? null,
+                'retail_margin_percentage' => $validated['retail_margin_percentage'] ?? null,
                 'stock' => $validated['stock'],
                 'warranty_days' => $validated['warranty_days'] ?? null,
                 'description' => $validated['description'] ?? null,
@@ -365,6 +407,30 @@ class ProductController extends Controller
             );
         } else {
             $data['margin_percentage'] = null;
+        }
+
+        $data = $this->applyTierPricingRules($data, 'wholesale');
+        $data = $this->applyTierPricingRules($data, 'retail');
+
+        return $data;
+    }
+
+    private function applyTierPricingRules(array $data, string $prefix): array
+    {
+        $modeKey = "{$prefix}_pricing_mode";
+        $priceKey = "{$prefix}_price";
+        $marginKey = "{$prefix}_margin_percentage";
+        $mode = $data[$modeKey] ?? Product::PRICING_MODE_MANUAL;
+
+        $data[$modeKey] = $mode;
+
+        if ($mode === Product::PRICING_MODE_PERCENTAGE) {
+            $data[$priceKey] = Product::calculateSellingPrice(
+                (float) ($data['cost_price'] ?? 0),
+                (float) ($data[$marginKey] ?? 0)
+            );
+        } else {
+            $data[$marginKey] = null;
         }
 
         return $data;
