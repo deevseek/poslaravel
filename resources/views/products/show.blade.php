@@ -50,6 +50,135 @@
                         <dd class="mt-1 text-gray-700">Rp {{ number_format($product->price, 0, ',', '.') }}</dd>
                     </div>
                 </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">
+                            HPP (Rata-rata)
+                        </dt>
+                        <dd class="mt-1 text-gray-700">
+                            @if (!is_null($product->cost_price) && $product->cost_price > 0)
+                                Rp {{ number_format($product->cost_price, 0, ',', '.') }}
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                                    Belum ada HPP
+                                </span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Mode Harga Utama</dt>
+                        <dd class="mt-1 text-gray-700">
+                            @if ($product->pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE)
+                                <span class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">Persentase</span>
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">Manual</span>
+                            @endif
+                        </dd>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Keuntungan Harga Utama</dt>
+                        <dd class="mt-1 text-gray-700">
+                            @if (!is_null($product->cost_price) && $product->cost_price > 0)
+                                @php
+                                    $mainProfit = (float) $product->price - (float) $product->cost_price;
+                                    $mainProfitPercentage = $product->cost_price > 0
+                                        ? ($mainProfit / (float) $product->cost_price) * 100
+                                        : null;
+                                @endphp
+                                <p class="{{ $mainProfit >= 0 ? 'text-green-700' : 'text-red-700' }} font-semibold">
+                                    Rp {{ number_format($mainProfit, 0, ',', '.') }}
+                                </p>
+                                @if (!is_null($mainProfitPercentage))
+                                    <p class="text-xs text-gray-500">{{ number_format($mainProfitPercentage, 2) }}%</p>
+                                @endif
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                                    HPP belum ada
+                                </span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Margin Harga Utama</dt>
+                        <dd class="mt-1 text-gray-700">
+                            @if ($product->pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->margin_percentage))
+                                {{ number_format($product->margin_percentage, 2) }}%
+                            @else
+                                Harga manual
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Garansi Produk</dt>
+                        <dd class="mt-1 text-gray-700">{{ (int) ($product->warranty_days ?? 0) }} hari</dd>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Harga Pedagang Kecil</dt>
+                        <dd class="mt-1 text-gray-700">
+                            <p>Rp {{ number_format($product->retail_price ?? 0, 0, ',', '.') }}</p>
+                            @if ($product->retail_pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->retail_margin_percentage))
+                                <p class="text-xs text-gray-500">Margin: {{ number_format($product->retail_margin_percentage, 2) }}%</p>
+                            @else
+                                <p class="text-xs text-gray-500">Manual</p>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Keuntungan Pedagang Kecil</dt>
+                        <dd class="mt-1 text-gray-700">
+                            @php
+                                $retailProfit = !is_null($product->cost_price)
+                                    ? (float) ($product->retail_price ?? 0) - (float) $product->cost_price
+                                    : null;
+                            @endphp
+                            @if (!is_null($retailProfit))
+                                <p class="{{ $retailProfit >= 0 ? 'text-green-700' : 'text-red-700' }} font-semibold">
+                                    Rp {{ number_format($retailProfit, 0, ',', '.') }}
+                                </p>
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                                    HPP belum ada
+                                </span>
+                            @endif
+                        </dd>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Harga Pedagang Besar</dt>
+                        <dd class="mt-1 text-gray-700">
+                            <p>Rp {{ number_format($product->wholesale_price ?? 0, 0, ',', '.') }}</p>
+                            @if ($product->wholesale_pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE && !is_null($product->wholesale_margin_percentage))
+                                <p class="text-xs text-gray-500">Margin: {{ number_format($product->wholesale_margin_percentage, 2) }}%</p>
+                            @else
+                                <p class="text-xs text-gray-500">Manual</p>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm font-medium text-gray-500">Keuntungan Pedagang Besar</dt>
+                        <dd class="mt-1 text-gray-700">
+                            @php
+                                $wholesaleProfit = !is_null($product->cost_price)
+                                    ? (float) ($product->wholesale_price ?? 0) - (float) $product->cost_price
+                                    : null;
+                            @endphp
+                            @if (!is_null($wholesaleProfit))
+                                <p class="{{ $wholesaleProfit >= 0 ? 'text-green-700' : 'text-red-700' }} font-semibold">
+                                    Rp {{ number_format($wholesaleProfit, 0, ',', '.') }}
+                                </p>
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                                    HPP belum ada
+                                </span>
+                            @endif
+                        </dd>
+                    </div>
+                </div>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div>
                         <dt class="text-sm font-medium text-gray-500">Stok</dt>
