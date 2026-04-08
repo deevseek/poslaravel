@@ -97,12 +97,22 @@
 
                         <div class="mt-4 grid gap-4 md:grid-cols-2">
                             <div id="manual_fields">
-                                <label class="block text-sm font-medium text-gray-700" for="price">Harga Jual</label>
-                                <input type="number" step="0.01" id="price" name="price" value="{{ old('price', 0) }}"
-                                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                                @error('price')
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
+                                <div class="grid gap-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700" for="price">Harga Jual</label>
+                                        <input type="number" step="0.01" id="price" name="price" value="{{ old('price', 0) }}"
+                                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                        @error('price')
+                                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700" for="manual_profit">Keuntungan</label>
+                                        <input type="number" step="0.01" id="manual_profit" value="{{ old('manual_profit', 0) }}" min="0"
+                                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                        <p class="mt-1 text-xs text-gray-500">Bisa diubah manual. Harga jual akan mengikuti HPP + keuntungan.</p>
+                                    </div>
+                                </div>
                             </div>
                             <div id="percentage_fields" class="hidden">
                                 <div class="grid gap-3">
@@ -160,9 +170,11 @@
             const marginInput = document.getElementById('margin_percentage');
             const previewInput = document.getElementById('preview_price');
             const costPriceInput = document.getElementById('cost_price');
+            const manualProfitInput = document.getElementById('manual_profit');
             const autoRadio = document.querySelector('input[name="pricing_mode"][value="percentage"]');
             const manualRadio = document.querySelector('input[name="pricing_mode"][value="manual"]');
             const notice = document.getElementById('auto_pricing_notice');
+            let manualSyncLock = false;
 
             const toggleFields = (mode) => {
                 if (mode === 'percentage') {
@@ -181,6 +193,36 @@
                     marginInput.required = false;
                     marginInput.disabled = true;
                     previewInput.value = '';
+                }
+            };
+
+            const updateManualProfitFromPrice = () => {
+                if (manualSyncLock) {
+                    return;
+                }
+
+                const costPrice = parseFloat(costPriceInput.value);
+                const sellingPrice = parseFloat(priceInput.value);
+
+                if (!Number.isNaN(costPrice) && costPrice >= 0 && !Number.isNaN(sellingPrice)) {
+                    manualSyncLock = true;
+                    manualProfitInput.value = Math.max(sellingPrice - costPrice, 0).toFixed(2);
+                    manualSyncLock = false;
+                }
+            };
+
+            const updatePriceFromManualProfit = () => {
+                if (manualSyncLock) {
+                    return;
+                }
+
+                const costPrice = parseFloat(costPriceInput.value);
+                const manualProfit = parseFloat(manualProfitInput.value);
+
+                if (!Number.isNaN(costPrice) && costPrice >= 0 && !Number.isNaN(manualProfit) && manualProfit >= 0) {
+                    manualSyncLock = true;
+                    priceInput.value = (costPrice + manualProfit).toFixed(2);
+                    manualSyncLock = false;
                 }
             };
 
@@ -217,11 +259,15 @@
             costPriceInput.addEventListener('input', () => {
                 syncAutoAvailability();
                 updatePreview();
+                updateManualProfitFromPrice();
             });
+            priceInput.addEventListener('input', updateManualProfitFromPrice);
+            manualProfitInput.addEventListener('input', updatePriceFromManualProfit);
 
             syncAutoAvailability();
             const checked = document.querySelector('input[name="pricing_mode"]:checked');
             toggleFields(checked ? checked.value : 'manual');
+            updateManualProfitFromPrice();
             updatePreview();
         });
     </script>
