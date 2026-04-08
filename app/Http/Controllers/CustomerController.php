@@ -15,6 +15,12 @@ class CustomerController extends Controller
 {
     use CsvXlsxImportTrait;
 
+    private const CUSTOMER_CATEGORIES = [
+        'pelanggan biasa',
+        'pelanggan pedagang besar',
+        'pelanggan pedagang kecil',
+    ];
+
     public function index(Request $request): View
     {
         $search = $request->query('search');
@@ -23,6 +29,7 @@ class CustomerController extends Controller
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('category', 'like', '%' . $search . '%')
                         ->orWhere('email', 'like', '%' . $search . '%')
                         ->orWhere('phone', 'like', '%' . $search . '%')
                         ->orWhere('address', 'like', '%' . $search . '%');
@@ -37,13 +44,16 @@ class CustomerController extends Controller
 
     public function create(): View
     {
-        return view('customers.create');
+        $categories = self::CUSTOMER_CATEGORIES;
+
+        return view('customers.create', compact('categories'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'in:' . implode(',', self::CUSTOMER_CATEGORIES)],
             'email' => ['nullable', 'email', 'max:255', 'unique:customers,email'],
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string'],
@@ -85,13 +95,16 @@ class CustomerController extends Controller
 
     public function edit(Customer $customer): View
     {
-        return view('customers.edit', compact('customer'));
+        $categories = self::CUSTOMER_CATEGORIES;
+
+        return view('customers.edit', compact('customer', 'categories'));
     }
 
     public function update(Request $request, Customer $customer): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'in:' . implode(',', self::CUSTOMER_CATEGORIES)],
             'email' => ['nullable', 'email', 'max:255', 'unique:customers,email,' . $customer->id],
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string'],
@@ -174,6 +187,7 @@ class CustomerController extends Controller
 
             $validator = Validator::make($data, [
                 'name' => ['required', 'string', 'max:255'],
+                'category' => ['nullable', 'string', 'in:' . implode(',', self::CUSTOMER_CATEGORIES)],
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:50'],
                 'address' => ['nullable', 'string'],
@@ -191,6 +205,7 @@ class CustomerController extends Controller
                     ['email' => $validated['email']],
                     [
                         'name' => $validated['name'],
+                        'category' => $validated['category'] ?? 'pelanggan biasa',
                         'phone' => $validated['phone'] ?? null,
                         'address' => $validated['address'] ?? null,
                     ]
@@ -200,6 +215,7 @@ class CustomerController extends Controller
             } else {
                 Customer::create([
                     'name' => $validated['name'],
+                    'category' => $validated['category'] ?? 'pelanggan biasa',
                     'email' => null,
                     'phone' => $validated['phone'] ?? null,
                     'address' => $validated['address'] ?? null,
@@ -234,6 +250,7 @@ class CustomerController extends Controller
 
             return match ($normalized) {
                 'nama' => 'name',
+                'kategori', 'category' => 'category',
                 'telepon', 'telp', 'no_hp', 'no_telp' => 'phone',
                 'alamat' => 'address',
                 default => $normalized,

@@ -40,7 +40,7 @@
             <div class="mb-3 flex items-center justify-between">
                 <div>
                     <h2 class="text-sm font-semibold text-gray-900">Upload CSV/XLSX Customer</h2>
-                    <p class="mt-1 text-xs text-gray-500">Format kolom: <span class="font-semibold">name</span>, <span class="font-semibold">email</span>, <span class="font-semibold">phone</span>, <span class="font-semibold">address</span> (opsional).</p>
+                    <p class="mt-1 text-xs text-gray-500">Format kolom: <span class="font-semibold">name</span>, <span class="font-semibold">category</span>, <span class="font-semibold">email</span>, <span class="font-semibold">phone</span>, <span class="font-semibold">address</span> (category/email/phone/address opsional).</p>
                 </div>
                 <div class="flex gap-2">
                     <a href="{{ asset('Template_Customer.csv') }}" download class="inline-flex items-center gap-1 rounded-lg border border-green-600 px-3 py-2 text-xs font-semibold text-green-600 hover:bg-green-50">
@@ -68,7 +68,7 @@
                     name="search"
                     type="text"
                     value="{{ $search }}"
-                    placeholder="Cari nama, email, telepon, atau alamat"
+                    placeholder="Cari nama, kategori, email, telepon, atau alamat"
                     class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                 />
             </div>
@@ -88,6 +88,7 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Kategori</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Email</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Telepon</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Alamat</th>
@@ -100,6 +101,7 @@
                 @forelse ($customers as $customer)
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $customer->name }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">{{ ucwords($customer->category ?? 'pelanggan biasa') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $customer->email ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <x-wa-link :phone="$customer->phone" class="text-gray-600 hover:text-gray-800" />
@@ -122,7 +124,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data customer.</td>
+                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data customer.</td>
                     </tr>
                 @endforelse
             </tbody>

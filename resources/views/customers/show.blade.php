@@ -21,6 +21,10 @@
         </div>
         <div class="grid gap-4 md:grid-cols-2">
             <div>
+                <p class="text-xs uppercase text-gray-500">Kategori Pelanggan</p>
+                <p class="text-sm text-gray-800">{{ ucwords($customer->category ?? 'pelanggan biasa') }}</p>
+            </div>
+            <div>
                 <p class="text-xs uppercase text-gray-500">Email</p>
                 <p class="text-sm text-gray-800">{{ $customer->email ?? '-' }}</p>
             </div>

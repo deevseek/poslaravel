@@ -18,6 +18,21 @@
                 @enderror
             </div>
 
+            <div>
+                <label class="block text-sm font-medium text-gray-700" for="category">Kategori Pelanggan</label>
+                <select id="category" name="category" required
+                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    @foreach ($categories as $category)
+                        <option value="{{ $category }}" @selected(old('category', $customer->category ?? 'pelanggan biasa') === $category)>
+                            {{ ucwords($category) }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('category')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
                     <label class="block text-sm font-medium text-gray-700" for="email">Email</label>
