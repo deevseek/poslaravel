@@ -271,20 +271,14 @@ class AttendanceController extends Controller
         ]);
 
         try {
-            $authEmployeeId = $request->user()?->employee?->id;
-            if (! $authEmployeeId) {
+            $targetEmployeeId = (int) $validated['employee_id'];
+            $employee = Employee::find($targetEmployeeId);
+
+            if (! $employee) {
                 return back()
-                    ->withErrors(['employee_id' => 'Akun login belum terhubung dengan data karyawan.'])
+                    ->withErrors(['employee_id' => 'Data karyawan tidak ditemukan.'])
                     ->withInput();
             }
-
-            if ((int) $validated['employee_id'] !== (int) $authEmployeeId) {
-                return redirect()
-                    ->route('attendances.index')
-                    ->with('error', self::FACE_MISMATCH_MESSAGE);
-            }
-
-            $employee = Employee::find($authEmployeeId);
 
             $faceRecognitionEnabled = Setting::faceRecognitionEnabled();
 
@@ -305,8 +299,8 @@ class AttendanceController extends Controller
             if ($faceRecognitionEnabled) {
                 $verifiedByRecentIdentify = $this->consumeRecentFaceVerification(
                     $request,
-                    $authEmployeeId,
-                    (int) $validated['employee_id'],
+                    $targetEmployeeId,
+                    $targetEmployeeId,
                 );
             }
 
@@ -349,7 +343,7 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
-            if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
+            if ((string) $identification['user_id'] !== (string) $targetEmployeeId) {
                 return redirect()
                     ->route('attendances.index')
                     ->with('error', self::FACE_MISMATCH_MESSAGE);
