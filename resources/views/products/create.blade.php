@@ -72,6 +72,8 @@
                             $costPriceValue = old('cost_price');
                             $hasCostPrice = !is_null($costPriceValue) && $costPriceValue !== '' && (float) $costPriceValue > 0;
                             $selectedPricingMode = old('pricing_mode', \App\Models\Product::PRICING_MODE_MANUAL);
+                            $selectedWholesalePricingMode = old('wholesale_pricing_mode', \App\Models\Product::PRICING_MODE_MANUAL);
+                            $selectedRetailPricingMode = old('retail_pricing_mode', \App\Models\Product::PRICING_MODE_MANUAL);
                         @endphp
 
                         <div class="mt-3 grid gap-4 md:grid-cols-2">
@@ -134,6 +136,50 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <div class="md:col-span-2 grid gap-4 md:grid-cols-2">
+                    @foreach ([['prefix' => 'wholesale', 'label' => 'Pedagang Besar'], ['prefix' => 'retail', 'label' => 'Pedagang Kecil']] as $tier)
+                        @php
+                            $prefix = $tier['prefix'];
+                            $modeOld = old($prefix . '_pricing_mode', $prefix === 'wholesale' ? $selectedWholesalePricingMode : $selectedRetailPricingMode);
+                        @endphp
+                        <div class="rounded-lg border border-gray-200 p-4">
+                            <p class="text-sm font-semibold text-gray-800">Harga {{ $tier['label'] }}</p>
+                            <div class="mt-3 grid gap-3">
+                                <label class="flex items-start gap-2 rounded border border-gray-200 p-2">
+                                    <input type="radio" name="{{ $prefix }}_pricing_mode" value="manual" class="mt-1" @checked($modeOld === \App\Models\Product::PRICING_MODE_MANUAL)>
+                                    <span class="text-xs text-gray-600">Manual</span>
+                                </label>
+                                <label class="flex items-start gap-2 rounded border border-gray-200 p-2">
+                                    <input type="radio" name="{{ $prefix }}_pricing_mode" value="percentage" class="mt-1 tier-percentage-mode"
+                                        @checked($modeOld === \App\Models\Product::PRICING_MODE_PERCENTAGE) @disabled(!$hasCostPrice)>
+                                    <span class="text-xs text-gray-600">Persentase dari HPP</span>
+                                </label>
+                            </div>
+                            <p class="mt-2 text-[11px] text-amber-600 tier-notice @if($hasCostPrice) hidden @endif">Isi HPP untuk mengaktifkan mode persentase.</p>
+                            <div class="mt-3 grid gap-3">
+                                <div class="tier-manual-field">
+                                    <label class="block text-sm font-medium text-gray-700" for="{{ $prefix }}_price">Harga Jual</label>
+                                    <input type="number" step="0.01" id="{{ $prefix }}_price" name="{{ $prefix }}_price" value="{{ old($prefix . '_price') }}"
+                                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                </div>
+                                <div class="tier-percentage-field hidden">
+                                    <label class="block text-sm font-medium text-gray-700" for="{{ $prefix }}_margin_percentage">Margin (%)</label>
+                                    <input type="number" step="0.01" id="{{ $prefix }}_margin_percentage" name="{{ $prefix }}_margin_percentage" value="{{ old($prefix . '_margin_percentage') }}"
+                                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    <input type="text" id="{{ $prefix }}_preview_price" readonly
+                                        class="mt-2 w-full rounded-lg border-gray-200 bg-gray-50 shadow-sm">
+                                </div>
+                            </div>
+                            @error($prefix . '_price')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                            @error($prefix . '_margin_percentage')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endforeach
                 </div>
 
                 <div>
@@ -251,6 +297,64 @@
                 }
             };
 
+            const setupTierPricing = (prefix) => {
+                const manualField = document.querySelector(`#${prefix}_price`)?.closest('.tier-manual-field');
+                const percentageField = document.querySelector(`#${prefix}_margin_percentage`)?.closest('.tier-percentage-field');
+                const manualRadio = document.querySelector(`input[name="${prefix}_pricing_mode"][value="manual"]`);
+                const percentageRadio = document.querySelector(`input[name="${prefix}_pricing_mode"][value="percentage"]`);
+                const marginInput = document.getElementById(`${prefix}_margin_percentage`);
+                const previewInput = document.getElementById(`${prefix}_preview_price`);
+                const notice = percentageRadio?.closest('div.rounded-lg')?.querySelector('.tier-notice');
+
+                if (!manualField || !percentageField || !manualRadio || !percentageRadio || !marginInput || !previewInput) {
+                    return;
+                }
+
+                const toggleMode = (mode) => {
+                    if (mode === 'percentage') {
+                        manualField.classList.add('hidden');
+                        percentageField.classList.remove('hidden');
+                    } else {
+                        manualField.classList.remove('hidden');
+                        percentageField.classList.add('hidden');
+                        previewInput.value = '';
+                    }
+                };
+
+                const updatePreview = () => {
+                    const costPrice = parseFloat(costPriceInput.value);
+                    const margin = parseFloat(marginInput.value);
+                    previewInput.value = !Number.isNaN(costPrice) && costPrice > 0 && !Number.isNaN(margin)
+                        ? (costPrice + (costPrice * margin / 100)).toFixed(2)
+                        : '';
+                };
+
+                const syncAvailability = () => {
+                    const costPrice = parseFloat(costPriceInput.value);
+                    const hasCostPrice = !Number.isNaN(costPrice) && costPrice > 0;
+                    percentageRadio.disabled = !hasCostPrice;
+                    notice?.classList.toggle('hidden', hasCostPrice);
+                    if (!hasCostPrice && percentageRadio.checked) {
+                        manualRadio.checked = true;
+                        toggleMode('manual');
+                    }
+                };
+
+                document.querySelectorAll(`input[name="${prefix}_pricing_mode"]`).forEach((radio) => {
+                    radio.addEventListener('change', (event) => toggleMode(event.target.value));
+                });
+                marginInput.addEventListener('input', updatePreview);
+                costPriceInput.addEventListener('input', () => {
+                    syncAvailability();
+                    updatePreview();
+                });
+
+                syncAvailability();
+                const checked = document.querySelector(`input[name="${prefix}_pricing_mode"]:checked`);
+                toggleMode(checked ? checked.value : 'manual');
+                updatePreview();
+            };
+
             document.querySelectorAll('input[name="pricing_mode"]').forEach((radio) => {
                 radio.addEventListener('change', (event) => toggleFields(event.target.value));
             });
@@ -269,6 +373,8 @@
             toggleFields(checked ? checked.value : 'manual');
             updateManualProfitFromPrice();
             updatePreview();
+            setupTierPricing('wholesale');
+            setupTierPricing('retail');
         });
     </script>
 </x-app-layout>
