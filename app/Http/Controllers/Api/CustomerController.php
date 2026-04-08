@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
+    private const CUSTOMER_CATEGORIES = [
+        'pelanggan biasa',
+        'pelanggan pedagang besar',
+        'pelanggan pedagang kecil',
+    ];
+
     // GET /api/v1/customers
     public function index(Request $request)
     {
@@ -55,6 +61,7 @@ class CustomerController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string',
+            'category' => 'required|string|in:' . implode(',', self::CUSTOMER_CATEGORIES),
             'email' => 'nullable|email|unique:customers',
             'phone' => 'nullable|string',
             'address' => 'nullable|string',
@@ -72,6 +79,7 @@ class CustomerController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|string',
+            'category' => 'sometimes|string|in:' . implode(',', self::CUSTOMER_CATEGORIES),
             'email' => 'sometimes|nullable|email|unique:customers,email,' . $customer->id,
             'phone' => 'sometimes|nullable|string',
             'address' => 'sometimes|nullable|string',
@@ -93,7 +101,7 @@ class CustomerController extends Controller
     private function normalizedInput(Request $request): array
     {
         $input = collect($request->all())
-            ->only(['name', 'email', 'phone', 'address'])
+            ->only(['name', 'category', 'email', 'phone', 'address'])
             ->all();
 
         foreach ($input as $key => $value) {
