@@ -157,19 +157,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let isSubmitting = false;
     let isWithinRadius = false;
     let gpsReady = false;
-    let autoScanTimer = null;
     let isCameraReady = false;
 
     function redirectToIndex() {
-        stopAutoScan();
         window.location.href = attendanceIndexUrl;
-    }
-
-    function stopAutoScan() {
-        if (autoScanTimer) {
-            clearInterval(autoScanTimer);
-            autoScanTimer = null;
-        }
     }
 
     function setAttendanceType(type) {
@@ -191,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (faceRecognitionEnabled) {
-                autoScan();
+                detStatus.textContent = 'Tekan tombol "Scan Wajah" untuk memulai verifikasi';
             }
 
             return;
@@ -200,7 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
         captureBtn.disabled = true;
         captureBtn.classList.add('opacity-60', 'cursor-not-allowed');
         detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
-        stopAutoScan();
     }
 
     function formatCurrentTime() {
@@ -389,7 +379,6 @@ document.addEventListener('DOMContentLoaded', () => {
             detStatus.textContent = 'Absensi diproses...';
             isSubmitting = true;
             isScanning = false;
-            stopAutoScan();
 
             setTimeout(() => form.submit(), 800);
             return;
@@ -400,16 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         isScanning = false;
-    }
-
-    function autoScan() {
-        if (autoScanTimer) return;
-
-        autoScanTimer = setInterval(() => {
-            if (!isScanning && !isSubmitting) {
-                identify({ isAuto: true });
-            }
-        }, 4000);
     }
 
     captureBtn.addEventListener('click', e => {
