@@ -158,6 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let isWithinRadius = false;
     let gpsReady = false;
     let isCameraReady = false;
+    let autoScanTimer = null;
+    const AUTO_SCAN_INTERVAL_MS = 2500;
 
     function redirectToIndex() {
         window.location.href = attendanceIndexUrl;
@@ -178,11 +180,9 @@ document.addEventListener('DOMContentLoaded', () => {
             captureBtn.disabled = false;
             captureBtn.classList.remove('opacity-60', 'cursor-not-allowed');
             if (!isSubmitting) {
-                detStatus.textContent = 'Arahkan wajah ke dalam kotak';
-            }
-
-            if (faceRecognitionEnabled) {
-                detStatus.textContent = 'Tekan tombol "Scan Wajah" untuk memulai verifikasi';
+                detStatus.textContent = faceRecognitionEnabled
+                    ? 'Arahkan wajah ke dalam kotak, verifikasi berjalan otomatis'
+                    : 'Arahkan wajah ke dalam kotak';
             }
 
             return;
@@ -191,6 +191,25 @@ document.addEventListener('DOMContentLoaded', () => {
         captureBtn.disabled = true;
         captureBtn.classList.add('opacity-60', 'cursor-not-allowed');
         detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
+    }
+
+    function stopAutoScan() {
+        if (autoScanTimer) {
+            clearInterval(autoScanTimer);
+            autoScanTimer = null;
+        }
+    }
+
+    function startAutoScan() {
+        stopAutoScan();
+
+        if (!faceRecognitionEnabled) return;
+        if (!isCameraReady || !hasSelectedShift()) return;
+
+        autoScanTimer = setInterval(() => {
+            if (!hasSelectedShift() || isSubmitting || isScanning) return;
+            identify({ isAuto: true });
+        }, AUTO_SCAN_INTERVAL_MS);
     }
 
     function formatCurrentTime() {
@@ -260,6 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 drawOverlay();
                 initGPS();
                 syncShiftRequirementStatus();
+                startAutoScan();
             };
         })
         .catch(() => {
@@ -396,8 +416,20 @@ document.addEventListener('DOMContentLoaded', () => {
         identify({ isAuto: false });
     });
 
-    shiftInput?.addEventListener('change', syncShiftRequirementStatus);
+    shiftInput?.addEventListener('change', () => {
+        syncShiftRequirementStatus();
+        startAutoScan();
+    });
     syncShiftRequirementStatus();
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            stopAutoScan();
+            return;
+        }
+
+        startAutoScan();
+    });
 });
 </script>
 </x-app-layout>
