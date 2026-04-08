@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const attendanceIndexUrl = '{{ route("attendances.index") }}';
     const storeLat = {{ $storeLatitude !== null ? $storeLatitude : 'null' }};
     const storeLng = {{ $storeLongitude !== null ? $storeLongitude : 'null' }};
-    const MAX_RADIUS = 100; // meter
+    const MAX_RADIUS = 20; // meter, harus sama dengan validasi backend
 
     let isScanning = false;
     let isSubmitting = false;
@@ -235,11 +235,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const distance = haversine(lat, lng, storeLat, storeLng);
 
             if (distance <= MAX_RADIUS) {
-                statusText.textContent = 'DALAM RADIUS ABSENSI';
+                statusText.textContent = `DALAM RADIUS ABSENSI (${MAX_RADIUS}m)`;
                 statusText.className = 'bg-green-600 text-white text-xs px-3 py-2 rounded-lg text-center';
                 isWithinRadius = true;
             } else {
-                statusText.textContent = 'DI LUAR RADIUS ABSENSI';
+                statusText.textContent = `DI LUAR RADIUS ABSENSI (${MAX_RADIUS}m)`;
                 statusText.className = 'bg-red-600 text-white text-xs px-3 py-2 rounded-lg text-center';
                 isWithinRadius = false;
             }
