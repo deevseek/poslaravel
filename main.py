@@ -35,10 +35,13 @@ MAX_FACES = 1
 
 LIVENESS_MIN_FACE_SIZE = int(os.getenv("FACE_LIVENESS_MIN_FACE_SIZE", "110"))
 LIVENESS_MIN_FACE_AREA_RATIO = float(os.getenv("FACE_LIVENESS_MIN_FACE_AREA_RATIO", "0.05"))
-LIVENESS_MIN_SHARPNESS = float(os.getenv("FACE_LIVENESS_MIN_SHARPNESS", "28.0"))
-LIVENESS_MIN_EDGE_DENSITY = float(os.getenv("FACE_LIVENESS_MIN_EDGE_DENSITY", "0.018"))
+LIVENESS_MIN_SHARPNESS = float(os.getenv("FACE_LIVENESS_MIN_SHARPNESS", "20.0"))
+LIVENESS_MIN_EDGE_DENSITY = float(os.getenv("FACE_LIVENESS_MIN_EDGE_DENSITY", "0.014"))
 LIVENESS_MAX_OVEREXPOSURE_RATIO = float(os.getenv("FACE_LIVENESS_MAX_OVEREXPOSURE_RATIO", "0.70"))
-LIVENESS_FAIL_SCORE = int(os.getenv("FACE_LIVENESS_FAIL_SCORE", "2"))
+LIVENESS_MIN_BRIGHTNESS_STD = float(os.getenv("FACE_LIVENESS_MIN_BRIGHTNESS_STD", "28.0"))
+LIVENESS_MIN_MICRO_TEXTURE = float(os.getenv("FACE_LIVENESS_MIN_MICRO_TEXTURE", "6.0"))
+LIVENESS_MAX_LOW_SAT_BRIGHT_RATIO = float(os.getenv("FACE_LIVENESS_MAX_LOW_SAT_BRIGHT_RATIO", "0.42"))
+LIVENESS_FAIL_SCORE = int(os.getenv("FACE_LIVENESS_FAIL_SCORE", "3"))
 
 CACHE_MAX_EMB = 30
 CACHE_REFRESH_SEC = 10
@@ -189,6 +192,21 @@ def evaluate_liveness(img: np.ndarray, face) -> Tuple[bool, Optional[str]]:
     if overexposed_ratio > LIVENESS_MAX_OVEREXPOSURE_RATIO:
         fail_score += 1
 
+    brightness_std = float(gray.std())
+    if brightness_std < LIVENESS_MIN_BRIGHTNESS_STD:
+        fail_score += 1
+
+    micro_texture = float(np.mean(np.abs(cv2.Laplacian(gray, cv2.CV_32F))))
+    if micro_texture < LIVENESS_MIN_MICRO_TEXTURE:
+        fail_score += 1
+
+    hsv = cv2.cvtColor(face_crop, cv2.COLOR_BGR2HSV)
+    low_sat_bright_ratio = float(
+        np.count_nonzero((hsv[:, :, 1] <= 22) & (hsv[:, :, 2] >= 210))
+    ) / float(hsv.shape[0] * hsv.shape[1])
+    if low_sat_bright_ratio > LIVENESS_MAX_LOW_SAT_BRIGHT_RATIO:
+        fail_score += 1
+
     if fail_score >= LIVENESS_FAIL_SCORE:
         return False, "liveness_failed"
 
@@ -270,6 +288,9 @@ def health():
             "min_sharpness": LIVENESS_MIN_SHARPNESS,
             "min_edge_density": LIVENESS_MIN_EDGE_DENSITY,
             "max_overexposure_ratio": LIVENESS_MAX_OVEREXPOSURE_RATIO,
+            "min_brightness_std": LIVENESS_MIN_BRIGHTNESS_STD,
+            "min_micro_texture": LIVENESS_MIN_MICRO_TEXTURE,
+            "max_low_sat_bright_ratio": LIVENESS_MAX_LOW_SAT_BRIGHT_RATIO,
             "fail_score": LIVENESS_FAIL_SCORE,
         },
     }
