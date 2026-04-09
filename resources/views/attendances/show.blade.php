@@ -94,6 +94,13 @@
                             • Diproses oleh {{ $attendance->lateRemark->reviewer->name }}
                         @endif
                     </p>
+                    @if ($attendance->lateRemark->decision_status === 'deducted')
+                        <p class="text-xs text-red-700">
+                            Potongan keterlambatan:
+                            <span class="font-semibold">Rp {{ number_format($lateDeductionAmount, 0, ',', '.') }}</span>
+                            ({{ $attendance->late_minutes }} menit terlambat)
+                        </p>
+                    @endif
                     @if ($attendance->lateRemark->decision_note)
                         <p class="text-xs text-gray-600">Catatan HRD: {{ $attendance->lateRemark->decision_note }}</p>
                     @endif

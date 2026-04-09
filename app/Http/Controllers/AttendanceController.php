@@ -491,8 +491,9 @@ class AttendanceController extends Controller
     public function show(Attendance $attendance): View
     {
         $attendance->load(['employee.user', 'lateRemark.reviewer']);
+        $lateDeductionAmount = $this->calculateAttendanceLateDeduction($attendance);
 
-        return view('attendances.show', compact('attendance'));
+        return view('attendances.show', compact('attendance', 'lateDeductionAmount'));
     }
 
     public function submitLateRemark(Request $request, Attendance $attendance): RedirectResponse
@@ -548,11 +549,57 @@ class AttendanceController extends Controller
 
         if ($validated['decision_status'] === 'rejected') {
             $attendance->update(['status' => 'Alpha']);
-        } elseif ($validated['decision_status'] === 'approved') {
+        } elseif (in_array($validated['decision_status'], ['approved', 'deducted'], true)) {
             $attendance->update(['status' => 'Hadir']);
         }
 
         return back()->with('success', 'Remark keterlambatan berhasil diproses.');
+    }
+
+    private function calculateAttendanceLateDeduction(Attendance $attendance): float
+    {
+        $lateMinutes = max(0, (int) ($attendance->late_minutes ?? 0));
+        if ($lateMinutes === 0) {
+            return 0;
+        }
+
+        $monthlySalary = (float) ($attendance->employee?->base_salary ?? 0);
+        if ($monthlySalary <= 0) {
+            return 0;
+        }
+
+        $attendanceDate = $attendance->attendance_date ?? now();
+        $dailySalary = $monthlySalary / $this->payrollDivisorFromDate($attendanceDate->copy());
+
+        $shiftSchedules = Setting::getShiftSchedules();
+        $shiftNumber = (int) ($attendance->shift_number ?? 1);
+        $shiftMinutes = $this->resolveShiftDurationMinutes($shiftSchedules, $shiftNumber);
+
+        return ($dailySalary / $shiftMinutes) * $lateMinutes;
+    }
+
+    private function resolveShiftDurationMinutes(array $shiftSchedules, int $shiftNumber): int
+    {
+        $schedule = $shiftSchedules[$shiftNumber] ?? ['start' => '09:00', 'end' => '17:00'];
+        $shiftStart = Carbon::parse((string) $schedule['start']);
+        $shiftEnd = Carbon::parse((string) $schedule['end']);
+
+        if ($shiftEnd->lessThanOrEqualTo($shiftStart)) {
+            $shiftEnd->addDay();
+        }
+
+        return max(1, $shiftStart->diffInMinutes($shiftEnd));
+    }
+
+    private function payrollDivisorFromDate(Carbon $date): int
+    {
+        return match ($date->daysInMonth) {
+            28 => 24,
+            29 => 25,
+            30 => 26,
+            31 => 27,
+            default => max(1, $date->daysInMonth),
+        };
     }
 
     public function identify(Request $request): JsonResponse
