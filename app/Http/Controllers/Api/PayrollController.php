@@ -259,8 +259,7 @@ class PayrollController extends Controller
                             ->whereHas('lateRemark', fn ($remarkQuery) => $remarkQuery->where('decision_status', 'approved'));
                     });
             })
-            ->distinct('attendance_date')
-            ->count('attendance_date');
+            ->count();
     }
 
     private function syncFinance(Payroll $payroll, ?string $note, bool $isCreate): void
