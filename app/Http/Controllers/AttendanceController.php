@@ -429,9 +429,14 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
+            $resolvedStatus = $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime);
+
+            $attendance->loadMissing('lateRemark');
+            $resolvedStatus = $this->resolveStatusAfterLateRemarkDecision($attendance, $resolvedStatus);
+
             $attendance->update([
                 'check_out_time' => $checkOut->format('H:i'),
-                'status' => $this->resolveStatus($checkIn, $checkOut, $workStartTime, $workEndTime),
+                'status' => $resolvedStatus,
                 'late_minutes' => $attendance->late_minutes ?? $this->calculateLateMinutes($checkIn, $workStartTime),
                 'note' => $validated['note'] ?? $attendance->note,
             ]);
@@ -785,6 +790,21 @@ class AttendanceController extends Controller
         }
 
         return 'Hadir';
+    }
+
+    private function resolveStatusAfterLateRemarkDecision(Attendance $attendance, string $currentStatus): string
+    {
+        $decisionStatus = $attendance->lateRemark?->decision_status;
+
+        if ($decisionStatus === 'rejected') {
+            return 'Alpha';
+        }
+
+        if (in_array($decisionStatus, ['approved', 'deducted'], true) && $currentStatus === 'Terlambat') {
+            return 'Hadir';
+        }
+
+        return $currentStatus;
     }
 
     private function calculateLateMinutes(Carbon $checkIn, Carbon $workStartTime): int

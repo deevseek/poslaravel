@@ -106,4 +106,67 @@ class AttendanceLateRemarkDecisionTest extends TestCase
         $response->assertSee('Potongan keterlambatan');
         $response->assertSee('Rp 12.500', false);
     }
+
+    public function test_checkout_does_not_revert_status_after_deducted_decision(): void
+    {
+        $this->withoutMiddleware();
+
+        Setting::setValue(Setting::HRD_FACE_RECOGNITION_ENABLED, '0');
+        Setting::setValue(Setting::STORE_LATITUDE, '-6.200000');
+        Setting::setValue(Setting::STORE_LONGITUDE, '106.816666');
+        Setting::setValue(Setting::HRD_SHIFT_1_START, '08:00');
+        Setting::setValue(Setting::HRD_SHIFT_1_END, '17:00');
+
+        $reviewer = User::factory()->create();
+        Permission::findOrCreate('leave.approve');
+        $reviewer->givePermissionTo('leave.approve');
+
+        $employeeUser = User::factory()->create();
+        $employee = Employee::create([
+            'user_id' => $employeeUser->id,
+            'name' => 'Karyawan Checkout',
+            'email' => 'checkout@example.com',
+            'base_salary' => 5400000,
+            'is_active' => true,
+        ]);
+
+        $attendance = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => now()->toDateString(),
+            'check_in_time' => '08:26',
+            'check_out_time' => null,
+            'method' => 'photo',
+            'status' => 'Terlambat',
+            'late_minutes' => 26,
+            'shift_number' => 1,
+        ]);
+
+        AttendanceLateRemark::create([
+            'attendance_id' => $attendance->id,
+            'remark' => 'Ada kendala di rumah.',
+            'decision_status' => 'pending',
+        ]);
+
+        $this->actingAs($reviewer)->patch(route('attendances.late-remark.decision', $attendance), [
+            'decision_status' => 'deducted',
+            'decision_note' => 'Tetap hadir dengan potongan.',
+        ])->assertSessionHas('success');
+
+        $this->travelTo(now()->setTime(17, 10));
+
+        $this->actingAs($employeeUser)->post(route('attendances.store'), [
+            'attendance_type' => 'checkout',
+            'employee_id' => $employee->id,
+            'shift_number' => 1,
+            'location_latitude' => '-6.200000',
+            'location_longitude' => '106.816666',
+        ])->assertRedirect(route('attendances.index'));
+
+        $this->travelBack();
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'status' => 'Hadir',
+        ]);
+    }
 }
