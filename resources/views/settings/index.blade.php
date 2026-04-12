@@ -212,7 +212,7 @@
                         <code>{{ '{' }}{service_number}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_url}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_qr_url}{{ '}' }}</code>.
-                        Klik tombol <strong>Gunakan Template Bawaan</strong> lalu simpan untuk kembali ke desain bawaan aplikasi.
+                        Biarkan editor kosong (atau klik tombol <strong>Kembalikan ke Bawaan Aplikasi</strong>) lalu simpan untuk memakai desain bawaan aplikasi.
                     </p>
 
                     @php
@@ -221,17 +221,12 @@
                             App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => 'Invoice Service',
                             App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => 'Tanda Terima Service',
                         ];
-                        $defaultTemplateValues = [
-                            App\Models\Setting::POS_INVOICE_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultPosInvoiceTemplate(),
-                            App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultServiceInvoiceTemplate(),
-                            App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultServiceReceiptTemplate(),
-                        ];
                     @endphp
 
                     <div class="mt-4 space-y-5">
                         @foreach ($templateFields as $field => $label)
                             @php
-                                $currentTemplateValue = old($field, $settings[$field] ?? $defaultTemplateValues[$field] ?? '');
+                                $currentTemplateValue = old($field, $settings[$field] ?? '');
                             @endphp
                             <div>
                                 <label class="mb-2 block text-sm font-medium text-gray-700">{{ $label }}</label>
@@ -244,7 +239,7 @@
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyCenter">Tengah</button>
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyRight">Kanan</button>
                                     <button type="button" class="reset-template-btn ml-auto rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100" data-field="{{ $field }}">
-                                        Gunakan Template Bawaan
+                                        Kembalikan ke Bawaan Aplikasi
                                     </button>
                                 </div>
                                 <div id="editor-{{ $field }}" class="template-editor min-h-[220px] rounded-b-lg border border-t-0 border-gray-300 p-3" contenteditable="true">{!! $currentTemplateValue !!}</div>
@@ -265,8 +260,6 @@
     </div>
 
     <script>
-        const defaultTemplateValues = @json($defaultTemplateValues);
-
         document.querySelectorAll('.editor-btn').forEach((button) => {
             button.addEventListener('click', () => {
                 const targetId = button.dataset.target;
@@ -283,12 +276,11 @@
                 const field = button.dataset.field;
                 const editor = document.getElementById(`editor-${field}`);
                 const input = document.getElementById(`input-${field}`);
-                const defaultTemplate = defaultTemplateValues?.[field] ?? '';
                 if (!editor) return;
 
-                editor.innerHTML = defaultTemplate;
+                editor.innerHTML = '';
                 if (input) {
-                    input.value = defaultTemplate;
+                    input.value = '';
                 }
             });
         });
