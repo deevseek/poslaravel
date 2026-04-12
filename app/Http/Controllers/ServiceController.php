@@ -34,6 +34,9 @@ class ServiceController extends Controller
 {
     private const WARRANTY_REFUND_NOTE_PREFIX = 'Refund sparepart garansi';
     private const SERVICE_RETURN_NOTE_PREFIX = 'Pengembalian sparepart dari service';
+    private const PRICE_TIER_REGULAR = 'regular';
+    private const PRICE_TIER_WHOLESALE = 'wholesale';
+    private const PRICE_TIER_RETAIL = 'retail';
 
     public function index(Request $request): View
     {
@@ -336,6 +339,11 @@ class ServiceController extends Controller
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
             'quantity' => ['required', 'integer', 'min:1'],
+            'price_tier' => ['nullable', 'in:' . implode(',', [
+                self::PRICE_TIER_REGULAR,
+                self::PRICE_TIER_WHOLESALE,
+                self::PRICE_TIER_RETAIL,
+            ])],
         ]);
 
         try {
@@ -349,7 +357,11 @@ class ServiceController extends Controller
                 }
 
                 $quantity = (int) $validated['quantity'];
-                $unitPrice = (float) $product->price;
+                $selectedTier = $this->resolvePriceTierForService(
+                    $service,
+                    $validated['price_tier'] ?? null
+                );
+                $unitPrice = $this->resolveProductPriceByTier($product, $selectedTier);
                 $hpp = (float) ($product->cost_price ?? 0);
                 $warrantyReplacementQty = $this->resolveWarrantyReplacementQuantity($service, $product->id, $quantity);
 
@@ -736,6 +748,30 @@ class ServiceController extends Controller
                 'note' => self::SERVICE_RETURN_NOTE_PREFIX . ' ' . $service->service_number,
             ]);
         }
+    }
+
+    protected function resolvePriceTierForService(Service $service, ?string $requestedTier): string
+    {
+        if (in_array($requestedTier, [self::PRICE_TIER_REGULAR, self::PRICE_TIER_WHOLESALE, self::PRICE_TIER_RETAIL], true)) {
+            return $requestedTier;
+        }
+
+        $category = strtolower(trim((string) ($service->customer?->category ?? '')));
+
+        return match ($category) {
+            'pelanggan pedagang besar' => self::PRICE_TIER_WHOLESALE,
+            'pelanggan pedagang kecil' => self::PRICE_TIER_RETAIL,
+            default => self::PRICE_TIER_REGULAR,
+        };
+    }
+
+    protected function resolveProductPriceByTier(Product $product, string $tier): float
+    {
+        return match ($tier) {
+            self::PRICE_TIER_WHOLESALE => (float) ($product->wholesale_price ?? $product->price),
+            self::PRICE_TIER_RETAIL => (float) ($product->retail_price ?? $product->price),
+            default => (float) $product->price,
+        };
     }
 
     protected function resolveWarrantyReplacementQuantity(Service $service, int $productId, int $requestedQty): int

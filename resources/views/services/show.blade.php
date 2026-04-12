@@ -282,11 +282,30 @@
                                         <option
                                             value="{{ $product->id }}"
                                             data-search="{{ strtolower($product->name.' '.($product->sku ?? '')) }}"
+                                            data-price-regular="{{ (float) $product->price }}"
+                                            data-price-wholesale="{{ (float) ($product->wholesale_price ?? $product->price) }}"
+                                            data-price-retail="{{ (float) ($product->retail_price ?? $product->price) }}"
                                         >
                                             {{ $product->name }} (Stok: {{ $product->stock }})
                                         </option>
                                     @endforeach
                                 </select>
+                            </div>
+                            @php
+                                $defaultPriceTier = match (strtolower(trim((string) ($service->customer?->category ?? ''))) ) {
+                                    'pelanggan pedagang besar' => 'wholesale',
+                                    'pelanggan pedagang kecil' => 'retail',
+                                    default => 'regular',
+                                };
+                            @endphp
+                            <div>
+                                <label class="block text-[10px] font-bold text-blue-700 uppercase mb-1">Tipe Harga</label>
+                                <select name="price_tier" id="sparepart_price_tier" class="w-full rounded-lg border-blue-200 text-sm focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="regular" @selected($defaultPriceTier === 'regular')>Konsumen Biasa</option>
+                                    <option value="wholesale" @selected($defaultPriceTier === 'wholesale')>Pedagang Besar</option>
+                                    <option value="retail" @selected($defaultPriceTier === 'retail')>Pedagang Kecil</option>
+                                </select>
+                                <p id="sparepart_price_preview" class="mt-1 text-xs text-blue-700 font-semibold">Harga terpilih: -</p>
                             </div>
                             <div class="flex gap-2">
                                 <input type="number" name="quantity" value="1" min="1" class="w-20 rounded-lg border-blue-200 text-sm" />
@@ -386,6 +405,8 @@
             const estimatedTotalEl = document.querySelector('.js-estimated-total');
             const sparepartSearchInput = document.getElementById('sparepart_search');
             const sparepartSelect = document.getElementById('sparepart_select');
+            const sparepartPriceTierSelect = document.getElementById('sparepart_price_tier');
+            const sparepartPricePreview = document.getElementById('sparepart_price_preview');
 
             const formatRupiah = (value) => new Intl.NumberFormat('id-ID').format(value);
 
@@ -476,6 +497,28 @@
                         option.hidden = keyword !== '' && !searchable.toLowerCase().includes(keyword);
                     });
                 });
+            }
+
+            const updateSparepartPricePreview = () => {
+                if (!sparepartSelect || !sparepartPriceTierSelect || !sparepartPricePreview) {
+                    return;
+                }
+
+                const selectedOption = sparepartSelect.options[sparepartSelect.selectedIndex];
+                if (!selectedOption || !selectedOption.value) {
+                    sparepartPricePreview.textContent = 'Harga terpilih: -';
+                    return;
+                }
+
+                const selectedTier = sparepartPriceTierSelect.value || 'regular';
+                const priceValue = Number(selectedOption.dataset[`price${selectedTier.charAt(0).toUpperCase()}${selectedTier.slice(1)}`] ?? 0);
+                sparepartPricePreview.textContent = `Harga terpilih: Rp ${formatRupiah(priceValue)}`;
+            };
+
+            if (sparepartSelect && sparepartPriceTierSelect && sparepartPricePreview) {
+                sparepartSelect.addEventListener('change', updateSparepartPricePreview);
+                sparepartPriceTierSelect.addEventListener('change', updateSparepartPricePreview);
+                updateSparepartPricePreview();
             }
         });
     </script>
