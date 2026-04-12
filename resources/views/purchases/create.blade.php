@@ -191,8 +191,20 @@
                     return;
                 }
 
+                const getVisibleOptions = () => [...productSelect.options].filter((option, index) => index > 0 && !option.hidden);
+
+                const setSearchFromSelected = () => {
+                    const selectedOption = productSelect.options[productSelect.selectedIndex];
+                    if (!selectedOption || !selectedOption.value) {
+                        return;
+                    }
+
+                    searchInput.value = selectedOption.text.replace(/\s*\(Stok:.*\)$/i, '').trim();
+                };
+
                 const filterOptions = () => {
                     const keyword = searchInput.value.trim().toLowerCase();
+
                     [...productSelect.options].forEach((option, index) => {
                         if (index === 0) {
                             option.hidden = false;
@@ -202,9 +214,28 @@
                         const optionText = option.text.toLowerCase();
                         option.hidden = keyword.length > 0 && !optionText.includes(keyword);
                     });
+
+                    const visibleOptions = getVisibleOptions();
+                    const selectedOption = productSelect.options[productSelect.selectedIndex];
+                    const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
+
+                    if (visibleOptions.length > 0 && !selectedStillVisible) {
+                        productSelect.value = visibleOptions[0].value;
+                    }
                 };
 
+                if (productSelect.value) {
+                    setSearchFromSelected();
+                }
+
                 searchInput.addEventListener('input', filterOptions);
+                searchInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                    }
+                });
+                productSelect.addEventListener('change', setSearchFromSelected);
+
                 filterOptions();
             };
 
