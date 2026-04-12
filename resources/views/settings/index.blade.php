@@ -221,6 +221,11 @@
                             App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => 'Invoice Service',
                             App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => 'Tanda Terima Service',
                         ];
+                        $defaultTemplateValues = [
+                            App\Models\Setting::POS_INVOICE_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultPosInvoiceTemplate(),
+                            App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultServiceInvoiceTemplate(),
+                            App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultServiceReceiptTemplate(),
+                        ];
                     @endphp
 
                     <div class="mt-4 space-y-5">
@@ -235,6 +240,9 @@
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyLeft">Kiri</button>
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyCenter">Tengah</button>
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyRight">Kanan</button>
+                                    <button type="button" class="reset-template-btn ml-auto rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100" data-field="{{ $field }}">
+                                        Gunakan Template Bawaan
+                                    </button>
                                 </div>
                                 <div id="editor-{{ $field }}" class="template-editor min-h-[220px] rounded-b-lg border border-t-0 border-gray-300 p-3" contenteditable="true">{!! old($field, $settings[$field] ?? '') !!}</div>
                                 <textarea name="{{ $field }}" id="input-{{ $field }}" class="hidden">{{ old($field, $settings[$field] ?? '') }}</textarea>
@@ -254,6 +262,8 @@
     </div>
 
     <script>
+        const defaultTemplateValues = @json($defaultTemplateValues);
+
         document.querySelectorAll('.editor-btn').forEach((button) => {
             button.addEventListener('click', () => {
                 const targetId = button.dataset.target;
@@ -262,6 +272,22 @@
                 if (!editor || !command) return;
                 editor.focus();
                 document.execCommand(command, false, null);
+            });
+        });
+
+        document.querySelectorAll('.reset-template-btn').forEach((button) => {
+            button.addEventListener('click', () => {
+                const field = button.dataset.field;
+                const editor = document.getElementById(`editor-${field}`);
+                const input = document.getElementById(`input-${field}`);
+                const template = defaultTemplateValues[field];
+
+                if (!editor || typeof template === 'undefined') return;
+
+                editor.innerHTML = template;
+                if (input) {
+                    input.value = template;
+                }
             });
         });
 
