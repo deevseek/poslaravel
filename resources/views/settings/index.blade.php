@@ -230,6 +230,9 @@
 
                     <div class="mt-4 space-y-5">
                         @foreach ($templateFields as $field => $label)
+                            @php
+                                $currentTemplateValue = old($field, $settings[$field] ?? $defaultTemplateValues[$field] ?? '');
+                            @endphp
                             <div>
                                 <label class="mb-2 block text-sm font-medium text-gray-700">{{ $label }}</label>
                                 <div class="flex flex-wrap gap-2 rounded-t-lg border border-gray-300 bg-gray-50 p-2">
@@ -244,8 +247,8 @@
                                         Gunakan Template Bawaan
                                     </button>
                                 </div>
-                                <div id="editor-{{ $field }}" class="template-editor min-h-[220px] rounded-b-lg border border-t-0 border-gray-300 p-3" contenteditable="true">{!! old($field, $settings[$field] ?? '') !!}</div>
-                                <textarea name="{{ $field }}" id="input-{{ $field }}" class="hidden">{{ old($field, $settings[$field] ?? '') }}</textarea>
+                                <div id="editor-{{ $field }}" class="template-editor min-h-[220px] rounded-b-lg border border-t-0 border-gray-300 p-3" contenteditable="true">{!! $currentTemplateValue !!}</div>
+                                <textarea name="{{ $field }}" id="input-{{ $field }}" class="hidden">{{ $currentTemplateValue }}</textarea>
                                 @error($field)
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror
@@ -280,11 +283,12 @@
                 const field = button.dataset.field;
                 const editor = document.getElementById(`editor-${field}`);
                 const input = document.getElementById(`input-${field}`);
+                const defaultTemplate = defaultTemplateValues?.[field] ?? '';
                 if (!editor) return;
 
-                editor.innerHTML = '';
+                editor.innerHTML = defaultTemplate;
                 if (input) {
-                    input.value = '';
+                    input.value = defaultTemplate;
                 }
             });
         });
