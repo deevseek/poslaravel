@@ -212,7 +212,7 @@
                         <code>{{ '{' }}{service_number}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_url}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_qr_url}{{ '}' }}</code>.
-                        Desain lama tetap digunakan otomatis sampai Anda menyimpan template custom yang benar-benar diubah.
+                        Klik tombol <strong>Gunakan Template Bawaan</strong> lalu simpan untuk kembali ke desain bawaan aplikasi.
                     </p>
 
                     @php
@@ -280,13 +280,11 @@
                 const field = button.dataset.field;
                 const editor = document.getElementById(`editor-${field}`);
                 const input = document.getElementById(`input-${field}`);
-                const template = defaultTemplateValues[field];
+                if (!editor) return;
 
-                if (!editor || typeof template === 'undefined') return;
-
-                editor.innerHTML = template;
+                editor.innerHTML = '';
                 if (input) {
-                    input.value = template;
+                    input.value = '';
                 }
             });
         });
