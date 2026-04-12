@@ -233,3 +233,46 @@
         color: var(--text-primary);
     }
 }
+
+@media (max-width: 767px) {
+    .mobile-readable {
+        min-width: 0;
+    }
+
+    .mobile-readable .app-card,
+    .mobile-readable .app-surface {
+        box-shadow: 0 10px 24px -20px rgba(15, 23, 42, 0.45);
+    }
+
+    .mobile-readable table {
+        width: 100%;
+        table-layout: fixed;
+        font-size: 0.8125rem;
+    }
+
+    .mobile-readable th,
+    .mobile-readable td {
+        white-space: normal !important;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        padding: 0.5rem 0.4rem;
+        vertical-align: top;
+    }
+
+    .mobile-readable .whitespace-nowrap {
+        white-space: normal !important;
+    }
+
+    .mobile-readable .flex.items-center.justify-between,
+    .mobile-readable .flex.justify-between {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .mobile-readable input,
+    .mobile-readable select,
+    .mobile-readable textarea,
+    .mobile-readable button {
+        font-size: 0.875rem;
+    }
+}
