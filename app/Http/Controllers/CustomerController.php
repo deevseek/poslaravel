@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Customer;
 use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +41,28 @@ class CustomerController extends Controller
             ->withQueryString();
 
         return view('customers.index', compact('customers', 'search'));
+    }
+
+    public function suggestions(Request $request): JsonResponse
+    {
+        $keyword = trim((string) $request->query('query', ''));
+
+        $suggestions = Customer::query()
+            ->when($keyword !== '', function ($query) use ($keyword): void {
+                $query->where('name', 'like', '%' . $keyword . '%');
+            })
+            ->orderBy('name')
+            ->limit(8)
+            ->get(['id', 'name', 'phone'])
+            ->map(fn (Customer $customer) => [
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'phone' => $customer->phone,
+            ]);
+
+        return response()->json([
+            'data' => $suggestions,
+        ]);
     }
 
     public function create(): View

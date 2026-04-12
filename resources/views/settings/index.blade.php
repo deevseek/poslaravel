@@ -221,6 +221,11 @@
                             App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => 'Invoice Service',
                             App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => 'Tanda Terima Service',
                         ];
+                        $defaultTemplateValues = [
+                            App\Models\Setting::POS_INVOICE_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultPosInvoiceTemplate(),
+                            App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultServiceInvoiceTemplate(),
+                            App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => \App\Support\DocumentTemplate::defaultServiceReceiptTemplate(),
+                        ];
                     @endphp
 
                     <div class="mt-4 space-y-5">
@@ -257,6 +262,8 @@
     </div>
 
     <script>
+        const defaultTemplateValues = @json($defaultTemplateValues);
+
         document.querySelectorAll('.editor-btn').forEach((button) => {
             button.addEventListener('click', () => {
                 const targetId = button.dataset.target;
