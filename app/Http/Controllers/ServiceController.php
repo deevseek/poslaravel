@@ -86,6 +86,37 @@ class ServiceController extends Controller
         ]);
     }
 
+    public function suggestions(Request $request): JsonResponse
+    {
+        $keyword = trim((string) $request->query('query', ''));
+
+        $suggestions = Service::query()
+            ->with('customer:id,name')
+            ->when($keyword !== '', function ($query) use ($keyword): void {
+                $query->where(function ($builder) use ($keyword): void {
+                    $builder->where('device', 'like', '%' . $keyword . '%')
+                        ->orWhere('serial_number', 'like', '%' . $keyword . '%')
+                        ->orWhereHas('customer', function ($customerQuery) use ($keyword): void {
+                            $customerQuery->where('name', 'like', '%' . $keyword . '%');
+                        });
+                });
+            })
+            ->latest()
+            ->limit(8)
+            ->get(['id', 'customer_id', 'device', 'serial_number'])
+            ->map(fn (Service $service) => [
+                'id' => $service->id,
+                'service_number' => $service->service_number,
+                'customer_name' => $service->customer?->name,
+                'device' => $service->device,
+                'serial_number' => $service->serial_number,
+            ]);
+
+        return response()->json([
+            'data' => $suggestions,
+        ]);
+    }
+
     public function create(): View
     {
         $customers = Customer::orderBy('name')->get();

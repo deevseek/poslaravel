@@ -113,6 +113,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::controller(ServiceController::class)->group(function () {
         Route::get('services', 'index')->name('services.index')->middleware(['feature:service', 'can:service.access']);
+        Route::get('services/suggestions', 'suggestions')->name('services.suggestions')->middleware(['feature:service', 'can:service.access']);
         Route::get('services/create', 'create')->name('services.create')->middleware(['feature:service', 'can:service.create']);
         Route::post('services', 'store')->name('services.store')->middleware(['feature:service', 'can:service.create']);
         Route::get('services/{service}', 'show')->name('services.show')->middleware(['feature:service', 'can:service.access']);
