@@ -14,6 +14,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
 use App\Services\TransactionWhatsAppNotification;
+use App\Support\DocumentTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -434,10 +435,33 @@ class PosController extends Controller
 
         $store = $this->storeProfile();
 
-        return view('pos.receipt', [
-            'transaction' => $transaction,
-            'store' => $store,
-            'receiver' => auth()->user(),
+        $itemsTable = $transaction->items->map(function ($item) {
+            $name = strtoupper((string) ($item->product?->name ?? 'Item'));
+
+            return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
+        })->implode('');
+
+        $template = Setting::getValue(Setting::POS_INVOICE_TEMPLATE_HTML, DocumentTemplate::defaultPosInvoiceTemplate());
+        $renderedHtml = DocumentTemplate::render($template, [
+            'store_name' => e((string) ($store['name'] ?? '')),
+            'store_address' => e((string) ($store['address'] ?? '')),
+            'store_phone' => e((string) ($store['phone'] ?? '')),
+            'invoice_number' => e((string) $transaction->invoice_number),
+            'invoice_date' => e($transaction->created_at->format('d/m/Y H:i')),
+            'customer_name' => e((string) ($transaction->customer?->name ?? '-')),
+            'payment_method' => e((string) strtoupper(str_replace('-', ' ', (string) $transaction->payment_method))),
+            'items_table' => $itemsTable,
+            'subtotal' => e(number_format((float) $transaction->subtotal, 0, ',', '.')),
+            'discount' => e(number_format((float) $transaction->discount, 0, ',', '.')),
+            'tax_amount' => e(number_format((float) $transaction->tax_amount, 0, ',', '.')),
+            'total' => e(number_format((float) $transaction->total, 0, ',', '.')),
+            'paid_amount' => e(number_format((float) $transaction->paid_amount, 0, ',', '.')),
+            'change_amount' => e(number_format((float) $transaction->change_amount, 0, ',', '.')),
+        ]);
+
+        return view('documents.print-template', [
+            'title' => 'Invoice ' . $transaction->invoice_number,
+            'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
     }

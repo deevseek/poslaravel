@@ -15,6 +15,7 @@ use App\Models\ServiceItem;
 use App\Models\ServiceJob;
 use App\Models\Setting;
 use App\Services\ServiceWhatsAppNotification;
+use App\Support\DocumentTemplate;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
@@ -1209,11 +1210,27 @@ class ServiceController extends Controller
         $progressUrl = URL::to($progressPath);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
 
-        return view('services.receipt', [
-            'service' => $service,
-            'store' => $store,
-            'progressUrl' => $progressUrl,
-            'progressQrUrl' => $progressQrUrl,
+        $template = Setting::getValue(Setting::SERVICE_RECEIPT_TEMPLATE_HTML, DocumentTemplate::defaultServiceReceiptTemplate());
+        $renderedHtml = DocumentTemplate::render($template, [
+            'store_name' => e((string) ($store['name'] ?? '')),
+            'store_address' => e((string) ($store['address'] ?? '')),
+            'store_phone' => e((string) ($store['phone'] ?? '')),
+            'service_number' => e((string) $service->service_number),
+            'service_date' => e($service->created_at->format('d/m/Y H:i')),
+            'customer_name' => e((string) ($service->customer?->name ?? '-')),
+            'service_device' => e((string) ($service->device ?? '-')),
+            'service_model' => e((string) ($service->model ?? '-')),
+            'serial_number' => e((string) ($service->serial_number ?? '-')),
+            'complaint' => e((string) ($service->complaint ?? '-')),
+            'accessories' => e((string) ($service->accessories ?? '-')),
+            'deposit' => e(number_format((float) ($service->deposit ?? 0), 0, ',', '.')),
+            'progress_url' => e($progressUrl),
+            'progress_qr_url' => e($progressQrUrl),
+        ]);
+
+        return view('documents.print-template', [
+            'title' => 'Tanda Terima Service ' . $service->service_number,
+            'renderedHtml' => $renderedHtml,
         ]);
     }
 
@@ -1250,13 +1267,42 @@ class ServiceController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
-        return view('services.invoice', [
-            'service' => $service,
-            'transaction' => $service->transaction,
-            'storeName' => $store['name'],
-            'storeAddress' => $store['address'],
-            'storeLogo' => $store['logo'],
-            'store' => $store,
+        $itemsTable = $service->transaction->items->map(function ($item) {
+            $name = strtoupper((string) ($item->product?->name ?? 'Jasa Service'));
+
+            return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
+        })->implode('');
+
+        $warrantyText = $service->warranty_days > 0
+            ? $service->warranty_days . ' hari (s/d ' . $service->transaction->created_at->copy()->addDays($service->warranty_days)->translatedFormat('d F Y') . ')'
+            : '-';
+
+        $template = Setting::getValue(Setting::SERVICE_INVOICE_TEMPLATE_HTML, DocumentTemplate::defaultServiceInvoiceTemplate());
+        $renderedHtml = DocumentTemplate::render($template, [
+            'store_name' => e((string) ($store['name'] ?? '')),
+            'store_address' => e((string) ($store['address'] ?? '')),
+            'store_phone' => e((string) ($store['phone'] ?? '')),
+            'invoice_number' => e((string) $service->transaction->invoice_number),
+            'service_number' => e((string) $service->service_number),
+            'invoice_date' => e($service->transaction->created_at->format('d/m/Y H:i')),
+            'customer_name' => e((string) ($service->customer?->name ?? '-')),
+            'payment_method' => e((string) strtoupper(str_replace('-', ' ', (string) $service->transaction->payment_method))),
+            'service_device' => e((string) ($service->device ?? '-')),
+            'items_table' => $itemsTable,
+            'diagnosis' => e((string) ($service->diagnosis ?? '-')),
+            'notes' => e((string) ($service->notes ?? '-')),
+            'subtotal' => e(number_format((float) $service->transaction->subtotal, 0, ',', '.')),
+            'discount' => e(number_format((float) $service->transaction->discount, 0, ',', '.')),
+            'tax_amount' => e(number_format((float) $service->transaction->tax_amount, 0, ',', '.')),
+            'total' => e(number_format((float) $service->transaction->total, 0, ',', '.')),
+            'paid_amount' => e(number_format((float) $service->transaction->paid_amount, 0, ',', '.')),
+            'change_amount' => e(number_format((float) $service->transaction->change_amount, 0, ',', '.')),
+            'warranty_text' => e($warrantyText),
+        ]);
+
+        return view('documents.print-template', [
+            'title' => 'Invoice Service ' . $service->service_number,
+            'renderedHtml' => $renderedHtml,
         ]);
     }
 }

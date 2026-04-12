@@ -55,6 +55,9 @@ class Setting extends Model
     public const PRINT_FINISHING_EYELET_COST = 'print_finishing_eyelet_cost';
     public const PRINT_FINISHING_LAMINATION_COST = 'print_finishing_lamination_cost';
     public const PRINT_FINISHING_CUTTING_COST = 'print_finishing_cutting_cost';
+    public const POS_INVOICE_TEMPLATE_HTML = 'pos_invoice_template_html';
+    public const SERVICE_INVOICE_TEMPLATE_HTML = 'service_invoice_template_html';
+    public const SERVICE_RECEIPT_TEMPLATE_HTML = 'service_receipt_template_html';
 
     protected $fillable = [
         'key',
