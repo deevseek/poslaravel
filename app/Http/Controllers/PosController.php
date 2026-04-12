@@ -441,8 +441,21 @@ class PosController extends Controller
             return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
         })->implode('');
 
-        $template = Setting::getValue(Setting::POS_INVOICE_TEMPLATE_HTML, DocumentTemplate::defaultPosInvoiceTemplate());
-        $renderedHtml = DocumentTemplate::render($template, [
+        $customTemplate = $this->resolveCustomTemplate(
+            Setting::POS_INVOICE_TEMPLATE_HTML,
+            DocumentTemplate::defaultPosInvoiceTemplate()
+        );
+
+        if (! $customTemplate) {
+            return view('pos.receipt', [
+                'transaction' => $transaction,
+                'store' => $store,
+                'receiver' => auth()->user(),
+                'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
+            ]);
+        }
+
+        $renderedHtml = DocumentTemplate::render($customTemplate, [
             'store_name' => e((string) ($store['name'] ?? '')),
             'store_address' => e((string) ($store['address'] ?? '')),
             'store_phone' => e((string) ($store['phone'] ?? '')),
@@ -464,6 +477,22 @@ class PosController extends Controller
             'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
+    }
+
+    private function resolveCustomTemplate(string $key, string $defaultTemplate): ?string
+    {
+        $stored = Setting::query()->where('key', $key)->value('value');
+        if (! is_string($stored)) {
+            return null;
+        }
+
+        $normalized = trim($stored);
+
+        if ($normalized === '' || $normalized === trim($defaultTemplate)) {
+            return null;
+        }
+
+        return $stored;
     }
 
     public function printReceiver(Transaction $transaction)

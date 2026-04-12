@@ -212,6 +212,7 @@
                         <code>{{ '{' }}{service_number}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_url}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_qr_url}{{ '}' }}</code>.
+                        Desain lama tetap digunakan otomatis sampai Anda menyimpan template custom yang benar-benar diubah.
                     </p>
 
                     @php

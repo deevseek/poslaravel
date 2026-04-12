@@ -1210,8 +1210,21 @@ class ServiceController extends Controller
         $progressUrl = URL::to($progressPath);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
 
-        $template = Setting::getValue(Setting::SERVICE_RECEIPT_TEMPLATE_HTML, DocumentTemplate::defaultServiceReceiptTemplate());
-        $renderedHtml = DocumentTemplate::render($template, [
+        $customTemplate = $this->resolveCustomTemplate(
+            Setting::SERVICE_RECEIPT_TEMPLATE_HTML,
+            DocumentTemplate::defaultServiceReceiptTemplate()
+        );
+
+        if (! $customTemplate) {
+            return view('services.receipt', [
+                'service' => $service,
+                'store' => $store,
+                'progressUrl' => $progressUrl,
+                'progressQrUrl' => $progressQrUrl,
+            ]);
+        }
+
+        $renderedHtml = DocumentTemplate::render($customTemplate, [
             'store_name' => e((string) ($store['name'] ?? '')),
             'store_address' => e((string) ($store['address'] ?? '')),
             'store_phone' => e((string) ($store['phone'] ?? '')),
@@ -1277,8 +1290,23 @@ class ServiceController extends Controller
             ? $service->warranty_days . ' hari (s/d ' . $service->transaction->created_at->copy()->addDays($service->warranty_days)->translatedFormat('d F Y') . ')'
             : '-';
 
-        $template = Setting::getValue(Setting::SERVICE_INVOICE_TEMPLATE_HTML, DocumentTemplate::defaultServiceInvoiceTemplate());
-        $renderedHtml = DocumentTemplate::render($template, [
+        $customTemplate = $this->resolveCustomTemplate(
+            Setting::SERVICE_INVOICE_TEMPLATE_HTML,
+            DocumentTemplate::defaultServiceInvoiceTemplate()
+        );
+
+        if (! $customTemplate) {
+            return view('services.invoice', [
+                'service' => $service,
+                'transaction' => $service->transaction,
+                'storeName' => $store['name'],
+                'storeAddress' => $store['address'],
+                'storeLogo' => $store['logo'],
+                'store' => $store,
+            ]);
+        }
+
+        $renderedHtml = DocumentTemplate::render($customTemplate, [
             'store_name' => e((string) ($store['name'] ?? '')),
             'store_address' => e((string) ($store['address'] ?? '')),
             'store_phone' => e((string) ($store['phone'] ?? '')),
@@ -1304,5 +1332,21 @@ class ServiceController extends Controller
             'title' => 'Invoice Service ' . $service->service_number,
             'renderedHtml' => $renderedHtml,
         ]);
+    }
+
+    private function resolveCustomTemplate(string $key, string $defaultTemplate): ?string
+    {
+        $stored = Setting::query()->where('key', $key)->value('value');
+        if (! is_string($stored)) {
+            return null;
+        }
+
+        $normalized = trim($stored);
+
+        if ($normalized === '' || $normalized === trim($defaultTemplate)) {
+            return null;
+        }
+
+        return $stored;
     }
 }
