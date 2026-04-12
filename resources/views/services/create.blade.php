@@ -166,6 +166,17 @@
 
             const allOptions = Array.from(customerSelect.options);
 
+            const getVisibleCustomerOptions = () => allOptions.filter((option) => option.value && !option.hidden);
+
+            const setSearchFromSelection = () => {
+                const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+                if (!selectedOption || !selectedOption.value) {
+                    return;
+                }
+
+                searchInput.value = selectedOption.textContent?.split(' - ')[0]?.trim() ?? selectedOption.textContent?.trim() ?? '';
+            };
+
             const filterOptions = () => {
                 const keyword = searchInput.value.trim().toLowerCase();
                 const normalizedKeyword = keyword.replace(/\D/g, '');
@@ -184,9 +195,28 @@
 
                     option.hidden = keyword.length > 0 && !matchesName && !matchesPhone;
                 });
+
+                const visibleOptions = getVisibleCustomerOptions();
+                const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+                const selectedStillVisible = selectedOption && selectedOption.value && !selectedOption.hidden;
+
+                if (visibleOptions.length > 0 && !selectedStillVisible) {
+                    customerSelect.value = visibleOptions[0].value;
+                }
             };
 
+            if (customerSelect.value) {
+                setSearchFromSelection();
+            }
+
             searchInput.addEventListener('input', filterOptions);
+            searchInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                }
+            });
+            customerSelect.addEventListener('change', setSearchFromSelection);
+            filterOptions();
         });
     </script>
 </x-app-layout>
