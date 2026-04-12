@@ -61,7 +61,7 @@
 
     <form action="{{ route('customers.index') }}" method="GET" class="mb-4">
         <div class="flex flex-wrap items-center gap-3">
-            <div class="w-full sm:w-80">
+            <div class="relative w-full sm:w-80">
                 <label for="customer-search" class="sr-only">Cari customer</label>
                 <input
                     id="customer-search"
@@ -70,7 +70,12 @@
                     value="{{ $search }}"
                     placeholder="Cari nama, kategori, email, telepon, atau alamat"
                     class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    autocomplete="off"
                 />
+                <div
+                    id="customer-suggestion-box"
+                    class="absolute z-20 mt-1 hidden max-h-72 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
+                ></div>
             </div>
             <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-gray-800">
                 Cari
@@ -134,4 +139,110 @@
     <div class="mt-4">
         {{ $customers->links() }}
     </div>
+
+    <script>
+        (() => {
+            const form = document.querySelector('form[action="{{ route('customers.index') }}"]');
+            const searchInput = document.getElementById('customer-search');
+            const suggestionBox = document.getElementById('customer-suggestion-box');
+            const suggestionUrl = "{{ route('customers.suggestions') }}";
+
+            if (!form || !searchInput || !suggestionBox) {
+                return;
+            }
+
+            let debounceTimer = null;
+            let activeFetchController = null;
+
+            const hideSuggestionBox = () => {
+                suggestionBox.classList.add('hidden');
+                suggestionBox.innerHTML = '';
+            };
+
+            const submitSearch = (selectedValue) => {
+                searchInput.value = selectedValue;
+                hideSuggestionBox();
+                form.submit();
+            };
+
+            const renderSuggestions = (customers) => {
+                if (!Array.isArray(customers) || customers.length === 0) {
+                    hideSuggestionBox();
+
+                    return;
+                }
+
+                suggestionBox.innerHTML = customers.map((customer) => {
+                    const phoneLabel = customer.phone ? ` • ${customer.phone}` : '';
+                    const safeName = customer.name ?? '';
+
+                    return `
+                        <button
+                            type="button"
+                            class="block w-full border-b border-gray-100 px-4 py-2 text-left text-sm text-gray-700 last:border-0 hover:bg-gray-50"
+                            data-customer-name="${safeName.replace(/"/g, '&quot;')}"
+                        >
+                            <span class="font-medium">${safeName}</span>
+                            <span class="text-gray-500">${phoneLabel}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                suggestionBox.classList.remove('hidden');
+            };
+
+            const fetchSuggestions = (query) => {
+                if (activeFetchController) {
+                    activeFetchController.abort();
+                }
+
+                activeFetchController = new AbortController();
+                const params = new URLSearchParams({ query });
+
+                fetch(`${suggestionUrl}?${params.toString()}`, {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: activeFetchController.signal,
+                })
+                    .then((response) => response.ok ? response.json() : Promise.reject(response))
+                    .then((payload) => {
+                        renderSuggestions(payload.data ?? []);
+                    })
+                    .catch((error) => {
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
+                        hideSuggestionBox();
+                    });
+            };
+
+            searchInput.addEventListener('focus', () => {
+                fetchSuggestions(searchInput.value.trim());
+            });
+
+            searchInput.addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    fetchSuggestions(searchInput.value.trim());
+                }, 180);
+            });
+
+            suggestionBox.addEventListener('click', (event) => {
+                const target = event.target.closest('[data-customer-name]');
+                if (!target) {
+                    return;
+                }
+
+                submitSearch(target.dataset.customerName || '');
+            });
+
+            document.addEventListener('click', (event) => {
+                if (event.target === searchInput || suggestionBox.contains(event.target)) {
+                    return;
+                }
+
+                hideSuggestionBox();
+            });
+        })();
+    </script>
 </x-app-layout>
