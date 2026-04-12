@@ -212,7 +212,7 @@
                         <code>{{ '{' }}{service_number}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_url}{{ '}' }}</code>,
                         <code>{{ '{' }}{progress_qr_url}{{ '}' }}</code>.
-                        Desain lama tetap digunakan otomatis sampai Anda menyimpan template custom yang benar-benar diubah.
+                        Klik tombol <strong>Gunakan Template Bawaan</strong> lalu simpan untuk kembali ke desain bawaan aplikasi.
                     </p>
 
                     @php
@@ -235,6 +235,9 @@
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyLeft">Kiri</button>
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyCenter">Tengah</button>
                                     <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyRight">Kanan</button>
+                                    <button type="button" class="reset-template-btn ml-auto rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100" data-field="{{ $field }}">
+                                        Gunakan Template Bawaan
+                                    </button>
                                 </div>
                                 <div id="editor-{{ $field }}" class="template-editor min-h-[220px] rounded-b-lg border border-t-0 border-gray-300 p-3" contenteditable="true">{!! old($field, $settings[$field] ?? '') !!}</div>
                                 <textarea name="{{ $field }}" id="input-{{ $field }}" class="hidden">{{ old($field, $settings[$field] ?? '') }}</textarea>
@@ -262,6 +265,20 @@
                 if (!editor || !command) return;
                 editor.focus();
                 document.execCommand(command, false, null);
+            });
+        });
+
+        document.querySelectorAll('.reset-template-btn').forEach((button) => {
+            button.addEventListener('click', () => {
+                const field = button.dataset.field;
+                const editor = document.getElementById(`editor-${field}`);
+                const input = document.getElementById(`input-${field}`);
+                if (!editor) return;
+
+                editor.innerHTML = '';
+                if (input) {
+                    input.value = '';
+                }
             });
         });
 
