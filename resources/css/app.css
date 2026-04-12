@@ -235,8 +235,28 @@
 }
 
 @media (max-width: 767px) {
+    html {
+        font-size: 16px;
+    }
+
+    body {
+        -webkit-text-size-adjust: 100%;
+    }
+
     .mobile-readable {
         min-width: 0;
+        font-size: 0.95rem;
+        line-height: 1.5;
+    }
+
+    .mobile-readable .app-card {
+        border-radius: 1rem;
+        padding: 0.9rem;
+    }
+
+    .mobile-readable .app-surface {
+        border-radius: 0.95rem;
+        padding: 0.85rem;
     }
 
     .mobile-readable .app-card,
@@ -255,7 +275,7 @@
         white-space: normal !important;
         word-break: break-word;
         overflow-wrap: anywhere;
-        padding: 0.5rem 0.4rem;
+        padding: 0.6rem 0.5rem;
         vertical-align: top;
     }
 
@@ -273,6 +293,51 @@
     .mobile-readable select,
     .mobile-readable textarea,
     .mobile-readable button {
-        font-size: 0.875rem;
+        font-size: 1rem;
+        min-height: 2.6rem;
+    }
+
+    .mobile-readable input,
+    .mobile-readable select,
+    .mobile-readable textarea {
+        border-radius: 0.7rem;
+        padding: 0.68rem 0.78rem;
+    }
+
+    .mobile-readable button,
+    .mobile-readable [type='button'],
+    .mobile-readable [type='submit'],
+    .mobile-readable [type='reset'],
+    .mobile-readable .btn,
+    .mobile-readable a.inline-flex {
+        border-radius: 0.75rem;
+        padding: 0.65rem 0.85rem;
+    }
+
+    .mobile-readable h1,
+    .mobile-readable h2,
+    .mobile-readable h3 {
+        line-height: 1.3;
+    }
+
+    .mobile-readable .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
+    .app-navbar {
+        height: auto;
+        min-height: 4rem;
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+
+    .app-sidebar {
+        width: min(18.5rem, 92vw);
+    }
+
+    .app-sidebar .space-y-1 > a,
+    .app-sidebar .space-y-1 > div > a {
+        min-height: 2.9rem;
     }
 }
