@@ -35,9 +35,6 @@ class SettingController extends Controller
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
-        $settings[Setting::POS_INVOICE_TEMPLATE_HTML] = $settings[Setting::POS_INVOICE_TEMPLATE_HTML] ?? DocumentTemplate::defaultPosInvoiceTemplate();
-        $settings[Setting::SERVICE_INVOICE_TEMPLATE_HTML] = $settings[Setting::SERVICE_INVOICE_TEMPLATE_HTML] ?? DocumentTemplate::defaultServiceInvoiceTemplate();
-        $settings[Setting::SERVICE_RECEIPT_TEMPLATE_HTML] = $settings[Setting::SERVICE_RECEIPT_TEMPLATE_HTML] ?? DocumentTemplate::defaultServiceReceiptTemplate();
 
         $tenant = $tenantManager->current() ?? $tenantManager->resolve($request);
         $subscription = $tenant?->latestSubscription()->with('plan')->first();
