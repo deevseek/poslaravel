@@ -25,22 +25,22 @@
         <div class="app-main-content flex min-h-screen flex-1 flex-col lg:ml-64">
             @include('layouts.navigation')
 
-            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10">
+            <main class="mobile-readable flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
                 @isset($header)
-                    <div class="app-card mb-6 rounded-2xl p-6">
+                    <div class="app-card mb-4 rounded-xl p-4 sm:mb-6 sm:rounded-2xl sm:p-6">
                         <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                             {{ $header }}
                         </div>
                     </div>
                 @elseif(View::hasSection('header'))
-                    <div class="app-card mb-6 rounded-2xl p-6">
+                    <div class="app-card mb-4 rounded-xl p-4 sm:mb-6 sm:rounded-2xl sm:p-6">
                         <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                             @yield('header')
                         </div>
                     </div>
                 @endif
 
-                <div class="app-card rounded-2xl p-6">
+                <div class="app-card rounded-xl p-4 sm:rounded-2xl sm:p-6">
                     @isset($slot)
                         {{ $slot }}
                     @else
