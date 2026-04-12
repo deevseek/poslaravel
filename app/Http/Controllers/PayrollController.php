@@ -249,10 +249,15 @@ class PayrollController extends Controller
                             ->whereHas('lateRemark', fn ($remarkQuery) => $remarkQuery->where('decision_status', 'approved'));
                     });
             })
-            ->get(['late_minutes', 'shift_number'])
+            ->with('lateRemark:id,attendance_id,decision_status')
+            ->get(['id', 'late_minutes', 'shift_number'])
             ->sum(function (Attendance $attendance) use ($dailySalary, $shiftSchedules): float {
                 $lateMinutes = max(0, (int) $attendance->late_minutes);
                 if ($lateMinutes === 0) {
+                    return 0;
+                }
+
+                if ($attendance->lateRemark?->decision_status === 'approved') {
                     return 0;
                 }
 

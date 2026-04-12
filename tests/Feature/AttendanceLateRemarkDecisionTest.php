@@ -169,4 +169,47 @@ class AttendanceLateRemarkDecisionTest extends TestCase
             'status' => 'Hadir',
         ]);
     }
+
+    public function test_payroll_late_deduction_is_zero_when_late_remark_is_approved(): void
+    {
+        $this->withoutMiddleware();
+
+        Setting::setValue(Setting::HRD_SHIFT_1_START, '08:00');
+        Setting::setValue(Setting::HRD_SHIFT_1_END, '17:00');
+
+        $user = User::factory()->create();
+        $employee = Employee::create([
+            'user_id' => $user->id,
+            'name' => 'Karyawan Approved',
+            'email' => 'approved@example.com',
+            'base_salary' => 5400000,
+            'is_active' => true,
+        ]);
+
+        $attendance = Attendance::create([
+            'employee_id' => $employee->id,
+            'attendance_date' => '2026-04-08',
+            'check_in_time' => '08:30',
+            'check_out_time' => '17:00',
+            'method' => 'photo',
+            'status' => 'Hadir',
+            'late_minutes' => 30,
+            'shift_number' => 1,
+        ]);
+
+        AttendanceLateRemark::create([
+            'attendance_id' => $attendance->id,
+            'remark' => 'Ada kendala di perjalanan.',
+            'decision_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($user)->getJson(route('payrolls.attendance-summary', [
+            'employee_id' => $employee->id,
+            'period_start' => '2026-04-01',
+            'period_end' => '2026-04-30',
+        ]));
+
+        $response->assertOk();
+        $response->assertJsonPath('late_deduction', 0);
+    }
 }
