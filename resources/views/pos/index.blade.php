@@ -340,8 +340,21 @@
             const customerSearchInput = checkoutForm.querySelector('#customer_search');
             const customerSelect = checkoutForm.querySelector('#customer_id');
             if (customerSearchInput && customerSelect) {
+                const getVisibleCustomerOptions = () => Array.from(customerSelect.options)
+                    .filter((option) => option.value !== '' && !option.hidden);
+
+                const setSearchFromCustomerSelection = () => {
+                    const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+                    if (!selectedOption || !selectedOption.value) {
+                        return;
+                    }
+
+                    customerSearchInput.value = selectedOption.text.split(' - ')[0]?.trim() || selectedOption.text.trim();
+                };
+
                 const filterCustomerOptions = () => {
                     const keyword = customerSearchInput.value.trim().toLowerCase();
+
                     Array.from(customerSelect.options).forEach((option) => {
                         if (option.value === '') {
                             option.hidden = false;
@@ -350,9 +363,27 @@
                         const searchValue = option.dataset.search || option.text.toLowerCase();
                         option.hidden = keyword.length > 0 && !searchValue.includes(keyword);
                     });
+
+                    const visibleOptions = getVisibleCustomerOptions();
+                    const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+                    const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
+
+                    if (visibleOptions.length > 0 && !selectedStillVisible) {
+                        customerSelect.value = visibleOptions[0].value;
+                    }
                 };
 
+                if (customerSelect.value) {
+                    setSearchFromCustomerSelection();
+                }
+
                 customerSearchInput.addEventListener('input', filterCustomerOptions);
+                customerSearchInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                    }
+                });
+                customerSelect.addEventListener('change', setSearchFromCustomerSelection);
                 filterCustomerOptions();
             }
         });
