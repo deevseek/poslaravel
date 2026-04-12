@@ -70,9 +70,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
     <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
         <div class="flex gap-2">
-            <button onclick="switchFormat('standard')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold">📄 A4 / Kertas Biasa</button>
-            <button onclick="switchFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold">🧾 Thermal 80mm</button>
-            <button onclick="switchFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold">🧾 Thermal 58mm</button>
+            <button id="format-standard" onclick="switchFormat('standard')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition">📄 Default / A4</button>
+            <button id="format-thermal80" onclick="switchFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition">🧾 Thermal 80mm</button>
+            <button id="format-thermal58" onclick="switchFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition">🧾 Thermal 58mm</button>
         </div>
         
         <div class="flex items-center gap-4">
@@ -202,9 +202,30 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 </div>
 
 <script>
-function switchFormat(format) {
-    document.getElementById('printable-area').setAttribute('data-format', format);
+const ALLOWED_FORMATS = ['standard', 'thermal80', 'thermal58'];
+
+function updateActiveFormatButton(format) {
+    ALLOWED_FORMATS.forEach((item) => {
+        const button = document.getElementById(`format-${item}`);
+        if (!button) return;
+
+        const isActive = item === format;
+        button.classList.toggle('bg-blue-600', isActive);
+        button.classList.toggle('hover:bg-blue-500', isActive);
+        button.classList.toggle('bg-gray-600', !isActive);
+        button.classList.toggle('hover:bg-gray-500', !isActive);
+    });
 }
+
+function switchFormat(format) {
+    const selectedFormat = ALLOWED_FORMATS.includes(format) ? format : 'standard';
+    document.getElementById('printable-area').setAttribute('data-format', selectedFormat);
+    updateActiveFormatButton(selectedFormat);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    switchFormat('standard');
+});
 </script>
 
 </x-app-layout>
