@@ -167,6 +167,97 @@ class ApiServiceCrudTest extends TestCase
         ]);
     }
 
+    public function test_api_services_add_item_uses_customer_category_price_when_price_tier_not_sent(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Pedagang Besar',
+            'phone' => '0855555557',
+            'category' => 'pelanggan pedagang besar',
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Asus TUF',
+            'complaint' => 'Fan noise',
+            'service_fee' => 0,
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'status' => Service::STATUS_MENUNGGU,
+        ]);
+
+        $category = Category::create(['name' => 'Sparepart']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Cooling Fan Pro',
+            'sku' => 'FAN-002',
+            'price' => 100000,
+            'wholesale_price' => 80000,
+            'retail_price' => 90000,
+            'stock' => 10,
+        ]);
+
+        $response = $this->postJson('/api/v1/services/' . $service->id . '/items', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('service_items', [
+            'service_id' => $service->id,
+            'product_id' => $product->id,
+            'price' => 80000,
+            'total' => 80000,
+        ]);
+    }
+
+    public function test_api_services_add_item_can_override_price_tier_from_request(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Biasa',
+            'phone' => '0855555558',
+            'category' => 'pelanggan biasa',
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Asus TUF',
+            'complaint' => 'Fan noise',
+            'service_fee' => 0,
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'status' => Service::STATUS_MENUNGGU,
+        ]);
+
+        $category = Category::create(['name' => 'Sparepart']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Cooling Fan Max',
+            'sku' => 'FAN-003',
+            'price' => 100000,
+            'wholesale_price' => 75000,
+            'retail_price' => 85000,
+            'stock' => 10,
+        ]);
+
+        $response = $this->postJson('/api/v1/services/' . $service->id . '/items', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'price_tier' => 'retail',
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('service_items', [
+            'service_id' => $service->id,
+            'product_id' => $product->id,
+            'price' => 85000,
+            'total' => 85000,
+        ]);
+    }
+
     public function test_api_service_notify_whatsapp_returns_whatsapp_link_from_system_template(): void
     {
         $this->withoutMiddleware();
