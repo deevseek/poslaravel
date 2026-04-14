@@ -34,7 +34,7 @@
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 @forelse ($products as $product)
-                    <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                    <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm product-card" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
                         <div class="flex items-start justify-between">
                             <div>
                                 <h3 class="text-lg font-semibold text-gray-900">{{ $product->name }}</h3>
@@ -42,7 +42,7 @@
                             </div>
                             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">Stok: {{ $product->stock }}</span>
                         </div>
-                        <p class="mt-3 text-xl font-semibold text-blue-600">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
+                        <p class="mt-3 text-xl font-semibold text-blue-600 product-price">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
                         <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-4 space-y-3">
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}" />
@@ -352,6 +352,45 @@
                     return newCustomerNameInput && newCustomerNameInput.value.trim().length > 0;
                 };
 
+                const updateProductPrices = async (customerId) => {
+                    if (!customerId) {
+                        // Reset to regular prices
+                        document.querySelectorAll('.product-card').forEach(card => {
+                            const productId = card.dataset.productId;
+                            const regularPrice = parseFloat(card.dataset.regularPrice);
+                            const priceElement = card.querySelector('.product-price');
+                            priceElement.textContent = 'Rp ' + formatCurrency(regularPrice);
+                        });
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('{{ route("pos.products.prices") }}?customer_id=' + customerId);
+                        const data = await response.json();
+
+                        if (data.prices) {
+                            document.querySelectorAll('.product-card').forEach(card => {
+                                const productId = parseInt(card.dataset.productId);
+                                const price = data.prices[productId] || parseFloat(card.dataset.regularPrice);
+                                const priceElement = card.querySelector('.product-price');
+                                priceElement.textContent = 'Rp ' + formatCurrency(price);
+                            });
+                        }
+
+                        // Recalculate cart
+                        await fetch('{{ route("pos.cart.recalculate") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({ customer_id: customerId })
+                        });
+                    } catch (error) {
+                        console.error('Error updating prices:', error);
+                    }
+                };
+
                 const setSearchFromCustomerSelection = () => {
                     const selectedOption = customerSelect.options[customerSelect.selectedIndex];
                     if (!selectedOption || !selectedOption.value) {
@@ -383,8 +422,8 @@
                     }
                 };
 
-                // When customer is selected from dropdown, clear new customer form fields
-                customerSelect.addEventListener('change', () => {
+                // When customer is selected from dropdown, clear new customer form fields and update prices
+                customerSelect.addEventListener('change', async () => {
                     const selectedValue = customerSelect.value;
                     if (selectedValue) {
                         // Customer selected from dropdown - clear new customer fields
@@ -392,22 +431,31 @@
                         if (newCustomerPhoneInput) newCustomerPhoneInput.value = '';
                         if (newCustomerEmailInput) newCustomerEmailInput.value = '';
                         if (newCustomerAddressInput) newCustomerAddressInput.value = '';
+                        
+                        // Update product prices based on selected customer
+                        await updateProductPrices(selectedValue);
+                    } else {
+                        // No customer selected - reset to regular prices
+                        await updateProductPrices(null);
                     }
                     setSearchFromCustomerSelection();
                 });
 
-                // When new customer name is entered, clear customer selection
+                // When new customer name is entered, clear customer selection and reset prices
                 if (newCustomerNameInput) {
-                    newCustomerNameInput.addEventListener('input', () => {
+                    newCustomerNameInput.addEventListener('input', async () => {
                         if (newCustomerNameInput.value.trim().length > 0) {
                             customerSelect.value = '';
                             customerSearchInput.value = '';
+                            // Reset to regular prices since new customer has no category yet
+                            await updateProductPrices(null);
                         }
                     });
                 }
 
                 if (customerSelect.value) {
                     setSearchFromCustomerSelection();
+                    updateProductPrices(customerSelect.value);
                 }
 
                 customerSearchInput.addEventListener('input', filterCustomerOptions);
@@ -417,6 +465,11 @@
                     }
                 });
                 filterCustomerOptions();
+
+                // Helper function to format currency
+                function formatCurrency(amount) {
+                    return new Intl.NumberFormat('id-ID').format(amount);
+                }
             }
         });
     </script>
