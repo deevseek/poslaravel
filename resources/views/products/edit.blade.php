@@ -8,6 +8,7 @@
         <form action="{{ route('products.update', $product) }}" method="POST" class="space-y-5">
             @csrf
             @method('PUT')
+            <input type="hidden" name="page" value="{{ $page ?? 1 }}" />
 
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
