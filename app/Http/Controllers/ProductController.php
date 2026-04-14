@@ -25,6 +25,14 @@ class ProductController extends Controller
     {
         $search = request('search');
         $refundScope = request('refund_scope');
+        $page = request('page', 1);
+
+        // Reset page to 1 if search or filter is applied, otherwise store current page
+        if ($search || $refundScope) {
+            session(['products_page' => 1]);
+        } else {
+            session(['products_page' => $page]);
+        }
 
         $products = Product::with('category')
             ->withCount(['stockMovements as warranty_refund_service_count' => function ($query) {
@@ -107,7 +115,8 @@ class ProductController extends Controller
     public function edit(Product $product): View
     {
         $categories = Category::orderBy('name')->get();
-        return view('products.edit', compact('product', 'categories'));
+        $page = session('products_page', 1);
+        return view('products.edit', compact('product', 'categories', 'page'));
     }
 
     public function show(Product $product): View
@@ -147,6 +156,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $validated = $request->validate([
+            'page' => ['nullable', 'integer', 'min:1'],
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
             'sku' => ['nullable', 'string', 'max:255', 'unique:products,sku,' . $product->id],
@@ -174,6 +184,10 @@ class ProductController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
+        // Extract page from validated data
+        $page = (int) ($validated['page'] ?? session('products_page', 1));
+        unset($validated['page']);
+
         $validated = $this->applyPricingRules($validated);
 
         if (empty($validated['sku'])) {
@@ -184,7 +198,7 @@ class ProductController extends Controller
         $product->update($validated);
 
         return redirect()
-            ->route('products.index')
+            ->route('products.index', ['page' => $page])
             ->with('success', 'Produk berhasil diperbarui.');
     }
 
