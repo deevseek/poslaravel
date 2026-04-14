@@ -339,9 +339,18 @@
 
             const customerSearchInput = checkoutForm.querySelector('#customer_search');
             const customerSelect = checkoutForm.querySelector('#customer_id');
+            const newCustomerNameInput = checkoutForm.querySelector('#new_customer_name');
+            const newCustomerPhoneInput = checkoutForm.querySelector('#new_customer_phone');
+            const newCustomerEmailInput = checkoutForm.querySelector('#new_customer_email');
+            const newCustomerAddressInput = checkoutForm.querySelector('#new_customer_address');
+
             if (customerSearchInput && customerSelect) {
                 const getVisibleCustomerOptions = () => Array.from(customerSelect.options)
                     .filter((option) => option.value !== '' && !option.hidden);
+
+                const isNewCustomerFormFilled = () => {
+                    return newCustomerNameInput && newCustomerNameInput.value.trim().length > 0;
+                };
 
                 const setSearchFromCustomerSelection = () => {
                     const selectedOption = customerSelect.options[customerSelect.selectedIndex];
@@ -368,10 +377,34 @@
                     const selectedOption = customerSelect.options[customerSelect.selectedIndex];
                     const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
 
-                    if (visibleOptions.length > 0 && !selectedStillVisible) {
+                    // Only auto-select if there are visible options and the current selection is not visible AND no new customer form is filled
+                    if (visibleOptions.length > 0 && !selectedStillVisible && !isNewCustomerFormFilled()) {
                         customerSelect.value = visibleOptions[0].value;
                     }
                 };
+
+                // When customer is selected from dropdown, clear new customer form fields
+                customerSelect.addEventListener('change', () => {
+                    const selectedValue = customerSelect.value;
+                    if (selectedValue) {
+                        // Customer selected from dropdown - clear new customer fields
+                        if (newCustomerNameInput) newCustomerNameInput.value = '';
+                        if (newCustomerPhoneInput) newCustomerPhoneInput.value = '';
+                        if (newCustomerEmailInput) newCustomerEmailInput.value = '';
+                        if (newCustomerAddressInput) newCustomerAddressInput.value = '';
+                    }
+                    setSearchFromCustomerSelection();
+                });
+
+                // When new customer name is entered, clear customer selection
+                if (newCustomerNameInput) {
+                    newCustomerNameInput.addEventListener('input', () => {
+                        if (newCustomerNameInput.value.trim().length > 0) {
+                            customerSelect.value = '';
+                            customerSearchInput.value = '';
+                        }
+                    });
+                }
 
                 if (customerSelect.value) {
                     setSearchFromCustomerSelection();
@@ -383,7 +416,6 @@
                         event.preventDefault();
                     }
                 });
-                customerSelect.addEventListener('change', setSearchFromCustomerSelection);
                 filterCustomerOptions();
             }
         });
