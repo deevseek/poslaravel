@@ -22,6 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 class PosController extends Controller
 {
+    private const PRICE_TIER_REGULAR = 'regular';
+    private const PRICE_TIER_WHOLESALE = 'wholesale';
+    private const PRICE_TIER_RETAIL = 'retail';
+
     public function index(Request $request)
     {
         $products = Product::query()
@@ -484,6 +488,83 @@ class PosController extends Controller
         ]);
     }
 
+    public function getProductPrices(Request $request)
+    {
+        $customerId = $request->integer('customer_id');
+        
+        if (!$customerId) {
+            return response()->json(['prices' => []]);
+        }
+
+        $customer = Customer::find($customerId);
+        if (!$customer) {
+            return response()->json(['prices' => []]);
+        }
+
+        $priceTier = $this->resolvePriceTierForCustomer($customer);
+        
+        $products = Product::all();
+        $prices = [];
+
+        foreach ($products as $product) {
+            $price = $this->resolveProductPriceByTier($product, $priceTier);
+            $prices[$product->id] = $price;
+        }
+
+        return response()->json([
+            'price_tier' => $priceTier,
+            'prices' => $prices,
+        ]);
+    }
+
+    public function recalculateCart(Request $request)
+    {
+        $customerId = $request->integer('customer_id');
+        $cart = session('cart', []);
+
+        if (empty($cart)) {
+            return response()->json(['error' => 'Cart is empty'], 400);
+        }
+
+        if ($customerId) {
+            $customer = Customer::find($customerId);
+            if (!$customer) {
+                return response()->json(['error' => 'Customer not found'], 404);
+            }
+
+            $priceTier = $this->resolvePriceTierForCustomer($customer);
+            $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
+
+            foreach ($cart as $productId => $cartItem) {
+                $product = $products->get($productId);
+                if ($product) {
+                    $price = $this->resolveProductPriceByTier($product, $priceTier);
+                    $cart[$productId] = [
+                        'quantity' => is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem,
+                        'price' => $price,
+                    ];
+                }
+            }
+
+            session(['cart' => $cart]);
+        }
+
+        [$cartItems, $subtotal] = $this->cartItems();
+
+        return response()->json([
+            'cartItems' => array_map(function ($item) {
+                return [
+                    'product_id' => $item['product']->id,
+                    'name' => $item['product']->name,
+                    'quantity' => $item['quantity'],
+                    'price' => $item['price'],
+                    'subtotal' => $item['subtotal'],
+                ];
+            }, $cartItems),
+            'subtotal' => $subtotal,
+        ]);
+    }
+
     private function resolveCustomTemplate(string $key, string $defaultTemplate): ?string
     {
         $stored = Setting::query()->where('key', $key)->value('value');
@@ -563,6 +644,30 @@ class PosController extends Controller
     protected function defaultTaxRate(): float
     {
         return max(0, min(100, (float) (Setting::getNumericValue(Setting::POS_DEFAULT_PPN_RATE) ?? 0)));
+    }
+
+    protected function resolvePriceTierForCustomer(?Customer $customer): string
+    {
+        if (!$customer) {
+            return self::PRICE_TIER_REGULAR;
+        }
+
+        $category = strtolower(trim((string) ($customer->category ?? '')));
+
+        return match ($category) {
+            'pelanggan pedagang besar' => self::PRICE_TIER_WHOLESALE,
+            'pelanggan pedagang kecil' => self::PRICE_TIER_RETAIL,
+            default => self::PRICE_TIER_REGULAR,
+        };
+    }
+
+    protected function resolveProductPriceByTier(Product $product, string $tier): float
+    {
+        return match ($tier) {
+            self::PRICE_TIER_WHOLESALE => (float) ($product->wholesale_price ?? $product->price),
+            self::PRICE_TIER_RETAIL => (float) ($product->retail_price ?? $product->price),
+            default => (float) $product->price,
+        };
     }
 
     protected function calculateTaxSummary(float $subtotal, float $discount = 0, float $taxRate = 0): array
