@@ -146,7 +146,13 @@ class ServiceController extends Controller
             'warranty_days' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        if (! $validated['customer_id']) {
+        // Ensure customer_id is either a valid integer or null
+        $customerId = null;
+        
+        if (!empty($validated['customer_id'])) {
+            $customerId = (int) $validated['customer_id'];
+        } elseif (!empty($validated['customer_name'])) {
+            // Create new customer from provided information
             $customer = Customer::firstOrCreate(
                 [
                     'name' => $validated['customer_name'],
@@ -157,13 +163,14 @@ class ServiceController extends Controller
                     'address' => $validated['customer_address'] ?? null,
                 ]
             );
+            $customerId = $customer->id;
         }
 
         $serviceFee = (float) ($validated['service_fee'] ?? 0);
         $taxRate = (float) ($validated['tax_rate'] ?? 0);
 
         $service = Service::create([
-            'customer_id' => $validated['customer_id'] ?? $customer->id,
+            'customer_id' => $customerId,
             'device' => $validated['device'],
             'model' => $validated['model'] ?? null,
             'serial_number' => $validated['serial_number'] ?? null,
