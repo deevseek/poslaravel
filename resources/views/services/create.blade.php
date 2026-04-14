@@ -159,6 +159,10 @@
         document.addEventListener('DOMContentLoaded', () => {
             const searchInput = document.getElementById('customer-search');
             const customerSelect = document.querySelector('select[name="customer_id"]');
+            const customerNameInput = document.querySelector('input[name="customer_name"]');
+            const customerPhoneInput = document.querySelector('input[name="customer_phone"]');
+            const customerEmailInput = document.querySelector('input[name="customer_email"]');
+            const customerAddressInput = document.querySelector('input[name="customer_address"]');
 
             if (!searchInput || !customerSelect) {
                 return;
@@ -175,6 +179,10 @@
                 }
 
                 searchInput.value = selectedOption.textContent?.split(' - ')[0]?.trim() ?? selectedOption.textContent?.trim() ?? '';
+            };
+
+            const isNewCustomerFormFilled = () => {
+                return customerNameInput && customerNameInput.value.trim().length > 0;
             };
 
             const filterOptions = () => {
@@ -200,10 +208,34 @@
                 const selectedOption = customerSelect.options[customerSelect.selectedIndex];
                 const selectedStillVisible = selectedOption && selectedOption.value && !selectedOption.hidden;
 
-                if (visibleOptions.length > 0 && !selectedStillVisible) {
+                // Only auto-select if there are visible options and the current selection is not visible AND no new customer form is filled
+                if (visibleOptions.length > 0 && !selectedStillVisible && !isNewCustomerFormFilled()) {
                     customerSelect.value = visibleOptions[0].value;
                 }
             };
+
+            // When customer is selected from dropdown, clear new customer form fields
+            customerSelect.addEventListener('change', () => {
+                const selectedValue = customerSelect.value;
+                if (selectedValue) {
+                    // Customer selected from dropdown - clear new customer fields
+                    if (customerNameInput) customerNameInput.value = '';
+                    if (customerPhoneInput) customerPhoneInput.value = '';
+                    if (customerEmailInput) customerEmailInput.value = '';
+                    if (customerAddressInput) customerAddressInput.value = '';
+                }
+                setSearchFromSelection();
+            });
+
+            // When new customer name is entered, clear customer selection
+            if (customerNameInput) {
+                customerNameInput.addEventListener('input', () => {
+                    if (customerNameInput.value.trim().length > 0) {
+                        customerSelect.value = '';
+                        searchInput.value = '';
+                    }
+                });
+            }
 
             if (customerSelect.value) {
                 setSearchFromSelection();
@@ -215,7 +247,6 @@
                     event.preventDefault();
                 }
             });
-            customerSelect.addEventListener('change', setSearchFromSelection);
             filterOptions();
         });
     </script>
