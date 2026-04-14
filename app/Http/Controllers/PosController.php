@@ -169,11 +169,11 @@ class PosController extends Controller
             'tax_rate' => 'nullable|numeric|min:0|max:100',
             'payment_method' => 'required|in:cash,transfer,e-wallet,debt',
             'paid_amount' => 'required|numeric|min:0',
-            'customer_id' => 'nullable|exists:customers,id',
-            'new_customer_name' => 'nullable|string|max:255|required_with:new_customer_email,new_customer_phone,new_customer_address',
-            'new_customer_email' => 'nullable|email|max:255|unique:customers,email',
+            'customer_id' => ['nullable', 'exists:customers,id', 'required_without:new_customer_name'],
+            'new_customer_name' => ['nullable', 'string', 'max:255', 'required_without:customer_id'],
+            'new_customer_email' => 'nullable|email|max:255',
             'new_customer_phone' => 'nullable|string|max:50',
-            'new_customer_address' => 'nullable|string|max:255',
+            'new_customer_address' => 'nullable|string',
         ]);
 
         $discount = min($validated['discount'] ?? 0, $subtotal);
@@ -183,8 +183,13 @@ class PosController extends Controller
         $total = $taxSummary['grand_total'];
         $paidAmount = $validated['paid_amount'];
 
-        $customerId = $validated['customer_id'] ?? null;
-        if (! $customerId && filled($validated['new_customer_name'] ?? null)) {
+        // Ensure customer_id is either a valid integer or null
+        $customerId = null;
+        
+        if (!empty($validated['customer_id'])) {
+            $customerId = (int) $validated['customer_id'];
+        } elseif (!empty($validated['new_customer_name'])) {
+            // Create new customer from provided information
             $customer = Customer::create([
                 'name' => $validated['new_customer_name'],
                 'email' => $validated['new_customer_email'] ?? null,
