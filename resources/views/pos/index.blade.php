@@ -46,6 +46,7 @@
                         <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-4 space-y-3">
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}" />
+                            <input type="hidden" name="customer_id" class="pos-customer-id-input" value="" />
                             <label class="flex items-center justify-between text-sm text-gray-700" for="quantity-{{ $product->id }}">
                                 <span>Jumlah</span>
                                 <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="w-24 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
@@ -147,10 +148,10 @@
                         <h2 class="text-lg font-semibold text-gray-900">Keranjang</h2>
                         <p class="text-sm text-gray-500">Atur jumlah dan checkout.</p>
                     </div>
-                    <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{{ count($cartItems) }} Item</span>
+                    <span id="pos-cart-item-count" class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{{ count($cartItems) }} Item</span>
                 </div>
 
-                <div class="divide-y divide-gray-100">
+                <div id="pos-cart-items" class="divide-y divide-gray-100">
                     @forelse ($cartItems as $item)
                         <div class="px-4 py-3">
                             <div class="flex items-start justify-between gap-3">
@@ -183,7 +184,7 @@
                 <div class="border-t border-gray-200 px-4 py-3 space-y-2 text-sm">
                     <div class="flex items-center justify-between font-semibold text-gray-900">
                         <span>Subtotal</span>
-                        <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                        <span id="pos-cart-subtotal">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>
@@ -378,7 +379,7 @@
                         }
 
                         // Recalculate cart
-                        await fetch('{{ route("pos.cart.recalculate") }}', {
+                        const cartResponse = await fetch('{{ route("pos.cart.recalculate") }}', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -386,6 +387,11 @@
                             },
                             body: JSON.stringify({ customer_id: customerId })
                         });
+
+                        if (cartResponse.ok) {
+                            const cartData = await cartResponse.json();
+                            updateCartUi(cartData);
+                        }
                     } catch (error) {
                         console.error('Error updating prices:', error);
                     }
@@ -398,6 +404,59 @@
                     }
 
                     customerSearchInput.value = selectedOption.text.split(' - ')[0]?.trim() || selectedOption.text.trim();
+                };
+
+                const posCartUrl = '{{ url('pos/cart') }}';
+
+                const updateAddFormCustomerId = (customerId) => {
+                    document.querySelectorAll('.pos-customer-id-input').forEach((input) => {
+                        input.value = customerId || '';
+                    });
+                };
+
+                const updateCartUi = (data) => {
+                    const cartItemsContainer = document.querySelector('#pos-cart-items');
+                    const cartCount = document.querySelector('#pos-cart-item-count');
+                    const subtotalElement = document.querySelector('#pos-cart-subtotal');
+
+                    if (!cartItemsContainer || !cartCount || !subtotalElement) {
+                        return;
+                    }
+
+                    if (!Array.isArray(data.cartItems) || data.cartItems.length === 0) {
+                        cartItemsContainer.innerHTML = '<p class="px-4 py-6 text-center text-sm text-gray-500">Keranjang masih kosong.</p>';
+                        cartCount.textContent = '0 Item';
+                        subtotalElement.textContent = 'Rp 0';
+                        return;
+                    }
+
+                    cartItemsContainer.innerHTML = data.cartItems.map((item) => `
+                        <div class="px-4 py-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-sm font-semibold text-gray-900">${item.name}</p>
+                                    <p class="text-xs text-gray-500">Rp ${formatCurrency(item.price)} x ${item.quantity}</p>
+                                    <p class="text-sm font-semibold text-blue-600">Rp ${formatCurrency(item.subtotal)}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <form method="POST" action="${posCartUrl}/${item.product_id}?_method=PATCH" class="flex flex-wrap items-center gap-2">
+                                        <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+                                        <input type="number" name="quantity" value="${item.quantity}" min="1" class="w-16 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                        <input type="number" name="price" value="${item.price}" min="0" step="0.01" class="w-24 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                        <button type="submit" class="rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200">Update</button>
+                                    </form>
+                                    <form method="POST" action="${posCartUrl}/${item.product_id}" class="inline-block">
+                                        <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+                                        <input type="hidden" name="_method" value="DELETE" />
+                                        <button type="submit" class="rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Hapus</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    cartCount.textContent = `${data.cartItems.length} Item`;
+                    subtotalElement.textContent = `Rp ${formatCurrency(data.subtotal)}`;
                 };
 
                 const filterCustomerOptions = () => {
@@ -425,6 +484,7 @@
                 // When customer is selected from dropdown, clear new customer form fields and update prices
                 customerSelect.addEventListener('change', async () => {
                     const selectedValue = customerSelect.value;
+                    updateAddFormCustomerId(selectedValue);
                     if (selectedValue) {
                         // Customer selected from dropdown - clear new customer fields
                         if (newCustomerNameInput) newCustomerNameInput.value = '';
@@ -447,6 +507,7 @@
                         if (newCustomerNameInput.value.trim().length > 0) {
                             customerSelect.value = '';
                             customerSearchInput.value = '';
+                            updateAddFormCustomerId(null);
                             // Reset to regular prices since new customer has no category yet
                             await updateProductPrices(null);
                         }
@@ -455,7 +516,10 @@
 
                 if (customerSelect.value) {
                     setSearchFromCustomerSelection();
+                    updateAddFormCustomerId(customerSelect.value);
                     updateProductPrices(customerSelect.value);
+                } else {
+                    updateAddFormCustomerId(null);
                 }
 
                 customerSearchInput.addEventListener('input', filterCustomerOptions);
