@@ -172,15 +172,6 @@
 
             const getVisibleCustomerOptions = () => allOptions.filter((option) => option.value && !option.hidden);
 
-            const setSearchFromSelection = () => {
-                const selectedOption = customerSelect.options[customerSelect.selectedIndex];
-                if (!selectedOption || !selectedOption.value) {
-                    return;
-                }
-
-                searchInput.value = selectedOption.textContent?.split(' - ')[0]?.trim() ?? selectedOption.textContent?.trim() ?? '';
-            };
-
             const isNewCustomerFormFilled = () => {
                 return customerNameInput && customerNameInput.value.trim().length > 0;
             };
@@ -224,7 +215,6 @@
                     if (customerEmailInput) customerEmailInput.value = '';
                     if (customerAddressInput) customerAddressInput.value = '';
                 }
-                setSearchFromSelection();
             });
 
             // When new customer name is entered, clear customer selection
@@ -235,10 +225,6 @@
                         searchInput.value = '';
                     }
                 });
-            }
-
-            if (customerSelect.value) {
-                setSearchFromSelection();
             }
 
             searchInput.addEventListener('input', filterOptions);
