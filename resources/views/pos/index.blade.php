@@ -308,16 +308,16 @@
             const taxBasePreview = checkoutForm.querySelector('#tax_base_preview');
             const taxAmountPreview = checkoutForm.querySelector('#tax_amount_preview');
             const grandTotalPreview = checkoutForm.querySelector('#grand_total_preview');
-            const subtotal = Number(checkoutForm.dataset.subtotal || 0);
+            let subtotal = Number(checkoutForm.dataset.subtotal || 0);
 
             const formatCurrency = (value) => `Rp ${new Intl.NumberFormat('id-ID').format(Math.round(value || 0))}`;
 
-            const updatePaidAmount = () => {
+            const updatePaidAmount = (currentSubtotal = subtotal) => {
                 if (!discountInput || !paidAmountInput) return;
                 const discountValue = Number(discountInput.value || 0);
-                const normalizedDiscount = Math.min(Math.max(discountValue, 0), subtotal);
+                const normalizedDiscount = Math.min(Math.max(discountValue, 0), currentSubtotal);
                 const taxRate = Math.min(Math.max(Number(taxRateInput?.value || 0), 0), 100);
-                const taxBase = Math.max(subtotal - normalizedDiscount, 0);
+                const taxBase = Math.max(currentSubtotal - normalizedDiscount, 0);
                 const taxAmount = Math.max(taxBase * (taxRate / 100), 0);
                 const grandTotal = taxBase + taxAmount;
 
@@ -357,43 +357,50 @@
                     if (!customerId) {
                         // Reset to regular prices
                         document.querySelectorAll('.product-card').forEach(card => {
-                            const productId = card.dataset.productId;
                             const regularPrice = parseFloat(card.dataset.regularPrice);
                             const priceElement = card.querySelector('.product-price');
-                            priceElement.textContent = 'Rp ' + formatCurrency(regularPrice);
+                            if (priceElement) {
+                                priceElement.textContent = 'Rp ' + formatCurrency(regularPrice);
+                            }
                         });
-                        return;
                     }
 
                     try {
-                        const response = await fetch('{{ route("pos.products.prices") }}?customer_id=' + customerId);
-                        const data = await response.json();
-
-                        if (data.prices) {
-                            document.querySelectorAll('.product-card').forEach(card => {
-                                const productId = parseInt(card.dataset.productId);
-                                const price = data.prices[productId] || parseFloat(card.dataset.regularPrice);
-                                const priceElement = card.querySelector('.product-price');
-                                priceElement.textContent = 'Rp ' + formatCurrency(price);
-                            });
-                        }
-
-                        // Recalculate cart
-                        const cartResponse = await fetch('{{ route("pos.cart.recalculate") }}', {
+                        const response = await fetch('{{ route("pos.cart.recalculate") }}', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
                             },
-                            body: JSON.stringify({ customer_id: customerId })
+                            body: JSON.stringify({ customer_id: customerId || null })
                         });
 
-                        if (cartResponse.ok) {
-                            const cartData = await cartResponse.json();
+                        if (response.ok) {
+                            const cartData = await response.json();
                             updateCartUi(cartData);
                         }
                     } catch (error) {
                         console.error('Error updating prices:', error);
+                    }
+
+                    if (customerId) {
+                        try {
+                            const response = await fetch('{{ route("pos.products.prices") }}?customer_id=' + customerId);
+                            const data = await response.json();
+
+                            if (data.prices) {
+                                document.querySelectorAll('.product-card').forEach(card => {
+                                    const productId = parseInt(card.dataset.productId);
+                                    const price = data.prices[productId] || parseFloat(card.dataset.regularPrice);
+                                    const priceElement = card.querySelector('.product-price');
+                                    if (priceElement) {
+                                        priceElement.textContent = 'Rp ' + formatCurrency(price);
+                                    }
+                                });
+                            }
+                        } catch (error) {
+                            console.error('Error updating product prices:', error);
+                        }
                     }
                 };
 
@@ -418,6 +425,9 @@
                         cartItemsContainer.innerHTML = '<p class="px-4 py-6 text-center text-sm text-gray-500">Keranjang masih kosong.</p>';
                         cartCount.textContent = '0 Item';
                         subtotalElement.textContent = 'Rp 0';
+                        subtotal = 0;
+                        checkoutForm.dataset.subtotal = subtotal;
+                        updatePaidAmount(subtotal);
                         return;
                     }
 
@@ -448,6 +458,9 @@
 
                     cartCount.textContent = `${data.cartItems.length} Item`;
                     subtotalElement.textContent = `Rp ${formatCurrency(data.subtotal)}`;
+                    subtotal = Number(data.subtotal || 0);
+                    checkoutForm.dataset.subtotal = subtotal;
+                    updatePaidAmount(subtotal);
                 };
 
                 const filterCustomerOptions = () => {
