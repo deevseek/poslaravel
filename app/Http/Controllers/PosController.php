@@ -527,6 +527,8 @@ class PosController extends Controller
             return response()->json(['error' => 'Cart is empty'], 400);
         }
 
+        $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
+
         if ($customerId) {
             $customer = Customer::find($customerId);
             if (!$customer) {
@@ -534,7 +536,6 @@ class PosController extends Controller
             }
 
             $priceTier = $this->resolvePriceTierForCustomer($customer);
-            $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
 
             foreach ($cart as $productId => $cartItem) {
                 $product = $products->get($productId);
@@ -546,9 +547,19 @@ class PosController extends Controller
                     ];
                 }
             }
-
-            session(['cart' => $cart]);
+        } else {
+            foreach ($cart as $productId => $cartItem) {
+                $product = $products->get($productId);
+                if ($product) {
+                    $cart[$productId] = [
+                        'quantity' => is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem,
+                        'price' => (float) $product->price,
+                    ];
+                }
+            }
         }
+
+        session(['cart' => $cart]);
 
         [$cartItems, $subtotal] = $this->cartItems();
 
