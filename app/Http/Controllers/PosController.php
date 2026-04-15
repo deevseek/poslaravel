@@ -85,17 +85,18 @@ class PosController extends Controller
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
             'quantity' => 'required|integer|min:1',
+            'customer_id' => 'nullable|exists:customers,id',
         ]);
 
         $product = Product::findOrFail($validated['product_id']);
+        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($validated['customer_id'] ?? null));
+        $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
+
         $cart = session('cart', []);
         $existingItem = $cart[$product->id] ?? null;
         $currentQuantity = is_array($existingItem)
             ? (int) ($existingItem['quantity'] ?? 0)
             : (int) $existingItem;
-        $currentPrice = is_array($existingItem)
-            ? (float) ($existingItem['price'] ?? $product->price)
-            : (float) $product->price;
         $newQuantity = $currentQuantity + $validated['quantity'];
 
         if ($newQuantity > $product->stock) {
@@ -106,7 +107,7 @@ class PosController extends Controller
 
         $cart[$product->id] = [
             'quantity' => $newQuantity,
-            'price' => $currentPrice,
+            'price' => $resolvedPrice,
         ];
         session(['cart' => $cart]);
 
