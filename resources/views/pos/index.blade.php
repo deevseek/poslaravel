@@ -397,15 +397,6 @@
                     }
                 };
 
-                const setSearchFromCustomerSelection = () => {
-                    const selectedOption = customerSelect.options[customerSelect.selectedIndex];
-                    if (!selectedOption || !selectedOption.value) {
-                        return;
-                    }
-
-                    customerSearchInput.value = selectedOption.text.split(' - ')[0]?.trim() || selectedOption.text.trim();
-                };
-
                 const posCartUrl = '{{ url('pos/cart') }}';
 
                 const updateAddFormCustomerId = (customerId) => {
@@ -498,7 +489,6 @@
                         // No customer selected - reset to regular prices
                         await updateProductPrices(null);
                     }
-                    setSearchFromCustomerSelection();
                 });
 
                 // When new customer name is entered, clear customer selection and reset prices
@@ -515,7 +505,6 @@
                 }
 
                 if (customerSelect.value) {
-                    setSearchFromCustomerSelection();
                     updateAddFormCustomerId(customerSelect.value);
                     updateProductPrices(customerSelect.value);
                 } else {
