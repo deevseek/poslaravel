@@ -217,12 +217,12 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
         </colgroup>
         <tr>
             <td style="vertical-align: top;"></td>
-            <td style="vertical-align: top;">:</td>
+            <td style="vertical-align: top;"></td>
             <td style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">{{ $service->diagnosis ?: '-' }}</td>
         </tr>
         <tr>
             <td style="vertical-align: top;"></td>
-            <td style="vertical-align: top;">:</td>
+            <td style="vertical-align: top;"></td>
             <td style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">{{ $service->notes ?: '-' }}</td>
         </tr>
     </table>
