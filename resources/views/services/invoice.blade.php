@@ -49,10 +49,18 @@
 .invoice-container div, 
 .invoice-container span {
     font-weight: bold !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
 }
 
-table { width: 100%; border-collapse: collapse; }
-td { vertical-align: top; padding: 2px 0; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+td, th { vertical-align: top; padding: 2px 0; }
+
+.invoice-container table td,
+.invoice-container table th {
+    word-wrap: break-word;
+}
 
 .header-logo {
     width: 60px;
@@ -182,25 +190,34 @@ td { vertical-align: top; padding: 2px 0; }
     <div class="line-dashed"></div>
 
     {{-- DIAGNOSA & CATATAN --}}
-    <table style="margin-bottom: 10px;">
+    <table style="margin-bottom: 10px; table-layout: fixed;">
+        <colgroup>
+            <col style="width: 20%;">
+            <col style="width: 2%;">
+            <col style="width: 78%;">
+        </colgroup>
         <tr>
-            <td width="20%" style="vertical-align: top;">DIAGNOSA</td>
-            <td width="2%" style="vertical-align: top;">:</td>
-            <td width="78%" style="white-space: pre-line;">{{ $service->diagnosis ?: '-' }}</td>
+            <td style="vertical-align: top;">DIAGNOSA</td>
+            <td style="vertical-align: top;">:</td>
+            <td style="white-space: pre-line; word-break: break-word; overflow-wrap: anywhere;">{{ $service->diagnosis ?: '-' }}</td>
         </tr>
         <tr>
-            <td style="vertical-align: top;">CATATAN </td>
+            <td style="vertical-align: top;">CATATAN</td>
             <td style="vertical-align: top;">:</td>
-            <td style="white-space: pre-line;">{{ $service->notes ?: '-' }}</td>
+            <td style="white-space: pre-line; word-break: break-word; overflow-wrap: anywhere;">{{ $service->notes ?: '-' }}</td>
         </tr>
     </table>
 
     <div class="line-dashed"></div>
 
     {{-- TOTALS --}}
-    <table>
+    <table style="table-layout: fixed;">
+        <colgroup>
+            <col style="width: 40%;">
+            <col style="width: 60%;">
+        </colgroup>
         <tr>
-            <td width="40%">
+            <td>
                 @if ($service->warranty_days > 0)
                     <div style="border: 2pt solid #000; padding: 3px; display: inline-block; font-size: 8.5pt;">
                         GARANSI: {{ $service->warranty_days }} HARI<br>
@@ -208,8 +225,12 @@ td { vertical-align: top; padding: 2px 0; }
                     </div>
                 @endif
             </td>
-            <td width="60%">
-                <table>
+            <td>
+                <table width="100%" style="table-layout: fixed;">
+                    <colgroup>
+                        <col style="width: 55%;">
+                        <col style="width: 45%;">
+                    </colgroup>
                     <tr>
                         <td class="text-right">SUBTOTAL:</td>
                         <td class="text-right">{{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
