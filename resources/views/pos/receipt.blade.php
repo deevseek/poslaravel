@@ -60,10 +60,19 @@
     font-weight: bold !important;
 }
 
+.receipt-layout table td,
+.receipt-layout table th,
+.receipt-layout div,
+.receipt-layout span {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+}
+
 .header-table { width: 100%; border-spacing: 0; }
 .item-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
 .item-table th { border-top: 2pt solid #000; border-bottom: 2pt solid #000; padding: 4px; text-align: left; }
-.item-table td { padding: 4px 5px; border-right: 1px dashed #000; }
+.item-table td { padding: 4px 5px; border-right: 1px dashed #000; word-break: break-word !important; overflow-wrap: anywhere !important; white-space: normal !important; }
 .item-table td:last-child { border-right: none; }
 
 .line-dashed { border-bottom: 2pt dashed #000; margin: 4px 0; }
