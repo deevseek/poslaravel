@@ -235,14 +235,14 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
             <col style="width: 68%;">
         </colgroup>
         <tr>
-            <td style="vertical-align: top; padding-bottom: 2px;">DIAGNOSA</td>
+            <td style="vertical-align: top; padding-bottom: 2px;">DIAGNOS</td>
             <td style="vertical-align: top; padding-bottom: 2px;">:</td>
             <td style="vertical-align: top; padding-bottom: 2px; white-space: normal; word-wrap: break-word;">
                 {{ $service->diagnosis ?: '-' }}
             </td>
         </tr>
         <tr>
-            <td style="vertical-align: top;">CATATAN</td>
+            <td style="vertical-align: top;">PERBAIKAN</td>
             <td style="vertical-align: top;">:</td>
             <td style="vertical-align: top; white-space: normal; word-wrap: break-word;">
                 {{ $service->notes ?: '-' }}
