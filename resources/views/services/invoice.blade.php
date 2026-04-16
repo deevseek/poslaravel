@@ -36,38 +36,26 @@
 .invoice-container {
     font-family: 'Courier New', Courier, monospace;
     font-size: 10pt;
-    font-weight: bold; /* Membuat semua teks di container menjadi BOLD */
+    font-weight: bold;
     line-height: 1.2;
     color: #000;
     margin: 0 auto;
 }
 
-/* Memastikan elemen tabel dan turunannya juga tebal */
 .invoice-container table, 
 .invoice-container td, 
 .invoice-container th, 
 .invoice-container div, 
 .invoice-container span {
     font-weight: bold !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-    overflow-wrap: anywhere !important;
 }
 
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
-
-.invoice-container table td,
-.invoice-container table th {
-    word-wrap: break-word;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-}
+td, th { vertical-align: top; padding: 2px 0; }
 
 .header-logo {
     width: 60px;
     height: auto;
-    max-height: 60px;
     float: left;
     margin-right: 12px;
 }
@@ -75,7 +63,6 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 
-/* Menebalkan garis pembatas agar seimbang dengan teks bold */
 .line-double { border-bottom: 4px double #000; margin: 5px 0; }
 .line-dashed { border-bottom: 2pt dashed #000; margin: 5px 0; }
 
@@ -87,7 +74,7 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 }
 
 /* =================================================
-    LOGIKA KHUSUS THERMAL (CENTERING)
+    LOGIKA KHUSUS THERMAL
 ================================================== */
 .thermal-only { display: none; }
 
@@ -105,34 +92,16 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 .invoice-container[data-format^="thermal"] .standard-only { display: none; }
 .invoice-container[data-format^="thermal"] .thermal-only { display: block; }
 
-.invoice-container[data-format^="thermal"] table {
-    width: 100% !important;
-    table-layout: fixed !important;
+/* Pencegahan angka terpotong pada Thermal */
+.invoice-container[data-format^="thermal"] .price-cell {
+    white-space: nowrap !important; /* Paksa satu baris */
+    word-break: normal !important;
+    overflow-wrap: normal !important;
 }
 
-.invoice-container[data-format^="thermal"] td,
-.invoice-container[data-format^="thermal"] th {
-    min-width: 0 !important;
-    white-space: normal !important;
-    word-break: break-all !important;
-    overflow-wrap: anywhere !important;
-}
-
-.invoice-container[data-format^="thermal"] td:last-child {
-    word-break: break-word !important;
-}
-
-/* Ukuran font disesuaikan untuk 58mm agar teks bold tidak berantakan */
 .invoice-container[data-format="thermal58"] { font-size: 8.5pt; }
 
-/* =================================================
-    PERBAIKAN CSS TOTALS AGAR RAPI
-================================================== */
-.totals-table td.text-right {
-    padding-right: 2px;
-}
-
-.invoice-container[data-format^="thermal"] .totals-table td {
+.totals-table td {
     padding-top: 1px;
     padding-bottom: 1px;
 }
@@ -183,7 +152,6 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
         </tr>
     </table>
 
-    {{-- Info Khusus Thermal --}}
     <div class="thermal-only text-center" style="margin-top:10px; border-top:2pt dashed #000; padding-top:5px;">
         <div style="font-size: 11pt;">INVOICE SERVICE #{{ $transaction->invoice_number }}</div>
         <div>TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
@@ -194,12 +162,11 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
     <div class="line-double"></div>
 
     {{-- TABEL ITEM --}}
-    <table class="item-table" style="width: 100%; table-layout: fixed;">
-        {{-- Gunakan colgroup yang SAMA PERSIS untuk tabel item dan totals --}}
+    <table class="item-table">
         <colgroup>
             <col style="width: 15%;">
-            <col style="width: 50%;">
-            <col style="width: 35%;">
+            <col style="width: 45%;">
+            <col style="width: 40%;">
         </colgroup>
         <thead>
             <tr>
@@ -209,7 +176,7 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
             </tr>
         </thead>
         <tbody>
-            @foreach ($transaction->items as $index => $item)
+            @foreach ($transaction->items as $item)
             <tr>
                 <td class="text-center">{{ $item->quantity }}</td>
                 <td>
@@ -218,7 +185,7 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
                         <br><small>UNIT: {{ strtoupper($service->device) }}</small>
                     @endif
                 </td>
-                <td class="text-right">{{ number_format($item->total, 0, ',', '.') }}</td>
+                <td class="text-right price-cell">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -226,27 +193,22 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 
     <div class="line-dashed"></div>
 
-   {{-- DIAGNOSA & CATATAN --}}
-    <table style="margin-bottom: 10px; table-layout: fixed; width: 100%; border-collapse: collapse;">
+    {{-- DIAGNOSA & PERBAIKAN --}}
+    <table style="margin-bottom: 10px; table-layout: fixed; width: 100%;">
         <colgroup>
-            {{-- Kita perlebar kolom label (28%) supaya kata DIAGNOSA muat satu baris --}}
             <col style="width: 28%;"> 
             <col style="width: 4%;">
             <col style="width: 68%;">
         </colgroup>
         <tr>
-            <td style="vertical-align: top; padding-bottom: 2px;">DIAGNOSA</td>
-            <td style="vertical-align: top; padding-bottom: 2px;">:</td>
-            <td style="vertical-align: top; padding-bottom: 2px; white-space: normal; word-wrap: break-word;">
-                {{ $service->diagnosis ?: '-' }}
-            </td>
+            <td>DIAGNOSA</td>
+            <td>:</td>
+            <td style="white-space: normal; word-wrap: break-word;">{{ $service->diagnosis ?: '-' }}</td>
         </tr>
         <tr>
-            <td style="vertical-align: top;">PERBAIKAN</td>
-            <td style="vertical-align: top;">:</td>
-            <td style="vertical-align: top; white-space: normal; word-wrap: break-word;">
-                {{ $service->notes ?: '-' }}
-            </td>
+            <td>PERBAIKAN</td>
+            <td>:</td>
+            <td style="white-space: normal; word-wrap: break-word;">{{ $service->notes ?: '-' }}</td>
         </tr>
     </table>
 
@@ -254,11 +216,10 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 
     {{-- TOTALS --}}
     <table class="totals-table" style="width: 100%; table-layout: fixed; margin-top: 5px;">
-        {{-- Colgroup ini SAMA dengan tabel item di atas --}}
         <colgroup>
             <col style="width: 15%;"> 
-            <col style="width: 50%;">
-            <col style="width: 35%;">
+            <col style="width: 40%;">
+            <col style="width: 45%;"> {{-- Diperlebar sedikit agar nominal panjang muat --}}
         </colgroup>
         <tbody>
             @if ($service->warranty_days > 0)
@@ -271,39 +232,37 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
             </tr>
             @endif
 
-            {{-- Perhatikan: style="text-align: left;" agar teks mulai sejajar dari garis QTY --}}
             <tr>
                 <td colspan="2" style="text-align: left;">SUBTOTAL:</td>
-                <td class="text-right">{{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
+                <td class="text-right price-cell">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
             </tr>
 
             @if($transaction->discount > 0)
             <tr>
                 <td colspan="2" style="text-align: left;">DISKON:</td>
-                <td class="text-right">-{{ number_format($transaction->discount, 0, ',', '.') }}</td>
+                <td class="text-right price-cell">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td>
             </tr>
             @endif
 
             <tr style="font-size: 11pt;">
                 <td colspan="2" style="text-align: left;">TOTAL:</td>
-                {{-- Menggunakan &nbsp; agar 'Rp' dan angkanya tidak terpisah beda baris --}}
-                <td class="text-right">Rp&nbsp;{{ number_format($transaction->total, 0, ',', '.') }}</td>
+                <td class="text-right price-cell">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
             </tr>
 
             <tr><td colspan="3" class="line-dashed" style="margin: 2px 0;"></td></tr>
 
             <tr>
                 <td colspan="2" style="text-align: left;">BAYAR:</td>
-                <td class="text-right">{{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                <td class="text-right price-cell">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
             </tr>
             <tr>
                 <td colspan="2" style="text-align: left;">KEMBALI:</td>
-                <td class="text-right">{{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                <td class="text-right price-cell">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
             </tr>
         </tbody>
     </table>
     
-    {{-- FOOTER / TANDA TANGAN (Hanya A4) --}}
+    {{-- FOOTER / TANDA TANGAN --}}
     <table style="margin-top: 25px;" class="standard-only">
         <tr>
             <td width="33%" class="text-center">HORMAT KAMI,<br><br><br><br>( ADMIN )</td>
@@ -312,7 +271,6 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
         </tr>
     </table>
 
-    {{-- FOOTER KHUSUS THERMAL --}}
     <div class="thermal-only text-center" style="margin-top:15px; font-size: 9pt; border-top: 2pt dashed #000; padding-top: 10px;">
         TERIMA KASIH ATAS KEPERCAYAAN ANDA<br>
         * KLAIM GARANSI WAJIB SERTAKAN NOTA INI *<br>
