@@ -53,6 +53,12 @@
 
 /* TABLE UTILS */
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.layout-table td, table.layout-table th,
+.print-container, .print-container * {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+}
 table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-word; }
 
 .text-center { text-align: center; }
