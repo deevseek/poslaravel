@@ -55,11 +55,13 @@
 }
 
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-td, th { vertical-align: top; padding: 2px 0; }
+td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 
 .invoice-container table td,
 .invoice-container table th {
     word-wrap: break-word;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .header-logo {
@@ -199,12 +201,12 @@ td, th { vertical-align: top; padding: 2px 0; }
         <tr>
             <td style="vertical-align: top;">DIAGNOSA</td>
             <td style="vertical-align: top;">:</td>
-            <td style="white-space: pre-line; word-break: break-word; overflow-wrap: anywhere;">{{ $service->diagnosis ?: '-' }}</td>
+            <td style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">{{ $service->diagnosis ?: '-' }}</td>
         </tr>
         <tr>
             <td style="vertical-align: top;">CATATAN</td>
             <td style="vertical-align: top;">:</td>
-            <td style="white-space: pre-line; word-break: break-word; overflow-wrap: anywhere;">{{ $service->notes ?: '-' }}</td>
+            <td style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">{{ $service->notes ?: '-' }}</td>
         </tr>
     </table>
 
