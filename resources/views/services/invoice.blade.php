@@ -194,12 +194,18 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
     <div class="line-double"></div>
 
     {{-- TABEL ITEM --}}
-    <table class="item-table">
+    <table class="item-table" style="width: 100%; table-layout: fixed;">
+        {{-- Gunakan colgroup yang SAMA PERSIS untuk tabel item dan totals --}}
+        <colgroup>
+            <col style="width: 15%;">
+            <col style="width: 50%;">
+            <col style="width: 35%;">
+        </colgroup>
         <thead>
             <tr>
-                <th width="15%">QTY</th>
-                <th width="50%">DESKRIPSI</th>
-                <th width="35%" class="text-right">TOTAL</th>
+                <th class="text-center">QTY</th>
+                <th>DESKRIPSI</th>
+                <th class="text-right">TOTAL</th>
             </tr>
         </thead>
         <tbody>
@@ -221,11 +227,11 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
     <div class="line-dashed"></div>
 
     {{-- DIAGNOSA & CATATAN --}}
-    <table style="margin-bottom: 10px; table-layout: fixed;">
+    <table style="margin-bottom: 10px; table-layout: fixed; width: 100%;">
         <colgroup>
-            <col style="width: 20%;">
-            <col style="width: 2%;">
-            <col style="width: 78%;">
+            <col style="width: 25%;"> {{-- Diperlebar agar kata DIAGNOSA tidak terpotong --}}
+            <col style="width: 5%;">
+            <col style="width: 70%;">
         </colgroup>
         <tr>
             <td style="vertical-align: top;">DIAGNOSA</td>
@@ -241,12 +247,15 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 
     <div class="line-dashed"></div>
 
-    {{-- TOTALS (BAGIAN YANG SUDAH DIPERBAIKI) --}}
+    {{-- TOTALS --}}
     <table class="totals-table" style="width: 100%; table-layout: fixed; margin-top: 5px;">
+        {{-- Colgroup ini SAMA dengan tabel item di atas --}}
         <colgroup>
-            <col style="width: 15%;"> <col style="width: 45%;"> <col style="width: 40%;"> </colgroup>
+            <col style="width: 15%;"> 
+            <col style="width: 50%;">
+            <col style="width: 35%;">
+        </colgroup>
         <tbody>
-            {{-- Baris Garansi (Hanya muncul jika ada) --}}
             @if ($service->warranty_days > 0)
             <tr>
                 <td colspan="3" style="padding-bottom: 5px;">
@@ -257,37 +266,38 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
             </tr>
             @endif
 
-            {{-- Baris Perhitungan --}}
+            {{-- Perhatikan: style="text-align: left;" agar teks mulai sejajar dari garis QTY --}}
             <tr>
-                <td colspan="2" class="text-right">SUBTOTAL:</td>
+                <td colspan="2" style="text-align: left;">SUBTOTAL:</td>
                 <td class="text-right">{{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
             </tr>
 
             @if($transaction->discount > 0)
             <tr>
-                <td colspan="2" class="text-right">DISKON:</td>
+                <td colspan="2" style="text-align: left;">DISKON:</td>
                 <td class="text-right">-{{ number_format($transaction->discount, 0, ',', '.') }}</td>
             </tr>
             @endif
 
             <tr style="font-size: 11pt;">
-                <td colspan="2" class="text-right">TOTAL:</td>
-                <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                <td colspan="2" style="text-align: left;">TOTAL:</td>
+                {{-- Menggunakan &nbsp; agar 'Rp' dan angkanya tidak terpisah beda baris --}}
+                <td class="text-right">Rp&nbsp;{{ number_format($transaction->total, 0, ',', '.') }}</td>
             </tr>
 
             <tr><td colspan="3" class="line-dashed" style="margin: 2px 0;"></td></tr>
 
             <tr>
-                <td colspan="2" class="text-right">BAYAR:</td>
+                <td colspan="2" style="text-align: left;">BAYAR:</td>
                 <td class="text-right">{{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
             </tr>
             <tr>
-                <td colspan="2" class="text-right">KEMBALI:</td>
+                <td colspan="2" style="text-align: left;">KEMBALI:</td>
                 <td class="text-right">{{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
             </tr>
         </tbody>
     </table>
-
+    
     {{-- FOOTER / TANDA TANGAN (Hanya A4) --}}
     <table style="margin-top: 25px;" class="standard-only">
         <tr>
