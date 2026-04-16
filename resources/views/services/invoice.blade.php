@@ -229,8 +229,8 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
    {{-- DIAGNOSA & CATATAN --}}
     <table style="margin-bottom: 10px; table-layout: fixed; width: 100%; border-collapse: collapse;">
         <colgroup>
-            {{-- Kita perlebar kolom label (28%) supaya kata DIAGNOSA muat satu baris --}}
-            <col style="width: 28%;"> 
+            {{-- Kita perlebar kolom label (29%) supaya kata DIAGNOSA muat satu baris --}}
+            <col style="width: 29%;"> 
             <col style="width: 4%;">
             <col style="width: 68%;">
         </colgroup>
