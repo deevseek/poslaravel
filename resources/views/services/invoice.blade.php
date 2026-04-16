@@ -96,7 +96,7 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
     width: 100% !important;
 }
 
-.invoice-container[data-format^="thermal"] .header-logo {
+..invoice-container[data-format^="thermal"] .header-logo {
     float: none !important;
     margin: 0 auto 5px auto !important;
     display: block !important;
@@ -104,6 +104,23 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 
 .invoice-container[data-format^="thermal"] .standard-only { display: none; }
 .invoice-container[data-format^="thermal"] .thermal-only { display: block; }
+
+.invoice-container[data-format^="thermal"] table {
+    width: 100% !important;
+    table-layout: fixed !important;
+}
+
+.invoice-container[data-format^="thermal"] td,
+.invoice-container[data-format^="thermal"] th {
+    min-width: 0 !important;
+    white-space: normal !important;
+    word-break: break-all !important;
+    overflow-wrap: anywhere !important;
+}
+
+.invoice-container[data-format^="thermal"] td:last-child {
+    word-break: break-word !important;
+}
 
 /* Ukuran font disesuaikan untuk 58mm agar teks bold tidak berantakan */
 .invoice-container[data-format="thermal58"] { font-size: 8.5pt; }
