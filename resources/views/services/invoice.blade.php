@@ -226,22 +226,27 @@ td, th { vertical-align: top; padding: 2px 0; min-width: 0; }
 
     <div class="line-dashed"></div>
 
-    {{-- DIAGNOSA & CATATAN --}}
-    <table style="margin-bottom: 10px; table-layout: fixed; width: 100%;">
+   {{-- DIAGNOSA & CATATAN --}}
+    <table style="margin-bottom: 10px; table-layout: fixed; width: 100%; border-collapse: collapse;">
         <colgroup>
-            <col style="width: 25%;"> {{-- Diperlebar agar kata DIAGNOSA tidak terpotong --}}
-            <col style="width: 5%;">
-            <col style="width: 70%;">
+            {{-- Kita perlebar kolom label (28%) supaya kata DIAGNOSA muat satu baris --}}
+            <col style="width: 28%;"> 
+            <col style="width: 4%;">
+            <col style="width: 68%;">
         </colgroup>
         <tr>
-            <td style="vertical-align: top;">DIAGNOSA</td>
-            <td style="vertical-align: top;">:</td>
-            <td style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">{{ $service->diagnosis ?: '-' }}</td>
+            <td style="vertical-align: top; padding-bottom: 2px;">DIAGNOSA</td>
+            <td style="vertical-align: top; padding-bottom: 2px;">:</td>
+            <td style="vertical-align: top; padding-bottom: 2px; white-space: normal; word-wrap: break-word;">
+                {{ $service->diagnosis ?: '-' }}
+            </td>
         </tr>
         <tr>
             <td style="vertical-align: top;">CATATAN</td>
             <td style="vertical-align: top;">:</td>
-            <td style="white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;">{{ $service->notes ?: '-' }}</td>
+            <td style="vertical-align: top; white-space: normal; word-wrap: break-word;">
+                {{ $service->notes ?: '-' }}
+            </td>
         </tr>
     </table>
 
