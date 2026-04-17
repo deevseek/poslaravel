@@ -200,9 +200,15 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             {{-- QR diberi border agar tidak samar --}}
             <img src="{{ $progressQrUrl }}" style="width: 80px; height: 80px; margin: 5px 0; border: 2pt solid #000;">
             <div style="font-size: 8pt;">SCAN CEK STATUS</div>
-            <div class="line-dashed"></div>
-            <div style="font-size: 8pt;">NOTA WAJIB DIBAWA SAAT PENGAMBILAN</div>
-            <div style="margin-top: 10px;">TERIMA KASIH</div>
+            <div class="line-dashed" style="margin-bottom: 10px;"></div>
+            <div class="text-center" style="font-size: 8pt; margin-bottom: 10px; font-weight: bold;">SYARAT & KETENTUAN:</div>
+            <div style="font-size: 7.5pt; margin-bottom: 8px; line-height: 1.4;">
+                <div style="margin-bottom: 5px;">Nota wajib dibawa saat pengambilan barang.</div>
+                <div style="margin-bottom: 5px;">Kerusakan akibat pengecekan/cancel bukan tanggung jawab kami.</div>
+                <div style="margin-bottom: 8px;">Barang tidak diambil > 1 bulan diluar tanggung jawab kami.</div>
+            </div>
+            <div class="line-dashed" style="margin-bottom: 10px;"></div>
+            <div style="margin-top: 10px;" class="text-center">TERIMA KASIH</div>
         </div>
     </div>
 </div>
