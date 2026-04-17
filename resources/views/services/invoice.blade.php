@@ -165,24 +165,11 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <table class="layout-table" style="margin-top: 5px;">
+        <table class="layout-table" style="margin-top: 0;">
             <tr>
-                <td width="55%" style="padding-right: 10px; vertical-align: top;">
-                    <div style="border: 1px solid #000; padding: 8px; font-size: 7pt; line-height: 1.3;">
-                        <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
-                        <div style="margin-bottom: 3px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
-                        <div style="margin-bottom: 3px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
-                        <div style="margin-bottom: 3px;">3. Garansi servis berlaku sesuai keterangan pada invoice (jika dicantumkan).</div>
-                        <div style="margin-bottom: 3px;">4. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
-                        <div style="margin-bottom: 3px;">5. Segala risiko kehilangan data menjadi tanggung jawab pelanggan.</div>
-                        <div style="margin-bottom: 3px;">6. Komplain terkait hasil servis dapat dilakukan maksimal sesuai masa garansi yang diberikan.</div>
-                        <div style="margin-bottom: 3px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
-                    </div>
-                </td>
-                
+                <td width="55%"></td>
                 <td width="45%" style="vertical-align: top;">
                     <div style="border-bottom: 2pt dashed #000; width: 100%; margin-bottom: 5px;"></div>
-                    
                     <table style="width: 100%; font-size: 10pt;">
                         <tr>
                             <td style="text-align: left;">BAYAR:</td>
@@ -197,14 +184,25 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <table class="layout-table" style="margin-top: 15px;">
+        <div style="border: 1px solid #000; padding: 8px; margin-top: 15px; font-size: 7.5pt; line-height: 1.3; width: 100%; box-sizing: border-box;">
+            <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
+            <div style="margin-bottom: 2px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
+            <div style="margin-bottom: 2px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
+            <div style="margin-bottom: 2px;">3. Garansi servis berlaku sesuai keterangan pada invoice (jika dicantumkan).</div>
+            <div style="margin-bottom: 2px;">4. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
+            <div style="margin-bottom: 2px;">5. Segala risiko kehilangan data menjadi tanggung jawab pelanggan.</div>
+            <div style="margin-bottom: 2px;">6. Komplain terkait hasil servis dapat dilakukan maksimal sesuai masa garansi yang diberikan.</div>
+            <div style="margin-bottom: 2px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
+        </div>
+
+        <table class="layout-table" style="margin-top: 20px;">
             <tr>
                 <td width="50%" class="text-center">PENERIMA,<br><br><br><div>({{ Auth::user()->name ?? 'Admin' }})</div></td>
                 <td width="50%" class="text-center">PELANGGAN,<br><br><br><div>({{ strtoupper($service->customer?->name ?? 'KONSUMEN') }})</div></td>
             </tr>
         </table>
 
-        <div class="text-center" style="font-size: 10pt; margin: 15px 0 10px 0;">Terima kasih atas kepercayaan Anda.</div>
+        <div class="text-center" style="font-size: 10pt; margin: 15px 0 5px 0;">Terima kasih atas kepercayaan Anda.</div>
         <div class="text-center" style="font-size: 12pt; font-weight: bold;">{{ $store['name'] }}</div>
     </div>
 
