@@ -209,7 +209,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <div style="margin-bottom: 10px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
         </div>
         <div class="text-center" style="font-size: 10pt; margin-bottom: 10px;">Terima kasih atas kepercayaan Anda.</div>
-        <div class="text-center" style="font-size: 12pt; font-weight: bold;">**Profesional Servis**</div>
+        <div class="text-center" style="font-size: 12pt; font-weight: bold;">{{ $store['name'] }}</div>
     </div>
 
     <div class="format-content thermal-view">
@@ -272,6 +272,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </div>
         <div class="line-dashed" style="margin-bottom: 8px;"></div>
         <div style="margin-top: 8px;" class="text-center" style="font-size: 7pt;">Terima kasih atas kepercayaan Anda.</div>
+        <div style="margin-top: 4px;" class="text-center" style="font-size: 8pt; font-weight: bold;">{{ $store['name'] }}</div>
     </div>
 </div>
 
