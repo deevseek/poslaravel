@@ -172,7 +172,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <div style="border: 1.5pt dashed #000; padding: 8px; margin: 8px 0; font-size: 7pt; line-height: 1.3;">
+        <div style="border: 1px solid #000; padding: 8px; margin: 8px 0; font-size: 7pt; line-height: 1.3;">
             <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
             <div style="margin-bottom: 3px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
             <div style="margin-bottom: 3px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
@@ -260,7 +260,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 10px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }} {{ $warrantyEnd ? '(s/d ' . $warrantyEnd . ')' : '' }}</div>
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
-        <div class="text-center" style="font-size: 7pt; margin-bottom: 8px; font-weight: bold;">SYARAT & KETENTUAN (INVOICE SERVIS)</div>
+        <div class="text-center" style="font-size: 7pt; margin-bottom: 8px; font-weight: bold;">SYARAT & KETENTUAN</div>
         <div style="font-size: 6pt; margin-bottom: 6px; line-height: 1.3;">
             <div style="margin-bottom: 3px;">1. Invoice resmi transaksi servis.</div>
             <div style="margin-bottom: 3px;">2. Pembayaran non-refundable.</div>
