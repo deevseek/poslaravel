@@ -1,121 +1,157 @@
 <x-app-layout :title="'Invoice Service ' . $service->service_number">
 <style>
-/* =================================================
-    PRINT SETUP
-================================================== */
 @media print {
-    @page { margin: 0; }
-    .invoice-container[data-format="standard"] { width: 210mm; }
-    .invoice-container[data-format="thermal80"] { width: 80mm; }
-    .invoice-container[data-format="thermal58"] { width: 58mm; }
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
 
-    body { margin: 0; padding: 0; background: #fff; }
-    body * { visibility: hidden; }
-    .invoice-container, .invoice-container * { visibility: visible; }
+    body {
+        margin: 0;
+        padding: 0;
+        background: #fff;
+    }
+
     .invoice-container {
-        position: absolute;
-        left: 0;
-        top: 0 !important;
+        position: relative;
         width: 100%;
-        padding: 2mm 4mm; 
+        max-width: 210mm;
+        margin: 0 auto;
+        padding: 10mm;
         box-sizing: border-box;
     }
-    .no-print { display: none !important; }
+
+    .no-print {
+        display: none !important;
+    }
 }
 
-/* =================================================
-    DESAIN NOTA
-================================================== */
-.invoice-container {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 10pt;
-    font-weight: bold;
-    line-height: 1.2;
-    color: #000;
-    margin: 0 auto;
+body {
     background: #fff;
 }
 
-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-td, th { vertical-align: top; padding: 2px 0; }
-
-.text-right { text-align: right; }
-.text-center { text-align: center; }
-.line-double { border-bottom: 4px double #000; margin: 5px 0; }
-.line-dashed { border-bottom: 2pt dashed #000; margin: 5px 0; }
-
-/* Kunci agar teks isi Diagnosa/Perbaikan tidak tembus margin */
-.break-content {
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-    white-space: normal !important;
-    display: block; /* Memaksa elemen membungkus teks */
+.invoice-container {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11pt;
+    font-weight: bold;
+    line-height: 1.3;
+    color: #000;
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: 10mm;
+    background: #fff;
 }
 
-/* Kunci agar angka Rp tetap satu baris */
-.price-cell {
-    white-space: nowrap !important;
+table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+td,
+th {
+    vertical-align: top;
+    padding: 2px 0;
+}
+
+.text-right {
     text-align: right;
 }
 
-.header-logo { width: 60px; height: auto; float: left; margin-right: 12px; }
+.text-center {
+    text-align: center;
+}
 
-/* =================================================
-    LOGIKA THERMAL
-================================================== */
-.thermal-only { display: none; }
-.invoice-container[data-format^="thermal"] .standard-only { display: none; }
-.invoice-container[data-format^="thermal"] .thermal-only { display: block; }
-.invoice-container[data-format^="thermal"] .store-identity { text-align: center; }
-.invoice-container[data-format^="thermal"] .header-logo { float: none; margin: 0 auto 5px; display: block; }
-.invoice-container[data-format="thermal58"] { font-size: 8.5pt; }
+.header-logo {
+    width: 70px;
+    height: auto;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+
+.line-solid {
+    border-bottom: 1px solid #000;
+    margin: 8px 0;
+}
+
+.line-dashed {
+    border-bottom: 2px dashed #000;
+    margin: 10px 0;
+}
+
+.price-cell {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.break-content {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+    display: block;
+}
+
+.signature-box {
+    padding-top: 30px;
+}
+
+@media screen {
+    .invoice-container {
+        box-shadow: 0 0 0.5rem rgba(0, 0, 0, 0.08);
+    }
+}
 </style>
 
-<div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
-    <div class="flex gap-2">
-        <button onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">📄 A4</button>
-        <button onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 80mm</button>
-        <button onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 58mm</button>
-    </div>
-    <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded font-bold shadow-lg transition">🖨️ CETAK</button>
-</div>
+<div class="invoice-container">
+    @php
+        $warrantyDays = (int) ($service->warranty_days ?? 0);
+        $warrantyEnd = $warrantyDays > 0 && $transaction->created_at
+            ? $transaction->created_at->copy()->addDays($warrantyDays)->format('d F Y')
+            : null;
+        $paymentMethod = strtoupper(str_replace('-', ' ', (string) ($transaction->payment_method ?? '-')));
+    @endphp
 
-<div class="invoice-container" data-format="standard" id="invoiceBox">
-    {{-- HEADER --}}
     <table>
         <tr>
-            <td class="store-identity">
-                @php $logoPath = $storeLogo ?? ($store['logo'] ?? null); @endphp
-                @if($logoPath) <img src="{{ asset($logoPath) }}" class="header-logo"> @endif
-                <div style="font-size: 13pt;">{{ strtoupper($storeName ?? $store['name']) }}</div>
-                <div style="font-size: 9pt;">{{ $storeAddress ?? $store['address'] ?? 'Nota Transaksi' }}</div>
+            <td style="width: 60%;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    @php $logoPath = $storeLogo ?? ($store['logo'] ?? null); @endphp
+                    @if($logoPath)
+                        <img src="{{ asset($logoPath) }}" class="header-logo" alt="Logo">
+                    @endif
+                    <div>
+                        <div style="font-size: 15pt;">{{ strtoupper($storeName ?? $store['name']) }}</div>
+                        <div style="font-size: 9pt;">{{ $storeAddress ?? $store['address'] ?? '' }}</div>
+                        @if(! empty($store['phone']))
+                            <div style="font-size: 9pt;">{{ $store['phone'] }}</div>
+                        @endif
+                    </div>
+                </div>
             </td>
-            <td width="40%" class="text-right standard-only">
+            <td style="width: 40%; text-align: right; vertical-align: top;">
                 <div style="font-size: 14pt;">INVOICE SERVIS</div>
-                <div style="font-size: 9pt;">
+                <div style="font-size: 9pt; margin-top: 4px;">
                     NO: {{ $transaction->invoice_number }}<br>
-                    TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}
+                    TGL: {{ $transaction->created_at->format('d/m/Y H:i') }}<br>
+                    CUST: {{ strtoupper($service->customer?->name ?? '-') }}
                 </div>
             </td>
         </tr>
     </table>
 
-    <div class="thermal-only text-center" style="margin-top:10px; border-top:2pt dashed #000; padding-top:5px;">
-        <div>SERVICE #{{ $transaction->invoice_number }}</div>
-        <div>CUST: {{ strtoupper($service->customer->name) }}</div>
-    </div>
+    <div class="line-solid"></div>
 
-    <div class="line-double"></div>
+    <div style="font-size: 10pt; margin-bottom: 6px;">METODE: {{ $paymentMethod ?: '-' }}</div>
 
-    {{-- TABEL ITEM --}}
     <table>
         <colgroup>
             <col style="width: 15%;">
-            <col style="width: 45%;">
-            <col style="width: 40%;">
+            <col style="width: 65%;">
+            <col style="width: 20%;">
         </colgroup>
         <thead>
-            <tr style="border-bottom: 2pt dashed #000;">
+            <tr>
                 <th class="text-center">QTY</th>
                 <th style="text-align: left;">DESKRIPSI</th>
                 <th class="text-right">TOTAL</th>
@@ -123,80 +159,83 @@ td, th { vertical-align: top; padding: 2px 0; }
         </thead>
         <tbody>
             @foreach ($transaction->items as $item)
-            <tr>
-                <td class="text-center">{{ $item->quantity }}</td>
-                <td>{{ strtoupper($item->product?->name ?? 'Jasa Service') }}</td>
-                <td class="price-cell">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
-            </tr>
+                <tr>
+                    <td class="text-center">{{ $item->quantity }}</td>
+                    <td>{{ strtoupper($item->product?->name ?? 'Jasa Service') }}</td>
+                    <td class="price-cell">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
+                </tr>
             @endforeach
         </tbody>
     </table>
 
     <div class="line-dashed"></div>
 
-    {{-- DIAGNOSA & PERBAIKAN --}}
-    <table style="width: 100%;">
-        <colgroup>
-            <col style="width: 25%;"> {{-- Label --}}
-            <col style="width: 5%;">  {{-- Titik dua --}}
-            <col style="width: 70%;"> {{-- Isi --}}
-        </colgroup>
+    <table style="width: 100%; margin-top: 6px;">
         <tr>
-            <td>DIAGNOSA</td>
-            <td>:</td>
-            <td><span class="break-content">{{ $service->diagnosis ?: '-' }}</span></td>
-        </tr>
-        <tr>
-            <td>PERBAIKAN</td>
-            <td>:</td>
-            <td><span class="break-content">{{ $service->notes ?: '-' }}</span></td>
+            <td style="width: 55%; vertical-align: top; padding-right: 12px;">
+                <table style="width: 100%; border: 1px solid #000; padding: 8px;">
+                    <tr>
+                        <td style="font-size: 9pt;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</td>
+                    </tr>
+                    @if($warrantyEnd)
+                        <tr>
+                            <td style="font-size: 9pt;">S/D: {{ $warrantyEnd }}</td>
+                        </tr>
+                    @endif
+                </table>
+            </td>
+            <td style="width: 45%; vertical-align: top;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="text-align: left;">SUBTOTAL:</td>
+                        <td class="price-cell">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
+                    </tr>
+                    @if($transaction->discount > 0)
+                        <tr>
+                            <td style="text-align: left;">DISKON:</td>
+                            <td class="price-cell">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
+                    <tr style="font-size: 11pt;">
+                        <td style="text-align: left;">TOTAL:</td>
+                        <td class="price-cell">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                    </tr>
+                </table>
+            </td>
         </tr>
     </table>
 
-    <div class="line-dashed"></div>
-
-    {{-- TOTALS --}}
-    <table>
-        <colgroup>
-            <col style="width: 55%;">
-            <col style="width: 45%;">
-        </colgroup>
-        <tbody>
-            <tr>
-                <td style="text-align: left;">SUBTOTAL:</td>
-                <td class="price-cell">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
-            </tr>
-            @if($transaction->discount > 0)
-            <tr>
-                <td style="text-align: left;">DISKON:</td>
-                <td class="price-cell">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td>
-            </tr>
-            @endif
-            <tr style="font-size: 11pt;">
-                <td style="text-align: left;">TOTAL:</td>
-                <td class="price-cell">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
-            </tr>
-            <tr><td colspan="2" class="line-dashed"></td></tr>
-            <tr>
-                <td style="text-align: left;">BAYAR:</td>
-                <td class="price-cell">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td style="text-align: left;">KEMBALI:</td>
-                <td class="price-cell">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
-            </tr>
-        </tbody>
+    <table style="width: 100%; margin-top: 6px;">
+        <tr>
+            <td style="width: 55%;"></td>
+            <td style="width: 45%;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="text-align: left;">BAYAR:</td>
+                        <td class="price-cell">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">KEMBALI:</td>
+                        <td class="price-cell">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
     </table>
 
-    <div class="thermal-only text-center" style="margin-top:15px; font-size: 9pt; border-top: 2pt dashed #000; padding-top: 10px;">
-        TERIMA KASIH ATAS KEPERCAYAAN ANDA<br>
-        * KLAIM GARANSI WAJIB SERTAKAN NOTA INI *
-    </div>
+    <div class="line-double" style="margin-top: 12px;"></div>
+
+    <table style="width: 100%; margin-top: 18px;">
+        <tr>
+            <td style="width: 50%; text-align: center;">
+                <div>HORMAT KAMI,</div>
+                <div class="signature-box">( ADMIN )</div>
+            </td>
+            <td style="width: 50%; text-align: center;">
+                <div>CUSTOMER,</div>
+                <div class="signature-box">( {{ strtoupper($service->customer?->name ?? 'KONSUMEN') }} )</div>
+            </td>
+        </tr>
+    </table>
 </div>
-
-<script>
-function setFormat(format) {
-    document.getElementById('invoiceBox').setAttribute('data-format', format);
-}
-</script>
 </x-app-layout>
