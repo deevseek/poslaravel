@@ -92,25 +92,25 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table">
             <tr>
                 <td width="65%">
-    <div style="display: flex; align-items: flex-start;">
-        @if($store['logo'])
-            <div style="flex-shrink: 0; margin-right: 15px;">
-                <img src="{{ asset($store['logo']) }}" style="width: 80px; height: 80px; object-fit: contain;">
-            </div>
-        @endif
-        
-        <div style="flex-grow: 1;">
-            <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
-                {{ $store['name'] }}
-            </div>
-            
-            <div style="font-size: 10pt; line-height: 1.3;">
-                <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
-                <div style="display: block;">Telp/WA: {{ $store['phone'] }}</div>
-            </div>
-        </div>
-    </div>
-</td>
+                    <div style="display: flex; align-items: flex-start;">
+                        @if($store['logo'])
+                            <div style="flex-shrink: 0; margin-right: 15px;">
+                                <img src="{{ asset($store['logo']) }}" style="width: 80px; height: 80px; object-fit: contain;">
+                            </div>
+                        @endif
+                        
+                        <div style="flex-grow: 1;">
+                            <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
+                                {{ $store['name'] }}
+                            </div>
+                            
+                            <div style="font-size: 10pt; line-height: 1.3;">
+                                <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
+                                <div style="display: block;">Telp/WA: {{ $store['phone'] }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </td>
                 <td width="35%" class="text-right">
                     <div style="font-size: 14pt; margin-bottom: 2px;">INVOICE SERVIS</div>
                     <table style="width: 100%; font-size: 10pt;">
@@ -253,8 +253,13 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <div class="line-dashed" style="margin: 10px 0;"></div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</div>
-        <div class="text-center" style="font-size: 7pt; font-weight: bold;">SYARAT & KETENTUAN</div>
-        <div style="font-size: 6pt; text-align: left;">1. Pembayaran non-refundable. 2. Garansi tdk berlaku jatuh/air/kesalahan.</div>
+        
+        <div class="text-center" style="font-size: 8pt; font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
+        <div style="font-size: 7pt; text-align: left; line-height: 1.3;">
+            <div style="margin-bottom: 2px;">1. Pembayaran yang telah dilakukan tidak dapat dikembalikan.</div>
+            <div style="margin-bottom: 2px;">2. Garansi tidak berlaku jika rusak akibat jatuh, air, atau kelistrikan.</div>
+            <div>3. Pelanggan menyetujui ketentuan ini.</div>
+        </div>
         <div class="line-dashed" style="margin: 10px 0;"></div>
         <div class="text-center" style="font-size: 8pt; font-weight: bold;">{{ $store['name'] }}</div>
     </div>
