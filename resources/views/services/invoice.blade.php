@@ -111,6 +111,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </table>
 
         <div class="line-double"></div>
+        <div class="line-dashed"></div>
 
         <table class="layout-table" style="margin-top: 0; font-size: 10pt;">
             <thead>
@@ -163,6 +164,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 </td>
             </tr>
         </table>
+
+        <div class="line-dashed"></div>
 
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
