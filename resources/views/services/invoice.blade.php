@@ -61,7 +61,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 .line-dashed { border-bottom: 2pt dashed #000; margin: 0; }
 .line-double { border-bottom: 2pt double #000; margin: 12px 0; }
 
-.header-logo { width: 45px; height: 45px; object-fit: contain; float: left; margin-right: 8px; }
+/* UKURAN LOGO DIBESARKAN */
+.header-logo { width: 70px; height: 70px; object-fit: contain; float: left; margin-right: 12px; }
 .dots-fill { border-bottom: 1.5pt dashed #000; display: block; width: 100%; height: 12px; margin-bottom: 4px; }
 </style>
 
@@ -91,16 +92,16 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     <div class="format-content standard-view">
         <table class="layout-table">
             <tr>
-                <td width="60%">
+                <td width="65%">
                     @if($store['logo'])
                         <img src="{{ asset($store['logo']) }}" class="header-logo">
                     @endif
-                    <div class="uppercase" style="font-size: 12pt">{{ $store['name'] }}</div>
-                    <div style="font-size: 9pt;">{{ $store['address'] }}<br>Telp/WA: {{ $store['phone'] }}</div>
+                    <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 4px;">{{ $store['name'] }}</div>
+                    <div style="font-size: 11pt; line-height: 1.3;">{{ $store['address'] }}<br>Telp/WA: {{ $store['phone'] }}</div>
                 </td>
-                <td width="40%" class="text-right">
+                <td width="35%" class="text-right">
                     <div style="font-size: 14pt; margin-bottom: 2px;">INVOICE SERVIS</div>
-                    <table style="width: 100%; font-size: 9pt;">
+                    <table style="width: 100%; font-size: 10pt;">
                         <tr><td class="text-right">No:</td><td class="text-right">{{ $transaction->invoice_number }}</td></tr>
                         <tr><td class="text-right">Tgl:</td><td class="text-right">{{ $transaction->created_at->format('d/m/Y H:i') }}</td></tr>
                         <tr><td class="text-right">Cust:</td><td class="text-right">{{ strtoupper($service->customer?->name ?? '-') }}</td></tr>
@@ -184,29 +185,32 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <div style="border: 1px solid #000; padding: 8px; margin-top: 15px; font-size: 7.5pt; line-height: 1.3; width: 100%; box-sizing: border-box;">
-            <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
-            <div style="margin-bottom: 2px;">1. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
-            <div style="margin-bottom: 2px;">2. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
-            <div style="margin-bottom: 2px;">3. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
+        <div style="border: 1px solid #000; padding: 8px; margin-top: 8px; font-size: 7.5pt; line-height: 1.3; width: 100%; box-sizing: border-box;">
+            <div class="text-center" style="font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
+            <div style="margin-bottom: 1px;">1. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
+            <div style="margin-bottom: 1px;">2. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
+            <div style="margin-bottom: 1px;">3. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
         </div>
 
-        <table class="layout-table" style="margin-top: 20px;">
+        <table class="layout-table" style="margin-top: 15px;">
             <tr>
                 <td width="50%" class="text-center">PENERIMA,<br><br><br><div>({{ Auth::user()->name ?? 'Admin' }})</div></td>
                 <td width="50%" class="text-center">PELANGGAN,<br><br><br><div>({{ strtoupper($service->customer?->name ?? 'KONSUMEN') }})</div></td>
             </tr>
         </table>
 
-        <div class="text-center" style="font-size: 10pt; margin: 15px 0 5px 0;">Terima kasih atas kepercayaan Anda.</div>
+        <div class="text-center" style="font-size: 10pt; margin: 10px 0 5px 0;">Terima kasih atas kepercayaan Anda.</div>
         <div class="text-center" style="font-size: 12pt; font-weight: bold;">{{ $store['name'] }}</div>
     </div>
 
     <div class="format-content thermal-view">
         <div class="text-center">
-            <div class="uppercase" style="font-size: 11pt; margin-bottom: 4px;">{{ $store['name'] }}</div>
-            <div style="font-size: 8pt; margin-bottom: 2px;">{{ $store['address'] }}</div>
-            <div style="font-size: 8pt; margin-bottom: 8px;">WA: {{ $store['phone'] }}</div>
+            @if($store['logo'])
+                <img src="{{ asset($store['logo']) }}" style="width: 50px; height: 50px; margin-bottom: 5px;">
+            @endif
+            <div class="uppercase" style="font-size: 12pt; margin-bottom: 4px;">{{ $store['name'] }}</div>
+            <div style="font-size: 9pt; margin-bottom: 2px;">{{ $store['address'] }}</div>
+            <div style="font-size: 9pt; margin-bottom: 8px;">WA: {{ $store['phone'] }}</div>
             <div class="line-dashed" style="margin-bottom: 8px;"></div>
             <div style="font-size: 11pt; margin-bottom: 4px;">INVOICE SERVIS</div>
             <div style="margin-bottom: 8px;">#{{ $transaction->invoice_number }}</div>
