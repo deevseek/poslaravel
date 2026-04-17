@@ -179,16 +179,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <div style="margin-bottom: 3px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
                     </div>
                 </td>
+                
                 <td width="45%" style="vertical-align: top;">
-                     <div style="border-bottom: 2pt dashed #000; width: 100%; margin-top: 0px;"></div>
-                </td>
-            </tr>
-        </table>
-
-        <table class="layout-table" style="margin-top: 5px;">
-            <tr>
-                <td width="55%"></td>
-                <td width="45%">
+                    <div style="border-bottom: 2pt dashed #000; width: 100%; margin-bottom: 5px;"></div>
+                    
                     <table style="width: 100%; font-size: 10pt;">
                         <tr>
                             <td style="text-align: left;">BAYAR:</td>
@@ -240,9 +234,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         @foreach ($transaction->items as $item)
             <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 6px; padding: 4px 0;">
-                <span>{{ $item->quantity }}x {{ strtoupper(
-                    Illuminate\Support\Str::limit($item->product?->name ?? 'Jasa Service', 20)
-                ) }}</span>
+                <span>{{ $item->quantity }}x {{ strtoupper(Illuminate\Support\Str::limit($item->product?->name ?? 'Jasa Service', 20)) }}</span>
                 <span>Rp {{ number_format($item->total, 0, ',', '.') }}</span>
             </div>
         @endforeach
