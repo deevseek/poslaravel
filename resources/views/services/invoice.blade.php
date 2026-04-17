@@ -23,6 +23,25 @@
         box-sizing: border-box;
     }
     .no-print { display: none !important; }
+
+    /* =================================================
+       KUNCI PERBAIKAN LOGO TENGAH UNTUK THERMAL
+    ================================================== */
+    /* Saat cetak thermal, matikan float dan buat logo rata tengah */
+    .print-container[data-format="thermal80"] .header-logo,
+    .print-container[data-format="thermal58"] .header-logo {
+        float: none !important;    /* Matikan float left */
+        display: block !important; /* Buat jadi block agar margin auto bekerja */
+        margin: 0 auto 5px auto !important; /* Rata tengah (kiri-kanan auto) */
+        text-align: center;
+    }
+    
+    /* Pastikan kontainer teks di thermal juga rata tengah */
+    .print-container[data-format="thermal80"] .thermal-header-text,
+    .print-container[data-format="thermal58"] .thermal-header-text {
+        text-align: center !important;
+        width: 100%;
+    }
 }
 
 /* =================================================
@@ -61,8 +80,14 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 .line-dashed { border-bottom: 2pt dashed #000; margin: 0; }
 .line-double { border-bottom: 2pt double #000; margin: 12px 0; }
 
-/* LOGO DIBESARKAN */
-.header-logo { width: 75px; height: 75px; object-fit: contain; float: left; margin-right: 12px; }
+/* CSS Global untuk Logo (digunakan A4) */
+.header-logo { 
+    width: 75px; 
+    height: 75px; 
+    object-fit: contain; 
+    float: left; /* Ini yang buat A4 rapi, tapi ngerusak Thermal */
+    margin-right: 12px; 
+}
 </style>
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
@@ -95,7 +120,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <div style="display: flex; align-items: flex-start;">
                         @if($store['logo'])
                             <div style="flex-shrink: 0; margin-right: 15px;">
-                                <img src="{{ asset($store['logo']) }}" style="width: 80px; height: 80px; object-fit: contain;">
+                                <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 80px; height: 80px;">
                             </div>
                         @endif
                         
@@ -216,9 +241,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     </div>
 
     <div class="format-content thermal-view">
-        <div class="text-center">
+        <div class="text-center thermal-header-text">
             @if($store['logo'])
-                <img src="{{ asset($store['logo']) }}" style="width: 50px; height: 50px; margin-bottom: 5px;">
+                <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 50px; height: 50px;">
             @endif
             <div class="uppercase" style="font-size: 12pt; margin-bottom: 4px;">{{ $store['name'] }}</div>
             <div style="font-size: 9pt; margin-bottom: 8px;">{{ $store['address'] }}<br>WA: {{ $store['phone'] }}</div>
@@ -260,6 +285,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <div style="margin-bottom: 2px;">2. Garansi tidak berlaku jika rusak akibat jatuh, air, atau kelistrikan.</div>
             <div>3. Pelanggan menyetujui ketentuan ini.</div>
         </div>
+
         <div class="line-dashed" style="margin: 10px 0;"></div>
         <div class="text-center" style="font-size: 8pt; font-weight: bold;">{{ $store['name'] }}</div>
     </div>
