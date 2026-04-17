@@ -172,7 +172,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <div style="border: 1px solid #000; padding: 8px; margin: 8px 0; font-size: 7pt; line-height: 1.3;">
+        <div style="border-left: 2px solid #000; padding: 8px; padding-left: 10px; margin: 8px 0; font-size: 7pt; line-height: 1.3;">
             <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
             <div style="margin-bottom: 3px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
             <div style="margin-bottom: 3px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
