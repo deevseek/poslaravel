@@ -92,15 +92,25 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table">
             <tr>
                 <td width="65%">
-                    @if($store['logo'])
-                        <img src="{{ asset($store['logo']) }}" class="header-logo">
-                    @endif
-                    <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 4px;">{{ $store['name'] }}</div>
-                    <div style="font-size: 11pt; line-height: 1.4;">
-                        {{ $store['address'] }}<br>
-                        Telp/WA: {{ $store['phone'] }}
-                    </div>
-                </td>
+    <div style="display: flex; align-items: flex-start;">
+        @if($store['logo'])
+            <div style="flex-shrink: 0; margin-right: 15px;">
+                <img src="{{ asset($store['logo']) }}" style="width: 80px; height: 80px; object-fit: contain;">
+            </div>
+        @endif
+        
+        <div style="flex-grow: 1;">
+            <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
+                {{ $store['name'] }}
+            </div>
+            
+            <div style="font-size: 10pt; line-height: 1.3;">
+                <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
+                <div style="display: block;">Telp/WA: {{ $store['phone'] }}</div>
+            </div>
+        </div>
+    </div>
+</td>
                 <td width="35%" class="text-right">
                     <div style="font-size: 14pt; margin-bottom: 2px;">INVOICE SERVIS</div>
                     <table style="width: 100%; font-size: 10pt;">
