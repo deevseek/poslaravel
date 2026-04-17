@@ -91,7 +91,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 </style>
 
 {{-- TOMBOL CETAK & PEMILIH FORMAT --}}
-<div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
+<div class="no-print p-4 bg-gray-800 text-white shadow-xl">
     <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
         <div class="flex gap-2">
             <button id="format-standard" onclick="switchFormat('standard')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition"> Default / A4</button>
