@@ -165,7 +165,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <div class="line-dashed"></div>
+        <table class="layout-table" style="margin-top: 0;">
+            <tr>
+                <td width="55%"></td>
+                <td width="45%" style="border-bottom: 2pt dashed #000;"></td>
+            </tr>
+        </table>
 
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
