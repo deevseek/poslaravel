@@ -58,8 +58,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 .text-center { text-align: center; }
 .text-right { text-align: right; }
 
-.line-dashed { border-bottom: 2pt dashed #000; margin: 5px 0; }
-.line-double { border-bottom: 4pt double #000; margin: 5px 0; }
+.line-dashed { border-bottom: 2pt dashed #000; margin: 10px 0; }
+.line-double { border-bottom: 2pt double #000; margin: 12px 0; }
 
 .header-logo { width: 45px; height: 45px; object-fit: contain; float: left; margin-right: 8px; }
 .dots-fill { border-bottom: 1.5pt dashed #000; display: block; width: 100%; height: 12px; margin-bottom: 4px; }
