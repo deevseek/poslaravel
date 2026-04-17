@@ -58,7 +58,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 .text-center { text-align: center; }
 .text-right { text-align: right; }
 
-.line-dashed { border-bottom: 2pt dashed #000; margin: 10px 0; }
+.line-dashed { border-bottom: 2pt dashed #000; margin: 6px 0; }
 .line-double { border-bottom: 2pt double #000; margin: 12px 0; }
 
 .header-logo { width: 45px; height: 45px; object-fit: contain; float: left; margin-right: 8px; }
@@ -111,9 +111,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </table>
 
         <div class="line-double"></div>
-        <div class="line-dashed"></div>
 
-        <table class="layout-table" style="margin-top: 5px; font-size: 10pt;">
+        <table class="layout-table" style="margin-top: 8px; font-size: 10pt;">
             <thead>
                 <tr style="border-bottom: 2pt dashed #000;">
                     <th style="width: 15%;" class="text-center">QTY</th>
