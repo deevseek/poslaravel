@@ -200,30 +200,30 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
     <div class="format-content thermal-view">
         <div class="text-center">
-            <div class="uppercase" style="font-size: 11pt">{{ $store['name'] }}</div>
-            <div style="font-size: 8pt;">{{ $store['address'] }}</div>
-            <div style="font-size: 8pt;">WA: {{ $store['phone'] }}</div>
-            <div class="line-dashed"></div>
-            <div style="font-size: 11pt;">INVOICE SERVIS</div>
-            <div>#{{ $transaction->invoice_number }}</div>
-            <div class="line-double"></div>
+            <div class="uppercase" style="font-size: 11pt; margin-bottom: 4px;">{{ $store['name'] }}</div>
+            <div style="font-size: 8pt; margin-bottom: 2px;">{{ $store['address'] }}</div>
+            <div style="font-size: 8pt; margin-bottom: 8px;">WA: {{ $store['phone'] }}</div>
+            <div class="line-dashed" style="margin-bottom: 8px;"></div>
+            <div style="font-size: 11pt; margin-bottom: 4px;">INVOICE SERVIS</div>
+            <div style="margin-bottom: 8px;">#{{ $transaction->invoice_number }}</div>
+            <div class="line-double" style="margin-bottom: 10px;"></div>
         </div>
 
-        <table class="layout-table" style="font-size: 9pt;">
+        <table class="layout-table" style="font-size: 9pt; margin-bottom: 10px;">
             <colgroup>
                 <col style="width: 30%;">
                 <col style="width: 5%;">
                 <col style="width: 65%;">
             </colgroup>
-            <tr><td>TGL</td><td>:</td><td>{{ $transaction->created_at->format('d/m/y H:i') }}</td></tr>
-            <tr><td>CUST</td><td>:</td><td>{{ strtoupper($service->customer?->name ?? '-') }}</td></tr>
+            <tr style="margin-bottom: 4px;"><td style="padding-bottom: 4px;">TGL</td><td style="padding-bottom: 4px;">:</td><td style="padding-bottom: 4px;">{{ $transaction->created_at->format('d/m/y H:i') }}</td></tr>
+            <tr style="margin-bottom: 4px;"><td style="padding-bottom: 4px;">CUST</td><td style="padding-bottom: 4px;">:</td><td style="padding-bottom: 4px;">{{ strtoupper($service->customer?->name ?? '-') }}</td></tr>
             <tr><td>METODE</td><td>:</td><td>{{ $paymentMethod ?: '-' }}</td></tr>
         </table>
 
-        <div class="line-dashed"></div>
+        <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
         @foreach ($transaction->items as $item)
-            <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 2px;">
+            <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 6px; padding: 4px 0;">
                 <span>{{ $item->quantity }}x {{ strtoupper(
                     Illuminate\Support\Str::limit($item->product?->name ?? 'Jasa Service', 20)
                 ) }}</span>
@@ -231,23 +231,23 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </div>
         @endforeach
 
-        <div class="line-dashed"></div>
+        <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
-        <table class="layout-table" style="font-size: 9pt;">
-            <tr><td>SUBTOTAL</td><td class="text-right">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td></tr>
+        <table class="layout-table" style="font-size: 9pt; margin-bottom: 10px;">
+            <tr style="padding-bottom: 4px;"><td style="padding-bottom: 6px;">SUBTOTAL</td><td class="text-right" style="padding-bottom: 6px;">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td></tr>
             @if($transaction->discount > 0)
-                <tr><td>DISKON</td><td class="text-right">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td></tr>
+                <tr style="padding-bottom: 4px;"><td style="padding-bottom: 6px;">DISKON</td><td class="text-right" style="padding-bottom: 6px;">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td></tr>
             @endif
-            <tr style="font-size: 10pt;"><td>TOTAL</td><td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td></tr>
-            <tr><td>BAYAR</td><td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
+            <tr style="padding-bottom: 4px; font-size: 10pt;"><td style="padding-bottom: 6px;">TOTAL</td><td class="text-right" style="padding-bottom: 6px;">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td></tr>
+            <tr style="padding-bottom: 4px;"><td style="padding-bottom: 6px;">BAYAR</td><td class="text-right" style="padding-bottom: 6px;">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
             <tr><td>KEMBALI</td><td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td></tr>
         </table>
 
-        <div class="line-dashed"></div>
-        <div class="text-center" style="font-size: 8pt;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }} {{ $warrantyEnd ? '(s/d ' . $warrantyEnd . ')' : '' }}</div>
-        <div class="line-dashed"></div>
-        <div class="text-center" style="font-size: 8pt;">NOTA INI WAJIB DIBAWA SAAT PENGAMBILAN</div>
-        <div style="margin-top: 6px;" class="text-center">TERIMA KASIH ATAS KEPERCAYAAN ANDA</div>
+        <div class="line-dashed" style="margin-bottom: 10px;"></div>
+        <div class="text-center" style="font-size: 8pt; margin-bottom: 10px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }} {{ $warrantyEnd ? '(s/d ' . $warrantyEnd . ')' : '' }}</div>
+        <div class="line-dashed" style="margin-bottom: 10px;"></div>
+        <div class="text-center" style="font-size: 8pt; margin-bottom: 12px;">NOTA INI WAJIB DIBAWA SAAT PENGAMBILAN</div>
+        <div style="margin-top: 12px;" class="text-center">TERIMA KASIH ATAS KEPERCAYAAN ANDA</div>
     </div>
 </div>
 
