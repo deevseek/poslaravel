@@ -165,23 +165,25 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <table class="layout-table" style="margin-top: 0;">
+        <table class="layout-table" style="margin-top: 5px;">
             <tr>
-                <td width="55%"></td>
-                <td width="45%" style="border-bottom: 2pt dashed #000;"></td>
+                <td width="55%" style="padding-right: 10px; vertical-align: top;">
+                    <div style="border: 1px solid #000; padding: 8px; font-size: 7pt; line-height: 1.3;">
+                        <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
+                        <div style="margin-bottom: 3px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
+                        <div style="margin-bottom: 3px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
+                        <div style="margin-bottom: 3px;">3. Garansi servis berlaku sesuai keterangan pada invoice (jika dicantumkan).</div>
+                        <div style="margin-bottom: 3px;">4. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
+                        <div style="margin-bottom: 3px;">5. Segala risiko kehilangan data menjadi tanggung jawab pelanggan.</div>
+                        <div style="margin-bottom: 3px;">6. Komplain terkait hasil servis dapat dilakukan maksimal sesuai masa garansi yang diberikan.</div>
+                        <div style="margin-bottom: 3px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
+                    </div>
+                </td>
+                <td width="45%" style="vertical-align: top;">
+                     <div style="border-bottom: 2pt dashed #000; width: 100%; margin-top: 0px;"></div>
+                </td>
             </tr>
         </table>
-
-        <div style="border: 1px solid #000; padding: 8px; margin: 8px 0; font-size: 7pt; line-height: 1.3;">
-            <div class="text-center" style="font-weight: bold; margin-bottom: 6px;">SYARAT & KETENTUAN</div>
-            <div style="margin-bottom: 3px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
-            <div style="margin-bottom: 3px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
-            <div style="margin-bottom: 3px;">3. Garansi servis berlaku sesuai keterangan pada invoice (jika dicantumkan).</div>
-            <div style="margin-bottom: 3px;">4. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
-            <div style="margin-bottom: 3px;">5. Segala risiko kehilangan data menjadi tanggung jawab pelanggan.</div>
-            <div style="margin-bottom: 3px;">6. Komplain terkait hasil servis dapat dilakukan maksimal sesuai masa garansi yang diberikan.</div>
-            <div style="margin-bottom: 3px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
-        </div>
 
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
