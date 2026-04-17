@@ -262,9 +262,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
         @foreach ($transaction->items as $item)
-            <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 6px;">
-                <span>{{ $item->quantity }}x {{ strtoupper(Illuminate\Support\Str::limit($item->product?->name ?? 'Jasa Service', 20)) }}</span>
-                <span>Rp {{ number_format($item->total, 0, ',', '.') }}</span>
+            <div style="margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 2px;">
+                    <span style="font-weight: bold;">{{ $item->quantity }}x</span>
+                    <span style="text-align: right;">Rp {{ number_format($item->total, 0, ',', '.') }}</span>
+                </div>
+                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->product?->name ?? 'Jasa Service') }}</div>
             </div>
         @endforeach
 
