@@ -272,7 +272,6 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </div>
         <div class="line-dashed" style="margin-bottom: 8px;"></div>
         <div style="margin-top: 8px;" class="text-center" style="font-size: 7pt;">Terima kasih atas kepercayaan Anda.</div>
-        <div style="margin-top: 4px;" class="text-center" style="font-size: 8pt; font-weight: bold;">**Profesional Servis**</div>
     </div>
 </div>
 
