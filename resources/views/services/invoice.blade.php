@@ -196,6 +196,20 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <td width="50%" class="text-center">PELANGGAN,<br><br><br><div>({{ strtoupper($service->customer?->name ?? 'KONSUMEN') }})</div></td>
             </tr>
         </table>
+
+        <div class="line-double" style="margin-top: 20px;"></div>
+        <div class="text-center" style="font-size: 10pt; margin: 10px 0; font-weight: bold;">SYARAT & KETENTUAN (INVOICE SERVIS)</div>
+        <div style="font-size: 8pt; line-height: 1.4; margin-bottom: 15px;">
+            <div style="margin-bottom: 5px;">1. Invoice ini merupakan bukti resmi atas transaksi servis yang telah dilakukan.</div>
+            <div style="margin-bottom: 5px;">2. Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).</div>
+            <div style="margin-bottom: 5px;">3. Garansi servis berlaku sesuai keterangan pada invoice (jika dicantumkan).</div>
+            <div style="margin-bottom: 5px;">4. Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.</div>
+            <div style="margin-bottom: 5px;">5. Segala risiko kehilangan data menjadi tanggung jawab pelanggan.</div>
+            <div style="margin-bottom: 5px;">6. Komplain terkait hasil servis dapat dilakukan maksimal sesuai masa garansi yang diberikan.</div>
+            <div style="margin-bottom: 10px;">7. Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.</div>
+        </div>
+        <div class="text-center" style="font-size: 10pt; margin-bottom: 10px;">Terima kasih atas kepercayaan Anda.</div>
+        <div class="text-center" style="font-size: 12pt; font-weight: bold;">**Profesional Servis**</div>
     </div>
 
     <div class="format-content thermal-view">
@@ -246,8 +260,19 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 10px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }} {{ $warrantyEnd ? '(s/d ' . $warrantyEnd . ')' : '' }}</div>
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
-        <div class="text-center" style="font-size: 8pt; margin-bottom: 12px;">NOTA INI WAJIB DIBAWA SAAT PENGAMBILAN</div>
-        <div style="margin-top: 12px;" class="text-center">TERIMA KASIH ATAS KEPERCAYAAN ANDA</div>
+        <div class="text-center" style="font-size: 7pt; margin-bottom: 8px; font-weight: bold;">SYARAT & KETENTUAN (INVOICE SERVIS)</div>
+        <div style="font-size: 6pt; margin-bottom: 6px; line-height: 1.3;">
+            <div style="margin-bottom: 3px;">1. Invoice resmi transaksi servis.</div>
+            <div style="margin-bottom: 3px;">2. Pembayaran non-refundable.</div>
+            <div style="margin-bottom: 3px;">3. Garansi sesuai keterangan.</div>
+            <div style="margin-bottom: 3px;">4. Garansi tdk berlaku utk jatuh/air/listrik/kesalahan.</div>
+            <div style="margin-bottom: 3px;">5. Risiko hilang data tggj pelanggan.</div>
+            <div style="margin-bottom: 3px;">6. Komplain maks masa garansi.</div>
+            <div style="margin-bottom: 6px;">7. Diterima invoice = setuju ketentuan.</div>
+        </div>
+        <div class="line-dashed" style="margin-bottom: 8px;"></div>
+        <div style="margin-top: 8px;" class="text-center" style="font-size: 7pt;">Terima kasih atas kepercayaan Anda.</div>
+        <div style="margin-top: 4px;" class="text-center" style="font-size: 8pt; font-weight: bold;">**Profesional Servis**</div>
     </div>
 </div>
 
