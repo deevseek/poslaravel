@@ -62,8 +62,8 @@
 
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
-.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 9.5pt; }
-.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
+.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
+.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 9pt; font-weight: bolder; }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.layout-table td, table.layout-table th,
