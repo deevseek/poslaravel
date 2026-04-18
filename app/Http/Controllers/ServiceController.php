@@ -910,9 +910,14 @@ class ServiceController extends Controller
             $totalHpp = 0;
             $totalWarrantyHpp = 0;
             $session = CashSession::active()->latest('opened_at')->first();
+            $deposit = (float) $service->deposit;
 
             $maxAttempts = 5;
             $attempt = 0;
+
+            $paidAmount = $paymentMethod === 'debt'
+                ? max(0, $deposit)
+                : max(0, $subtotal - $deposit);
 
             do {
                 $attempt++;
@@ -927,7 +932,7 @@ class ServiceController extends Controller
                         'tax_amount' => $taxAmount,
                         'total' => $subtotal,
                         'payment_method' => $paymentMethod,
-                        'paid_amount' => $paymentMethod === 'debt' ? 0 : $subtotal,
+                        'paid_amount' => $paidAmount,
                         'change_amount' => 0,
                     ]);
 
@@ -1012,19 +1017,40 @@ class ServiceController extends Controller
             }
 
             if ($paymentMethod !== 'debt') {
-                Finance::create([
-                    'cash_session_id' => $session?->id,
-                    'reference_type' => 'service',
-                    'reference_id' => $service->id,
-                    'type' => 'income',
-                    'category' => 'Penjualan',
-                    'nominal' => $subtotal,
-                    'note' => 'Pembayaran Service - ' . $transaction->invoice_number,
-                    'recorded_at' => $transaction->created_at->toDateString(),
-                    'impact_cash' => true,
-                    'source' => 'service',
-                    'created_by' => auth()->id(),
-                ]);
+                // Jika ada deposit, catat sebagai income terpisah
+                if ($deposit > 0) {
+                    Finance::create([
+                        'cash_session_id' => $session?->id,
+                        'reference_type' => 'service',
+                        'reference_id' => $service->id,
+                        'type' => 'income',
+                        'category' => 'DP Service',
+                        'nominal' => $deposit,
+                        'note' => 'DP Service - ' . $transaction->invoice_number,
+                        'recorded_at' => $transaction->created_at->toDateString(),
+                        'impact_cash' => true,
+                        'source' => 'service',
+                        'created_by' => auth()->id(),
+                    ]);
+                }
+
+                // Pembayaran sisa (total - deposit)
+                $remainingPayment = $subtotal - $deposit;
+                if ($remainingPayment > 0) {
+                    Finance::create([
+                        'cash_session_id' => $session?->id,
+                        'reference_type' => 'service',
+                        'reference_id' => $service->id,
+                        'type' => 'income',
+                        'category' => 'Penjualan',
+                        'nominal' => $remainingPayment,
+                        'note' => 'Pembayaran Service - ' . $transaction->invoice_number,
+                        'recorded_at' => $transaction->created_at->toDateString(),
+                        'impact_cash' => true,
+                        'source' => 'service',
+                        'created_by' => auth()->id(),
+                    ]);
+                }
 
                 $cashAccount = CashAccount::query()->firstOrCreate(
                     ['name' => 'Kas Toko'],
@@ -1032,13 +1058,36 @@ class ServiceController extends Controller
                 );
                 $cashAccount->increment('balance', $subtotal);
             } else {
+                if ($deposit > 0) {
+                    Finance::create([
+                        'cash_session_id' => $session?->id,
+                        'reference_type' => 'service',
+                        'reference_id' => $service->id,
+                        'type' => 'income',
+                        'category' => 'DP Service',
+                        'nominal' => $deposit,
+                        'note' => 'DP Service - ' . $transaction->invoice_number,
+                        'recorded_at' => $transaction->created_at->toDateString(),
+                        'impact_cash' => true,
+                        'source' => 'service',
+                        'created_by' => auth()->id(),
+                    ]);
+
+                    $cashAccount = CashAccount::query()->firstOrCreate(
+                        ['name' => 'Kas Toko'],
+                        ['balance' => 0]
+                    );
+                    $cashAccount->increment('balance', $deposit);
+                }
+
+                $debtAmount = max(0, $subtotal - $deposit);
                 Finance::create([
                     'cash_session_id' => $session?->id,
                     'reference_type' => 'service',
                     'reference_id' => $service->id,
                     'type' => 'income',
                     'category' => 'Hutang',
-                    'nominal' => $subtotal,
+                    'nominal' => $debtAmount,
                     'note' => 'Piutang Service - ' . $transaction->invoice_number,
                     'recorded_at' => $transaction->created_at->toDateString(),
                     'impact_cash' => false,
