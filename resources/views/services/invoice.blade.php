@@ -174,7 +174,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
-                <td colspan="2" style="margin-bottom: 10px;">
+                <td width="50%" style="padding-right: 5px; margin-bottom: 10px;">
                     <table style="width: 100%; border: 1px solid #000; padding: 8px;">
                         <tr><td style="font-size: 9pt;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</td></tr>
                         @if($warrantyEnd)
@@ -182,22 +182,25 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         @endif
                     </table>
                 </td>
+                <td width="50%"></td>
             </tr>
             <tr>
-                <td colspan="2" style="margin-top: 5px;">
+                <td width="50%" style="padding-right: 5px; margin-top: 5px;">
                     <table style="width: 100%; border: 1px solid #000; padding: 8px;">
                         <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
                         <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
                     </table>
                 </td>
+                <td width="50%"></td>
             </tr>
             <tr>
-                <td colspan="2" style="margin-top: 5px;">
+                <td width="50%" style="padding-right: 5px; margin-top: 5px;">
                     <table style="width: 100%; border: 1px solid #000; padding: 8px;">
                         <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
                         <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
                     </table>
                 </td>
+                <td width="50%"></td>
             </tr>
         </table>
 
