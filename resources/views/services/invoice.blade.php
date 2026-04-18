@@ -272,20 +272,6 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
-        <div style="margin-bottom: 10px;">
-            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
-                <tr><td style="font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
-                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
-            </table>
-        </div>
-
-        <div style="margin-bottom: 10px;">
-            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
-                <tr><td style="font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
-                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
-            </table>
-        </div>
-
         @foreach ($transaction->items as $item)
             <div style="margin-bottom: 8px;">
                 <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 2px;">
@@ -306,6 +292,20 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <div class="line-dashed" style="margin: 10px 0;"></div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</div>
+
+        <div style="margin-bottom: 10px;">
+            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
+                <tr><td style="font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
+                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
+            </table>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
+                <tr><td style="font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
+                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
+            </table>
+        </div>
         
         <div class="text-center" style="font-size: 8pt; font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
         <div style="font-size: 7pt; text-align: left; line-height: 1.3;">
