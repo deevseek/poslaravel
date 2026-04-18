@@ -182,34 +182,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         @endif
                     </table>
                 </td>
-                <td width="50%"></td>
-            </tr>
-            <tr>
-                <td width="50%" style="padding-right: 5px; margin-top: 5px;">
-                    <table style="width: 100%; border: 1px solid #000; padding: 8px;">
-                        <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
-                        <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
-                    </table>
-                </td>
-                <td width="50%"></td>
-            </tr>
-            <tr>
-                <td width="50%" style="padding-right: 5px; margin-top: 5px;">
-                    <table style="width: 100%; border: 1px solid #000; padding: 8px;">
-                        <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
-                        <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
-                    </table>
-                </td>
-                <td width="50%"></td>
-            </tr>
-        </table>
-
-        <table class="layout-table" style="margin-top: 5px;">
-            <tr>
-                <td width="55%" style="padding-right: 10px; vertical-align: top;">
-                </td>
-                <td width="45%" style="vertical-align: top;">
-                    <table style="width: 100%; font-size: 10pt;">
+                <td width="50%" style="padding-left: 5px; vertical-align: top;">
+                    <table style="width: 100%; font-size: 9pt;">
                         <tr>
                             <td style="text-align: left;">SUBTOTAL:</td>
                             <td class="text-right">Rp {{ number_format($transaction->subtotal, 0, ',', '.') }}</td>
@@ -220,21 +194,22 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                                 <td class="text-right">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td>
                             </tr>
                         @endif
-                        <tr style="font-size: 11pt;">
+                        <tr style="font-size: 10pt; font-weight: bold;">
                             <td style="text-align: left;">TOTAL:</td>
                             <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                         </tr>
                     </table>
                 </td>
             </tr>
-        </table>
-
-        <table class="layout-table" style="margin-top: 0;">
             <tr>
-                <td width="55%"></td>
-                <td width="45%" style="vertical-align: top;">
-                    <div style="border-bottom: 2pt dashed #000; width: 100%; margin-bottom: 5px;"></div>
-                    <table style="width: 100%; font-size: 10pt;">
+                <td width="50%" style="padding-right: 5px; margin-top: 5px;">
+                    <table style="width: 100%; border: 1px solid #000; padding: 8px;">
+                        <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
+                        <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
+                    </table>
+                </td>
+                <td width="50%" style="padding-left: 5px; margin-top: 5px; vertical-align: top;">
+                    <table style="width: 100%; font-size: 9pt;">
                         <tr>
                             <td style="text-align: left;">BAYAR:</td>
                             <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
@@ -245,6 +220,15 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         </tr>
                     </table>
                 </td>
+            </tr>
+            <tr>
+                <td width="50%" style="padding-right: 5px; margin-top: 5px;">
+                    <table style="width: 100%; border: 1px solid #000; padding: 8px;">
+                        <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
+                        <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
+                    </table>
+                </td>
+                <td width="50%"></td>
             </tr>
         </table>
 
