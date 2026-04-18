@@ -194,6 +194,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                                 <td class="text-right">-Rp {{ number_format($transaction->discount, 0, ',', '.') }}</td>
                             </tr>
                         @endif
+                        @if($service->deposit > 0)
+                            <tr>
+                                <td style="text-align: left;">DP/UANG MUKA:</td>
+                                <td class="text-right">-Rp {{ number_format($service->deposit, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
                         <tr style="font-size: 10pt; font-weight: bold;">
                             <td style="text-align: left;">TOTAL:</td>
                             <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
@@ -211,6 +217,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 </td>
                 <td width="50%" style="padding-left: 5px; margin-top: 5px; vertical-align: top;">
                     <table style="width: 100%; font-size: 9pt;">
+                        @if($service->deposit > 0)
+                            <tr>
+                                <td style="text-align: left;">DP/UANG MUKA:</td>
+                                <td class="text-right">Rp {{ number_format($service->deposit, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
                         <tr>
                             <td style="text-align: left;">BAYAR:</td>
                             <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
@@ -286,6 +298,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <table class="layout-table" style="font-size: 9pt;">
             <tr><td>TOTAL</td><td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td></tr>
+            @if($service->deposit > 0)
+                <tr><td>DP/UANG MUKA</td><td class="text-right">Rp {{ number_format($service->deposit, 0, ',', '.') }}</td></tr>
+            @endif
             <tr><td>BAYAR</td><td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
             <tr><td>KEMBALI</td><td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td></tr>
         </table>
