@@ -313,6 +313,11 @@
                                             @csrf
                                             <button type="submit" class="text-sm font-semibold text-red-600 hover:text-red-900 transition">Reset DB</button>
                                         </form>
+                                        <form action="{{ route('tenants.destroy', $tenant) }}" method="POST" data-confirm="Hapus tenant ini secara permanen? Database tenant akan dihapus dan tidak dapat dikembalikan.">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-sm font-semibold text-red-700 hover:text-red-900 transition">Hapus</button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
