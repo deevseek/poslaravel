@@ -199,6 +199,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                             <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                         </tr>
                     </table>
+                    <div class="line-dashed" style="margin-bottom: 5px; margin-top: 5px;"></div>
                 </td>
             </tr>
             <tr>
