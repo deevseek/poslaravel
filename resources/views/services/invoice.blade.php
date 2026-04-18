@@ -148,17 +148,6 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
-        <table class="layout-table" style="margin-top: 5px; font-size: 10pt;">
-            <tr>
-                <td width="20%" style="font-weight: bold;">Diagnosa:</td>
-                <td>{{ strtoupper($service->diagnosis ?? '-') }}</td>
-            </tr>
-            <tr>
-                <td width="20%" style="font-weight: bold;">Keterangan:</td>
-                <td>{{ strtoupper($service->notes ?? '-') }}</td>
-            </tr>
-        </table>
-
         <div class="line-double"></div>
         <div class="line-dashed"></div>
 
@@ -185,13 +174,36 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
-                <td width="55%" style="padding-right: 10px; vertical-align: top;">
+                <td colspan="2" style="margin-bottom: 10px;">
                     <table style="width: 100%; border: 1px solid #000; padding: 8px;">
                         <tr><td style="font-size: 9pt;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</td></tr>
                         @if($warrantyEnd)
                             <tr><td style="font-size: 9pt;">S/D: {{ $warrantyEnd }}</td></tr>
                         @endif
                     </table>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="margin-top: 5px;">
+                    <table style="width: 100%; border: 1px solid #000; padding: 8px;">
+                        <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
+                        <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="margin-top: 5px;">
+                    <table style="width: 100%; border: 1px solid #000; padding: 8px;">
+                        <tr><td style="font-size: 9pt; font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
+                        <tr><td style="font-size: 9pt; word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <table class="layout-table" style="margin-top: 5px;">
+            <tr>
+                <td width="55%" style="padding-right: 10px; vertical-align: top;">
                 </td>
                 <td width="45%" style="vertical-align: top;">
                     <table style="width: 100%; font-size: 10pt;">
@@ -267,12 +279,24 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table" style="font-size: 9pt; margin-bottom: 10px;">
             <tr style="margin-bottom: 4px;"><td width="30%">TGL</td><td width="5%">:</td><td>{{ $transaction->created_at->format('d/m/y H:i') }}</td></tr>
             <tr style="margin-bottom: 4px;"><td>CUST</td><td>:</td><td>{{ strtoupper($service->customer?->name ?? '-') }}</td></tr>
-            <tr style="margin-bottom: 4px;"><td>DIAG</td><td>:</td><td>{{ strtoupper($service->diagnosis ?? '-') }}</td></tr>
-            <tr><td>NOTE</td><td>:</td><td>{{ strtoupper($service->notes ?? '-') }}</td></tr>
-            <tr><td>METODE</td><td>:</td><td>{{ $paymentMethod ?: '-' }}</td></tr>
+            <tr style="margin-bottom: 4px;"><td>METODE</td><td>:</td><td>{{ $paymentMethod ?: '-' }}</td></tr>
         </table>
 
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
+
+        <div style="margin-bottom: 10px;">
+            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
+                <tr><td style="font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
+                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
+            </table>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
+                <tr><td style="font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
+                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
+            </table>
+        </div>
 
         @foreach ($transaction->items as $item)
             <div style="margin-bottom: 8px;">
