@@ -441,6 +441,12 @@ class PosController extends Controller
 
     public function receipt(Transaction $transaction, TransactionWhatsAppNotification $whatsAppNotification)
     {
+        $service = Service::where('transaction_id', $transaction->id)->first();
+
+        if ($service) {
+            return redirect()->route('services.invoice', $service);
+        }
+
         $transaction->load(['items.product', 'customer']);
 
         $store = $this->storeProfile();
