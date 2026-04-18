@@ -357,18 +357,17 @@ class TenantController extends Controller
         $databaseName = $tenant->database_name;
 
         try {
+            // Hapus record tenant dari database central terlebih dahulu
+            $tenant->delete();
+
             // Hapus database tenant jika ada
             if ($databaseName) {
                 $centralConnection = config('tenancy.central_connection', 'mysql');
                 $connection = DB::connection($centralConnection);
-                $schema = $connection->getSchemaBuilder();
 
                 // Drop database tenant
                 $connection->statement("DROP DATABASE IF EXISTS `{$databaseName}`");
             }
-
-            // Hapus record tenant dari database central
-            $tenant->delete();
 
         } catch (Throwable $e) {
             report($e);
@@ -441,16 +440,22 @@ class TenantController extends Controller
 
         try {
             foreach ($activeTenants as $tenant) {
-                config(["database.connections.{$tenantConnection}.database" => $tenant->database_name]);
-                DB::purge($tenantConnection);
+                try {
+                    config(["database.connections.{$tenantConnection}.database" => $tenant->database_name]);
+                    DB::purge($tenantConnection);
 
-                $exists = DB::connection($tenantConnection)
-                    ->table('users')
-                    ->where('id', $userId)
-                    ->exists();
+                    $exists = DB::connection($tenantConnection)
+                        ->table('users')
+                        ->where('id', $userId)
+                        ->exists();
 
-                if ($exists) {
-                    $matchedTenants->push($tenant);
+                    if ($exists) {
+                        $matchedTenants->push($tenant);
+                    }
+                } catch (Throwable $e) {
+                    // Skip tenant jika database tidak tersedia
+                    report($e);
+                    continue;
                 }
             }
         } finally {
