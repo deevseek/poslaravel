@@ -312,7 +312,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::middleware(['central.domain', 'feature:tenants', 'can:tenant.manage'])->group(function () {
         Route::resource('tenants', TenantController::class)
-            ->only(['index', 'create', 'store', 'edit', 'update']);
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
         Route::post('tenants/sync-migrations', [TenantController::class, 'syncMigrations'])
             ->name('tenants.sync-migrations');
         Route::post('tenants/sync-roles', [TenantController::class, 'syncRoles'])
