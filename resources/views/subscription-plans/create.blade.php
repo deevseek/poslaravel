@@ -50,8 +50,13 @@
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700" for="billing_cycle">Siklus Tagihan</label>
-                    <input type="text" id="billing_cycle" name="billing_cycle" value="{{ old('billing_cycle') }}" required
-                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" placeholder="bulanan, tahunan">
+                    <select id="billing_cycle" name="billing_cycle" required
+                        class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                        <option value="">Pilih siklus</option>
+                        @foreach ($billingCycles as $cycleValue => $cycleLabel)
+                            <option value="{{ $cycleValue }}" @selected(old('billing_cycle') === $cycleValue)>{{ $cycleLabel }}</option>
+                        @endforeach
+                    </select>
                     @error('billing_cycle')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
