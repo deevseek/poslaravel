@@ -13,6 +13,7 @@ use App\Tenancy\Support\TenantManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -139,9 +140,20 @@ class TenantProvisioningService
             'tenant_id' => $tenant->id,
             'plan_id' => $plan->id,
             'start_date' => now(),
-            'end_date' => now()->addMonth(),
+            'end_date' => $this->calculateSubscriptionEndDate(now(), (string) $plan->billing_cycle),
             'status' => 'active',
         ]);
+    }
+
+    protected function calculateSubscriptionEndDate(Carbon $startDate, string $billingCycle): Carbon
+    {
+        $cycle = strtolower(trim($billingCycle));
+
+        return match (true) {
+            str_contains($cycle, 'tahun'), str_contains($cycle, 'year'), str_contains($cycle, 'annual') => $startDate->copy()->addYear(),
+            str_contains($cycle, 'minggu'), str_contains($cycle, 'week') => $startDate->copy()->addWeek(),
+            default => $startDate->copy()->addMonth(),
+        };
     }
 
     protected function makeDatabaseName(string $subdomain, string $centralConnection): string
