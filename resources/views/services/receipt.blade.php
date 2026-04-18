@@ -26,6 +26,20 @@
         box-sizing: border-box;
     }
     .no-print { display: none !important; }
+
+    .print-container[data-format="thermal80"] .header-logo,
+    .print-container[data-format="thermal58"] .header-logo {
+        float: none !important;
+        display: block !important;
+        margin: 0 auto 5px auto !important;
+        text-align: center;
+    }
+
+    .print-container[data-format="thermal80"] .thermal-header-text,
+    .print-container[data-format="thermal58"] .thermal-header-text {
+        text-align: center !important;
+        width: 100%;
+    }
 }
 
 /* =================================================
@@ -68,7 +82,13 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 .line-dashed { border-bottom: 2pt dashed #000; margin: 5px 0; }
 .line-double { border-bottom: 4pt double #000; margin: 5px 0; }
 
-.header-logo { width: 45px; height: 45px; object-fit: contain; float: left; margin-right: 8px; }
+.header-logo { 
+    width: 75px; 
+    height: 75px; 
+    object-fit: contain; 
+    float: left; 
+    margin-right: 12px; 
+}
 .dots-fill { border-bottom: 1.5pt dashed #000; display: block; width: 100%; height: 12px; margin-bottom: 4px; }
 </style>
 
@@ -97,11 +117,20 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table">
             <tr>
                 <td width="65%">
-                    @if($store['logo'])
-                        <img src="{{ asset($store['logo']) }}" class="header-logo">
-                    @endif
-                    <div class="uppercase" style="font-size: 12pt">{{ $store['name'] }}</div>
-                    <div style="font-size: 9pt;">{{ $store['address'] }}<br>Telp/WA: {{ $store['phone'] }}</div>
+                    <div style="display: flex; align-items: flex-start;">
+                        @if($store['logo'])
+                            <div style="flex-shrink: 0; margin-right: 15px;">
+                                <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 80px; height: 80px;">
+                            </div>
+                        @endif
+                        <div style="flex-grow: 1;">
+                            <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">{{ $store['name'] }}</div>
+                            <div style="font-size: 10pt; line-height: 1.3;">
+                                <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
+                                <div style="display: block;">Telp/WA: {{ $store['phone'] }}</div>
+                            </div>
+                        </div>
+                    </div>
                 </td>
                 <td width="35%" class="text-right">
                     <div style="font-size: 14pt; margin-bottom: 2px;">TANDA TERIMA SERVIS</div>
@@ -170,7 +199,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         VIEW 2: THERMAL (80mm & 58mm) - BOLD OPTIMIZED
     ================================================== --}}
     <div class="format-content thermal-view">
-        <div class="text-center">
+        <div class="text-center thermal-header-text">
+            @if($store['logo'])
+                <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 50px; height: 50px;">
+            @endif
             <div class="uppercase" style="font-size: 11pt">{{ $store['name'] }}</div>
             <div style="font-size: 8pt;">{{ $store['address'] }}</div>
             <div style="font-size: 8pt;">WA: {{ $store['phone'] }}</div>
