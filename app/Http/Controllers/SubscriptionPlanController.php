@@ -22,8 +22,9 @@ class SubscriptionPlanController extends Controller
     public function create(): View
     {
         $featureOptions = config('modules.subscription_features', []);
+        $billingCycles = SubscriptionPlan::billingCycleOptions();
 
-        return view('subscription-plans.create', compact('featureOptions'));
+        return view('subscription-plans.create', compact('featureOptions', 'billingCycles'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -36,7 +37,7 @@ class SubscriptionPlanController extends Controller
             'code' => ['required', 'string', 'max:50', 'unique:subscription_plans,code'],
             'price' => ['required', 'numeric', 'min:0'],
             'discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'billing_cycle' => ['required', 'string', 'max:50'],
+            'billing_cycle' => ['required', Rule::in(SubscriptionPlan::billingCycleValidValues())],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', Rule::in($featureValues)],
         ]);
@@ -48,7 +49,7 @@ class SubscriptionPlanController extends Controller
             'code' => $validated['code'],
             'price' => $validated['price'],
             'discount_percentage' => $validated['discount_percentage'] ?? 0,
-            'billing_cycle' => $validated['billing_cycle'],
+            'billing_cycle' => SubscriptionPlan::normalizeBillingCycle((string) $validated['billing_cycle']),
             'features' => $features ?: null,
         ]);
 
@@ -60,8 +61,10 @@ class SubscriptionPlanController extends Controller
     {
         $featureOptions = config('modules.subscription_features', []);
         $selectedFeatures = $this->resolveSelectedFeatures($subscriptionPlan->features ?? [], $featureOptions);
+        $billingCycles = SubscriptionPlan::billingCycleOptions();
+        $selectedBillingCycle = old('billing_cycle', SubscriptionPlan::normalizeBillingCycle((string) $subscriptionPlan->billing_cycle));
 
-        return view('subscription-plans.edit', compact('subscriptionPlan', 'featureOptions', 'selectedFeatures'));
+        return view('subscription-plans.edit', compact('subscriptionPlan', 'featureOptions', 'selectedFeatures', 'billingCycles', 'selectedBillingCycle'));
     }
 
     public function update(Request $request, SubscriptionPlan $subscriptionPlan): RedirectResponse
@@ -74,7 +77,7 @@ class SubscriptionPlanController extends Controller
             'code' => ['required', 'string', 'max:50', Rule::unique('subscription_plans', 'code')->ignore($subscriptionPlan->id)],
             'price' => ['required', 'numeric', 'min:0'],
             'discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'billing_cycle' => ['required', 'string', 'max:50'],
+            'billing_cycle' => ['required', Rule::in(SubscriptionPlan::billingCycleValidValues())],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', Rule::in($featureValues)],
         ]);
@@ -86,7 +89,7 @@ class SubscriptionPlanController extends Controller
             'code' => $validated['code'],
             'price' => $validated['price'],
             'discount_percentage' => $validated['discount_percentage'] ?? 0,
-            'billing_cycle' => $validated['billing_cycle'],
+            'billing_cycle' => SubscriptionPlan::normalizeBillingCycle((string) $validated['billing_cycle']),
             'features' => $features ?: null,
         ]);
 
