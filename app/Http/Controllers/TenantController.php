@@ -248,54 +248,6 @@ class TenantController extends Controller
             $adminUser = User::on($tenantConnection)
                 ->when($ownerRoleId, fn ($query) => $query->whereHas('roles', fn ($roleQuery) => $roleQuery->where('roles.id', $ownerRoleId)))
                 ->orderBy('id')
-                ->first();
-
-            if (! $adminUser) {
-                $adminUser = User::on($tenantConnection)->create([
-                    'name' => "Admin {$tenant->name}",
-                    'email' => $resetEmail,
-                    'password' => 'admin123',
-                ]);
-
-                if ($ownerRoleId) {
-                    $adminUser->roles()->attach($ownerRoleId);
-                }
-
-                $adminUserCreated = true;
-            }
-
-            $emailSuffix = null;
-            while (User::on($tenantConnection)
-                ->where('email', $resetEmail)
-                ->where('id', '!=', $adminUser->id)
-                ->exists()) {
-                $emailSuffix = $emailSuffix === null ? "owner{$adminUser->id}" : "{$emailSuffix}1";
-                $resetEmail = "{$tenant->subdomain}+{$emailSuffix}@{$defaultDomain}";
-            }
-
-            $adminUser->forceFill([
-                'email' => $resetEmail,
-                'password' => 'admin123',
-            ])->save();
-        } catch (Throwable $e) {
-            report($e);
-
-            return redirect()
-                ->route('tenants.index')
-                ->withErrors(['general' => 'Gagal mereset username/password tenant. Silakan coba lagi.']);
-        } finally {
-            config(['database.default' => $previousDefaultConnection]);
-            config(["database.connections.{$tenantConnection}.database" => $previousTenantDatabase]);
-            DB::purge($tenantConnection);
-            DB::reconnect($previousDefaultConnection);
-        }
-
-        return redirect()
-            ->route('tenants.index')
-            ->with('success', $adminUserCreated
-                ? "User admin tenant tidak ditemukan, akun baru dibuat dengan username {$resetEmail} dan password admin123."
-                : "Username tenant direset ke {$resetEmail} dan password menjadi admin123.");
-    }
 
     public function authLogsFeed(Request $request): JsonResponse
     {
@@ -349,6 +301,38 @@ class TenantController extends Controller
                 ];
             })->all(),
         ]);
+    }
+
+    public function destroy(Tenant $tenant): RedirectResponse
+    {
+        $tenantName = $tenant->name;
+        $databaseName = $tenant->database_name;
+
+        try {
+            // Hapus database tenant jika ada
+            if ($databaseName) {
+                $centralConnection = config('tenancy.central_connection', 'mysql');
+                $connection = DB::connection($centralConnection);
+                $schema = $connection->getSchemaBuilder();
+
+                // Drop database tenant
+                $connection->statement("DROP DATABASE IF EXISTS `{$databaseName}`");
+            }
+
+            // Hapus record tenant dari database central
+            $tenant->delete();
+
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('tenants.index')
+                ->withErrors(['general' => 'Gagal menghapus tenant. Silakan coba lagi.']);
+        }
+
+        return redirect()
+            ->route('tenants.index')
+            ->with('success', "Tenant '{$tenantName}' berhasil dihapus beserta database-nya.");
     }
 
     protected function syncSubscription(Tenant $tenant, array $validated): void
