@@ -148,6 +148,17 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </tr>
         </table>
 
+        <table class="layout-table" style="margin-top: 5px; font-size: 10pt;">
+            <tr>
+                <td width="20%" style="font-weight: bold;">Diagnosa:</td>
+                <td>{{ strtoupper($service->diagnosis ?? '-') }}</td>
+            </tr>
+            <tr>
+                <td width="20%" style="font-weight: bold;">Keterangan:</td>
+                <td>{{ strtoupper($service->notes ?? '-') }}</td>
+            </tr>
+        </table>
+
         <div class="line-double"></div>
         <div class="line-dashed"></div>
 
@@ -256,6 +267,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table" style="font-size: 9pt; margin-bottom: 10px;">
             <tr style="margin-bottom: 4px;"><td width="30%">TGL</td><td width="5%">:</td><td>{{ $transaction->created_at->format('d/m/y H:i') }}</td></tr>
             <tr style="margin-bottom: 4px;"><td>CUST</td><td>:</td><td>{{ strtoupper($service->customer?->name ?? '-') }}</td></tr>
+            <tr style="margin-bottom: 4px;"><td>DIAG</td><td>:</td><td>{{ strtoupper($service->diagnosis ?? '-') }}</td></tr>
+            <tr><td>NOTE</td><td>:</td><td>{{ strtoupper($service->notes ?? '-') }}</td></tr>
             <tr><td>METODE</td><td>:</td><td>{{ $paymentMethod ?: '-' }}</td></tr>
         </table>
 
