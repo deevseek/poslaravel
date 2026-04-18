@@ -7,6 +7,9 @@ use App\Models\User;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\Tenant;
+use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Models\TenantAuthLog;
+use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\TenantProvisioningService;
 use App\Tenancy\Support\TenantManager;
 use Carbon\Carbon;
@@ -18,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\JsonResponse;
-use App\Tenancy\Models\TenantAuthLog;
 use Illuminate\View\View;
 use Throwable;
 
@@ -357,7 +359,13 @@ class TenantController extends Controller
         $databaseName = $tenant->database_name;
 
         try {
-            // Hapus record tenant dari database central terlebih dahulu
+            // Hapus semua record terkait tenant terlebih dahulu
+            Subscription::where('tenant_id', $tenant->id)->delete();
+            TenantRegistration::where('tenant_id', $tenant->id)->delete();
+            TenantAuthLog::where('tenant_id', $tenant->id)->delete();
+            TenantSubscriptionPayment::where('tenant_id', $tenant->id)->delete();
+
+            // Hapus record tenant dari database central
             $tenant->delete();
 
             // Hapus database tenant jika ada
