@@ -199,100 +199,10 @@
                     @enderror
                 </div>
 
-                <div class="rounded-lg border border-gray-200 p-4">
-                    <h3 class="text-base font-semibold text-gray-900">Desain Dokumen (Editor Word-like)</h3>
-                    <p class="mt-1 text-xs text-gray-500">
-                        Gunakan toolbar untuk format teks seperti Microsoft Word. Placeholder yang didukung:
-                        <code>{{ '{' }}{store_name}{{ '}' }}</code>,
-                        <code>{{ '{' }}{store_address}{{ '}' }}</code>,
-                        <code>{{ '{' }}{store_phone}{{ '}' }}</code>,
-                        <code>{{ '{' }}{invoice_number}{{ '}' }}</code>,
-                        <code>{{ '{' }}{items_table}{{ '}' }}</code>,
-                        <code>{{ '{' }}{customer_name}{{ '}' }}</code>,
-                        <code>{{ '{' }}{service_number}{{ '}' }}</code>,
-                        <code>{{ '{' }}{progress_url}{{ '}' }}</code>,
-                        <code>{{ '{' }}{progress_qr_url}{{ '}' }}</code>.
-                        Biarkan editor kosong (atau klik tombol <strong>Kembalikan ke Bawaan Aplikasi</strong>) lalu simpan untuk memakai desain bawaan aplikasi.
-                    </p>
-
-                    @php
-                        $templateFields = [
-                            App\Models\Setting::POS_INVOICE_TEMPLATE_HTML => 'Invoice (POS)',
-                            App\Models\Setting::SERVICE_INVOICE_TEMPLATE_HTML => 'Invoice Service',
-                            App\Models\Setting::SERVICE_RECEIPT_TEMPLATE_HTML => 'Tanda Terima Service',
-                        ];
-                    @endphp
-
-                    <div class="mt-4 space-y-5">
-                        @foreach ($templateFields as $field => $label)
-                            @php
-                                $currentTemplateValue = old($field, $settings[$field] ?? '');
-                            @endphp
-                            <div>
-                                <label class="mb-2 block text-sm font-medium text-gray-700">{{ $label }}</label>
-                                <div class="flex flex-wrap gap-2 rounded-t-lg border border-gray-300 bg-gray-50 p-2">
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="bold"><b>B</b></button>
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs italic" data-target="editor-{{ $field }}" data-command="italic">I</button>
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs underline" data-target="editor-{{ $field }}" data-command="underline">U</button>
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="insertUnorderedList">• List</button>
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyLeft">Kiri</button>
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyCenter">Tengah</button>
-                                    <button type="button" class="editor-btn rounded border px-2 py-1 text-xs" data-target="editor-{{ $field }}" data-command="justifyRight">Kanan</button>
-                                    <button type="button" class="reset-template-btn ml-auto rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100" data-field="{{ $field }}">
-                                        Kembalikan ke Bawaan Aplikasi
-                                    </button>
-                                </div>
-                                <div id="editor-{{ $field }}" class="template-editor min-h-[220px] rounded-b-lg border border-t-0 border-gray-300 p-3" contenteditable="true">{!! $currentTemplateValue !!}</div>
-                                <textarea name="{{ $field }}" id="input-{{ $field }}" class="hidden">{{ $currentTemplateValue }}</textarea>
-                                @error($field)
-                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-
                 <div class="flex justify-end">
                     <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
                 </div>
             </form>
         </div>
     </div>
-
-    <script>
-        document.querySelectorAll('.editor-btn').forEach((button) => {
-            button.addEventListener('click', () => {
-                const targetId = button.dataset.target;
-                const command = button.dataset.command;
-                const editor = document.getElementById(targetId);
-                if (!editor || !command) return;
-                editor.focus();
-                document.execCommand(command, false, null);
-            });
-        });
-
-        document.querySelectorAll('.reset-template-btn').forEach((button) => {
-            button.addEventListener('click', () => {
-                const field = button.dataset.field;
-                const editor = document.getElementById(`editor-${field}`);
-                const input = document.getElementById(`input-${field}`);
-                if (!editor) return;
-
-                editor.innerHTML = '';
-                if (input) {
-                    input.value = '';
-                }
-            });
-        });
-
-        const form = document.querySelector('form[action="{{ route('settings.update') }}"]');
-        form?.addEventListener('submit', () => {
-            document.querySelectorAll('.template-editor').forEach((editor) => {
-                const input = document.getElementById(editor.id.replace('editor-', 'input-'));
-                if (input) {
-                    input.value = editor.innerHTML;
-                }
-            });
-        });
-    </script>
 </x-app-layout>
