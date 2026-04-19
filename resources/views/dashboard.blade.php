@@ -1,10 +1,8 @@
 <x-app-layout title="Dashboard">
 @php
-    use App\Models\Setting;
-
     $formatCurrency = fn($v) => 'Rp ' . number_format((float)$v,0,',','.');
     $firstName = explode(' ', trim(auth()->user()?->name ?? 'User'))[0] ?? 'User';
-    $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+    $storeName = \App\Models\Setting::getValue(\App\Models\Setting::STORE_NAME, config('app.name'));
     $quickMenus = [
         ['label' => 'Point of Sales', 'icon' => 'fa-cart-shopping', 'route' => 'pos.index', 'color' => 'from-indigo-500 to-blue-600'],
         ['label' => 'Services', 'icon' => 'fa-screwdriver-wrench', 'route' => 'services.index', 'color' => 'from-blue-500 to-cyan-500'],
