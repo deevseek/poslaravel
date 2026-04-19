@@ -4,7 +4,7 @@
             <div class="flex items-center gap-3">
                 <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-lg text-white shadow">🧾</div>
                 <div>
-                    <h1 class="text-3xl font-bold leading-tight text-slate-800 lg:text-2xl lg:font-semibold">POS Android</h1>
+                    <h1 class="text-3xl font-bold leading-tight text-slate-800 lg:text-2xl lg:font-semibold">POS</h1>
                     <p class="text-sm text-slate-500 lg:text-gray-600">Point of Sale System</p>
                 </div>
             </div>
