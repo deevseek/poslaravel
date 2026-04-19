@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
-use App\Support\DocumentTemplate;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Support\TenantManager;
@@ -29,9 +28,6 @@ class SettingController extends Controller
             Setting::STORE_LONGITUDE,
             Setting::GOOGLE_REVIEW_URL,
             Setting::POS_DEFAULT_PPN_RATE,
-            Setting::POS_INVOICE_TEMPLATE_HTML,
-            Setting::SERVICE_INVOICE_TEMPLATE_HTML,
-            Setting::SERVICE_RECEIPT_TEMPLATE_HTML,
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
@@ -75,9 +71,6 @@ class SettingController extends Controller
             Setting::STORE_LONGITUDE,
             Setting::GOOGLE_REVIEW_URL,
             Setting::POS_DEFAULT_PPN_RATE,
-            Setting::POS_INVOICE_TEMPLATE_HTML,
-            Setting::SERVICE_INVOICE_TEMPLATE_HTML,
-            Setting::SERVICE_RECEIPT_TEMPLATE_HTML,
         ])->pluck('value', 'key');
 
         $logoPath = $current[Setting::STORE_LOGO_PATH] ?? '';
@@ -102,18 +95,6 @@ class SettingController extends Controller
             Setting::STORE_LONGITUDE => $request->input(Setting::STORE_LONGITUDE, $current[Setting::STORE_LONGITUDE] ?? null),
             Setting::GOOGLE_REVIEW_URL => $request->input(Setting::GOOGLE_REVIEW_URL, $current[Setting::GOOGLE_REVIEW_URL] ?? null),
             Setting::POS_DEFAULT_PPN_RATE => $request->input(Setting::POS_DEFAULT_PPN_RATE, $current[Setting::POS_DEFAULT_PPN_RATE] ?? 0),
-            Setting::POS_INVOICE_TEMPLATE_HTML => $request->input(
-                Setting::POS_INVOICE_TEMPLATE_HTML,
-                $current[Setting::POS_INVOICE_TEMPLATE_HTML] ?? ''
-            ),
-            Setting::SERVICE_INVOICE_TEMPLATE_HTML => $request->input(
-                Setting::SERVICE_INVOICE_TEMPLATE_HTML,
-                $current[Setting::SERVICE_INVOICE_TEMPLATE_HTML] ?? ''
-            ),
-            Setting::SERVICE_RECEIPT_TEMPLATE_HTML => $request->input(
-                Setting::SERVICE_RECEIPT_TEMPLATE_HTML,
-                $current[Setting::SERVICE_RECEIPT_TEMPLATE_HTML] ?? ''
-            ),
         ];
 
         $validated = validator($payload, [
@@ -128,18 +109,9 @@ class SettingController extends Controller
             Setting::STORE_LONGITUDE => ['nullable', 'numeric', 'between:-180,180'],
             Setting::GOOGLE_REVIEW_URL => ['nullable', 'url', 'max:255'],
             Setting::POS_DEFAULT_PPN_RATE => ['required', 'numeric', 'min:0', 'max:100'],
-            Setting::POS_INVOICE_TEMPLATE_HTML => ['nullable', 'string'],
-            Setting::SERVICE_INVOICE_TEMPLATE_HTML => ['nullable', 'string'],
-            Setting::SERVICE_RECEIPT_TEMPLATE_HTML => ['nullable', 'string'],
         ])->validate();
 
         foreach ($validated as $key => $value) {
-            if ($this->shouldUseLegacyDesign($key, $value)) {
-                Setting::query()->where('key', $key)->delete();
-
-                continue;
-            }
-
             Setting::setValue($key, $value);
         }
 
@@ -257,29 +229,5 @@ class SettingController extends Controller
     protected function isClosedMidtransStatus(?string $status): bool
     {
         return in_array(Str::lower((string) $status), ['expire', 'expired', 'cancel', 'deny', 'failure'], true);
-    }
-
-    protected function shouldUseLegacyDesign(string $key, mixed $value): bool
-    {
-        if (! in_array($key, [
-            Setting::POS_INVOICE_TEMPLATE_HTML,
-            Setting::SERVICE_INVOICE_TEMPLATE_HTML,
-            Setting::SERVICE_RECEIPT_TEMPLATE_HTML,
-        ], true)) {
-            return false;
-        }
-
-        $normalized = trim((string) $value);
-        if ($normalized === '') {
-            return true;
-        }
-
-        $defaultTemplates = [
-            Setting::POS_INVOICE_TEMPLATE_HTML => DocumentTemplate::defaultPosInvoiceTemplate(),
-            Setting::SERVICE_INVOICE_TEMPLATE_HTML => DocumentTemplate::defaultServiceInvoiceTemplate(),
-            Setting::SERVICE_RECEIPT_TEMPLATE_HTML => DocumentTemplate::defaultServiceReceiptTemplate(),
-        ];
-
-        return $normalized === trim($defaultTemplates[$key] ?? '');
     }
 }
