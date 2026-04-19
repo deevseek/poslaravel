@@ -342,4 +342,55 @@
     .app-sidebar .space-y-1 > div > a {
         min-height: 2.9rem;
     }
+
+    .mobile-landscape-only {
+        display: none;
+    }
+}
+
+@media (max-width: 932px) and (orientation: landscape) {
+    .mobile-dashboard {
+        padding-bottom: 4.5rem;
+    }
+
+    .mobile-dashboard .rounded-b-\[2rem\] {
+        padding-bottom: 0.9rem;
+    }
+
+    .mobile-dashboard .rounded-b-\[2rem\] .mt-5 {
+        margin-top: 0.6rem;
+    }
+
+    .mobile-dashboard .rounded-b-\[2rem\] .mt-3 {
+        margin-top: 0.5rem;
+    }
+
+    .mobile-dashboard-menus {
+        float: left;
+        width: 49%;
+        padding-right: 0.45rem;
+    }
+
+    .mobile-dashboard-content {
+        display: grid;
+        float: left;
+        width: 51%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+        padding-left: 0.45rem;
+    }
+
+    .mobile-dashboard-content::after {
+        clear: both;
+        content: '';
+        display: block;
+    }
+
+    .mobile-dashboard-card {
+        height: 100%;
+    }
+
+    .mobile-landscape-only {
+        display: block;
+    }
 }

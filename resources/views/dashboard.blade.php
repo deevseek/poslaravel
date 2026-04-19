@@ -21,7 +21,7 @@
 
 <div class="space-y-8">
     <div class="-m-4 md:hidden">
-        <div class="min-h-screen bg-slate-100 pb-20">
+        <div class="mobile-dashboard min-h-screen bg-slate-100 pb-20">
             <div class="rounded-b-[2rem] bg-gradient-to-br from-slate-950 via-blue-900 to-indigo-900 px-4 pb-5 pt-4 text-white shadow-xl">
                 <div class="flex items-center justify-between">
                     <div>
@@ -42,7 +42,7 @@
                 </div>
             </div>
 
-            <div class="px-3 pt-3">
+            <div class="mobile-dashboard-menus px-3 pt-3">
                 <div class="grid grid-cols-4 gap-2">
                     @foreach($quickMenus as $menu)
                         @php
@@ -58,8 +58,8 @@
                 </div>
             </div>
 
-            <div class="space-y-3 px-3 pt-3">
-                <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+            <div class="mobile-dashboard-content space-y-3 px-3 pt-3">
+                <div class="mobile-dashboard-card rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
                     <h2 class="mb-2 text-sm font-bold text-slate-800">Transaksi Terbaru</h2>
                     @forelse ($recentTransactions->take(4) as $t)
                         <div class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
@@ -74,7 +74,22 @@
                     @endforelse
                 </div>
 
-                <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+                <div class="mobile-dashboard-card mobile-landscape-only rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+                    <h2 class="mb-2 text-sm font-bold text-slate-800">Top 5 Produk Terlaris</h2>
+                    @forelse ($topProducts->take(5) as $index => $item)
+                        <div class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-semibold text-slate-700">{{ $index + 1 }}. {{ $item->product->name ?? 'Produk tidak tersedia' }}</p>
+                                <p class="text-[10px] text-slate-400">{{ (int) $item->total_quantity }} transaksi</p>
+                            </div>
+                            <p class="ml-3 text-xs font-semibold text-slate-700">{{ $formatCurrency($item->total_sales) }}</p>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500">Belum ada data penjualan produk.</p>
+                    @endforelse
+                </div>
+
+                <div class="mobile-dashboard-card rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
                     <h2 class="mb-2 text-sm font-bold text-slate-800">Layanan Terbaru</h2>
                     @forelse ($recentServices->take(4) as $s)
                         <div class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
