@@ -1,10 +1,106 @@
 <x-app-layout title="Dashboard">
 @php
     $formatCurrency = fn($v) => 'Rp ' . number_format((float)$v,0,',','.');
+    $firstName = explode(' ', trim(auth()->user()?->name ?? 'User'))[0] ?? 'User';
+    $quickMenus = [
+        ['label' => 'Point of Sales', 'icon' => 'fa-cart-shopping', 'route' => 'pos.index', 'color' => 'from-indigo-500 to-blue-600'],
+        ['label' => 'Services', 'icon' => 'fa-screwdriver-wrench', 'route' => 'services.index', 'color' => 'from-blue-500 to-cyan-500'],
+        ['label' => 'Pembelian', 'icon' => 'fa-sack-dollar', 'route' => 'purchases.index', 'color' => 'from-emerald-400 to-teal-500'],
+        ['label' => 'Pengaturan', 'icon' => 'fa-gear', 'route' => 'settings.index', 'color' => 'from-slate-400 to-slate-600'],
+        ['label' => 'Customers', 'icon' => 'fa-users', 'route' => 'customers.index', 'color' => 'from-orange-400 to-amber-500'],
+        ['label' => 'Kategori', 'icon' => 'fa-tags', 'route' => 'categories.index', 'color' => 'from-violet-500 to-purple-600'],
+        ['label' => 'Stock', 'icon' => 'fa-chart-column', 'route' => 'stock-movements.index', 'color' => 'from-amber-400 to-orange-500'],
+        ['label' => 'Absen', 'icon' => 'fa-calendar-check', 'route' => 'attendances.index', 'color' => 'from-cyan-400 to-sky-500'],
+        ['label' => 'Suppliers', 'icon' => 'fa-truck-field', 'route' => 'suppliers.index', 'color' => 'from-blue-300 to-indigo-400'],
+        ['label' => 'Riwayat', 'icon' => 'fa-clock-rotate-left', 'route' => 'transactions.index', 'color' => 'from-lime-400 to-green-500'],
+        ['label' => 'Keuangan', 'icon' => 'fa-wallet', 'route' => 'finances.index', 'color' => 'from-teal-500 to-cyan-600'],
+        ['label' => 'Pengguna', 'icon' => 'fa-user-shield', 'route' => 'users.index', 'color' => 'from-orange-500 to-red-500'],
+    ];
 @endphp
 
 <div class="space-y-8">
+    <div class="-m-4 md:hidden">
+        <div class="min-h-screen bg-slate-100 pb-20">
+            <div class="rounded-b-[2rem] bg-gradient-to-br from-slate-950 via-blue-900 to-indigo-900 px-4 pb-5 pt-4 text-white shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-blue-100">POS DEALER</p>
+                        <p class="text-[11px] text-blue-200">Komputer & Service</p>
+                    </div>
+                    <button type="button" class="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-blue-100">Mode Gelap 🌙</button>
+                </div>
+                <div class="mt-5">
+                    <p class="text-lg font-semibold">Halo, {{ $firstName }},</p>
+                    <p class="text-xs text-blue-100">{{ now()->translatedFormat('l, d M Y') }}</p>
+                </div>
+                <div class="mt-3 rounded-xl bg-white px-3 py-2 text-slate-500 shadow-lg">
+                    <div class="flex items-center justify-between text-sm">
+                        <span><i class="fa-solid fa-magnifying-glass mr-2 text-slate-400"></i>Cari di sini...</span>
+                        <i class="fa-solid fa-expand text-slate-400"></i>
+                    </div>
+                </div>
+            </div>
 
+            <div class="px-3 pt-3">
+                <div class="grid grid-cols-4 gap-2">
+                    @foreach($quickMenus as $menu)
+                        @php
+                            $canAccess = Route::has($menu['route']);
+                        @endphp
+                        <a href="{{ $canAccess ? route($menu['route']) : '#' }}" class="rounded-xl bg-white p-2 text-center shadow-sm ring-1 ring-slate-200">
+                            <span class="mx-auto mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br {{ $menu['color'] }} text-white">
+                                <i class="fa-solid {{ $menu['icon'] }} text-sm"></i>
+                            </span>
+                            <span class="block text-[10px] font-semibold leading-tight text-slate-700">{{ $menu['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="space-y-3 px-3 pt-3">
+                <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+                    <h2 class="mb-2 text-sm font-bold text-slate-800">Transaksi Terbaru</h2>
+                    @forelse ($recentTransactions->take(4) as $t)
+                        <div class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-semibold text-slate-700">{{ $t->invoice_number ?? 'SRV-'.$t->id }}</p>
+                                <p class="text-[10px] text-slate-400">{{ optional($t->customer)->name ?? 'Pelanggan umum' }}</p>
+                            </div>
+                            <p class="ml-3 text-xs font-semibold text-slate-700">{{ $formatCurrency($t->total) }}</p>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500">Belum ada transaksi.</p>
+                    @endforelse
+                </div>
+
+                <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+                    <h2 class="mb-2 text-sm font-bold text-slate-800">Layanan Terbaru</h2>
+                    @forelse ($recentServices->take(4) as $s)
+                        <div class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-semibold text-slate-700">{{ $s->device }}</p>
+                                <p class="text-[10px] uppercase text-slate-400">{{ optional($s->customer)->name ?? 'Pelanggan umum' }}</p>
+                            </div>
+                            <p class="ml-3 text-[10px] font-semibold text-amber-600">{{ ucfirst($s->status) }}</p>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500">Belum ada layanan.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="fixed bottom-0 left-0 right-0 z-10 border-t border-slate-200 bg-white/95 px-5 py-2 backdrop-blur md:hidden">
+                <div class="mx-auto flex max-w-sm items-center justify-between text-[11px] font-semibold text-slate-500">
+                    <a href="{{ route('dashboard') }}" class="flex flex-col items-center text-indigo-600"><i class="fa-solid fa-house mb-1 text-base"></i>Dashboard</a>
+                    <a href="{{ route('services.index') }}" class="flex flex-col items-center"><i class="fa-solid fa-comments mb-1 text-base"></i>Chats</a>
+                    <a href="{{ route('dashboard') }}" class="flex flex-col items-center"><i class="fa-solid fa-moon mb-1 text-base"></i>Mode Gelap</a>
+                    <a href="{{ route('profile.edit') }}" class="flex flex-col items-center"><i class="fa-solid fa-user mb-1 text-base"></i>Akun</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hidden md:block space-y-8">
     {{-- ================= HEADER ================= --}}
     <div class="flex flex-col gap-2">
         <h1 class="text-2xl font-semibold text-gray-900">
@@ -165,12 +261,14 @@
     </div>
 
 </div>
+</div>
 
 {{-- ================= CHART.JS ================= --}}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 const ctx = document.getElementById('salesChart');
 
+if (ctx) {
 new Chart(ctx, {
     type: 'line',
     data: {
@@ -209,5 +307,6 @@ new Chart(ctx, {
         }
     }
 });
+}
 </script>
 </x-app-layout>
