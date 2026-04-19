@@ -1,7 +1,10 @@
 <x-app-layout title="Dashboard">
 @php
+    use App\Models\Setting;
+
     $formatCurrency = fn($v) => 'Rp ' . number_format((float)$v,0,',','.');
     $firstName = explode(' ', trim(auth()->user()?->name ?? 'User'))[0] ?? 'User';
+    $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
     $quickMenus = [
         ['label' => 'Point of Sales', 'icon' => 'fa-cart-shopping', 'route' => 'pos.index', 'color' => 'from-indigo-500 to-blue-600'],
         ['label' => 'Services', 'icon' => 'fa-screwdriver-wrench', 'route' => 'services.index', 'color' => 'from-blue-500 to-cyan-500'],
@@ -24,7 +27,7 @@
             <div class="rounded-b-[2rem] bg-gradient-to-br from-slate-950 via-blue-900 to-indigo-900 px-4 pb-5 pt-4 text-white shadow-xl">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-medium text-blue-100">Nama Toko</p>
+                        <p class="text-xs font-medium text-blue-100">{{ $storeName }}</p>
                         <p class="text-[11px] text-blue-200">Komputer & Service</p>
                     </div>
                     <button type="button" class="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-blue-100">Mode Gelap 🌙</button>

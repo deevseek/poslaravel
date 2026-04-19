@@ -1,3 +1,9 @@
+@php
+    use App\Models\Setting;
+
+    $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+@endphp
+
 <div x-cloak x-show="sidebarOpen" class="app-overlay fixed inset-0 z-40 lg:hidden" @click="sidebarOpen = false"></div>
 
 <aside class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 -translate-x-full transform transition duration-200 ease-in-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
@@ -5,7 +11,7 @@
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
             <x-application-logo class="h-10 w-10 rounded-full bg-white p-1" />
             <div>
-                <p class="text-sm font-semibold uppercase app-nav-text">Nama Toko</p>
+                <p class="text-sm font-semibold uppercase app-nav-text">{{ $storeName }}</p>
                 <p class="text-xs app-nav-muted">Komputer & Service</p>
             </div>
         </a>
