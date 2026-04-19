@@ -5,7 +5,7 @@
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
             <x-application-logo class="h-10 w-10 rounded-full bg-white p-1" />
             <div>
-                <p class="text-sm font-semibold uppercase app-nav-text">POS Dealer</p>
+                <p class="text-sm font-semibold uppercase app-nav-text">Nama Toko</p>
                 <p class="text-xs app-nav-muted">Komputer & Service</p>
             </div>
         </a>
