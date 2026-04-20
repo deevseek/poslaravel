@@ -1,5 +1,12 @@
 <x-app-layout :title="'Detail Service ' . $service->service_number">
-    <div class="space-y-6">
+    <style>
+        @media (max-width: 1024px) {
+            .service-show-shell {
+                margin: -0.5rem -0.75rem 0;
+            }
+        }
+    </style>
+    <div class="service-show-shell space-y-4 md:space-y-6">
         {{-- Alert Notifikasi --}}
         @if (session('success'))
             <div class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700 border border-green-200">
@@ -47,12 +54,12 @@
         @endphp
 
         {{-- Header Page --}}
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
                 <h2 class="text-2xl font-bold text-gray-900">Informasi Service</h2>
                 <p class="text-gray-500 text-sm">Kelola detail perbaikan dan data pelanggan.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-sm md:border-0 md:bg-transparent md:p-0 md:shadow-none">
                 <a href="{{ route('services.receipt', $service) }}" class="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50">Cetak Tanda Terima</a>
                 @can('service.delete')
                     <form action="{{ route('services.destroy', $service) }}" method="POST" data-confirm="Hapus service ini?">
@@ -65,13 +72,13 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
             
             {{-- KOLOM KIRI (UTAMA) --}}
             <div class="lg:col-span-2 space-y-6">
                 {{-- Card Detail Informasi --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
+                    <dl class="grid grid-cols-1 gap-x-8 gap-y-3 text-sm md:grid-cols-2 md:gap-y-4">
                         <div>
                             <dt class="text-gray-400">Customer</dt>
                             <dd class="font-semibold text-gray-900">{{ $service->customer->name }}</dd>
@@ -124,8 +131,8 @@
                 </div>
 
                 {{-- Card WhatsApp Notifikasi (POSISI BARU & UI SIMPEL) --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div class="flex items-center justify-between mb-6">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
+                    <div class="mb-4 flex flex-col items-start justify-between gap-2 md:mb-6 md:flex-row md:items-center">
                         <h2 class="text-lg font-bold text-gray-900">WhatsApp Notifikasi</h2>
                         @if ($whatsappNotifications['phone'])
                             <span class="text-xs font-medium text-gray-500 bg-gray-100 px-3 py-1 rounded-full border border-gray-200">
@@ -140,7 +147,7 @@
                         <div class="divide-y divide-gray-100">
                             @foreach ($whatsappNotifications['items'] as $item)
                                 <div class="py-4 first:pt-0 last:pb-0">
-                                    <div class="flex items-start justify-between gap-4">
+                                    <div class="flex flex-col items-start justify-between gap-3 md:flex-row md:items-start md:gap-4">
                                         <div class="flex-1">
                                             <h3 class="text-sm font-bold text-gray-800 mb-1">{{ $item['label'] }}</h3>
                                             <p class="text-xs text-gray-500 leading-relaxed italic">
@@ -169,7 +176,7 @@
             <div class="space-y-6">
                 
                 {{-- Form Update Pengerjaan --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
                     <h2 class="text-lg font-bold text-gray-900 mb-4">Update Pengerjaan</h2>
                     
                     <form action="{{ route('services.update', $service) }}" method="POST" class="space-y-4">
@@ -188,7 +195,7 @@
 
                         <div class="pt-2">
                             <label class="block text-[10px] font-bold text-blue-600 uppercase mb-2">Sparepart Terpasang</label>
-                            <div class="overflow-x-auto border border-gray-100 rounded-lg">
+                            <div class="overflow-x-auto rounded-lg border border-gray-100">
                                 <table class="min-w-full text-xs">
                                     <thead class="bg-gray-50 border-b border-gray-100">
                                         <tr>
@@ -231,7 +238,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Biaya (Rp)</label>
                                 <input type="number" name="service_fee" value="{{ old('service_fee', $service->service_fee) }}" class="js-service-fee w-full rounded-lg border-gray-300 text-sm font-bold" />
@@ -246,7 +253,7 @@
                             </div>
                         </div>
 
-                        <div class="p-4 bg-gray-900 rounded-xl text-white shadow-lg">
+                        <div class="rounded-xl bg-gray-900 p-4 text-white shadow-lg">
                             <p class="text-[10px] font-bold uppercase text-gray-400 italic mb-1">Estimasi Total :</p>
                             <p class="js-estimated-total text-2xl font-black text-blue-400">Rp {{ number_format($grandTotal, 0, ',', '.') }}</p>
                             <p class="mt-1 text-xs text-gray-300">Termasuk PPN: Rp {{ number_format($taxAmount, 0, ',', '.') }}</p>
@@ -316,7 +323,7 @@
                 </div>
 
                 {{-- Status & Transaksi --}}
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
                     <h2 class="text-lg font-bold text-gray-900 mb-4">Status & Transaksi</h2>
                     <form action="{{ route('services.status', $service) }}" method="POST" class="space-y-4">
                         @csrf
