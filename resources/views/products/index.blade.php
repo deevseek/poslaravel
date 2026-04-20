@@ -1,11 +1,11 @@
 <x-app-layout title="Daftar Produk">
-    <div class="flex items-center justify-between mb-6">
+    <div class="mb-6 flex items-start justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Produk</h1>
-            <p class="text-gray-600">Kelola data produk dan stok tersedia.</p>
+            <p class="text-sm text-gray-600 sm:text-base">Kelola data produk dan stok tersedia.</p>
         </div>
         @can('inventory.create')
-            <a href="{{ route('products.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+            <a href="{{ route('products.create') }}" class="hidden items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:inline-flex">
                 ➕
                 <span>Tambah Produk</span>
             </a>
@@ -37,7 +37,7 @@
 
     @can('inventory.create')
         <div class="mb-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            <div class="mb-3 flex items-center justify-between">
+            <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-sm font-semibold text-gray-900">Upload CSV/XLSX Produk</h2>
                     <p class="mt-1 text-xs text-gray-500">
@@ -55,10 +55,10 @@
                     </a>
                 </div>
             </div>
-            <form action="{{ route('products.import') }}" method="POST" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
+            <form action="{{ route('products.import') }}" method="POST" enctype="multipart/form-data" class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 @csrf
-                <input type="file" name="csv" accept=".csv,.xlsx,.xls,text/csv" required class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-gray-200" />
-                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Upload File</button>
+                <input type="file" name="csv" accept=".csv,.xlsx,.xls,text/csv" required class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-gray-700 hover:file:bg-gray-200 sm:max-w-xs" />
+                <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:w-auto">Upload File</button>
             </form>
         </div>
     @endcan
@@ -68,19 +68,19 @@
         <p class="mt-1 text-xs text-blue-700">Harga otomatis dihitung dari HPP menggunakan margin persentase.</p>
     </div>
 
-    <form action="{{ route('products.index') }}" method="GET" class="mb-4 flex flex-wrap items-center gap-3">
+    <form action="{{ route('products.index') }}" method="GET" class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <input
             type="text"
             name="search"
             value="{{ request('search') }}"
             placeholder="Cari nama atau SKU produk..."
-            class="w-full max-w-xs rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+            class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:max-w-xs"
         />
-        <select name="refund_scope" class="rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+        <select name="refund_scope" class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:w-auto">
             <option value="">Semua Produk</option>
             <option value="warranty_refund" @selected(($refundScope ?? request('refund_scope')) === 'warranty_refund')>Ada Refund Garansi</option>
         </select>
-        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:w-auto">
             Cari
         </button>
         @if (request('search') || request('refund_scope'))
@@ -88,7 +88,62 @@
         @endif
     </form>
 
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div class="space-y-3 md:hidden">
+        @forelse ($products as $product)
+            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="truncate text-base font-semibold text-gray-900">{{ $product->name }}</p>
+                        <p class="text-xs text-gray-500">{{ $product->category?->name ?? '-' }} • {{ $product->sku ?: '-' }}</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+                        Tersedia
+                    </span>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div class="rounded-lg bg-gray-50 px-2 py-1.5">
+                        <p class="text-[10px] uppercase text-gray-500">HPP</p>
+                        <p class="font-semibold text-gray-700">
+                            @if (!is_null($product->cost_price) && $product->cost_price > 0)
+                                Rp {{ number_format($product->cost_price, 0, ',', '.') }}
+                            @else
+                                -
+                            @endif
+                        </p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 px-2 py-1.5">
+                        <p class="text-[10px] uppercase text-gray-500">Harga</p>
+                        <p class="font-semibold text-gray-700">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 px-2 py-1.5">
+                        <p class="text-[10px] uppercase text-gray-500">Stok</p>
+                        <p class="font-semibold text-gray-700">{{ $product->stock }}</p>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center justify-end gap-2">
+                    @can('inventory.view')
+                        <a href="{{ route('products.show', $product) }}" class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700">Detail</a>
+                    @endcan
+                    @can('inventory.update')
+                        <a href="{{ route('products.edit', $product) }}" class="rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700">Edit</a>
+                    @endcan
+                    @can('inventory.delete')
+                        <form action="{{ route('products.destroy', $product) }}" method="POST" data-confirm="Hapus produk ini?">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700">Hapus</button>
+                        </form>
+                    @endcan
+                </div>
+            </div>
+        @empty
+            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
+                Belum ada data produk.
+            </div>
+        @endforelse
+    </div>
+
+    <div class="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm md:block">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -241,4 +296,11 @@
     <div class="mt-4">
         {{ $products->links() }}
     </div>
+
+    @can('inventory.create')
+        <a href="{{ route('products.create') }}" class="fixed bottom-20 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-300 sm:hidden">
+            <span class="text-base leading-none">+</span>
+            <span>Tambah Produk</span>
+        </a>
+    @endcan
 </x-app-layout>
