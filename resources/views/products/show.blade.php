@@ -1,7 +1,7 @@
 <x-app-layout title="Detail Produk">
     <div class="mb-6">
         <h1 class="text-2xl font-semibold text-gray-900">Detail Produk</h1>
-        <p class="text-gray-600">Informasi lengkap produk dan pergerakan stok terakhir.</p>
+        <p class="text-sm text-gray-600 sm:text-base">Informasi lengkap produk dan pergerakan stok terakhir.</p>
     </div>
 
     <style>
@@ -28,7 +28,7 @@
     </style>
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <div class="lg:col-span-2 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <div class="lg:col-span-2 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
             <dl class="space-y-4">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
@@ -203,14 +203,14 @@
                 </div>
             </dl>
 
-            <div class="mt-6 flex items-center gap-3">
-                <a href="{{ route('products.edit', $product) }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Edit</a>
-                <a href="{{ route('products.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali</a>
+            <div class="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center">
+                <a href="{{ route('products.edit', $product) }}" class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:w-auto">Edit</a>
+                <a href="{{ route('products.index') }}" class="inline-flex w-full items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:w-auto">Kembali</a>
             </div>
         </div>
 
         <div class="space-y-6">
-            <div id="barcode-print" class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div id="barcode-print" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-900">Barcode &amp; QR Produk</h2>
@@ -236,7 +236,7 @@
             </div>
 
 
-            <div class="rounded-lg border border-amber-200 bg-amber-50 p-6 shadow-sm">
+            <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-amber-900">Riwayat Refund Garansi</h2>
                 <p class="text-sm text-amber-800 mb-4">Pergerakan stok masuk dari penggantian sparepart garansi.</p>
 
@@ -257,7 +257,7 @@
                 </ul>
             </div>
 
-            <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Pergerakan Stok Terbaru</h2>
                 <p class="text-sm text-gray-600 mb-4">Catatan stok terbaru untuk produk ini.</p>
 
