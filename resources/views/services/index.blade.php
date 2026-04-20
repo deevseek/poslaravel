@@ -1,23 +1,37 @@
 <x-app-layout title="Daftar Service">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <style>
+        @media (max-width: 1024px) {
+            .service-mobile-shell {
+                margin: -0.5rem -0.75rem 0;
+            }
+
+            .service-mobile-shell .service-title {
+                font-size: 1.5rem;
+                line-height: 1.9rem;
+            }
+        }
+    </style>
+
+    <div class="service-mobile-shell">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Service</h1>
+            <h1 class="service-title text-2xl font-semibold text-gray-900">Service</h1>
             <p class="text-gray-600">Pantau progres service dan status terbaru.</p>
         </div>
-        <a href="{{ route('services.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+        <a href="{{ route('services.create') }}" class="hidden lg:inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
             ➕
             <span>Service Baru</span>
         </a>
     </div>
 
-    <form action="{{ route('services.index') }}" method="GET" class="mb-4">
-        <div class="flex flex-wrap items-center gap-3">
-            <div class="w-full sm:w-52">
+    <form action="{{ route('services.index') }}" method="GET" class="mb-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div class="flex flex-wrap items-center gap-2 lg:gap-3">
+            <div class="w-full lg:order-2 lg:w-52">
                 <label for="service-status" class="sr-only">Filter status</label>
                 <select
                     id="service-status"
                     name="status"
-                    class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                 >
                     <option value="">Semua status</option>
                     @foreach ($statuses as $serviceStatus)
@@ -27,7 +41,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="relative w-full sm:w-80">
+            <div class="relative w-full lg:order-1 lg:w-[26rem]">
                 <label for="service-search" class="sr-only">Cari service</label>
                 <input
                     id="service-search"
@@ -35,7 +49,7 @@
                     type="text"
                     value="{{ $search }}"
                     placeholder="Cari no. service (SVC-20240127-0001), customer, perangkat, atau serial"
-                    class="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                     autocomplete="off"
                 />
                 <div
@@ -43,11 +57,11 @@
                     class="absolute z-20 mt-1 hidden max-h-72 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
                 ></div>
             </div>
-            <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-gray-800">
+            <button type="submit" class="order-4 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:w-auto lg:order-3 lg:w-auto">
                 Cari
             </button>
             @if ($search || $status)
-                <a href="{{ route('services.index') }}" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
+                <a href="{{ route('services.index') }}" class="order-5 w-full rounded-lg border border-gray-200 px-4 py-2 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50 sm:w-auto lg:order-4 lg:w-auto">
                     Reset
                 </a>
             @endif
@@ -60,7 +74,7 @@
         </div>
     @endif
 
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div class="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm lg:block">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -110,8 +124,44 @@
         </table>
     </div>
 
+    <div class="space-y-3 lg:hidden">
+        @forelse ($services as $service)
+            @php
+                $sparepartTotal = (float) ($service->items_sum_total ?? 0);
+                $totalCost = (float) $service->service_fee + $sparepartTotal;
+            @endphp
+            <a href="{{ route('services.show', $service) }}" class="block rounded-xl border border-gray-200 bg-white p-4 shadow-sm active:scale-[0.99]">
+                <div class="mb-2 flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-lg font-bold text-blue-700">{{ $service->service_number }}</p>
+                        <p class="text-sm font-semibold text-gray-900">{{ $service->customer->name }}</p>
+                        <p class="text-xs text-gray-500">Diterima {{ $service->received_at?->format('d M Y') ?? '-' }}</p>
+                    </div>
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                        {{ ucfirst($service->status) }}
+                    </span>
+                </div>
+                <div class="flex items-end justify-between gap-4 border-t border-gray-100 pt-3">
+                    <div>
+                        <p class="text-xs uppercase text-gray-400">Perangkat</p>
+                        <p class="text-sm font-medium text-gray-700">{{ $service->device }}</p>
+                    </div>
+                    <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
+                </div>
+            </a>
+        @empty
+            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
+                Belum ada data service.
+            </div>
+        @endforelse
+    </div>
+
     <div class="mt-4">
         {{ $services->links() }}
+    </div>
+    <a href="{{ route('services.create') }}" class="fixed bottom-20 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xl hover:bg-blue-700 lg:hidden">
+        ➕ Service Baru
+    </a>
     </div>
 
     <script>
