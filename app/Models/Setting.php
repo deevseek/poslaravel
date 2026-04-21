@@ -49,12 +49,6 @@ class Setting extends Model
     public const MIDTRANS_SERVER_KEY = 'midtrans_server_key';
     public const MIDTRANS_CLIENT_KEY = 'midtrans_client_key';
     public const MIDTRANS_FINISH_REDIRECT_URL = 'midtrans_finish_redirect_url';
-    public const PRINT_PRICE_MARKUP_PERCENT = 'print_price_markup_percent';
-    public const PRINT_MINIMUM_PROFIT = 'print_minimum_profit';
-    public const PRINT_DEFAULT_OPERATOR_COST = 'print_default_operator_cost';
-    public const PRINT_FINISHING_EYELET_COST = 'print_finishing_eyelet_cost';
-    public const PRINT_FINISHING_LAMINATION_COST = 'print_finishing_lamination_cost';
-    public const PRINT_FINISHING_CUTTING_COST = 'print_finishing_cutting_cost';
     public const POS_INVOICE_TEMPLATE_HTML = 'pos_invoice_template_html';
     public const SERVICE_INVOICE_TEMPLATE_HTML = 'service_invoice_template_html';
     public const SERVICE_RECEIPT_TEMPLATE_HTML = 'service_receipt_template_html';

@@ -15,12 +15,10 @@ class StockMovement extends Model
 
     protected $fillable = [
         'product_id',
-        'print_material_id',
         'type',
         'source',
         'movement_type',
         'reference',
-        'print_order_id',
         'quantity',
         'note',
     ];
@@ -57,15 +55,6 @@ class StockMovement extends Model
         return $this->belongsTo(Product::class);
     }
 
-    public function printMaterial()
-    {
-        return $this->belongsTo(PrintMaterial::class);
-    }
-
-    public function printOrder()
-    {
-        return $this->belongsTo(PrintOrder::class);
-    }
 
     protected function applyStockChange(string $type, int $quantity): void
     {

@@ -111,47 +111,6 @@
                         </a>
                     @endpermission
                 @endfeature
-            {{-- MODUL PERCETAKAN --}}
-            @php
-                $hasPrintFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('print');
-                $canManagePrint = auth()->user()->can('print.manage');
-            @endphp
-
-            @if($hasPrintFeature && $canManagePrint)
-                <div class="space-y-2">
-                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Percetakan</p>
-                    <div class="space-y-1">
-                        <a href="{{ route('print.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.dashboard') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-print text-base"></i>
-                            <span>Dashboard Percetakan</span>
-                        </a>
-                        <a href="{{ route('print.products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.products.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-box text-base"></i>
-                            <span>Produk Percetakan</span>
-                        </a>
-                        <a href="{{ route('print.products.composition') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.products.composition') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-sitemap text-base"></i>
-                            <span>Product Composition</span>
-                        </a>
-                        <a href="{{ route('print.materials.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.materials.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-layer-group text-base"></i>
-                            <span>Bahan & Material</span>
-                        </a>
-                        <a href="{{ route('print.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.orders.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-clipboard-list text-base"></i>
-                            <span>Pesanan Percetakan</span>
-                        </a>
-                        <a href="{{ route('print.reports.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.reports.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-chart-bar text-base"></i>
-                            <span>Laporan Percetakan</span>
-                        </a>
-                        <a href="{{ route('print.settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('print.settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-sliders-h text-base"></i>
-                            <span>Pengaturan Harga</span>
-                        </a>
-                    </div>
-                </div>
-            @endif
 
             {{-- MODUL HRD --}}
             @php
