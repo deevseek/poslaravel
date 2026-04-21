@@ -19,7 +19,11 @@
             <x-text-input id="email" name="email" type="email" class="block w-full" :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
 
-            @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
+            @if (
+                $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail
+                && ! $user->hasVerifiedEmail()
+                && \Illuminate\Support\Facades\Route::has('verification.send')
+            )
                 <div class="mt-3 text-sm text-gray-600">
                     Email Anda belum diverifikasi.
                     <x-primary-button type="submit" form="send-verification" class="mt-2">
@@ -40,7 +44,9 @@
         </div>
     </form>
 
-    <form id="send-verification" method="POST" action="{{ route('verification.send') }}">
-        @csrf
-    </form>
+    @if (\Illuminate\Support\Facades\Route::has('verification.send'))
+        <form id="send-verification" method="POST" action="{{ route('verification.send') }}">
+            @csrf
+        </form>
+    @endif
 </section>
