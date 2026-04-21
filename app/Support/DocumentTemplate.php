@@ -110,6 +110,8 @@ HTML;
   <div style="text-align:right;">Bayar: Rp {{paid_amount}}</div>
   <div style="text-align:right;">Kembali: Rp {{change_amount}}</div>
 
+  <div style="margin-top:8px;">Perangkat: {{service_device}}</div>
+  <div>Model/Seri: {{service_model_serial}}</div>
   <div style="margin-top:8px;">Garansi: {{warranty_text}}</div>
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
