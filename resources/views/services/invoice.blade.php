@@ -111,6 +111,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             ? $transaction->created_at->copy()->addDays($warrantyDays)->format('d F Y')
             : null;
         $paymentMethod = strtoupper(str_replace('-', ' ', (string) ($transaction->payment_method ?? '-')));
+        $modelSerial = trim(implode(' / ', array_filter([
+            $service->model,
+            $service->serial_number,
+        ], fn ($value) => filled($value))));
     @endphp
 
     <div class="format-content standard-view">
@@ -176,6 +180,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <tr>
                 <td width="50%" style="padding-right: 5px; margin-bottom: 10px;">
                     <table style="width: 100%; border: 1px solid #000; padding: 8px;">
+                        <tr><td style="font-size: 9pt;">PERANGKAT: {{ strtoupper($service->device ?? '-') }}</td></tr>
+                        <tr><td style="font-size: 9pt;">MODEL/SERI: {{ strtoupper($modelSerial !== '' ? $modelSerial : '-') }}</td></tr>
                         <tr><td style="font-size: 9pt;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</td></tr>
                         @if($warrantyEnd)
                             <tr><td style="font-size: 9pt;">S/D: {{ $warrantyEnd }}</td></tr>
@@ -306,6 +312,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </table>
 
         <div class="line-dashed" style="margin: 10px 0;"></div>
+        <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">PERANGKAT: {{ strtoupper($service->device ?? '-') }}</div>
+        <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">MODEL/SERI: {{ strtoupper($modelSerial !== '' ? $modelSerial : '-') }}</div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</div>
 
         <div style="margin-bottom: 10px;">

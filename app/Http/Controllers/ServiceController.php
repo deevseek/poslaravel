@@ -1412,6 +1412,10 @@ class ServiceController extends Controller
         $warrantyText = $service->warranty_days > 0
             ? $service->warranty_days . ' hari (s/d ' . $service->transaction->created_at->copy()->addDays($service->warranty_days)->translatedFormat('d F Y') . ')'
             : '-';
+        $serviceModelSerial = trim(implode(' / ', array_filter([
+            $service->model,
+            $service->serial_number,
+        ], fn ($value) => filled($value))));
 
         $customTemplate = $this->resolveCustomTemplate(
             Setting::SERVICE_INVOICE_TEMPLATE_HTML,
@@ -1439,6 +1443,7 @@ class ServiceController extends Controller
             'customer_name' => e((string) ($service->customer?->name ?? '-')),
             'payment_method' => e((string) strtoupper(str_replace('-', ' ', (string) $service->transaction->payment_method))),
             'service_device' => e((string) ($service->device ?? '-')),
+            'service_model_serial' => e($serviceModelSerial !== '' ? $serviceModelSerial : '-'),
             'items_table' => $itemsTable,
             'diagnosis' => e((string) ($service->diagnosis ?? '-')),
             'notes' => e((string) ($service->notes ?? '-')),
