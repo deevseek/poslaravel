@@ -29,6 +29,7 @@ use App\Http\Controllers\HrdSettingController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\AppUpdateController;
 use App\Http\Controllers\UpdateHistoryController;
+use App\Http\Controllers\PrintingModuleController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
@@ -263,6 +264,11 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::put('warranty-claims/{warrantyClaim}/close', [WarrantyClaimController::class, 'close'])
         ->middleware(['feature:warranty', 'can:warranty.approve'])
         ->name('warranty-claims.close');
+
+
+    Route::get('printing', [PrintingModuleController::class, 'index'])
+        ->middleware(['feature:printing', 'can:printing.access'])
+        ->name('printing.index');
 
     Route::controller(PosController::class)->group(function () {
         Route::get('pos', 'index')->name('pos.index')->middleware(['feature:pos', 'can:pos.access']);
