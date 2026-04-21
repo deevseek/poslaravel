@@ -52,6 +52,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Ekspor Laporan', 'slug' => 'report.export'],
             ['name' => 'Lihat Pengaturan', 'slug' => 'settings.view'],
             ['name' => 'Ubah Pengaturan', 'slug' => 'settings.update'],
+            ['name' => 'Akses Modul Percetakan', 'slug' => 'printing.access'],
             ['name' => 'Kelola User', 'slug' => 'user.manage'],
             ['name' => 'Kelola Role', 'slug' => 'role.manage'],
             ['name' => 'Kelola Permission', 'slug' => 'permission.manage'],
@@ -117,6 +118,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'report.view',
                     'settings.view',
                     'warranty.view',
+                    'printing.access',
                 ])->pluck('id'),
             ],
             'teknisi' => [
@@ -136,6 +138,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'warranty.approve',
                     'leave.request',
                     'report.view',
+                    'printing.access',
                 ])->pluck('id'),
             ],
             'marketing' => [
@@ -162,6 +165,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'payroll.manage',
                     'report.view',
                     'settings.view',
+                    'printing.access',
                 ])->pluck('id'),
             ],
             'karyawan' => [

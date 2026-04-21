@@ -45,6 +45,16 @@
                     @endpermission
                 @endfeature
 
+
+                @feature('printing')
+                    @permission('printing.access')
+                        <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-print text-base"></i>
+                            <span>Percetakan</span>
+                        </a>
+                    @endpermission
+                @endfeature
+
                 @feature('service')
                     @permission('service.access')
                         <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('services.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
