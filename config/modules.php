@@ -17,7 +17,6 @@ return [
         ['value' => 'users', 'label' => 'Users'],
         ['value' => 'roles', 'label' => 'Roles & Permissions'],
         ['value' => 'settings', 'label' => 'Pengaturan'],
-        ['value' => 'print', 'label' => 'Percetakan'],
         ['value' => 'tenants', 'label' => 'Tenant'],
     ],
     'subscription_feature_permissions' => [
@@ -36,7 +35,6 @@ return [
         'users' => ['user.manage'],
         'roles' => ['role.manage', 'permission.manage'],
         'settings' => ['settings.view', 'settings.update'],
-        'print' => ['print.manage'],
         'tenants' => ['tenant.manage'],
     ],
 ];
