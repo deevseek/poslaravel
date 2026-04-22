@@ -4,7 +4,7 @@
             <h1 class="text-2xl font-semibold text-gray-900">Master Produk / Layanan</h1>
             <p class="text-sm text-gray-600">Kelola katalog layanan percetakan agar konsisten dengan modul lain.</p>
         </div>
-        <a href="{{ route('printing.dashboard') }}" class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali ke Dashboard</a>
+        <a href="{{ route('printing.index') }}" class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Kembali ke Dashboard</a>
     </div>
 
     @if (session('success'))
