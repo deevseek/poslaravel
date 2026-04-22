@@ -268,26 +268,50 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::controller(PrintingModuleController::class)->group(function () {
         Route::get('printing', 'index')
-            ->middleware(['feature:printing', 'can:printing.access'])
+            ->middleware(['feature:printing', 'can:print.dashboard.view'])
             ->name('printing.index');
+        Route::get('printing/reports', 'reports')
+            ->middleware(['feature:printing', 'can:print.report.view'])
+            ->name('printing.reports');
         Route::post('printing/products', 'storeProduct')
-            ->middleware(['feature:printing', 'can:printing.access'])
+            ->middleware(['feature:printing', 'can:print.master.manage'])
             ->name('printing.products.store');
         Route::post('printing/materials', 'storeMaterial')
-            ->middleware(['feature:printing', 'can:printing.access'])
+            ->middleware(['feature:printing', 'can:print.master.manage'])
             ->name('printing.materials.store');
+        Route::post('printing/sizes', 'storeSize')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('printing.sizes.store');
+        Route::post('printing/finishings', 'storeFinishing')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('printing.finishings.store');
         Route::post('printing/ink-profiles', 'storeInkProfile')
             ->middleware(['feature:printing', 'can:printing.access'])
             ->name('printing.ink-profiles.store');
         Route::post('printing/orders', 'storeOrder')
-            ->middleware(['feature:printing', 'can:printing.access'])
+            ->middleware(['feature:printing', 'can:print.order.create'])
             ->name('printing.orders.store');
         Route::get('printing/orders/{order}', 'show')
-            ->middleware(['feature:printing', 'can:printing.access'])
+            ->middleware(['feature:printing', 'can:print.order.view'])
             ->name('printing.show');
         Route::patch('printing/orders/{order}/status', 'updateStatus')
-            ->middleware(['feature:printing', 'can:printing.access'])
+            ->middleware(['feature:printing', 'can:print.production.manage'])
             ->name('printing.orders.status');
+        Route::post('printing/orders/{order}/payments', 'storePayment')
+            ->middleware(['feature:printing', 'can:print.payment.manage'])
+            ->name('printing.orders.payments.store');
+        Route::post('printing/orders/{order}/files', 'storeFile')
+            ->middleware(['feature:printing', 'can:print.order.edit'])
+            ->name('printing.orders.files.store');
+        Route::get('printing/orders/{order}/invoice', 'invoice')
+            ->middleware(['feature:printing', 'can:print.order.view'])
+            ->name('printing.orders.invoice');
+        Route::get('printing/orders/{order}/receipt', 'receipt')
+            ->middleware(['feature:printing', 'can:print.order.view'])
+            ->name('printing.orders.receipt');
+        Route::delete('printing/orders/{order}', 'destroy')
+            ->middleware(['feature:printing', 'can:print.order.delete'])
+            ->name('printing.orders.destroy');
         Route::post('printing/orders/{order}/components', 'storeComponent')
             ->middleware(['feature:printing', 'can:printing.access'])
             ->name('printing.orders.components.store');

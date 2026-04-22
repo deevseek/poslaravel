@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\HrdSettingController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\PrintOrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\PurchaseItemController;
@@ -75,6 +76,8 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('leave-requests', LeaveRequestController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('payrolls', PayrollController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('permissions', PermissionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::apiResource('print-orders', PrintOrderController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::post('print-orders/{printOrder}/payments', [PrintOrderController::class, 'payment']);
             Route::apiResource('products', ProductController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('purchases', PurchaseController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('purchase-items', PurchaseItemController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
@@ -103,4 +106,3 @@ Route::prefix('v1')->group(function (): void {
         });
     });
 });
-

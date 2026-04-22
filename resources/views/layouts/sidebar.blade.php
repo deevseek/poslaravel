@@ -48,10 +48,14 @@
 
                 @feature('printing')
                     @permission('printing.access')
-                        <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-print text-base"></i>
-                            <span>Percetakan</span>
-                        </a>
+                        <div class="space-y-1">
+                            <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <i class="fas fa-print text-base"></i>
+                                <span>Percetakan</span>
+                            </a>
+                            <a href="{{ route('printing.index') }}#pesanan" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.show') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Pesanan</a>
+                            <a href="{{ route('printing.reports') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.reports') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Laporan</a>
+                        </div>
                     @endpermission
                 @endfeature
 

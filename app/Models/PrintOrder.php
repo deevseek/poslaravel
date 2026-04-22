@@ -12,36 +12,32 @@ class PrintOrder extends Model
     use HasFactory;
 
     public const STATUSES = ['draft', 'design', 'production', 'printing', 'finishing', 'completed', 'cancelled'];
+    public const PRODUCTION_STATUSES = ['draft', 'menunggu_file', 'menunggu_acc', 'diproses', 'finishing', 'selesai', 'dibatalkan'];
+    public const PAYMENT_STATUSES = ['belum_bayar', 'dp', 'lunas', 'piutang'];
 
     protected $fillable = [
-        'order_number',
-        'customer_id',
-        'product_id',
-        'width',
-        'height',
-        'unit',
-        'qty',
-        'material_id',
-        'ink_profile_id',
-        'status',
-        'total_area',
-        'total_material_usage',
-        'estimated_ink_usage',
-        'material_cost',
-        'ink_cost',
-        'inventory_cost',
-        'finishing_cost',
-        'operator_cost',
-        'production_cost',
-        'selling_price',
-        'profit',
-        'items_per_sheet',
+        'order_number', 'code', 'customer_id', 'product_id', 'order_date', 'deadline', 'notes',
+        'width', 'height', 'unit', 'qty', 'material_id', 'ink_profile_id', 'status',
+        'subtotal', 'discount', 'shipping_cost', 'total', 'dp_amount', 'paid_amount', 'remaining_amount',
+        'payment_status', 'production_status', 'delivery_status', 'created_by',
+        'total_area', 'total_material_usage', 'estimated_ink_usage',
+        'material_cost', 'ink_cost', 'inventory_cost', 'finishing_cost', 'operator_cost',
+        'production_cost', 'selling_price', 'profit', 'items_per_sheet',
     ];
 
     protected $casts = [
+        'order_date' => 'date',
+        'deadline' => 'date',
         'width' => 'decimal:2',
         'height' => 'decimal:2',
         'qty' => 'integer',
+        'subtotal' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'shipping_cost' => 'decimal:2',
+        'total' => 'decimal:2',
+        'dp_amount' => 'decimal:2',
+        'paid_amount' => 'decimal:2',
+        'remaining_amount' => 'decimal:2',
         'total_area' => 'decimal:4',
         'total_material_usage' => 'decimal:4',
         'estimated_ink_usage' => 'decimal:4',
@@ -53,31 +49,15 @@ class PrintOrder extends Model
         'production_cost' => 'decimal:2',
         'selling_price' => 'decimal:2',
         'profit' => 'decimal:2',
-        'items_per_sheet' => 'integer',
     ];
 
-    public function customer(): BelongsTo
-    {
-        return $this->belongsTo(Customer::class);
-    }
-
-    public function product(): BelongsTo
-    {
-        return $this->belongsTo(PrintProduct::class, 'product_id');
-    }
-
-    public function material(): BelongsTo
-    {
-        return $this->belongsTo(PrintMaterial::class, 'material_id');
-    }
-
-    public function inkProfile(): BelongsTo
-    {
-        return $this->belongsTo(InkProfile::class, 'ink_profile_id');
-    }
-
-    public function components(): HasMany
-    {
-        return $this->hasMany(PrintOrderComponent::class, 'print_order_id');
-    }
+    public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
+    public function product(): BelongsTo { return $this->belongsTo(PrintProduct::class, 'product_id'); }
+    public function material(): BelongsTo { return $this->belongsTo(PrintMaterial::class, 'material_id'); }
+    public function inkProfile(): BelongsTo { return $this->belongsTo(InkProfile::class, 'ink_profile_id'); }
+    public function components(): HasMany { return $this->hasMany(PrintOrderComponent::class, 'print_order_id'); }
+    public function items(): HasMany { return $this->hasMany(PrintOrderItem::class, 'print_order_id'); }
+    public function payments(): HasMany { return $this->hasMany(PrintPayment::class, 'print_order_id')->latest('payment_date'); }
+    public function files(): HasMany { return $this->hasMany(PrintFile::class, 'print_order_id')->latest(); }
+    public function statusLogs(): HasMany { return $this->hasMany(PrintStatusLog::class, 'print_order_id')->latest(); }
 }
