@@ -42,8 +42,8 @@
 
         .receiver-container * {
             font-weight: bold !important;
-            word-break: break-word;
-            overflow-wrap: anywhere;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
 
         .format-content { display: none; }
@@ -215,7 +215,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            setFormat('standard');
+            setFormat('thermal80');
         });
     </script>
 </x-app-layout>
