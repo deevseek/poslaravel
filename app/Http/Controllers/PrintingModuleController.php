@@ -18,7 +18,9 @@ use App\Models\PrintSize;
 use App\Models\PrintStatusLog;
 use App\Models\Setting;
 use App\Models\Supplier;
+use App\Services\Printing\OrderPriceEstimator;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -105,14 +107,39 @@ class PrintingModuleController extends Controller
 
     public function createOrder(): View
     {
+        $products = PrintProduct::query()->where('is_active', true)->orderBy('name')->get();
+
         return view('printing.orders.create', [
-            'products' => PrintProduct::query()->where('is_active', true)->orderBy('name')->get(),
+            'products' => $products,
             'materials' => PrintMaterial::query()->orderBy('name')->get(),
             'sizes' => PrintSize::query()->orderBy('name')->get(),
             'finishings' => PrintFinishing::query()->orderBy('name')->get(),
             'customers' => Customer::query()->orderBy('name')->get(),
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
+            'categories' => $products->pluck('category')->filter()->unique()->values(),
+            'priorities' => ['normal' => 'Normal', 'cepat' => 'Cepat', 'urgent' => 'Urgent', 'vip' => 'VIP'],
+            'cuttingTypes' => ['standar' => 'Standar', 'presisi' => 'Presisi', 'laser' => 'Laser'],
+            'divisions' => [1 => 'Deskprint', 2 => 'Digital Printing', 3 => 'Offset'],
         ]);
+    }
+
+    public function estimateOrder(Request $request, OrderPriceEstimator $estimator): JsonResponse
+    {
+        $validated = $request->validate([
+            'priority' => ['nullable', 'in:normal,cepat,urgent,vip'],
+            'product_id' => ['nullable', 'exists:print_products,id'],
+            'finishing_id' => ['nullable', 'exists:print_finishings,id'],
+            'qty' => ['required', 'numeric', 'min:0.01'],
+            'cutting_type' => ['nullable', 'string', 'max:50'],
+            'extra_cost' => ['nullable', 'numeric', 'min:0'],
+            'design_cost' => ['nullable', 'numeric', 'min:0'],
+            'revision_cost' => ['nullable', 'numeric', 'min:0'],
+            'shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'tax' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        return response()->json($estimator->estimate($validated));
     }
 
     public function reports(Request $request): View
@@ -381,26 +408,47 @@ class PrintingModuleController extends Controller
             'order_date' => ['required', 'date'],
             'deadline' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
+            'additional_notes' => ['nullable', 'string'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'tax' => ['nullable', 'numeric', 'min:0'],
+            'extra_cost' => ['nullable', 'numeric', 'min:0'],
+            'design_cost' => ['nullable', 'numeric', 'min:0'],
+            'revision_cost' => ['nullable', 'numeric', 'min:0'],
             'dp_amount' => ['nullable', 'numeric', 'min:0'],
+            'design_file' => ['nullable', 'file', 'max:20480'],
             'production_status' => ['nullable', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil,dikirim'],
             'items' => ['required', 'array', 'min:1'],
+            'items.*.category_id' => ['nullable', 'integer'],
+            'items.*.priority' => ['nullable', 'in:normal,cepat,urgent,vip'],
             'items.*.product_id' => ['nullable', 'exists:print_products,id'],
             'items.*.material_id' => ['nullable', 'exists:print_materials,id'],
             'items.*.size_id' => ['nullable', 'exists:print_sizes,id'],
+            'items.*.ukuran_text' => ['nullable', 'string', 'max:255'],
+            'items.*.order_name' => ['nullable', 'string', 'max:255'],
+            'items.*.due_date' => ['nullable', 'date'],
+            'items.*.due_time' => ['nullable', 'date_format:H:i'],
             'items.*.finishing_id' => ['nullable', 'exists:print_finishings,id'],
+            'items.*.cutting_type' => ['nullable', 'string', 'max:50'],
+            'items.*.division_id' => ['nullable', 'integer'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
-            'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
-        $order = DB::transaction(function () use ($validated) {
-            $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) $item['price']);
+        $order = DB::transaction(function () use ($validated, $request) {
+            $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) ($item['unit_price'] ?? $item['price'] ?? 0));
             $discount = (float) ($validated['discount'] ?? 0);
             $shipping = (float) ($validated['shipping_cost'] ?? 0);
-            $total = round(max($subtotal - $discount, 0) + $shipping, 2);
+            $designCost = (float) ($validated['design_cost'] ?? 0);
+            $extraCost = (float) ($validated['extra_cost'] ?? 0);
+            $revisionCost = (float) ($validated['revision_cost'] ?? 0);
+            $taxRate = (float) ($validated['tax'] ?? 0);
+            $beforeTax = max($subtotal + $shipping + $designCost + $extraCost + $revisionCost - $discount, 0);
+            $taxAmount = round($beforeTax * ($taxRate / 100), 2);
+            $total = round($beforeTax + $taxAmount, 2);
             $dp = min((float) ($validated['dp_amount'] ?? 0), $total);
 
             $order = PrintOrder::create([
@@ -411,9 +459,14 @@ class PrintingModuleController extends Controller
                 'order_date' => $validated['order_date'],
                 'deadline' => $validated['deadline'] ?? null,
                 'notes' => $validated['notes'] ?? null,
+                'additional_notes' => $validated['additional_notes'] ?? null,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
                 'shipping_cost' => $shipping,
+                'design_cost' => $designCost,
+                'extra_cost' => $extraCost,
+                'revision_cost' => $revisionCost,
+                'tax' => $taxRate,
                 'total' => $total,
                 'selling_price' => $total,
                 'dp_amount' => $dp,
@@ -426,17 +479,45 @@ class PrintingModuleController extends Controller
                 'created_by' => auth()->id(),
             ]);
 
+            $designPath = null;
+            $designOriginalName = null;
+            if ($request->hasFile('design_file')) {
+                $file = $request->file('design_file');
+                $designPath = $file->store('printing/orders', 'public');
+                $designOriginalName = $file->getClientOriginalName();
+            }
+
             foreach ($validated['items'] as $item) {
                 PrintOrderItem::create([
                     'print_order_id' => $order->id,
+                    'category_id' => $item['category_id'] ?? null,
                     'product_id' => $item['product_id'] ?? null,
                     'material_id' => $item['material_id'] ?? null,
                     'size_id' => $item['size_id'] ?? null,
+                    'ukuran_text' => $item['ukuran_text'] ?? null,
+                    'order_name' => $item['order_name'] ?? null,
+                    'due_date' => $item['due_date'] ?? null,
+                    'due_time' => $item['due_time'] ?? null,
                     'finishing_id' => $item['finishing_id'] ?? null,
+                    'priority' => $item['priority'] ?? 'normal',
+                    'cutting_type' => $item['cutting_type'] ?? null,
+                    'division_id' => $item['division_id'] ?? null,
                     'qty' => $item['qty'],
-                    'price' => $item['price'],
-                    'subtotal' => round((float) $item['qty'] * (float) $item['price'], 2),
+                    'unit_price' => (float) ($item['unit_price'] ?? $item['price'] ?? 0),
+                    'price' => (float) ($item['unit_price'] ?? $item['price'] ?? 0),
+                    'subtotal' => round((float) $item['qty'] * (float) ($item['unit_price'] ?? $item['price'] ?? 0), 2),
                     'notes' => $item['notes'] ?? null,
+                    'design_file' => $designPath,
+                ]);
+            }
+
+            if ($designPath !== null) {
+                PrintFile::create([
+                    'print_order_id' => $order->id,
+                    'file_name' => $designOriginalName,
+                    'file_path' => $designPath,
+                    'status' => 'file_diterima',
+                    'notes' => 'Upload saat create order',
                 ]);
             }
 

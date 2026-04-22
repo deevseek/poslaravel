@@ -16,9 +16,9 @@ class PrintOrder extends Model
     public const PAYMENT_STATUSES = ['belum_bayar', 'dp', 'lunas', 'piutang'];
 
     protected $fillable = [
-        'order_number', 'code', 'customer_id', 'product_id', 'order_date', 'deadline', 'notes',
+        'order_number', 'code', 'customer_id', 'product_id', 'order_date', 'deadline', 'notes', 'additional_notes',
         'width', 'height', 'unit', 'qty', 'material_id', 'ink_profile_id', 'status',
-        'subtotal', 'discount', 'shipping_cost', 'total', 'dp_amount', 'paid_amount', 'remaining_amount',
+        'subtotal', 'discount', 'shipping_cost', 'tax', 'design_cost', 'extra_cost', 'revision_cost', 'total', 'dp_amount', 'paid_amount', 'remaining_amount',
         'payment_status', 'production_status', 'delivery_status', 'created_by',
         'total_area', 'total_material_usage', 'estimated_ink_usage',
         'material_cost', 'ink_cost', 'inventory_cost', 'finishing_cost', 'operator_cost',
@@ -34,6 +34,10 @@ class PrintOrder extends Model
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
+        'tax' => 'decimal:2',
+        'design_cost' => 'decimal:2',
+        'extra_cost' => 'decimal:2',
+        'revision_cost' => 'decimal:2',
         'total' => 'decimal:2',
         'dp_amount' => 'decimal:2',
         'paid_amount' => 'decimal:2',

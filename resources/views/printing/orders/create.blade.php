@@ -1,37 +1,266 @@
-<x-app-layout title="Buat Pesanan Percetakan">
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="text-2xl font-semibold">Tambah Pesanan Percetakan</h1>
-        <a href="{{ route('printing.orders.index') }}" class="rounded-lg border px-3 py-2 text-sm">Kembali</a>
+<x-app-layout title="Input Pesanan Percetakan">
+    <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Input Pesanan Percetakan</h1>
+            <p class="mt-1 text-sm text-gray-500">Form transaksi pesanan percetakan dengan fokus pada input order.</p>
+        </div>
+        <nav class="text-sm text-gray-500">
+            <ol class="flex items-center gap-2">
+                <li><a href="{{ route('printing.index') }}" class="hover:text-blue-600">Percetakan</a></li>
+                <li>/</li>
+                <li><a href="{{ route('printing.orders.index') }}" class="hover:text-blue-600">Pesanan</a></li>
+                <li>/</li>
+                <li class="font-medium text-gray-700">Create</li>
+            </ol>
+        </nav>
     </div>
 
-    <div class="rounded-xl border bg-white p-5">
-        <form action="{{ route('printing.orders.store') }}" method="POST" class="space-y-4">
-            @csrf
-            <div class="grid gap-3 md:grid-cols-2">
-                <select name="customer_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Pelanggan --</option>@foreach($customers as $customer)<option value="{{ $customer->id }}">{{ $customer->name }}</option>@endforeach</select>
-                <select name="production_status" class="rounded-lg border-gray-300 text-sm">@foreach($statuses as $st)<option value="{{ $st }}" @selected($st==='menunggu')>{{ strtoupper($st) }}</option>@endforeach</select>
-                <input type="date" name="order_date" value="{{ now()->toDateString() }}" class="rounded-lg border-gray-300 text-sm" required>
-                <input type="date" name="deadline" class="rounded-lg border-gray-300 text-sm">
-                <input name="discount" type="number" step="0.01" min="0" placeholder="Diskon" class="rounded-lg border-gray-300 text-sm">
-                <input name="shipping_cost" type="number" step="0.01" min="0" placeholder="Ongkir" class="rounded-lg border-gray-300 text-sm">
-                <input name="dp_amount" type="number" step="0.01" min="0" placeholder="DP" class="rounded-lg border-gray-300 text-sm">
-                <textarea name="notes" class="rounded-lg border-gray-300 text-sm" placeholder="Catatan"></textarea>
-            </div>
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:p-8">
+        <div class="mb-5 border-b border-gray-200">
+            <nav class="-mb-px flex gap-6 text-sm font-medium">
+                <button type="button" data-tab-target="input-pesanan" class="tab-trigger border-b-2 border-blue-600 px-1 py-3 text-blue-600">Input Pesanan</button>
+                <button type="button" data-tab-target="tambahan-lain" class="tab-trigger border-b-2 border-transparent px-1 py-3 text-gray-500">Tambahan Lain</button>
+            </nav>
+        </div>
 
-            <div class="rounded-lg bg-gray-50 p-4">
-                <p class="mb-3 font-semibold">Item Pesanan</p>
-                <div class="grid gap-2 md:grid-cols-3">
-                    <select name="items[0][product_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }}</option>@endforeach</select>
-                    <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}">{{ $material->name }}</option>@endforeach</select>
-                    <select name="items[0][size_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}">{{ $size->name }}</option>@endforeach</select>
-                    <select name="items[0][finishing_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Finishing --</option>@foreach($finishings as $finishing)<option value="{{ $finishing->id }}">{{ $finishing->name }}</option>@endforeach</select>
-                    <input name="items[0][qty]" type="number" min="0.01" step="0.01" placeholder="Qty" class="rounded-lg border-gray-300 text-sm" required>
-                    <input name="items[0][price]" type="number" min="0" step="0.01" placeholder="Harga" class="rounded-lg border-gray-300 text-sm" required>
-                    <textarea name="items[0][notes]" class="rounded-lg border-gray-300 text-sm md:col-span-3" placeholder="Catatan item"></textarea>
+        <form id="printing-order-form" action="{{ route('printing.orders.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+            @csrf
+
+            @if ($errors->any())
+                <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    Mohon cek kembali input form. Ada data yang belum valid.
+                </div>
+            @endif
+
+            <div data-tab-panel="input-pesanan" class="space-y-6">
+                <input type="hidden" name="order_date" value="{{ old('order_date', now()->toDateString()) }}">
+                <input type="hidden" name="production_status" value="menunggu">
+                <input type="hidden" name="items[0][material_id]" value="">
+
+                <div class="grid gap-6 lg:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Kategori</label>
+                        <select name="items[0][category_id]" id="category_id" class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="">Pilih kategori</option>
+                            @foreach($categories as $index => $category)
+                                <option value="{{ $index + 1 }}" @selected(old('items.0.category_id') == ($index + 1))>{{ $category }}</option>
+                            @endforeach
+                        </select>
+                        @error('items.0.category_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Prioritas Cetak</label>
+                        <select name="items[0][priority]" id="priority" class="w-full rounded-lg border-gray-300 text-sm">
+                            @foreach($priorities as $value => $label)
+                                <option value="{{ $value }}" @selected(old('items.0.priority', 'normal') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Produk</label>
+                        <input list="products-list" id="product_id" name="items[0][product_id]" value="{{ old('items.0.product_id') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Cari produk...">
+                        <datalist id="products-list">
+                            @foreach($products as $product)
+                                <option value="{{ $product->id }}">{{ $product->name }}</option>
+                            @endforeach
+                        </datalist>
+                        @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Ukuran</label>
+                        <select name="items[0][size_id]" id="size_id" class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="">Pilih ukuran</option>
+                            @foreach($sizes as $size)
+                                <option value="{{ $size->id }}" @selected(old('items.0.size_id') == $size->id)>{{ $size->name }}</option>
+                            @endforeach
+                        </select>
+                        <input name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="mt-2 w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Nama Pesanan</label>
+                        <input type="text" name="items[0][order_name]" value="{{ old('items.0.order_name') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: Brosur Promo Mei">
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Qty</label>
+                        <input type="number" min="1" step="1" id="qty" name="items[0][qty]" value="{{ old('items.0.qty', 1) }}" class="w-full rounded-lg border-gray-300 text-sm" required>
+                        <p class="mt-1 text-xs text-gray-500">Min Order: 1 lembar</p>
+                        @error('items.0.qty') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Keterangan</label>
+                        <textarea name="items[0][notes]" rows="3" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Keterangan pesanan">{{ old('items.0.notes') }}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Waktu Selesai</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="date" name="items[0][due_date]" value="{{ old('items.0.due_date', now()->toDateString()) }}" class="rounded-lg border-gray-300 text-sm">
+                            <input type="time" name="items[0][due_time]" value="{{ old('items.0.due_time') }}" class="rounded-lg border-gray-300 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Pelanggan</label>
+                        <select name="customer_id" class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="">Umum / Walk-in</option>
+                            @foreach($customers as $customer)
+                                <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Finishing</label>
+                        <select name="items[0][finishing_id]" id="finishing_id" class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="">Pilih finishing</option>
+                            @foreach($finishings as $finishing)
+                                <option value="{{ $finishing->id }}" @selected(old('items.0.finishing_id') == $finishing->id)>{{ $finishing->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Potong</label>
+                        <select name="items[0][cutting_type]" id="cutting_type" class="w-full rounded-lg border-gray-300 text-sm">
+                            @foreach($cuttingTypes as $value => $label)
+                                <option value="{{ $value }}" @selected(old('items.0.cutting_type', 'standar') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Divisi</label>
+                        <select name="items[0][division_id]" class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="">Pilih divisi</option>
+                            @foreach($divisions as $id => $division)
+                                <option value="{{ $id }}" @selected(old('items.0.division_id') == $id)>{{ $division }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Upload File</label>
+                        <input type="file" name="design_file" class="w-full rounded-lg border-gray-300 text-sm" accept=".pdf,.cdr,.ai,.eps,.psd,.jpg,.jpeg,.png">
+                        <p class="mt-1 text-xs text-gray-500">max file upload 20 MB</p>
+                        @error('design_file') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Harga Satuan</label>
+                        <input type="text" id="unit_price_preview" class="w-full rounded-lg border-gray-300 bg-gray-50 text-sm" readonly>
+                        <input type="hidden" id="unit_price" name="items[0][unit_price]" value="{{ old('items.0.unit_price', 0) }}">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Subtotal</label>
+                        <input type="text" id="subtotal_preview" class="w-full rounded-lg border-gray-300 bg-gray-50 text-sm" readonly>
+                        <input type="hidden" id="subtotal_hidden" name="items[0][price]" value="{{ old('items.0.unit_price', 0) }}">
+                    </div>
                 </div>
             </div>
 
-            <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Simpan Pesanan</button>
+            <div data-tab-panel="tambahan-lain" class="hidden">
+                <div class="grid gap-6 lg:grid-cols-2">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Biaya Desain</label>
+                        <input type="number" min="0" step="0.01" id="design_cost" name="design_cost" value="{{ old('design_cost', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Biaya Revisi</label>
+                        <input type="number" min="0" step="0.01" id="revision_cost" name="revision_cost" value="{{ old('revision_cost', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Biaya Ekspedisi</label>
+                        <input type="number" min="0" step="0.01" id="shipping_cost" name="shipping_cost" value="{{ old('shipping_cost', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Biaya Custom Lain</label>
+                        <input type="number" min="0" step="0.01" id="extra_cost" name="extra_cost" value="{{ old('extra_cost', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Diskon</label>
+                        <input type="number" min="0" step="0.01" id="discount" name="discount" value="{{ old('discount', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Pajak (%)</label>
+                        <input type="number" min="0" step="0.01" id="tax" name="tax" value="{{ old('tax', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Catatan Tambahan</label>
+                        <textarea rows="4" name="additional_notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan biaya tambahan, permintaan khusus, dll.">{{ old('additional_notes') }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 pt-5">
+                <button type="button" id="estimate-btn" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cek Estimasi Harga</button>
+                <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">Tambahkan</button>
+            </div>
         </form>
     </div>
+
+    <script>
+        (() => {
+            const tabTriggers = document.querySelectorAll('.tab-trigger');
+            const tabPanels = document.querySelectorAll('[data-tab-panel]');
+            const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+
+            tabTriggers.forEach((trigger) => {
+                trigger.addEventListener('click', () => {
+                    const target = trigger.dataset.tabTarget;
+                    tabTriggers.forEach((item) => item.className = 'tab-trigger border-b-2 border-transparent px-1 py-3 text-gray-500');
+                    trigger.className = 'tab-trigger border-b-2 border-blue-600 px-1 py-3 text-blue-600';
+                    tabPanels.forEach((panel) => panel.classList.toggle('hidden', panel.dataset.tabPanel !== target));
+                });
+            });
+
+            const estimateBtn = document.getElementById('estimate-btn');
+            const unitPriceInput = document.getElementById('unit_price');
+            const unitPricePreview = document.getElementById('unit_price_preview');
+            const subtotalPreview = document.getElementById('subtotal_preview');
+            const priceHidden = document.getElementById('subtotal_hidden');
+
+            const setPrice = (unitPrice, subtotal) => {
+                unitPriceInput.value = unitPrice;
+                priceHidden.value = unitPrice;
+                unitPricePreview.value = formatter.format(unitPrice || 0);
+                subtotalPreview.value = formatter.format(subtotal || 0);
+            };
+
+            setPrice(Number(unitPriceInput.value || 0), Number({{ old('items.0.qty', 1) }} * (unitPriceInput.value || 0)));
+
+            estimateBtn.addEventListener('click', async () => {
+                const payload = {
+                    product_id: document.getElementById('product_id').value,
+                    finishing_id: document.getElementById('finishing_id').value,
+                    qty: document.getElementById('qty').value || 1,
+                    priority: document.getElementById('priority').value,
+                    cutting_type: document.getElementById('cutting_type').value,
+                    extra_cost: document.getElementById('extra_cost').value || 0,
+                    design_cost: document.getElementById('design_cost').value || 0,
+                    revision_cost: document.getElementById('revision_cost').value || 0,
+                    shipping_cost: document.getElementById('shipping_cost').value || 0,
+                    discount: document.getElementById('discount').value || 0,
+                    tax: document.getElementById('tax').value || 0,
+                };
+
+                const response = await fetch('{{ route('printing.orders.estimate') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!response.ok) {
+                    alert('Estimasi harga gagal dihitung. Periksa input terlebih dahulu.');
+                    return;
+                }
+
+                const data = await response.json();
+                setPrice(Number(data.unit_price || 0), Number(data.subtotal || 0));
+            });
+        })();
+    </script>
 </x-app-layout>
