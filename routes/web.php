@@ -316,6 +316,12 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('/master/produk-layanan', 'products')
             ->middleware(['feature:printing', 'can:print.master.manage'])
             ->name('master.products.index');
+        Route::get('/master/produk-layanan/create', 'createProduct')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('master.products.create');
+        Route::get('/master/produk-layanan/{product}/edit', 'editProduct')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('master.products.edit');
         Route::post('/master/produk-layanan', 'storeProduct')
             ->middleware(['feature:printing', 'can:print.master.manage'])
             ->name('products.store');
