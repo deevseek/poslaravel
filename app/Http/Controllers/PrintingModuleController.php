@@ -171,6 +171,18 @@ class PrintingModuleController extends Controller
         ]);
     }
 
+    public function createProduct(): View
+    {
+        return view('printing.master.products-create');
+    }
+
+    public function editProduct(PrintProduct $product): View
+    {
+        return view('printing.master.products-edit', [
+            'product' => $product,
+        ]);
+    }
+
     public function materials(): View
     {
         return view('printing.master.materials', [
@@ -269,7 +281,9 @@ class PrintingModuleController extends Controller
 
         PrintProduct::create($validated + ['is_active' => (bool) ($validated['is_active'] ?? true)]);
 
-        return back()->with('success', 'Produk/Layanan percetakan berhasil ditambahkan.');
+        return redirect()
+            ->route('printing.master.products.index')
+            ->with('success', 'Produk/Layanan percetakan berhasil ditambahkan.');
     }
 
     public function updateProduct(Request $request, PrintProduct $product): RedirectResponse
@@ -292,7 +306,9 @@ class PrintingModuleController extends Controller
 
         $product->update($validated + ['is_active' => (bool) ($validated['is_active'] ?? false)]);
 
-        return back()->with('success', 'Produk/Layanan percetakan berhasil diperbarui.');
+        return redirect()
+            ->route('printing.master.products.index')
+            ->with('success', 'Produk/Layanan percetakan berhasil diperbarui.');
     }
 
     public function destroyProduct(PrintProduct $product): RedirectResponse
