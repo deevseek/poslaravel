@@ -36,7 +36,8 @@
             line-height: 1.2;
             margin: 0 auto;
             font-weight: bold;
-            overflow: hidden;
+            box-sizing: border-box;
+            max-width: 100%;
         }
 
         .receiver-container * {
@@ -67,7 +68,7 @@
 
         .thermal-table .col-value {
             width: 68%;
-            white-space: pre-line;
+            white-space: pre-wrap;
             word-break: break-word;
             overflow-wrap: anywhere;
         }
@@ -92,6 +93,17 @@
         .receiver-container[data-format="thermal80"] .thermal-table .col-value { width: 72%; }
         .receiver-container[data-format="thermal58"] .thermal-table .col-label { width: 30%; }
         .receiver-container[data-format="thermal58"] .thermal-table .col-value { width: 66%; }
+
+        .receiver-container[data-format="thermal58"] .thermal-table .col-label,
+        .receiver-container[data-format="thermal58"] .thermal-table .col-separator,
+        .receiver-container[data-format="thermal58"] .thermal-table .col-value {
+            display: block;
+            width: 100% !important;
+        }
+
+        .receiver-container[data-format="thermal58"] .thermal-table .col-separator {
+            display: none;
+        }
 
         .text-center { text-align: center; }
         .line-dashed { border-bottom: 2pt dashed #000; margin: 6px 0; }
