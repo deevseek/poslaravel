@@ -1,8 +1,5 @@
 <x-app-layout title="Cetak Supplier">
     <style>
-        /* =================================================
-            PRINT SETUP - SAMA DENGAN INVOICE
-        ================================================== */
         @media print {
             @page { margin: 0; }
 
@@ -10,72 +7,81 @@
             .receiver-container[data-format="thermal80"] { width: 80mm; }
             .receiver-container[data-format="thermal58"] { width: 58mm; }
 
-            body { margin: 0; padding: 0; }
+            body { margin: 0 !important; padding: 0 !important; background: #fff; }
             body * { visibility: hidden; }
             .receiver-container, .receiver-container * { visibility: visible; }
+
             .receiver-container {
                 position: absolute;
                 left: 0;
-                top: 0 !important;
+                top: 0;
                 width: 100%;
-                padding: 5mm 10mm;
+                padding: 4mm;
                 box-sizing: border-box;
             }
 
             .receiver-container[data-format="thermal80"],
             .receiver-container[data-format="thermal58"] {
-                padding: 5mm 4mm !important;
+                padding: 4mm 3mm;
+            }
+
+            .receiver-container[data-format^="thermal"] .header-logo {
+                float: none !important;
+                display: block !important;
+                margin: 0 auto 5px auto !important;
+            }
+
+            .receiver-container[data-format^="thermal"] .thermal-header-text {
+                text-align: center !important;
+                width: 100%;
             }
 
             .no-print { display: none !important; }
         }
 
-        /* =================================================
-            DESAIN NOTA - GLOBAL BOLD
-        ================================================== */
         .receiver-container {
             font-family: 'Courier New', Courier, monospace;
             font-size: 10pt;
-            font-weight: bold;
-            line-height: 1.35;
             color: #000;
+            line-height: 1.2;
             margin: 0 auto;
+            font-weight: bold;
         }
 
-        .receiver-container table {
-            table-layout: fixed;
-        }
-
-        table { width: 100%; border-collapse: collapse; }
-        td {
-            vertical-align: top;
-            padding: 2px 0;
-            word-break: break-word;
-        }
-
-        .receiver-container table,
-        .receiver-container td,
-        .receiver-container th,
-        .receiver-container div,
-        .receiver-container span {
+        .receiver-container * {
             font-weight: bold !important;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
 
-        .standard-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10mm;
+        .header-logo {
+            width: 70px;
+            height: 70px;
+            object-fit: contain;
+            float: left;
+            margin-right: 12px;
         }
+
+        .format-content { display: none; }
+        .receiver-container[data-format="standard"] .standard-view { display: block; }
+        .receiver-container[data-format="thermal80"] .thermal-view { display: block; font-size: 9.5pt; }
+        .receiver-container[data-format="thermal58"] .thermal-view { display: block; font-size: 8.5pt; }
+
+        table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        table.layout-table td { vertical-align: top; padding: 2px 0; }
+
+        .text-center { text-align: center; }
+        .line-dashed { border-bottom: 2pt dashed #000; margin: 6px 0; }
+        .line-double { border-bottom: 2pt double #000; margin: 10px 0; }
 
         .party-box {
             border: 1px solid #000;
             padding: 3mm;
-            min-height: 26mm;
+            min-height: 30mm;
         }
 
         .party-title {
             font-size: 10pt;
-            font-weight: 700;
             margin-bottom: 2mm;
         }
 
@@ -83,116 +89,109 @@
             font-size: 9pt;
             margin-bottom: 1mm;
             white-space: pre-line;
-            word-break: break-word;
         }
-
-        .header-logo {
-            width: 60px;
-            height: auto;
-            max-height: 60px;
-            float: left;
-            margin-right: 12px;
-        }
-
-        .text-right { text-align: right; }
-        .text-center { text-align: center; }
-        .line-double { border-bottom: 4px double #000; margin: 5px 0; }
-        .line-dashed { border-bottom: 2pt dashed #000; margin: 5px 0; }
-
-        /* =================================================
-            LOGIKA KHUSUS THERMAL (CENTERING)
-        ================================================== */
-        .thermal-only { display: none; }
-        .standard-only { display: block; }
-
-        .receiver-container[data-format^="thermal"] .store-identity {
-            text-align: center !important;
-            width: 100% !important;
-        }
-
-        .receiver-container[data-format^="thermal"] .header-logo {
-            float: none !important;
-            margin: 0 auto 5px auto !important;
-            display: block !important;
-        }
-
-        .receiver-container[data-format^="thermal"] .standard-only { display: none; }
-        .receiver-container[data-format^="thermal"] .thermal-only { display: block; }
-        .receiver-container[data-format^="thermal"] .line-dashed { margin: 4px 0; }
-
-        .receiver-container[data-format="thermal58"] { font-size: 8.5pt; }
     </style>
 
-    {{-- TOMBOL CETAK & PEMILIH FORMAT --}}
-    <div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
-        <div class="flex gap-2">
-            <button id="format-standard" onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">📄 A4 Standard</button>
-            <button id="format-thermal80" onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 80mm</button>
-            <button id="format-thermal58" onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 58mm</button>
-        </div>
-
-        <div class="flex items-center gap-4">
-            <div class="text-xs text-yellow-400 font-bold italic text-right">
-                *Margins: NONE<br>*Headers: OFF
+    <div class="no-print p-4 bg-gray-800 text-white shadow-xl">
+        <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            <div class="flex gap-2">
+                <button id="format-standard" onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition">📄 A4 Standard</button>
+                <button id="format-thermal80" onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition">🧾 Thermal 80mm</button>
+                <button id="format-thermal58" onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-bold transition">🧾 Thermal 58mm</button>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('suppliers.show', $supplier) }}" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Kembali</a>
-                <button type="button" onclick="window.print()" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Cetak</button>
+
+            <div class="flex items-center gap-4">
+                <span class="text-xs italic text-yellow-400 font-bold">*Set Margin: NONE & Headers: OFF</span>
+                <a href="{{ route('suppliers.show', $supplier) }}" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-100">Kembali</a>
+                <button type="button" onclick="window.print()" class="bg-blue-500 hover:bg-blue-400 px-6 py-2 text-sm font-bold rounded shadow-lg transition-all">Cetak</button>
             </div>
         </div>
     </div>
 
     <div class="receiver-container" data-format="standard" id="receiverBox">
-        <div class="line-double"></div>
+        @php
+            $logo = $store['logo']
+                ? (Str::startsWith($store['logo'], ['http', 'https']) ? $store['logo'] : asset($store['logo']))
+                : null;
+        @endphp
 
-        {{-- DETAIL PENGIRIM & PENERIMA --}}
-        <div class="standard-only">
-            <div class="standard-grid">
-                <div class="party-box">
-                    <div class="party-title">[ PENGIRIM ]</div>
-                    <div class="party-line">{{ $store['name'] ?? '-' }}</div>
-                    <div class="party-line">{{ $store['address'] ?? '-' }}</div>
-                    <div class="party-line">Telp: {{ $store['phone'] ?? '-' }}</div>
-                </div>
-                <div class="party-box">
-                    <div class="party-title">[ PENERIMA ]</div>
-                    <div class="party-line">{{ $supplier->name }}</div>
-                    <div class="party-line">{{ $supplier->address ?? '-' }}</div>
-                    <div class="party-line">Telp: {{ $supplier->phone ?? '-' }}</div>
-                </div>
-            </div>
+        <div class="format-content standard-view">
+            <table class="layout-table">
+                <tr>
+                    <td width="65%">
+                        <div style="display:flex; align-items:flex-start;">
+                            @if($logo)
+                                <img src="{{ $logo }}" class="header-logo" alt="Logo toko">
+                            @endif
+                            <div>
+                                <div style="font-size:15pt; margin-bottom:2px;">{{ strtoupper($store['name'] ?? '-') }}</div>
+                                <div style="font-size:9pt;">{{ $store['address'] ?? '-' }}</div>
+                                <div style="font-size:9pt;">Telp/WA: {{ $store['phone'] ?? '-' }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td width="35%" style="text-align:right;">
+                        <div style="font-size:12pt;">PENERIMA SUPPLIER</div>
+                        <div style="font-size:9pt;">Nama: {{ strtoupper($supplier->name) }}</div>
+                    </td>
+                </tr>
+            </table>
+
+            <div class="line-double"></div>
+
+            <table class="layout-table">
+                <tr>
+                    <td width="50%" style="padding-right:5px;">
+                        <div class="party-box">
+                            <div class="party-title">[ PENGIRIM ]</div>
+                            <div class="party-line">{{ $store['name'] ?? '-' }}</div>
+                            <div class="party-line">{{ $store['address'] ?? '-' }}</div>
+                            <div class="party-line">Telp: {{ $store['phone'] ?? '-' }}</div>
+                        </div>
+                    </td>
+                    <td width="50%" style="padding-left:5px;">
+                        <div class="party-box">
+                            <div class="party-title">[ PENERIMA ]</div>
+                            <div class="party-line">{{ $supplier->name }}</div>
+                            <div class="party-line">{{ $supplier->address ?? '-' }}</div>
+                            <div class="party-line">Telp: {{ $supplier->phone ?? '-' }}</div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+
             <div class="line-dashed"></div>
-            <div class="text-center" style="font-size: 9pt; margin-top: 8px;">
-                DICETAK: {{ now()->format('d/m/Y H:i') }}
-            </div>
+            <div class="text-center" style="font-size:9pt;">DICETAK: {{ now()->format('d/m/Y H:i') }}</div>
         </div>
 
-        <div class="thermal-only">
-            <table>
-                <colgroup>
-                    <col style="width: 30%">
-                    <col style="width: 5%">
-                    <col style="width: 65%">
-                </colgroup>
-                <tr><td>PENGIRIM</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
+        <div class="format-content thermal-view">
+            <div class="text-center thermal-header-text">
+                @if($logo)
+                    <img src="{{ $logo }}" class="header-logo" style="width:50px; height:50px;" alt="Logo toko">
+                @endif
+                <div style="font-size:12pt;">{{ strtoupper($store['name'] ?? '-') }}</div>
+                <div style="font-size:9pt;">{{ $store['address'] ?? '-' }}<br>WA: {{ $store['phone'] ?? '-' }}</div>
+                <div class="line-dashed"></div>
+                <div style="font-size:11pt;">PENERIMA SUPPLIER</div>
+                <div class="line-double"></div>
+            </div>
+
+            <table class="layout-table">
+                <tr><td width="30%">PENGIRIM</td><td width="5%">:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
                 <tr><td>ALAMAT</td><td>:</td><td>{{ $store['address'] ?? '-' }}</td></tr>
                 <tr><td>TELP</td><td>:</td><td>{{ $store['phone'] ?? '-' }}</td></tr>
             </table>
+
             <div class="line-dashed"></div>
-            <table>
-                <colgroup>
-                    <col style="width: 30%">
-                    <col style="width: 5%">
-                    <col style="width: 65%">
-                </colgroup>
-                <tr><td>PENERIMA</td><td>:</td><td>{{ $supplier->name }}</td></tr>
+
+            <table class="layout-table">
+                <tr><td width="30%">PENERIMA</td><td width="5%">:</td><td>{{ $supplier->name }}</td></tr>
                 <tr><td>ALAMAT</td><td>:</td><td>{{ $supplier->address ?? '-' }}</td></tr>
                 <tr><td>TELP</td><td>:</td><td>{{ $supplier->phone ?? '-' }}</td></tr>
             </table>
+
             <div class="line-dashed"></div>
-            <div class="text-center" style="font-size: 9pt; margin-top: 8px;">
-                DICETAK: {{ now()->format('d/m/Y H:i') }}
-            </div>
+            <div class="text-center" style="font-size:9pt;">DICETAK: {{ now()->format('d/m/Y H:i') }}</div>
         </div>
     </div>
 
