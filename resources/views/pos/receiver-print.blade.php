@@ -22,7 +22,8 @@
 
             .receiver-container[data-format="thermal80"],
             .receiver-container[data-format="thermal58"] {
-                padding: 4mm 3mm;
+                padding: 2.5mm 2mm;
+                max-width: 100%;
             }
 
             .no-print { display: none !important; }
@@ -35,6 +36,7 @@
             line-height: 1.2;
             margin: 0 auto;
             font-weight: bold;
+            overflow: hidden;
         }
 
         .receiver-container * {
@@ -45,11 +47,35 @@
 
         .format-content { display: none; }
         .receiver-container[data-format="standard"] .standard-view { display: block; }
-        .receiver-container[data-format="thermal80"] .thermal-view { display: block; font-size: 9.5pt; }
-        .receiver-container[data-format="thermal58"] .thermal-view { display: block; font-size: 8.5pt; }
+        .receiver-container[data-format="thermal80"] .thermal-view { display: block; font-size: 9pt; }
+        .receiver-container[data-format="thermal58"] .thermal-view { display: block; font-size: 8pt; }
 
         table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         table.layout-table td { vertical-align: top; padding: 2px 0; }
+        table.thermal-table td { padding: 1px 0; }
+
+        .thermal-table .col-label {
+            width: 28%;
+            white-space: nowrap;
+        }
+
+        .thermal-table .col-separator {
+            width: 4%;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .thermal-table .col-value {
+            width: 68%;
+            white-space: pre-line;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        .receiver-container[data-format="thermal80"] .thermal-table .col-label { width: 24%; }
+        .receiver-container[data-format="thermal80"] .thermal-table .col-value { width: 72%; }
+        .receiver-container[data-format="thermal58"] .thermal-table .col-label { width: 30%; }
+        .receiver-container[data-format="thermal58"] .thermal-table .col-value { width: 66%; }
 
         .text-center { text-align: center; }
         .line-dashed { border-bottom: 2pt dashed #000; margin: 6px 0; }
@@ -117,19 +143,19 @@
         </div>
 
         <div class="format-content thermal-view">
-            <table class="layout-table">
-                <tr><td width="30%">TGL</td><td width="5%">:</td><td>{{ $transaction->created_at->format('d/m/Y H:i') }}</td></tr>
-                <tr><td>PENGIRIM</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
-                <tr><td>ALAMAT</td><td>:</td><td>{{ $store['address'] ?? '-' }}</td></tr>
-                <tr><td>TELP</td><td>:</td><td>{{ $store['phone'] ?? '-' }}</td></tr>
+            <table class="layout-table thermal-table">
+                <tr><td class="col-label">TGL</td><td class="col-separator">:</td><td class="col-value">{{ $transaction->created_at->format('d/m/Y H:i') }}</td></tr>
+                <tr><td class="col-label">PENGIRIM</td><td class="col-separator">:</td><td class="col-value">{{ $store['name'] ?? '-' }}</td></tr>
+                <tr><td class="col-label">ALAMAT</td><td class="col-separator">:</td><td class="col-value">{{ $store['address'] ?? '-' }}</td></tr>
+                <tr><td class="col-label">TELP</td><td class="col-separator">:</td><td class="col-value">{{ $store['phone'] ?? '-' }}</td></tr>
             </table>
 
             <div class="line-dashed"></div>
 
-            <table class="layout-table">
-                <tr><td width="30%">PENERIMA</td><td width="5%">:</td><td>{{ $transaction->customer->name }}</td></tr>
-                <tr><td>ALAMAT</td><td>:</td><td>{{ $transaction->customer->address ?? '-' }}</td></tr>
-                <tr><td>TELP</td><td>:</td><td>{{ $transaction->customer->phone ?? '-' }}</td></tr>
+            <table class="layout-table thermal-table">
+                <tr><td class="col-label">PENERIMA</td><td class="col-separator">:</td><td class="col-value">{{ $transaction->customer->name }}</td></tr>
+                <tr><td class="col-label">ALAMAT</td><td class="col-separator">:</td><td class="col-value">{{ $transaction->customer->address ?? '-' }}</td></tr>
+                <tr><td class="col-label">TELP</td><td class="col-separator">:</td><td class="col-value">{{ $transaction->customer->phone ?? '-' }}</td></tr>
             </table>
 
             <div class="line-dashed"></div>
