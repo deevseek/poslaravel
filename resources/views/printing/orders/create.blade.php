@@ -9,7 +9,7 @@
             @csrf
             <div class="grid gap-3 md:grid-cols-2">
                 <select name="customer_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Pelanggan --</option>@foreach($customers as $customer)<option value="{{ $customer->id }}">{{ $customer->name }}</option>@endforeach</select>
-                <select name="production_status" class="rounded-lg border-gray-300 text-sm">@foreach($statuses as $st)<option value="{{ $st }}" @selected($st==='draft')>{{ strtoupper($st) }}</option>@endforeach</select>
+                <select name="production_status" class="rounded-lg border-gray-300 text-sm">@foreach($statuses as $st)<option value="{{ $st }}" @selected($st==='menunggu')>{{ strtoupper($st) }}</option>@endforeach</select>
                 <input type="date" name="order_date" value="{{ now()->toDateString() }}" class="rounded-lg border-gray-300 text-sm" required>
                 <input type="date" name="deadline" class="rounded-lg border-gray-300 text-sm">
                 <input name="discount" type="number" step="0.01" min="0" placeholder="Diskon" class="rounded-lg border-gray-300 text-sm">
