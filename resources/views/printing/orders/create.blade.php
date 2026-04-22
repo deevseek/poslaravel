@@ -72,8 +72,12 @@
 
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Produk</label>
-                        <input list="products-list" id="product_id" name="items[0][product_id]" value="{{ old('items.0.product_id') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Cari produk...">
-                        <datalist id="products-list"></datalist>
+                        <select id="product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="">Pilih produk</option>
+                            @foreach($products as $product)
+                                <option value="{{ $product->id }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
+                            @endforeach
+                        </select>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
@@ -251,7 +255,6 @@
             const subtotalPreview = document.getElementById('subtotal_preview');
             const priceHidden = document.getElementById('subtotal_hidden');
             const productInput = document.getElementById('product_id');
-            const productList = document.getElementById('products-list');
             const categoryInput = document.getElementById('category_id');
             const qtyInput = document.getElementById('qty');
             const qtyHelper = document.getElementById('qty-helper');
@@ -308,11 +311,17 @@
                     return meta?.category === selectedCategoryName;
                 });
 
-                productList.innerHTML = entries
-                    .map(([id, meta]) => `<option value="${id}">${meta.name}</option>`)
-                    .join('');
+                const selectedProductId = productInput.value;
+                const optionsHtml = ['<option value="">Pilih produk</option>', ...entries.map(([id, meta]) => {
+                    const safeName = String(meta?.name ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                    return `<option value="${id}">${safeName}</option>`;
+                })];
 
-                if (!entries.some(([id]) => id === productInput.value)) {
+                productInput.innerHTML = optionsHtml.join('');
+
+                if (entries.some(([id]) => id === selectedProductId)) {
+                    productInput.value = selectedProductId;
+                } else {
                     productInput.value = entries[0]?.[0] ?? '';
                 }
 
@@ -361,7 +370,7 @@
                 renderProductsByCategory();
                 updateQtyMode();
             });
-            productInput.addEventListener('input', () => {
+            productInput.addEventListener('change', () => {
                 updateQtyMode();
                 syncOrderNameWithProduct();
             });
