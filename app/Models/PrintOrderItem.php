@@ -12,14 +12,24 @@ class PrintOrderItem extends Model
 
     protected $fillable = [
         'print_order_id',
+        'category_id',
         'product_id',
         'material_id',
         'size_id',
+        'ukuran_text',
+        'order_name',
+        'due_date',
+        'due_time',
         'finishing_id',
+        'priority',
+        'cutting_type',
+        'division_id',
         'qty',
+        'unit_price',
         'price',
         'subtotal',
         'notes',
+        'design_file',
     ];
 
     public function order(): BelongsTo
