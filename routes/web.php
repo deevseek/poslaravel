@@ -266,58 +266,127 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         ->name('warranty-claims.close');
 
 
-    Route::controller(PrintingModuleController::class)->group(function () {
-        Route::get('printing', 'index')
+    Route::redirect('printing', 'percetakan');
+
+    Route::prefix('percetakan')->name('printing.')->controller(PrintingModuleController::class)->group(function () {
+        Route::get('/', 'index')
             ->middleware(['feature:printing', 'can:print.dashboard.view'])
-            ->name('printing.index');
-        Route::get('printing/reports', 'reports')
-            ->middleware(['feature:printing', 'can:print.report.view'])
-            ->name('printing.reports');
-        Route::post('printing/products', 'storeProduct')
-            ->middleware(['feature:printing', 'can:print.master.manage'])
-            ->name('printing.products.store');
-        Route::post('printing/materials', 'storeMaterial')
-            ->middleware(['feature:printing', 'can:print.master.manage'])
-            ->name('printing.materials.store');
-        Route::post('printing/sizes', 'storeSize')
-            ->middleware(['feature:printing', 'can:print.master.manage'])
-            ->name('printing.sizes.store');
-        Route::post('printing/finishings', 'storeFinishing')
-            ->middleware(['feature:printing', 'can:print.master.manage'])
-            ->name('printing.finishings.store');
-        Route::post('printing/ink-profiles', 'storeInkProfile')
-            ->middleware(['feature:printing', 'can:printing.access'])
-            ->name('printing.ink-profiles.store');
-        Route::post('printing/orders', 'storeOrder')
+            ->name('index');
+
+        Route::get('/pesanan', 'orders')
+            ->middleware(['feature:printing', 'can:print.order.view'])
+            ->name('orders.index');
+        Route::get('/pesanan/create', 'createOrder')
             ->middleware(['feature:printing', 'can:print.order.create'])
-            ->name('printing.orders.store');
-        Route::get('printing/orders/{order}', 'show')
+            ->name('orders.create');
+        Route::post('/pesanan', 'storeOrder')
+            ->middleware(['feature:printing', 'can:print.order.create'])
+            ->name('orders.store');
+        Route::get('/pesanan/{order}', 'show')
             ->middleware(['feature:printing', 'can:print.order.view'])
-            ->name('printing.show');
-        Route::patch('printing/orders/{order}/status', 'updateStatus')
-            ->middleware(['feature:printing', 'can:print.production.manage'])
-            ->name('printing.orders.status');
-        Route::post('printing/orders/{order}/payments', 'storePayment')
-            ->middleware(['feature:printing', 'can:print.payment.manage'])
-            ->name('printing.orders.payments.store');
-        Route::post('printing/orders/{order}/files', 'storeFile')
+            ->name('show');
+        Route::get('/pesanan/{order}/edit', 'editOrder')
             ->middleware(['feature:printing', 'can:print.order.edit'])
-            ->name('printing.orders.files.store');
-        Route::get('printing/orders/{order}/invoice', 'invoice')
+            ->name('orders.edit');
+        Route::put('/pesanan/{order}', 'updateOrder')
+            ->middleware(['feature:printing', 'can:print.order.edit'])
+            ->name('orders.update');
+        Route::patch('/pesanan/{order}/status', 'updateStatus')
+            ->middleware(['feature:printing', 'can:print.production.manage'])
+            ->name('orders.status');
+        Route::post('/pesanan/{order}/payments', 'storePayment')
+            ->middleware(['feature:printing', 'can:print.payment.manage'])
+            ->name('orders.payments.store');
+        Route::post('/pesanan/{order}/files', 'storeFile')
+            ->middleware(['feature:printing', 'can:print.order.edit'])
+            ->name('orders.files.store');
+        Route::get('/pesanan/{order}/invoice', 'invoice')
             ->middleware(['feature:printing', 'can:print.order.view'])
-            ->name('printing.orders.invoice');
-        Route::get('printing/orders/{order}/receipt', 'receipt')
+            ->name('orders.invoice');
+        Route::get('/pesanan/{order}/receipt', 'receipt')
             ->middleware(['feature:printing', 'can:print.order.view'])
-            ->name('printing.orders.receipt');
-        Route::delete('printing/orders/{order}', 'destroy')
+            ->name('orders.receipt');
+        Route::delete('/pesanan/{order}', 'destroy')
             ->middleware(['feature:printing', 'can:print.order.delete'])
-            ->name('printing.orders.destroy');
-        Route::post('printing/orders/{order}/components', 'storeComponent')
+            ->name('orders.destroy');
+
+        Route::get('/master/produk-layanan', 'products')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('master.products.index');
+        Route::post('/master/produk-layanan', 'storeProduct')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('products.store');
+        Route::put('/master/produk-layanan/{product}', 'updateProduct')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('products.update');
+        Route::delete('/master/produk-layanan/{product}', 'destroyProduct')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('products.destroy');
+
+        Route::get('/master/bahan', 'materials')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('master.materials.index');
+        Route::post('/master/bahan', 'storeMaterial')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('materials.store');
+        Route::put('/master/bahan/{material}', 'updateMaterial')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('materials.update');
+        Route::delete('/master/bahan/{material}', 'destroyMaterial')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('materials.destroy');
+
+        Route::get('/master/ukuran', 'sizes')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('master.sizes.index');
+        Route::post('/master/ukuran', 'storeSize')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('sizes.store');
+        Route::put('/master/ukuran/{size}', 'updateSize')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('sizes.update');
+        Route::delete('/master/ukuran/{size}', 'destroySize')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('sizes.destroy');
+
+        Route::get('/master/finishing', 'finishings')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('master.finishings.index');
+        Route::post('/master/finishing', 'storeFinishing')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('finishings.store');
+        Route::put('/master/finishing/{finishing}', 'updateFinishing')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('finishings.update');
+        Route::delete('/master/finishing/{finishing}', 'destroyFinishing')
+            ->middleware(['feature:printing', 'can:print.master.manage'])
+            ->name('finishings.destroy');
+
+        Route::get('/produksi', 'production')
+            ->middleware(['feature:printing', 'can:print.production.manage'])
+            ->name('production.index');
+        Route::post('/pesanan/{order}/components', 'storeComponent')
             ->middleware(['feature:printing', 'can:printing.access'])
-            ->name('printing.orders.components.store');
-        Route::delete('printing/orders/{order}/components/{component}', 'destroyComponent')
+            ->name('orders.components.store');
+        Route::delete('/pesanan/{order}/components/{component}', 'destroyComponent')
             ->middleware(['feature:printing', 'can:printing.access'])
-            ->name('printing.orders.components.destroy');
+            ->name('orders.components.destroy');
+
+        Route::get('/pembayaran', 'payments')
+            ->middleware(['feature:printing', 'can:print.payment.manage'])
+            ->name('payments.index');
+
+        Route::get('/nota-invoice', 'invoices')
+            ->middleware(['feature:printing', 'can:print.order.view'])
+            ->name('invoices.index');
+
+        Route::get('/laporan', 'reports')
+            ->middleware(['feature:printing', 'can:print.report.view'])
+            ->name('reports');
+
+        Route::post('/ink-profiles', 'storeInkProfile')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('ink-profiles.store');
     });
 
     Route::controller(PosController::class)->group(function () {
