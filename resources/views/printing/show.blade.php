@@ -53,6 +53,10 @@
                 <h3 class="font-semibold">Update Status Produksi</h3>
                 <form action="{{ route('printing.orders.status', $order) }}" method="POST" class="mt-3 space-y-2">@csrf @method('PATCH')
                     <select name="production_status" class="w-full rounded-lg border-gray-300 text-sm">@foreach($statuses as $st)<option value="{{ $st }}" @selected($order->production_status===$st)>{{ strtoupper($st) }}</option>@endforeach</select>
+                    <select name="delivery_status" class="w-full rounded-lg border-gray-300 text-sm">
+                        <option value="menunggu_pengambilan" @selected($order->delivery_status==='menunggu_pengambilan')>MENUNGGU PENGAMBILAN</option>
+                        <option value="diambil" @selected($order->delivery_status==='diambil')>DIAMBIL (CETAK INVOICE)</option>
+                    </select>
                     <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan status"></textarea>
                     <button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Update</button>
                 </form>

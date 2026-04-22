@@ -30,7 +30,7 @@ class PrintingModuleController extends Controller
     {
         $summary = [
             'order_hari_ini' => PrintOrder::whereDate('order_date', now()->toDateString())->count(),
-            'order_diproses' => PrintOrder::whereIn('production_status', ['diproses', 'finishing'])->count(),
+            'order_diproses' => PrintOrder::where('production_status', 'dikerjakan')->count(),
             'order_selesai' => PrintOrder::where('production_status', 'selesai')->count(),
             'order_belum_lunas' => PrintOrder::where('payment_status', '!=', 'lunas')->count(),
             'omzet' => (float) PrintOrder::sum('paid_amount'),
@@ -40,7 +40,7 @@ class PrintingModuleController extends Controller
             'summary' => $summary,
             'latestOrders' => PrintOrder::with('customer')->latest()->limit(8)->get(),
             'ordersBelumLunas' => PrintOrder::with('customer')->where('payment_status', '!=', 'lunas')->latest()->limit(8)->get(),
-            'ordersDiproses' => PrintOrder::with('customer')->whereIn('production_status', ['diproses', 'finishing'])->latest()->limit(8)->get(),
+            'ordersDiproses' => PrintOrder::with('customer')->where('production_status', 'dikerjakan')->latest()->limit(8)->get(),
         ]);
     }
 
@@ -143,7 +143,7 @@ class PrintingModuleController extends Controller
         return view('printing.production', [
             'orders' => PrintOrder::with('customer')
                 ->when($status, fn ($query) => $query->where('production_status', $status))
-                ->whereNotIn('production_status', ['selesai', 'dibatalkan'])
+                ->where('production_status', '!=', 'selesai')
                 ->latest()
                 ->paginate(12)
                 ->withQueryString(),
@@ -390,8 +390,8 @@ class PrintingModuleController extends Controller
                 'paid_amount' => $dp,
                 'remaining_amount' => round(max($total - $dp, 0), 2),
                 'payment_status' => $this->resolvePaymentStatus($total, $dp),
-                'production_status' => $validated['production_status'] ?? 'draft',
-                'status' => 'draft',
+                'production_status' => $validated['production_status'] ?? 'menunggu',
+                'status' => 'menunggu',
                 'delivery_status' => $validated['delivery_status'] ?? 'menunggu_pengambilan',
                 'created_by' => auth()->id(),
             ]);
@@ -537,32 +537,81 @@ class PrintingModuleController extends Controller
     {
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
+            'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil'],
             'notes' => ['nullable', 'string'],
         ]);
 
-        $order->update(['production_status' => $validated['production_status']]);
+        $transitions = [
+            'menunggu' => ['menunggu', 'dikerjakan'],
+            'dikerjakan' => ['dikerjakan', 'selesai'],
+            'selesai' => ['selesai'],
+        ];
+
+        $currentStatus = in_array($order->production_status, PrintOrder::PRODUCTION_STATUSES, true)
+            ? $order->production_status
+            : 'menunggu';
+
+        if (! in_array($validated['production_status'], $transitions[$currentStatus] ?? [$currentStatus], true)) {
+            return back()->withErrors([
+                'production_status' => 'Urutan status harus: Menunggu → Dikerjakan → Selesai.',
+            ]);
+        }
+
+        $updates = [
+            'production_status' => $validated['production_status'],
+        ];
+
+        if ($validated['production_status'] === 'selesai') {
+            $updates['delivery_status'] = $order->delivery_status === 'diambil'
+                ? 'diambil'
+                : 'menunggu_pengambilan';
+        }
+
+        if (($validated['delivery_status'] ?? null) === 'diambil') {
+            if ($validated['production_status'] !== 'selesai') {
+                return back()->withErrors([
+                    'delivery_status' => 'Pesanan hanya bisa diambil setelah status produksi Selesai.',
+                ]);
+            }
+
+            $updates['delivery_status'] = 'diambil';
+        }
+
+        $order->update($updates);
 
         PrintStatusLog::create([
             'print_order_id' => $order->id,
-            'status' => $validated['production_status'],
+            'status' => $updates['delivery_status'] ?? $validated['production_status'],
             'notes' => $validated['notes'] ?? null,
             'created_by' => auth()->id(),
         ]);
 
-        if ($validated['production_status'] === 'dibatalkan') {
-            Finance::create([
-                'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
-                'reference_type' => 'print_order',
-                'reference_id' => $order->id,
-                'type' => 'expense',
-                'category' => 'Pembatalan Percetakan',
-                'nominal' => 0,
-                'note' => 'Order dibatalkan: ' . $order->code,
-                'recorded_at' => now()->toDateString(),
-                'impact_cash' => false,
-                'source' => 'printing',
-                'created_by' => auth()->id(),
-            ]);
+        if (($updates['delivery_status'] ?? null) === 'diambil') {
+            $alreadyRecorded = Finance::query()
+                ->where('reference_type', 'print_order')
+                ->where('reference_id', $order->id)
+                ->where('category', 'Penyerahan Percetakan')
+                ->exists();
+
+            if (! $alreadyRecorded) {
+                Finance::create([
+                    'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
+                    'reference_type' => 'print_order',
+                    'reference_id' => $order->id,
+                    'type' => 'income',
+                    'category' => 'Penyerahan Percetakan',
+                    'nominal' => 0,
+                    'note' => 'Pesanan diambil & invoice dicetak - ' . $order->code,
+                    'recorded_at' => now()->toDateString(),
+                    'impact_cash' => false,
+                    'source' => 'printing',
+                    'created_by' => auth()->id(),
+                ]);
+            }
+
+            return redirect()
+                ->route('printing.orders.invoice', ['order' => $order, 'auto_print' => 1])
+                ->with('success', 'Status pesanan menjadi diambil. Invoice siap dicetak dan sudah tercatat di keuangan.');
         }
 
         return back()->with('success', 'Status produksi order berhasil diperbarui.');

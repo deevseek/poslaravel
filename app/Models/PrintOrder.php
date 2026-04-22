@@ -12,7 +12,7 @@ class PrintOrder extends Model
     use HasFactory;
 
     public const STATUSES = ['draft', 'design', 'production', 'printing', 'finishing', 'completed', 'cancelled'];
-    public const PRODUCTION_STATUSES = ['draft', 'menunggu_file', 'menunggu_acc', 'diproses', 'finishing', 'selesai', 'dibatalkan'];
+    public const PRODUCTION_STATUSES = ['menunggu', 'dikerjakan', 'selesai'];
     public const PAYMENT_STATUSES = ['belum_bayar', 'dp', 'lunas', 'piutang'];
 
     protected $fillable = [
