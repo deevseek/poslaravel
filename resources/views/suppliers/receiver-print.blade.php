@@ -17,8 +17,7 @@
                 position: absolute;
                 left: 0;
                 top: 0 !important;
-                right: 0;
-                margin: 0 auto;
+                width: 100%;
                 padding: 5mm 10mm;
                 box-sizing: border-box;
             }
@@ -96,6 +95,7 @@
             LOGIKA KHUSUS THERMAL (CENTERING)
         ================================================== */
         .thermal-only { display: none; }
+        .standard-only { display: block; }
 
         .receiver-container[data-format^="thermal"] .store-identity {
             text-align: center !important;
