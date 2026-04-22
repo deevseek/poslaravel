@@ -25,17 +25,6 @@
                 padding: 4mm 3mm;
             }
 
-            .receiver-container[data-format^="thermal"] .header-logo {
-                float: none !important;
-                display: block !important;
-                margin: 0 auto 5px auto !important;
-            }
-
-            .receiver-container[data-format^="thermal"] .thermal-header-text {
-                text-align: center !important;
-                width: 100%;
-            }
-
             .no-print { display: none !important; }
         }
 
@@ -52,14 +41,6 @@
             font-weight: bold !important;
             word-break: break-word;
             overflow-wrap: anywhere;
-        }
-
-        .header-logo {
-            width: 70px;
-            height: 70px;
-            object-fit: contain;
-            float: left;
-            margin-right: 12px;
         }
 
         .format-content { display: none; }
@@ -109,37 +90,7 @@
     </div>
 
     <div class="receiver-container" data-format="standard" id="receiverBox">
-        @php
-            $logo = $store['logo']
-                ? (Str::startsWith($store['logo'], ['http', 'https']) ? $store['logo'] : asset($store['logo']))
-                : null;
-        @endphp
-
         <div class="format-content standard-view">
-            <table class="layout-table">
-                <tr>
-                    <td width="65%">
-                        <div style="display:flex; align-items:flex-start;">
-                            @if($logo)
-                                <img src="{{ $logo }}" class="header-logo" alt="Logo toko">
-                            @endif
-                            <div>
-                                <div style="font-size:15pt; margin-bottom:2px;">{{ strtoupper($store['name'] ?? '-') }}</div>
-                                <div style="font-size:9pt;">{{ $store['address'] ?? '-' }}</div>
-                                <div style="font-size:9pt;">Telp/WA: {{ $store['phone'] ?? '-' }}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td width="35%" style="text-align:right;">
-                        <div style="font-size:12pt;">PENERIMA POS</div>
-                        <div style="font-size:9pt;">No: {{ $transaction->invoice_number }}</div>
-                        <div style="font-size:9pt;">Tgl: {{ $transaction->created_at->format('d/m/Y H:i') }}</div>
-                    </td>
-                </tr>
-            </table>
-
-            <div class="line-double"></div>
-
             <table class="layout-table">
                 <tr>
                     <td width="50%" style="padding-right:5px;">
@@ -166,18 +117,6 @@
         </div>
 
         <div class="format-content thermal-view">
-            <div class="text-center thermal-header-text">
-                @if($logo)
-                    <img src="{{ $logo }}" class="header-logo" style="width:50px; height:50px;" alt="Logo toko">
-                @endif
-                <div style="font-size:12pt;">{{ strtoupper($store['name'] ?? '-') }}</div>
-                <div style="font-size:9pt;">{{ $store['address'] ?? '-' }}<br>WA: {{ $store['phone'] ?? '-' }}</div>
-                <div class="line-dashed"></div>
-                <div style="font-size:11pt;">PENERIMA POS</div>
-                <div style="font-size:9pt;">#{{ $transaction->invoice_number }}</div>
-                <div class="line-double"></div>
-            </div>
-
             <table class="layout-table">
                 <tr><td width="30%">TGL</td><td width="5%">:</td><td>{{ $transaction->created_at->format('d/m/Y H:i') }}</td></tr>
                 <tr><td>PENGIRIM</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
