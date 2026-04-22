@@ -48,21 +48,50 @@
 
                 @feature('printing')
                     @permission('printing.access')
-                        <div class="space-y-1">
-                            <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                <i class="fas fa-print text-base"></i>
-                                <span>Percetakan</span>
-                            </a>
-                            <a href="{{ route('printing.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Dashboard</a>
-                            <a href="{{ route('printing.orders.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.orders.*') || request()->routeIs('printing.show') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Pesanan</a>
-                            <a href="{{ route('printing.master.products.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.master.products.index') || request()->routeIs('printing.products.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Produk / Layanan</a>
-                            <a href="{{ route('printing.master.materials.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.master.materials.index') || request()->routeIs('printing.materials.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Bahan</a>
-                            <a href="{{ route('printing.master.sizes.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.master.sizes.index') || request()->routeIs('printing.sizes.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Ukuran</a>
-                            <a href="{{ route('printing.master.finishings.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.master.finishings.index') || request()->routeIs('printing.finishings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Finishing</a>
-                            <a href="{{ route('printing.production.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.production.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Produksi</a>
-                            <a href="{{ route('printing.payments.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.payments.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Pembayaran</a>
-                            <a href="{{ route('printing.invoices.index') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.invoices.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Nota / Invoice</a>
-                            <a href="{{ route('printing.reports') }}" class="ml-9 block rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ request()->routeIs('printing.reports') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">Laporan</a>
+                        <div class="space-y-2">
+                            <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Percetakan</p>
+                            <div class="space-y-1">
+                                <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-tachometer-alt text-base"></i>
+                                    <span>Dashboard</span>
+                                </a>
+                                <a href="{{ route('printing.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.orders.*') || request()->routeIs('printing.show') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-shopping-bag text-base"></i>
+                                    <span>Pesanan</span>
+                                </a>
+                                <a href="{{ route('printing.master.products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.master.products.index') || request()->routeIs('printing.products.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-box-open text-base"></i>
+                                    <span>Produk / Layanan</span>
+                                </a>
+                                <a href="{{ route('printing.master.materials.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.master.materials.index') || request()->routeIs('printing.materials.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-layer-group text-base"></i>
+                                    <span>Bahan</span>
+                                </a>
+                                <a href="{{ route('printing.master.sizes.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.master.sizes.index') || request()->routeIs('printing.sizes.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-ruler-combined text-base"></i>
+                                    <span>Ukuran</span>
+                                </a>
+                                <a href="{{ route('printing.master.finishings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.master.finishings.index') || request()->routeIs('printing.finishings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-magic text-base"></i>
+                                    <span>Finishing</span>
+                                </a>
+                                <a href="{{ route('printing.production.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.production.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-industry text-base"></i>
+                                    <span>Produksi</span>
+                                </a>
+                                <a href="{{ route('printing.payments.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.payments.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-wallet text-base"></i>
+                                    <span>Pembayaran</span>
+                                </a>
+                                <a href="{{ route('printing.invoices.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.invoices.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-file-invoice text-base"></i>
+                                    <span>Nota / Invoice</span>
+                                </a>
+                                <a href="{{ route('printing.reports') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.reports') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-chart-bar text-base"></i>
+                                    <span>Laporan</span>
+                                </a>
+                            </div>
                         </div>
                     @endpermission
                 @endfeature
