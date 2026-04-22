@@ -111,6 +111,8 @@ class CustomerController extends Controller
             'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
             'address' => Setting::getValue(Setting::STORE_ADDRESS),
             'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
         return view('customers.print', compact('customer', 'store'));
