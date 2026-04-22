@@ -7,22 +7,18 @@
             .receiver-container[data-format="thermal80"] { width: 80mm; }
             .receiver-container[data-format="thermal58"] { width: 58mm; }
 
-            body { margin: 0 !important; padding: 0 !important; background: #fff; }
-            body * { visibility: hidden; }
-            .receiver-container, .receiver-container * { visibility: visible; }
+            html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
 
             .receiver-container {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                padding: 4mm;
+                position: static;
+                margin: 0 auto;
+                padding: 2mm;
                 box-sizing: border-box;
             }
 
             .receiver-container[data-format="thermal80"],
             .receiver-container[data-format="thermal58"] {
-                padding: 2.5mm 2mm;
+                padding: 2mm 1.5mm;
                 max-width: 100%;
             }
 
