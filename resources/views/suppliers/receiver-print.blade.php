@@ -130,7 +130,6 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     {{-- TAMPILAN THERMAL --}}
     <div class="format-content thermal-view">
         <div class="text-center thermal-header-text">
-            <div class="uppercase" style="font-size: 12pt; margin-bottom: 4px;">DETAIL SUPPLIER</div>
             <div class="line-double" style="margin-bottom: 10px;"></div>
         </div>
 
