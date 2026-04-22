@@ -26,9 +26,11 @@
         <form id="printing-order-form" action="{{ route('printing.orders.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
             @php
+                $categoryOptions = $products->pluck('category')->filter()->unique()->values();
                 $productMeta = $products->mapWithKeys(fn ($product) => [
                     $product->id => [
                         'name' => $product->name,
+                        'category' => $product->category,
                         'mode' => $product->price_calculation_mode ?? 'qty',
                         'minimum_order' => (float) ($product->minimum_order ?? 0),
                         'general_min_qty' => (float) ($product->general_min_qty ?? 1),
@@ -53,7 +55,7 @@
                         <label class="mb-2 block text-sm font-medium text-gray-700">Kategori</label>
                         <select name="items[0][category_id]" id="category_id" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Pilih kategori</option>
-                            @foreach($categories as $index => $category)
+                            @foreach($categoryOptions as $index => $category)
                                 <option value="{{ $index + 1 }}" @selected(old('items.0.category_id') == ($index + 1))>{{ $category }}</option>
                             @endforeach
                         </select>
@@ -71,11 +73,7 @@
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Produk</label>
                         <input list="products-list" id="product_id" name="items[0][product_id]" value="{{ old('items.0.product_id') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Cari produk...">
-                        <datalist id="products-list">
-                            @foreach($products as $product)
-                                <option value="{{ $product->id }}">{{ $product->name }}</option>
-                            @endforeach
-                        </datalist>
+                        <datalist id="products-list"></datalist>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
@@ -86,12 +84,12 @@
                                 <option value="{{ $size->id }}" @selected(old('items.0.size_id') == $size->id)>{{ $size->name }}</option>
                             @endforeach
                         </select>
-                        <input name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="mt-2 w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
+                        <input id="ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="mt-2 w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
                     </div>
 
                     <div class="lg:col-span-2">
                         <label class="mb-2 block text-sm font-medium text-gray-700">Nama Pesanan</label>
-                        <input type="text" name="items[0][order_name]" value="{{ old('items.0.order_name') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: Brosur Promo Mei">
+                        <input type="text" id="order_name" name="items[0][order_name]" value="{{ old('items.0.order_name') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: Brosur Promo Mei">
                     </div>
 
                     <div>
@@ -102,9 +100,15 @@
                     </div>
                     <div id="pxl-dimension-wrapper" class="hidden">
                         <label class="mb-2 block text-sm font-medium text-gray-700">Dimensi (P x L)</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="number" min="0" step="0.01" id="dimension_p" class="rounded-lg border-gray-300 text-sm" placeholder="Panjang">
-                            <input type="number" min="0" step="0.01" id="dimension_l" class="rounded-lg border-gray-300 text-sm" placeholder="Lebar">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex">
+                                <input type="number" min="0" step="0.01" id="dimension_p" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
+                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                            </div>
+                            <div class="flex">
+                                <input type="number" min="0" step="0.01" id="dimension_l" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
+                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                            </div>
                         </div>
                         <p class="mt-1 text-xs text-gray-500">Qty otomatis = Panjang × Lebar.</p>
                     </div>
@@ -122,12 +126,21 @@
                     </div>
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Pelanggan</label>
-                        <select name="customer_id" class="w-full rounded-lg border-gray-300 text-sm">
+                        <select name="customer_id" id="customer_id" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Umum / Walk-in</option>
+                            <option value="__new__" @selected(old('customer_id') === '__new__')>+ Tambah customer baru</option>
                             @foreach($customers as $customer)
                                 <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>
                             @endforeach
                         </select>
+                        <div id="new-customer-wrapper" class="mt-2 hidden space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                            <input type="text" name="new_customer_name" value="{{ old('new_customer_name') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Nama customer baru">
+                            <input type="text" name="new_customer_phone" value="{{ old('new_customer_phone') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="No. HP (opsional)">
+                            <input type="email" name="new_customer_email" value="{{ old('new_customer_email') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Email (opsional)">
+                            <textarea name="new_customer_address" rows="2" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Alamat (opsional)">{{ old('new_customer_address') }}</textarea>
+                        </div>
+                        @error('new_customer_name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @error('new_customer_email') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
@@ -238,12 +251,20 @@
             const subtotalPreview = document.getElementById('subtotal_preview');
             const priceHidden = document.getElementById('subtotal_hidden');
             const productInput = document.getElementById('product_id');
+            const productList = document.getElementById('products-list');
+            const categoryInput = document.getElementById('category_id');
             const qtyInput = document.getElementById('qty');
             const qtyHelper = document.getElementById('qty-helper');
+            const orderNameInput = document.getElementById('order_name');
+            const customerInput = document.getElementById('customer_id');
+            const newCustomerWrapper = document.getElementById('new-customer-wrapper');
+            const sizeInput = document.getElementById('size_id');
+            const ukuranTextInput = document.getElementById('ukuran_text');
             const pxlDimensionWrapper = document.getElementById('pxl-dimension-wrapper');
             const dimensionP = document.getElementById('dimension_p');
             const dimensionL = document.getElementById('dimension_l');
             const productMeta = @json($productMeta);
+            const categories = @json($categoryOptions->values());
 
             const setPrice = (unitPrice, subtotal) => {
                 unitPriceInput.value = unitPrice;
@@ -253,6 +274,50 @@
             };
 
             setPrice(Number(unitPriceInput.value || 0), Number({{ old('items.0.qty', 1) }} * (unitPriceInput.value || 0)));
+            let lastAutoOrderName = '';
+
+            const syncOrderNameWithProduct = () => {
+                const productName = productMeta[productInput.value]?.name ?? '';
+                if (!orderNameInput || !productName) {
+                    return;
+                }
+
+                if (!orderNameInput.value || orderNameInput.value === lastAutoOrderName) {
+                    orderNameInput.value = productName;
+                    lastAutoOrderName = productName;
+                }
+            };
+
+            const toggleNewCustomerForm = () => {
+                if (!customerInput || !newCustomerWrapper) return;
+                newCustomerWrapper.classList.toggle('hidden', customerInput.value !== '__new__');
+            };
+
+            const getCategoryNameFromSelect = () => {
+                const selectedIndex = Number(categoryInput.value || 0) - 1;
+                return selectedIndex >= 0 ? (categories[selectedIndex] ?? null) : null;
+            };
+
+            const renderProductsByCategory = () => {
+                const selectedCategoryName = getCategoryNameFromSelect();
+                const entries = Object.entries(productMeta).filter(([, meta]) => {
+                    if (!selectedCategoryName) {
+                        return true;
+                    }
+
+                    return meta?.category === selectedCategoryName;
+                });
+
+                productList.innerHTML = entries
+                    .map(([id, meta]) => `<option value="${id}">${meta.name}</option>`)
+                    .join('');
+
+                if (!entries.some(([id]) => id === productInput.value)) {
+                    productInput.value = entries[0]?.[0] ?? '';
+                }
+
+                syncOrderNameWithProduct();
+            };
 
             const updateQtyMode = () => {
                 const meta = productMeta[productInput.value] ?? null;
@@ -266,10 +331,18 @@
                 qtyInput.readOnly = isPxL;
                 pxlDimensionWrapper.classList.toggle('hidden', !isPxL);
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
+                if (sizeInput) {
+                    sizeInput.disabled = !isPxL;
+                }
+                if (ukuranTextInput) {
+                    ukuranTextInput.readOnly = !isPxL;
+                }
 
                 if (!isPxL) {
                     dimensionP.value = '';
                     dimensionL.value = '';
+                    if (sizeInput) sizeInput.value = '';
+                    if (ukuranTextInput) ukuranTextInput.value = '';
                 }
             };
 
@@ -284,10 +357,21 @@
                 qtyInput.value = area > 0 ? area : '';
             };
 
-            productInput.addEventListener('input', updateQtyMode);
+            categoryInput.addEventListener('change', () => {
+                renderProductsByCategory();
+                updateQtyMode();
+            });
+            productInput.addEventListener('input', () => {
+                updateQtyMode();
+                syncOrderNameWithProduct();
+            });
+            customerInput?.addEventListener('change', toggleNewCustomerForm);
             dimensionP.addEventListener('input', syncQtyFromDimension);
             dimensionL.addEventListener('input', syncQtyFromDimension);
+            renderProductsByCategory();
             updateQtyMode();
+            syncOrderNameWithProduct();
+            toggleNewCustomerForm();
 
             estimateBtn.addEventListener('click', async () => {
                 const payload = {

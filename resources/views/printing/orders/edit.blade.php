@@ -1,9 +1,11 @@
 <x-app-layout title="Edit Pesanan Percetakan">
     @php($item = $order->items->first())
     @php
+        $categoryOptions = $products->pluck('category')->filter()->unique()->values();
         $productMeta = $products->mapWithKeys(fn ($product) => [
             $product->id => [
                 'name' => $product->name,
+                'category' => $product->category,
                 'mode' => $product->price_calculation_mode ?? 'qty',
                 'minimum_order' => (float) ($product->minimum_order ?? 0),
                 'general_min_qty' => (float) ($product->general_min_qty ?? 1),
@@ -32,9 +34,10 @@
             <div class="rounded-lg bg-gray-50 p-4">
                 <p class="mb-3 font-semibold">Item Pesanan</p>
                 <div class="grid gap-2 md:grid-cols-3">
-                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" @selected($item?->product_id===$product->id)>{{ $product->name }}</option>@endforeach</select>
+                    <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" @selected(($item?->category_id ?? old('items.0.category_id')) == ($index + 1))>{{ $category }}</option>@endforeach</select>
+                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" @selected($item?->product_id===$product->id)>{{ $product->name }}</option>@endforeach</select>
                     <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" @selected($item?->material_id===$material->id)>{{ $material->name }}</option>@endforeach</select>
-                    <select name="items[0][size_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" @selected($item?->size_id===$size->id)>{{ $size->name }}</option>@endforeach</select>
+                    <select name="items[0][size_id]" id="edit_size_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" @selected($item?->size_id===$size->id)>{{ $size->name }}</option>@endforeach</select>
                     <select name="items[0][finishing_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Finishing --</option>@foreach($finishings as $finishing)<option value="{{ $finishing->id }}" @selected($item?->finishing_id===$finishing->id)>{{ $finishing->name }}</option>@endforeach</select>
                     <div>
                         <input name="items[0][qty]" id="edit_qty" type="number" min="0.01" step="0.01" value="{{ $item?->qty ?? 1 }}" class="w-full rounded-lg border-gray-300 text-sm" required>
@@ -43,9 +46,15 @@
                     <input name="items[0][price]" type="number" min="0" step="0.01" value="{{ $item?->price ?? 0 }}" class="rounded-lg border-gray-300 text-sm" required>
                     <div id="edit-pxl-dimension-wrapper" class="{{ ($selectedProduct?->price_calculation_mode ?? 'qty') === 'pxl' ? '' : 'hidden' }} md:col-span-3">
                         <label class="mb-2 block text-sm font-medium text-gray-700">Dimensi (P x L)</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="number" min="0" step="0.01" id="edit_dimension_p" class="rounded-lg border-gray-300 text-sm" placeholder="Panjang">
-                            <input type="number" min="0" step="0.01" id="edit_dimension_l" class="rounded-lg border-gray-300 text-sm" placeholder="Lebar">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex">
+                                <input type="number" min="0" step="0.01" id="edit_dimension_p" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
+                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                            </div>
+                            <div class="flex">
+                                <input type="number" min="0" step="0.01" id="edit_dimension_l" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
+                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                            </div>
                         </div>
                         <p class="mt-1 text-xs text-gray-500">Qty otomatis = Panjang × Lebar.</p>
                     </div>
@@ -59,13 +68,45 @@
         (() => {
             const productMeta = @json($productMeta);
             const productSelect = document.getElementById('edit_product_id');
+            const categorySelect = document.getElementById('edit_category_id');
             const qtyInput = document.getElementById('edit_qty');
             const qtyHelper = document.getElementById('edit-qty-helper');
+            const sizeInput = document.getElementById('edit_size_id');
             const pxlDimensionWrapper = document.getElementById('edit-pxl-dimension-wrapper');
             const dimensionP = document.getElementById('edit_dimension_p');
             const dimensionL = document.getElementById('edit_dimension_l');
+            const categories = @json($categoryOptions->values());
 
-            if (!productSelect || !qtyInput || !qtyHelper || !pxlDimensionWrapper) return;
+            if (!productSelect || !categorySelect || !qtyInput || !qtyHelper || !pxlDimensionWrapper) return;
+
+            const getCategoryNameFromSelect = () => {
+                const selectedIndex = Number(categorySelect.value || 0) - 1;
+                return selectedIndex >= 0 ? (categories[selectedIndex] ?? null) : null;
+            };
+
+            const filterProductsByCategory = () => {
+                const selectedCategoryName = getCategoryNameFromSelect();
+                const selectableValues = [];
+
+                Array.from(productSelect.options).forEach((option) => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const isMatch = !selectedCategoryName || option.dataset.category === selectedCategoryName;
+                    option.hidden = !isMatch;
+                    option.disabled = !isMatch;
+
+                    if (isMatch) {
+                        selectableValues.push(option.value);
+                    }
+                });
+
+                if (productSelect.value && !selectableValues.includes(productSelect.value)) {
+                    productSelect.value = selectableValues[0] ?? '';
+                }
+            };
 
             const updateQtyMode = () => {
                 const meta = productMeta[productSelect.value] ?? null;
@@ -79,6 +120,13 @@
                 qtyInput.readOnly = isPxL;
                 pxlDimensionWrapper.classList.toggle('hidden', !isPxL);
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
+                if (sizeInput) {
+                    sizeInput.disabled = !isPxL;
+                }
+
+                if (!isPxL && sizeInput) {
+                    sizeInput.value = '';
+                }
             };
 
             const syncQtyFromDimension = () => {
@@ -89,10 +137,15 @@
                 qtyInput.value = area > 0 ? area : '';
             };
 
+            categorySelect.addEventListener('change', () => {
+                filterProductsByCategory();
+                updateQtyMode();
+            });
             productSelect.addEventListener('change', updateQtyMode);
             dimensionP?.addEventListener('input', syncQtyFromDimension);
             dimensionL?.addEventListener('input', syncQtyFromDimension);
 
+            filterProductsByCategory();
             updateQtyMode();
         })();
     </script>
