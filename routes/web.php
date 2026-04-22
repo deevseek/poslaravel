@@ -266,9 +266,35 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         ->name('warranty-claims.close');
 
 
-    Route::get('printing', [PrintingModuleController::class, 'index'])
-        ->middleware(['feature:printing', 'can:printing.access'])
-        ->name('printing.index');
+    Route::controller(PrintingModuleController::class)->group(function () {
+        Route::get('printing', 'index')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.index');
+        Route::post('printing/products', 'storeProduct')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.products.store');
+        Route::post('printing/materials', 'storeMaterial')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.materials.store');
+        Route::post('printing/ink-profiles', 'storeInkProfile')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.ink-profiles.store');
+        Route::post('printing/orders', 'storeOrder')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.orders.store');
+        Route::get('printing/orders/{order}', 'show')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.show');
+        Route::patch('printing/orders/{order}/status', 'updateStatus')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.orders.status');
+        Route::post('printing/orders/{order}/components', 'storeComponent')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.orders.components.store');
+        Route::delete('printing/orders/{order}/components/{component}', 'destroyComponent')
+            ->middleware(['feature:printing', 'can:printing.access'])
+            ->name('printing.orders.components.destroy');
+    });
 
     Route::controller(PosController::class)->group(function () {
         Route::get('pos', 'index')->name('pos.index')->middleware(['feature:pos', 'can:pos.access']);
