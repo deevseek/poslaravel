@@ -36,13 +36,14 @@
             line-height: 1.2;
             margin: 0 auto;
             font-weight: bold;
-            overflow: hidden;
+            box-sizing: border-box;
+            max-width: 100%;
         }
 
         .receiver-container * {
             font-weight: bold !important;
-            word-break: break-word;
-            overflow-wrap: anywhere;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
 
         .format-content { display: none; }
@@ -52,7 +53,7 @@
 
         table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         table.layout-table td { vertical-align: top; padding: 2px 0; }
-        table.thermal-table td { padding: 1px 0; }
+        table.thermal-table td { padding: 1px 0; vertical-align: top; }
 
         .thermal-table .col-label {
             width: 28%;
@@ -67,9 +68,25 @@
 
         .thermal-table .col-value {
             width: 68%;
-            white-space: pre-line;
+            white-space: pre-wrap;
             word-break: break-word;
             overflow-wrap: anywhere;
+        }
+
+        .thermal-table tr.address-row .col-label,
+        .thermal-table tr.address-row .col-separator,
+        .thermal-table tr.address-row .col-value {
+            display: block;
+            width: 100% !important;
+        }
+
+        .thermal-table tr.address-row .col-separator {
+            display: none;
+        }
+
+        .thermal-table tr.address-row .col-value {
+            padding-left: 0;
+            white-space: pre-line;
         }
 
         .receiver-container[data-format="thermal80"] .thermal-table .col-label { width: 24%; }
@@ -145,7 +162,7 @@
         <div class="format-content thermal-view">
             <table class="layout-table thermal-table">
                 <tr><td class="col-label">PENGIRIM</td><td class="col-separator">:</td><td class="col-value">{{ $store['name'] ?? '-' }}</td></tr>
-                <tr><td class="col-label">ALAMAT</td><td class="col-separator">:</td><td class="col-value">{{ $store['address'] ?? '-' }}</td></tr>
+                <tr class="address-row"><td class="col-label">ALAMAT</td><td class="col-separator">:</td><td class="col-value">{{ $store['address'] ?? '-' }}</td></tr>
                 <tr><td class="col-label">TELP</td><td class="col-separator">:</td><td class="col-value">{{ $store['phone'] ?? '-' }}</td></tr>
             </table>
 
@@ -153,7 +170,7 @@
 
             <table class="layout-table thermal-table">
                 <tr><td class="col-label">PENERIMA</td><td class="col-separator">:</td><td class="col-value">{{ $supplier->name }}</td></tr>
-                <tr><td class="col-label">ALAMAT</td><td class="col-separator">:</td><td class="col-value">{{ $supplier->address ?? '-' }}</td></tr>
+                <tr class="address-row"><td class="col-label">ALAMAT</td><td class="col-separator">:</td><td class="col-value">{{ $supplier->address ?? '-' }}</td></tr>
                 <tr><td class="col-label">TELP</td><td class="col-separator">:</td><td class="col-value">{{ $supplier->phone ?? '-' }}</td></tr>
             </table>
 
@@ -186,7 +203,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            setFormat('standard');
+            setFormat('thermal80');
         });
     </script>
 </x-app-layout>
