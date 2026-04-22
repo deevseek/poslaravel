@@ -17,7 +17,8 @@
                 position: absolute;
                 left: 0;
                 top: 0 !important;
-                width: 100%;
+                right: 0;
+                margin: 0 auto;
                 padding: 5mm 10mm;
                 box-sizing: border-box;
             }
@@ -37,21 +38,46 @@
             font-family: 'Courier New', Courier, monospace;
             font-size: 10pt;
             font-weight: normal;
-            line-height: 1.2;
+            line-height: 1.35;
             color: #000;
             margin: 0 auto;
         }
 
-        .receiver-container table,
-        .receiver-container td,
-        .receiver-container th,
-        .receiver-container div,
-        .receiver-container span {
-            font-weight: bold !important;
+        .receiver-container table {
+            table-layout: fixed;
         }
 
         table { width: 100%; border-collapse: collapse; }
-        td { vertical-align: top; padding: 2px 0; }
+        td {
+            vertical-align: top;
+            padding: 2px 0;
+            word-break: break-word;
+        }
+
+        .standard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10mm;
+        }
+
+        .party-box {
+            border: 1px solid #000;
+            padding: 3mm;
+            min-height: 26mm;
+        }
+
+        .party-title {
+            font-size: 10pt;
+            font-weight: 700;
+            margin-bottom: 2mm;
+        }
+
+        .party-line {
+            font-size: 9pt;
+            margin-bottom: 1mm;
+            white-space: pre-line;
+            word-break: break-word;
+        }
 
         .header-logo {
             width: 60px;
@@ -84,6 +110,7 @@
 
         .receiver-container[data-format^="thermal"] .standard-only { display: none; }
         .receiver-container[data-format^="thermal"] .thermal-only { display: block; }
+        .receiver-container[data-format^="thermal"] .line-dashed { margin: 4px 0; }
 
         .receiver-container[data-format="thermal58"] { font-size: 8.5pt; }
     </style>
@@ -112,22 +139,20 @@
 
         {{-- DETAIL PENGIRIM & PENERIMA --}}
         <div class="standard-only">
-            <table>
-                <tr>
-                    <td width="50%">
-                        <div style="font-size: 10pt; margin-bottom: 3px;">[ PENERIMA ]</div>
-                        <div>{{ $supplier->name }}</div>
-                        <div style="font-size: 9pt;">{{ $supplier->address ?? '-' }}</div>
-                        <div style="font-size: 9pt;">Telp: {{ $supplier->phone ?? '-' }}</div>
-                    </td>
-                    <td width="50%">
-                        <div style="font-size: 10pt; margin-bottom: 3px;">[ PENGIRIM ]</div>
-                        <div>{{ $store['name'] ?? '-' }}</div>
-                        <div style="font-size: 9pt;">{{ $store['address'] ?? '-' }}</div>
-                        <div style="font-size: 9pt;">Telp: {{ $store['phone'] ?? '-' }}</div>
-                    </td>
-                </tr>
-            </table>
+            <div class="standard-grid">
+                <div class="party-box">
+                    <div class="party-title">[ PENERIMA ]</div>
+                    <div class="party-line">{{ $supplier->name }}</div>
+                    <div class="party-line">{{ $supplier->address ?? '-' }}</div>
+                    <div class="party-line">Telp: {{ $supplier->phone ?? '-' }}</div>
+                </div>
+                <div class="party-box">
+                    <div class="party-title">[ PENGIRIM ]</div>
+                    <div class="party-line">{{ $store['name'] ?? '-' }}</div>
+                    <div class="party-line">{{ $store['address'] ?? '-' }}</div>
+                    <div class="party-line">Telp: {{ $store['phone'] ?? '-' }}</div>
+                </div>
+            </div>
             <div class="line-dashed"></div>
             <div class="text-center" style="font-size: 9pt; margin-top: 8px;">
                 DICETAK: {{ now()->format('d/m/Y H:i') }}
