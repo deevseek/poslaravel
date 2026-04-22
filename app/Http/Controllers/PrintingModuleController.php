@@ -26,6 +26,25 @@ use Illuminate\Support\Facades\URL;
 
 class PrintingModuleController extends Controller
 {
+    private const PRODUCTION_STATUS_LABELS = [
+        'menunggu' => 'Menunggu',
+        'dikerjakan' => 'Sedang Dikerjakan',
+        'selesai' => 'Selesai',
+    ];
+
+    private const PAYMENT_STATUS_LABELS = [
+        'belum_bayar' => 'Belum Bayar',
+        'dp' => 'DP / Sebagian',
+        'lunas' => 'Lunas',
+        'piutang' => 'Piutang',
+    ];
+
+    private const DELIVERY_STATUS_LABELS = [
+        'menunggu_pengambilan' => 'Menunggu Pengambilan',
+        'diambil' => 'Sudah Diambil',
+        'dikirim' => 'Sudah Dikirim',
+    ];
+
     public function index(): View
     {
         $summary = [
@@ -50,7 +69,7 @@ class PrintingModuleController extends Controller
         $status = $request->query('status');
         $paymentStatus = $request->query('payment_status');
 
-        $orders = PrintOrder::query()
+        $ordersQuery = PrintOrder::query()
             ->with(['customer', 'product'])
             ->when($search, fn ($query) => $query->where(function ($inner) use ($search) {
                 $inner->where('code', 'like', "%{$search}%")
@@ -58,7 +77,9 @@ class PrintingModuleController extends Controller
                     ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"));
             }))
             ->when($status, fn ($query) => $query->where('production_status', $status))
-            ->when($paymentStatus, fn ($query) => $query->where('payment_status', $paymentStatus))
+            ->when($paymentStatus, fn ($query) => $query->where('payment_status', $paymentStatus));
+
+        $orders = (clone $ordersQuery)
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -70,6 +91,15 @@ class PrintingModuleController extends Controller
             'paymentStatus' => $paymentStatus,
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
             'paymentStatuses' => PrintOrder::PAYMENT_STATUSES,
+            'statusLabels' => self::PRODUCTION_STATUS_LABELS,
+            'paymentStatusLabels' => self::PAYMENT_STATUS_LABELS,
+            'deliveryStatusLabels' => self::DELIVERY_STATUS_LABELS,
+            'summary' => [
+                'total' => (clone $ordersQuery)->count(),
+                'belum_lunas' => PrintOrder::query()->whereIn('payment_status', ['belum_bayar', 'dp', 'piutang'])->count(),
+                'dalam_produksi' => PrintOrder::query()->whereIn('production_status', ['menunggu', 'dikerjakan'])->count(),
+                'siap_serah' => PrintOrder::query()->where('production_status', 'selesai')->where('delivery_status', 'menunggu_pengambilan')->count(),
+            ],
         ]);
     }
 
@@ -451,6 +481,10 @@ class PrintingModuleController extends Controller
             'materials' => PrintMaterial::query()->orderBy('name')->get(),
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
             'financialTransactions' => $financialTransactions,
+            'statusLabels' => self::PRODUCTION_STATUS_LABELS,
+            'paymentStatusLabels' => self::PAYMENT_STATUS_LABELS,
+            'deliveryStatusLabels' => self::DELIVERY_STATUS_LABELS,
+            'nextProductionStatuses' => $this->nextProductionStatuses($order->production_status),
         ]);
     }
 
@@ -537,7 +571,7 @@ class PrintingModuleController extends Controller
     {
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
-            'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil'],
+            'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil,dikirim'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -567,14 +601,14 @@ class PrintingModuleController extends Controller
                 : 'menunggu_pengambilan';
         }
 
-        if (($validated['delivery_status'] ?? null) === 'diambil') {
-            if ($validated['production_status'] !== 'selesai') {
+        if (in_array(($validated['delivery_status'] ?? null), ['diambil', 'dikirim'], true)) {
+            if ($validated['production_status'] !== 'selesai' && $order->production_status !== 'selesai') {
                 return back()->withErrors([
-                    'delivery_status' => 'Pesanan hanya bisa diambil setelah status produksi Selesai.',
+                    'delivery_status' => 'Pesanan hanya bisa diserahkan (diambil/dikirim) setelah status produksi Selesai.',
                 ]);
             }
 
-            $updates['delivery_status'] = 'diambil';
+            $updates['delivery_status'] = $validated['delivery_status'];
         }
 
         $order->update($updates);
@@ -582,11 +616,11 @@ class PrintingModuleController extends Controller
         PrintStatusLog::create([
             'print_order_id' => $order->id,
             'status' => $updates['delivery_status'] ?? $validated['production_status'],
-            'notes' => $validated['notes'] ?? null,
+            'notes' => $validated['notes'] ?? $this->defaultStatusLogNote($updates['delivery_status'] ?? $validated['production_status']),
             'created_by' => auth()->id(),
         ]);
 
-        if (($updates['delivery_status'] ?? null) === 'diambil') {
+        if (in_array(($updates['delivery_status'] ?? null), ['diambil', 'dikirim'], true)) {
             $alreadyRecorded = Finance::query()
                 ->where('reference_type', 'print_order')
                 ->where('reference_id', $order->id)
@@ -601,7 +635,7 @@ class PrintingModuleController extends Controller
                     'type' => 'income',
                     'category' => 'Penyerahan Percetakan',
                     'nominal' => 0,
-                    'note' => 'Pesanan diambil & invoice dicetak - ' . $order->code,
+                    'note' => 'Pesanan diserahkan (' . $updates['delivery_status'] . ') - ' . $order->code,
                     'recorded_at' => now()->toDateString(),
                     'impact_cash' => false,
                     'source' => 'printing',
@@ -609,9 +643,13 @@ class PrintingModuleController extends Controller
                 ]);
             }
 
-            return redirect()
-                ->route('printing.orders.invoice', ['order' => $order, 'auto_print' => 1])
-                ->with('success', 'Status pesanan menjadi diambil. Invoice siap dicetak dan sudah tercatat di keuangan.');
+            if (($updates['delivery_status'] ?? null) === 'diambil') {
+                return redirect()
+                    ->route('printing.orders.invoice', ['order' => $order, 'auto_print' => 1])
+                    ->with('success', 'Status pesanan menjadi diambil. Invoice siap dicetak dan sudah tercatat di keuangan.');
+            }
+
+            return back()->with('success', 'Status pesanan diperbarui: barang sudah dikirim dan tercatat di keuangan.');
         }
 
         return back()->with('success', 'Status produksi order berhasil diperbarui.');
@@ -619,12 +657,26 @@ class PrintingModuleController extends Controller
 
     public function storePayment(Request $request, PrintOrder $order): RedirectResponse
     {
+        $remainingBeforePayment = round(max((float) $order->total - (float) $order->paid_amount, 0), 2);
+
+        if ($remainingBeforePayment <= 0) {
+            return back()->withErrors([
+                'amount' => 'Order ini sudah lunas. Tidak bisa menambahkan pembayaran lagi.',
+            ]);
+        }
+
         $validated = $request->validate([
             'payment_date' => ['required', 'date'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['required', 'string', 'max:50'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        if ((float) $validated['amount'] > $remainingBeforePayment) {
+            return back()->withErrors([
+                'amount' => 'Nominal pembayaran melebihi sisa tagihan (Rp ' . number_format($remainingBeforePayment, 0, ',', '.') . ').',
+            ]);
+        }
 
         DB::transaction(function () use ($validated, $order): void {
             PrintPayment::create([
@@ -838,5 +890,28 @@ class PrintingModuleController extends Controller
         $component->delete();
 
         return back()->with('success', 'Komponen produksi berhasil dihapus.');
+    }
+
+    protected function nextProductionStatuses(?string $status): array
+    {
+        $transitions = [
+            'menunggu' => ['menunggu', 'dikerjakan'],
+            'dikerjakan' => ['dikerjakan', 'selesai'],
+            'selesai' => ['selesai'],
+        ];
+
+        return $transitions[$status ?? 'menunggu'] ?? ['menunggu'];
+    }
+
+    protected function defaultStatusLogNote(string $status): string
+    {
+        return match ($status) {
+            'menunggu' => 'Order masuk ke antrian produksi.',
+            'dikerjakan' => 'Order mulai diproses produksi.',
+            'selesai' => 'Produksi order telah selesai.',
+            'diambil' => 'Pesanan telah diambil pelanggan.',
+            'dikirim' => 'Pesanan telah dikirim ke pelanggan.',
+            default => 'Status order diperbarui.',
+        };
     }
 }
