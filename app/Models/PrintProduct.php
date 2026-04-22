@@ -10,11 +10,31 @@ class PrintProduct extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name', 'category', 'unit', 'material_type', 'ink_type', 'base_price', 'minimum_order', 'description', 'is_active',
+        'name',
+        'category',
+        'product_code',
+        'product_size',
+        'unit',
+        'material_type',
+        'ink_type',
+        'production_system',
+        'price_calculation_mode',
+        'base_price',
+        'hpp_value',
+        'general_min_qty',
+        'reseller_min_qty',
+        'reseller_price',
+        'minimum_order',
+        'description',
+        'is_active',
     ];
 
     protected $casts = [
         'base_price' => 'decimal:2',
+        'hpp_value' => 'decimal:2',
+        'reseller_price' => 'decimal:2',
+        'general_min_qty' => 'integer',
+        'reseller_min_qty' => 'integer',
         'is_active' => 'boolean',
     ];
 }
