@@ -25,6 +25,17 @@
 
         <form id="printing-order-form" action="{{ route('printing.orders.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
+            @php
+                $productMeta = $products->mapWithKeys(fn ($product) => [
+                    $product->id => [
+                        'name' => $product->name,
+                        'mode' => $product->price_calculation_mode ?? 'qty',
+                        'minimum_order' => (float) ($product->minimum_order ?? 0),
+                        'general_min_qty' => (float) ($product->general_min_qty ?? 1),
+                        'unit' => $product->unit ?? 'pcs',
+                    ],
+                ]);
+            @endphp
 
             @if ($errors->any())
                 <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -86,8 +97,16 @@
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Qty</label>
                         <input type="number" min="1" step="1" id="qty" name="items[0][qty]" value="{{ old('items.0.qty', 1) }}" class="w-full rounded-lg border-gray-300 text-sm" required>
-                        <p class="mt-1 text-xs text-gray-500">Min Order: 1 lembar</p>
+                        <p class="mt-1 text-xs text-gray-500" id="qty-helper">Min Order: 1 pcs</p>
                         @error('items.0.qty') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div id="pxl-dimension-wrapper" class="hidden">
+                        <label class="mb-2 block text-sm font-medium text-gray-700">Dimensi (P x L)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" min="0" step="0.01" id="dimension_p" class="rounded-lg border-gray-300 text-sm" placeholder="Panjang">
+                            <input type="number" min="0" step="0.01" id="dimension_l" class="rounded-lg border-gray-300 text-sm" placeholder="Lebar">
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Qty otomatis = Panjang × Lebar.</p>
                     </div>
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Keterangan</label>
@@ -218,6 +237,13 @@
             const unitPricePreview = document.getElementById('unit_price_preview');
             const subtotalPreview = document.getElementById('subtotal_preview');
             const priceHidden = document.getElementById('subtotal_hidden');
+            const productInput = document.getElementById('product_id');
+            const qtyInput = document.getElementById('qty');
+            const qtyHelper = document.getElementById('qty-helper');
+            const pxlDimensionWrapper = document.getElementById('pxl-dimension-wrapper');
+            const dimensionP = document.getElementById('dimension_p');
+            const dimensionL = document.getElementById('dimension_l');
+            const productMeta = @json($productMeta);
 
             const setPrice = (unitPrice, subtotal) => {
                 unitPriceInput.value = unitPrice;
@@ -227,6 +253,41 @@
             };
 
             setPrice(Number(unitPriceInput.value || 0), Number({{ old('items.0.qty', 1) }} * (unitPriceInput.value || 0)));
+
+            const updateQtyMode = () => {
+                const meta = productMeta[productInput.value] ?? null;
+                const isPxL = meta?.mode === 'pxl';
+                const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
+                const minQty = Math.max(defaultMin, 0.01);
+                const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
+
+                qtyInput.min = minQty;
+                qtyInput.step = isPxL ? '0.01' : '1';
+                qtyInput.readOnly = isPxL;
+                pxlDimensionWrapper.classList.toggle('hidden', !isPxL);
+                qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
+
+                if (!isPxL) {
+                    dimensionP.value = '';
+                    dimensionL.value = '';
+                }
+            };
+
+            const syncQtyFromDimension = () => {
+                if (pxlDimensionWrapper.classList.contains('hidden')) {
+                    return;
+                }
+
+                const p = Number(dimensionP.value || 0);
+                const l = Number(dimensionL.value || 0);
+                const area = p > 0 && l > 0 ? Number((p * l).toFixed(4)) : 0;
+                qtyInput.value = area > 0 ? area : '';
+            };
+
+            productInput.addEventListener('input', updateQtyMode);
+            dimensionP.addEventListener('input', syncQtyFromDimension);
+            dimensionL.addEventListener('input', syncQtyFromDimension);
+            updateQtyMode();
 
             estimateBtn.addEventListener('click', async () => {
                 const payload = {

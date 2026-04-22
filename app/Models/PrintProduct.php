@@ -35,6 +35,7 @@ class PrintProduct extends Model
         'reseller_price' => 'decimal:2',
         'general_min_qty' => 'integer',
         'reseller_min_qty' => 'integer',
+        'minimum_order' => 'integer',
         'is_active' => 'boolean',
     ];
 }

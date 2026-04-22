@@ -25,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 
 class PrintingModuleController extends Controller
 {
@@ -138,6 +139,8 @@ class PrintingModuleController extends Controller
             'discount' => ['nullable', 'numeric', 'min:0'],
             'tax' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        $this->assertMinimumOrder($validated['product_id'] ?? null, (float) $validated['qty']);
 
         return response()->json($estimator->estimate($validated));
     }
@@ -274,7 +277,7 @@ class PrintingModuleController extends Controller
             'general_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_price' => ['nullable', 'numeric', 'min:0'],
-            'minimum_order' => ['nullable', 'integer', 'min:1'],
+            'minimum_order' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -301,6 +304,7 @@ class PrintingModuleController extends Controller
             'general_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_price' => ['nullable', 'numeric', 'min:0'],
+            'minimum_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -470,6 +474,10 @@ class PrintingModuleController extends Controller
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
+        foreach ($validated['items'] as $index => $item) {
+            $this->assertMinimumOrder($item['product_id'] ?? null, (float) ($item['qty'] ?? 0), "items.{$index}.qty");
+        }
+
         $order = DB::transaction(function () use ($validated, $request) {
             $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) ($item['unit_price'] ?? $item['price'] ?? 0));
             $discount = (float) ($validated['discount'] ?? 0);
@@ -635,6 +643,10 @@ class PrintingModuleController extends Controller
             'items.*.price' => ['required', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string'],
         ]);
+
+        foreach ($validated['items'] as $index => $item) {
+            $this->assertMinimumOrder($item['product_id'] ?? null, (float) ($item['qty'] ?? 0), "items.{$index}.qty");
+        }
 
         DB::transaction(function () use ($order, $validated): void {
             $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) $item['price']);
@@ -959,6 +971,29 @@ class PrintingModuleController extends Controller
         }
 
         return sprintf('PRT-%s-%04d', $date, $next);
+    }
+
+    protected function assertMinimumOrder(?int $productId, float $qty, string $field = 'qty'): void
+    {
+        if (! $productId) {
+            return;
+        }
+
+        $product = PrintProduct::query()->find($productId);
+        if (! $product) {
+            return;
+        }
+
+        $minOrder = (float) ($product->price_calculation_mode === 'pxl'
+            ? ($product->minimum_order ?? 0)
+            : ($product->general_min_qty ?? 1));
+        $minOrder = max($minOrder, 0.01);
+
+        if ($qty < $minOrder) {
+            throw ValidationException::withMessages([
+                $field => "Minimal order untuk produk {$product->name} adalah {$minOrder}.",
+            ]);
+        }
     }
 
     public function storeInkProfile(Request $request): RedirectResponse
