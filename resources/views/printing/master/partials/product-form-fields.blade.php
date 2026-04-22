@@ -1,6 +1,9 @@
 @php
     $isEdit = $product !== null;
     $oldKey = fn (string $name, $fallback = null) => old($name, $isEdit ? data_get($product, $name, $fallback) : $fallback);
+    $calcMode = $oldKey('price_calculation_mode', 'qty');
+    $selectedUnit = $oldKey('unit', 'pcs');
+    $minimumOrder = $oldKey('minimum_order', 0);
 @endphp
 
 <div class="grid gap-4 lg:grid-cols-12">
@@ -39,11 +42,29 @@
             </div>
             <div>
                 <label class="mb-1 block text-sm font-semibold text-gray-700">Perhitungan Harga <span class="text-red-500">*</span></label>
-                @php($calcMode = $oldKey('price_calculation_mode', 'qty'))
-                <div class="mt-1 flex gap-5">
+                <div class="mt-1 flex gap-5" data-calc-mode-group>
                     <label class="inline-flex items-center gap-2 text-sm"><input type="radio" name="price_calculation_mode" value="qty" @checked($calcMode === 'qty')> Qty</label>
                     <label class="inline-flex items-center gap-2 text-sm"><input type="radio" name="price_calculation_mode" value="pxl" @checked($calcMode === 'pxl')> P x L</label>
                 </div>
+            </div>
+        </div>
+
+        <div class="{{ $calcMode === 'pxl' ? '' : 'hidden' }}" data-min-order-wrapper>
+            <label class="mb-1 block text-sm font-semibold text-gray-700">Min Order</label>
+            <div class="flex">
+                <select class="rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-700" disabled>
+                    <option>P x L</option>
+                </select>
+                <input
+                    name="minimum_order"
+                    type="number"
+                    min="0"
+                    value="{{ $minimumOrder }}"
+                    class="w-full border-gray-300 text-sm"
+                >
+                <span class="inline-flex items-center rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-700" data-min-order-unit>
+                    {{ in_array($selectedUnit, ['meter', 'm'], true) ? 'm²' : $selectedUnit }}
+                </span>
             </div>
         </div>
 
@@ -51,11 +72,11 @@
             <div class="rounded-lg border border-gray-200 p-4">
                 <p class="text-center text-sm font-semibold text-gray-700">== Harga Umum ==</p>
                 <div class="mt-3 grid grid-cols-2 gap-3">
-                    <div>
+                    <div class="{{ $calcMode === 'pxl' ? 'hidden' : '' }}" data-general-min-qty-wrapper>
                         <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Min Qty</label>
                         <input name="general_min_qty" type="number" min="1" value="{{ $oldKey('general_min_qty', 1) }}" class="w-full rounded-lg border-gray-300 text-sm">
                     </div>
-                    <div>
+                    <div class="{{ $calcMode === 'pxl' ? 'col-span-2' : '' }}" data-general-price-wrapper>
                         <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Harga Satuan</label>
                         <input name="base_price" type="number" step="0.01" min="0" value="{{ $oldKey('base_price', 0) }}" required class="w-full rounded-lg border-gray-300 text-sm">
                     </div>
@@ -65,11 +86,11 @@
             <div class="rounded-lg border border-gray-200 p-4">
                 <p class="text-center text-sm font-semibold text-gray-700">== Harga Reseller ==</p>
                 <div class="mt-3 grid grid-cols-2 gap-3">
-                    <div>
+                    <div class="{{ $calcMode === 'pxl' ? 'hidden' : '' }}" data-reseller-min-qty-wrapper>
                         <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Min Qty</label>
                         <input name="reseller_min_qty" type="number" min="1" value="{{ $oldKey('reseller_min_qty', 1) }}" class="w-full rounded-lg border-gray-300 text-sm">
                     </div>
-                    <div>
+                    <div class="{{ $calcMode === 'pxl' ? 'col-span-2' : '' }}" data-reseller-price-wrapper>
                         <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Harga Satuan</label>
                         <input name="reseller_price" type="number" step="0.01" min="0" value="{{ $oldKey('reseller_price', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
                     </div>
@@ -114,3 +135,40 @@
 <div class="border-t border-gray-100 pt-4">
     <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">{{ $submitText }}</button>
 </div>
+
+<script>
+    (() => {
+        const calcModeRadios = document.querySelectorAll('[data-calc-mode-group] input[name="price_calculation_mode"]');
+        const minOrderWrapper = document.querySelector('[data-min-order-wrapper]');
+        const generalMinQtyWrapper = document.querySelector('[data-general-min-qty-wrapper]');
+        const resellerMinQtyWrapper = document.querySelector('[data-reseller-min-qty-wrapper]');
+        const generalPriceWrapper = document.querySelector('[data-general-price-wrapper]');
+        const resellerPriceWrapper = document.querySelector('[data-reseller-price-wrapper]');
+        const unitSelect = document.querySelector('select[name="unit"]');
+        const unitLabel = document.querySelector('[data-min-order-unit]');
+
+        if (!calcModeRadios.length || !minOrderWrapper) return;
+
+        const syncLayout = () => {
+            const mode = document.querySelector('input[name="price_calculation_mode"]:checked')?.value ?? 'qty';
+            const isPxL = mode === 'pxl';
+
+            minOrderWrapper.classList.toggle('hidden', !isPxL);
+            generalMinQtyWrapper?.classList.toggle('hidden', isPxL);
+            resellerMinQtyWrapper?.classList.toggle('hidden', isPxL);
+            generalPriceWrapper?.classList.toggle('col-span-2', isPxL);
+            resellerPriceWrapper?.classList.toggle('col-span-2', isPxL);
+        };
+
+        const syncUnitLabel = () => {
+            const currentUnit = unitSelect?.value ?? 'pcs';
+            unitLabel.textContent = (currentUnit === 'meter' || currentUnit === 'm') ? 'm²' : currentUnit;
+        };
+
+        calcModeRadios.forEach((radio) => radio.addEventListener('change', syncLayout));
+        unitSelect?.addEventListener('change', syncUnitLabel);
+
+        syncLayout();
+        syncUnitLabel();
+    })();
+</script>
