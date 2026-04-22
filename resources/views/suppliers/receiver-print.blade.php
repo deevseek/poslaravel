@@ -36,7 +36,7 @@
         .receiver-container {
             font-family: 'Courier New', Courier, monospace;
             font-size: 10pt;
-            font-weight: normal;
+            font-weight: bold;
             line-height: 1.35;
             color: #000;
             margin: 0 auto;
@@ -51,6 +51,14 @@
             vertical-align: top;
             padding: 2px 0;
             word-break: break-word;
+        }
+
+        .receiver-container table,
+        .receiver-container td,
+        .receiver-container th,
+        .receiver-container div,
+        .receiver-container span {
+            font-weight: bold !important;
         }
 
         .standard-grid {
@@ -118,9 +126,9 @@
     {{-- TOMBOL CETAK & PEMILIH FORMAT --}}
     <div class="no-print p-4 bg-gray-800 flex flex-wrap justify-between items-center border-b gap-4">
         <div class="flex gap-2">
-            <button onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">📄 A4 Standard</button>
-            <button onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 80mm</button>
-            <button onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 58mm</button>
+            <button id="format-standard" onclick="setFormat('standard')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">📄 A4 Standard</button>
+            <button id="format-thermal80" onclick="setFormat('thermal80')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 80mm</button>
+            <button id="format-thermal58" onclick="setFormat('thermal58')" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded text-xs font-bold transition">🧾 Thermal 58mm</button>
         </div>
 
         <div class="flex items-center gap-4">
@@ -141,16 +149,16 @@
         <div class="standard-only">
             <div class="standard-grid">
                 <div class="party-box">
-                    <div class="party-title">[ PENERIMA ]</div>
-                    <div class="party-line">{{ $supplier->name }}</div>
-                    <div class="party-line">{{ $supplier->address ?? '-' }}</div>
-                    <div class="party-line">Telp: {{ $supplier->phone ?? '-' }}</div>
-                </div>
-                <div class="party-box">
                     <div class="party-title">[ PENGIRIM ]</div>
                     <div class="party-line">{{ $store['name'] ?? '-' }}</div>
                     <div class="party-line">{{ $store['address'] ?? '-' }}</div>
                     <div class="party-line">Telp: {{ $store['phone'] ?? '-' }}</div>
+                </div>
+                <div class="party-box">
+                    <div class="party-title">[ PENERIMA ]</div>
+                    <div class="party-line">{{ $supplier->name }}</div>
+                    <div class="party-line">{{ $supplier->address ?? '-' }}</div>
+                    <div class="party-line">Telp: {{ $supplier->phone ?? '-' }}</div>
                 </div>
             </div>
             <div class="line-dashed"></div>
@@ -166,9 +174,9 @@
                     <col style="width: 5%">
                     <col style="width: 65%">
                 </colgroup>
-                <tr><td>PENERIMA</td><td>:</td><td>{{ $supplier->name }}</td></tr>
-                <tr><td>ALAMAT</td><td>:</td><td>{{ $supplier->address ?? '-' }}</td></tr>
-                <tr><td>TELP</td><td>:</td><td>{{ $supplier->phone ?? '-' }}</td></tr>
+                <tr><td>PENGIRIM</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
+                <tr><td>ALAMAT</td><td>:</td><td>{{ $store['address'] ?? '-' }}</td></tr>
+                <tr><td>TELP</td><td>:</td><td>{{ $store['phone'] ?? '-' }}</td></tr>
             </table>
             <div class="line-dashed"></div>
             <table>
@@ -177,9 +185,9 @@
                     <col style="width: 5%">
                     <col style="width: 65%">
                 </colgroup>
-                <tr><td>PENGIRIM</td><td>:</td><td>{{ $store['name'] ?? '-' }}</td></tr>
-                <tr><td>ALAMAT</td><td>:</td><td>{{ $store['address'] ?? '-' }}</td></tr>
-                <tr><td>TELP</td><td>:</td><td>{{ $store['phone'] ?? '-' }}</td></tr>
+                <tr><td>PENERIMA</td><td>:</td><td>{{ $supplier->name }}</td></tr>
+                <tr><td>ALAMAT</td><td>:</td><td>{{ $supplier->address ?? '-' }}</td></tr>
+                <tr><td>TELP</td><td>:</td><td>{{ $supplier->phone ?? '-' }}</td></tr>
             </table>
             <div class="line-dashed"></div>
             <div class="text-center" style="font-size: 9pt; margin-top: 8px;">
@@ -189,9 +197,30 @@
     </div>
 
     <script>
-        function setFormat(format) {
-            const box = document.getElementById('receiverBox');
-            box.setAttribute('data-format', format);
+        const ALLOWED_FORMATS = ['standard', 'thermal80', 'thermal58'];
+
+        function updateActiveFormatButton(format) {
+            ALLOWED_FORMATS.forEach((item) => {
+                const button = document.getElementById(`format-${item}`);
+                if (!button) return;
+
+                const isActive = item === format;
+                button.classList.toggle('bg-blue-600', isActive);
+                button.classList.toggle('hover:bg-blue-500', isActive);
+                button.classList.toggle('bg-gray-600', !isActive);
+                button.classList.toggle('hover:bg-gray-500', !isActive);
+            });
         }
+
+        function setFormat(format) {
+            const selectedFormat = ALLOWED_FORMATS.includes(format) ? format : 'standard';
+            const box = document.getElementById('receiverBox');
+            box?.setAttribute('data-format', selectedFormat);
+            updateActiveFormatButton(selectedFormat);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setFormat('standard');
+        });
     </script>
 </x-app-layout>
