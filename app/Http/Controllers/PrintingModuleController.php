@@ -24,10 +24,29 @@ use Illuminate\Support\Facades\DB;
 
 class PrintingModuleController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
+    {
+        $summary = [
+            'order_hari_ini' => PrintOrder::whereDate('order_date', now()->toDateString())->count(),
+            'order_diproses' => PrintOrder::whereIn('production_status', ['diproses', 'finishing'])->count(),
+            'order_selesai' => PrintOrder::where('production_status', 'selesai')->count(),
+            'order_belum_lunas' => PrintOrder::where('payment_status', '!=', 'lunas')->count(),
+            'omzet' => (float) PrintOrder::sum('paid_amount'),
+        ];
+
+        return view('printing.dashboard', [
+            'summary' => $summary,
+            'latestOrders' => PrintOrder::with('customer')->latest()->limit(8)->get(),
+            'ordersBelumLunas' => PrintOrder::with('customer')->where('payment_status', '!=', 'lunas')->latest()->limit(8)->get(),
+            'ordersDiproses' => PrintOrder::with('customer')->whereIn('production_status', ['diproses', 'finishing'])->latest()->limit(8)->get(),
+        ]);
+    }
+
+    public function orders(Request $request): View
     {
         $search = $request->query('search');
         $status = $request->query('status');
+        $paymentStatus = $request->query('payment_status');
 
         $orders = PrintOrder::query()
             ->with(['customer', 'product'])
@@ -37,32 +56,30 @@ class PrintingModuleController extends Controller
                     ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"));
             }))
             ->when($status, fn ($query) => $query->where('production_status', $status))
+            ->when($paymentStatus, fn ($query) => $query->where('payment_status', $paymentStatus))
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        $summary = [
-            'order_hari_ini' => PrintOrder::whereDate('order_date', now()->toDateString())->count(),
-            'order_diproses' => PrintOrder::whereIn('production_status', ['diproses', 'finishing'])->count(),
-            'order_selesai' => PrintOrder::where('production_status', 'selesai')->count(),
-            'order_belum_lunas' => PrintOrder::where('payment_status', '!=', 'lunas')->count(),
-            'omzet' => (float) PrintOrder::sum('paid_amount'),
-        ];
-
-        return view('printing.index', [
+        return view('printing.orders.index', [
             'orders' => $orders,
-            'summary' => $summary,
+            'search' => $search,
+            'status' => $status,
+            'paymentStatus' => $paymentStatus,
+            'statuses' => PrintOrder::PRODUCTION_STATUSES,
+            'paymentStatuses' => PrintOrder::PAYMENT_STATUSES,
+        ]);
+    }
+
+    public function createOrder(): View
+    {
+        return view('printing.orders.create', [
             'products' => PrintProduct::query()->where('is_active', true)->orderBy('name')->get(),
             'materials' => PrintMaterial::query()->orderBy('name')->get(),
             'sizes' => PrintSize::query()->orderBy('name')->get(),
             'finishings' => PrintFinishing::query()->orderBy('name')->get(),
-            'inkProfiles' => InkProfile::query()->orderBy('printer_type')->get(),
             'customers' => Customer::query()->orderBy('name')->get(),
-            'suppliers' => Supplier::query()->orderBy('name')->get(),
-            'search' => $search,
-            'status' => $status,
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
-            'latestOrders' => PrintOrder::with('customer')->latest()->limit(5)->get(),
         ]);
     }
 
@@ -88,6 +105,87 @@ class PrintingModuleController extends Controller
         return view('printing.reports', compact('orders', 'topServices', 'from', 'to'));
     }
 
+    public function products(): View
+    {
+        return view('printing.master.products', [
+            'products' => PrintProduct::query()->latest()->paginate(10),
+        ]);
+    }
+
+    public function materials(): View
+    {
+        return view('printing.master.materials', [
+            'materials' => PrintMaterial::query()->latest()->paginate(10),
+            'suppliers' => Supplier::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function sizes(): View
+    {
+        return view('printing.master.sizes', [
+            'sizes' => PrintSize::query()->latest()->paginate(10),
+        ]);
+    }
+
+    public function finishings(): View
+    {
+        return view('printing.master.finishings', [
+            'finishings' => PrintFinishing::query()->latest()->paginate(10),
+        ]);
+    }
+
+    public function production(Request $request): View
+    {
+        $status = $request->query('status');
+
+        return view('printing.production', [
+            'orders' => PrintOrder::with('customer')
+                ->when($status, fn ($query) => $query->where('production_status', $status))
+                ->whereNotIn('production_status', ['selesai', 'dibatalkan'])
+                ->latest()
+                ->paginate(12)
+                ->withQueryString(),
+            'statuses' => PrintOrder::PRODUCTION_STATUSES,
+            'status' => $status,
+        ]);
+    }
+
+    public function payments(Request $request): View
+    {
+        $orderId = $request->query('order_id');
+
+        $payments = PrintPayment::query()
+            ->with('order.customer')
+            ->when($orderId, fn ($query) => $query->where('print_order_id', $orderId))
+            ->latest('payment_date')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('printing.payments', [
+            'payments' => $payments,
+            'orders' => PrintOrder::with('customer')->latest()->limit(100)->get(),
+            'selectedOrderId' => $orderId,
+        ]);
+    }
+
+    public function invoices(Request $request): View
+    {
+        $search = $request->query('search');
+
+        $orders = PrintOrder::query()
+            ->with('customer')
+            ->when($search, fn ($query) => $query->where(function ($inner) use ($search) {
+                $inner->where('code', 'like', "%{$search}%")
+                    ->orWhere('order_number', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"));
+            }))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('printing.invoices', compact('orders', 'search'));
+    }
+
     public function storeProduct(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -105,6 +203,28 @@ class PrintingModuleController extends Controller
         PrintProduct::create($validated + ['is_active' => (bool) ($validated['is_active'] ?? true)]);
 
         return back()->with('success', 'Produk/Layanan percetakan berhasil ditambahkan.');
+    }
+
+    public function updateProduct(Request $request, PrintProduct $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:100'],
+            'unit' => ['nullable', 'string', 'max:50'],
+            'base_price' => ['required', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $product->update($validated + ['is_active' => (bool) ($validated['is_active'] ?? false)]);
+
+        return back()->with('success', 'Produk/Layanan percetakan berhasil diperbarui.');
+    }
+
+    public function destroyProduct(PrintProduct $product): RedirectResponse
+    {
+        $product->delete();
+
+        return back()->with('success', 'Produk/Layanan percetakan berhasil dihapus.');
     }
 
     public function storeMaterial(Request $request): RedirectResponse
@@ -129,6 +249,29 @@ class PrintingModuleController extends Controller
         return back()->with('success', 'Bahan percetakan berhasil ditambahkan.');
     }
 
+    public function updateMaterial(Request $request, PrintMaterial $material): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'grammage' => ['nullable', 'string', 'max:100'],
+            'material_type' => ['nullable', 'string', 'max:100'],
+            'stock_qty' => ['nullable', 'numeric', 'min:0'],
+            'cost_per_unit' => ['nullable', 'numeric', 'min:0'],
+            'extra_price' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $material->update($validated);
+
+        return back()->with('success', 'Bahan percetakan berhasil diperbarui.');
+    }
+
+    public function destroyMaterial(PrintMaterial $material): RedirectResponse
+    {
+        $material->delete();
+
+        return back()->with('success', 'Bahan percetakan berhasil dihapus.');
+    }
+
     public function storeSize(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -144,6 +287,27 @@ class PrintingModuleController extends Controller
         return back()->with('success', 'Ukuran percetakan berhasil ditambahkan.');
     }
 
+    public function updateSize(Request $request, PrintSize $size): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'width' => ['nullable', 'numeric', 'min:0'],
+            'height' => ['nullable', 'numeric', 'min:0'],
+            'unit' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $size->update($validated);
+
+        return back()->with('success', 'Ukuran percetakan berhasil diperbarui.');
+    }
+
+    public function destroySize(PrintSize $size): RedirectResponse
+    {
+        $size->delete();
+
+        return back()->with('success', 'Ukuran percetakan berhasil dihapus.');
+    }
+
     public function storeFinishing(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -155,6 +319,26 @@ class PrintingModuleController extends Controller
         PrintFinishing::create($validated + ['extra_price' => $validated['extra_price'] ?? 0]);
 
         return back()->with('success', 'Finishing percetakan berhasil ditambahkan.');
+    }
+
+    public function updateFinishing(Request $request, PrintFinishing $finishing): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'extra_price' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $finishing->update($validated);
+
+        return back()->with('success', 'Finishing percetakan berhasil diperbarui.');
+    }
+
+    public function destroyFinishing(PrintFinishing $finishing): RedirectResponse
+    {
+        $finishing->delete();
+
+        return back()->with('success', 'Finishing percetakan berhasil dihapus.');
     }
 
     public function storeOrder(Request $request): RedirectResponse
@@ -264,6 +448,85 @@ class PrintingModuleController extends Controller
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
             'financialTransactions' => $financialTransactions,
         ]);
+    }
+
+    public function editOrder(PrintOrder $order): View
+    {
+        $order->load('items');
+
+        return view('printing.orders.edit', [
+            'order' => $order,
+            'products' => PrintProduct::query()->where('is_active', true)->orderBy('name')->get(),
+            'materials' => PrintMaterial::query()->orderBy('name')->get(),
+            'sizes' => PrintSize::query()->orderBy('name')->get(),
+            'finishings' => PrintFinishing::query()->orderBy('name')->get(),
+            'customers' => Customer::query()->orderBy('name')->get(),
+            'statuses' => PrintOrder::PRODUCTION_STATUSES,
+        ]);
+    }
+
+    public function updateOrder(Request $request, PrintOrder $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'customer_id' => ['nullable', 'exists:customers,id'],
+            'order_date' => ['required', 'date'],
+            'deadline' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'production_status' => ['nullable', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['nullable', 'exists:print_products,id'],
+            'items.*.material_id' => ['nullable', 'exists:print_materials,id'],
+            'items.*.size_id' => ['nullable', 'exists:print_sizes,id'],
+            'items.*.finishing_id' => ['nullable', 'exists:print_finishings,id'],
+            'items.*.qty' => ['required', 'numeric', 'min:0.01'],
+            'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.notes' => ['nullable', 'string'],
+        ]);
+
+        DB::transaction(function () use ($order, $validated): void {
+            $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) $item['price']);
+            $discount = (float) ($validated['discount'] ?? 0);
+            $shipping = (float) ($validated['shipping_cost'] ?? 0);
+            $total = round(max($subtotal - $discount, 0) + $shipping, 2);
+            $paid = (float) $order->dp_amount + (float) $order->payments()->sum('amount');
+            $remaining = round(max($total - $paid, 0), 2);
+
+            $order->update([
+                'customer_id' => $validated['customer_id'] ?? null,
+                'product_id' => collect($validated['items'])->pluck('product_id')->filter()->first(),
+                'order_date' => $validated['order_date'],
+                'deadline' => $validated['deadline'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'shipping_cost' => $shipping,
+                'total' => $total,
+                'selling_price' => $total,
+                'remaining_amount' => $remaining,
+                'payment_status' => $this->resolvePaymentStatus($total, $paid),
+                'production_status' => $validated['production_status'] ?? $order->production_status,
+            ]);
+
+            $order->items()->delete();
+
+            foreach ($validated['items'] as $item) {
+                PrintOrderItem::create([
+                    'print_order_id' => $order->id,
+                    'product_id' => $item['product_id'] ?? null,
+                    'material_id' => $item['material_id'] ?? null,
+                    'size_id' => $item['size_id'] ?? null,
+                    'finishing_id' => $item['finishing_id'] ?? null,
+                    'qty' => $item['qty'],
+                    'price' => $item['price'],
+                    'subtotal' => round((float) $item['qty'] * (float) $item['price'], 2),
+                    'notes' => $item['notes'] ?? null,
+                ]);
+            }
+        });
+
+        return redirect()->route('printing.show', $order)->with('success', 'Pesanan percetakan berhasil diperbarui.');
     }
 
     public function updateStatus(Request $request, PrintOrder $order): RedirectResponse
@@ -380,7 +643,7 @@ class PrintingModuleController extends Controller
     {
         $order->delete();
 
-        return redirect()->route('printing.index')->with('success', 'Order percetakan berhasil dihapus.');
+        return redirect()->route('printing.orders.index')->with('success', 'Order percetakan berhasil dihapus.');
     }
 
     public function invoice(PrintOrder $order): View
@@ -462,7 +725,6 @@ class PrintingModuleController extends Controller
         return sprintf('PRT-%s-%04d', $date, $next);
     }
 
-    // legacy methods retained for backward compatibility
     public function storeInkProfile(Request $request): RedirectResponse
     {
         $validated = $request->validate([
