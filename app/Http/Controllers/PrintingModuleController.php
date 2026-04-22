@@ -16,11 +16,13 @@ use App\Models\PrintPayment;
 use App\Models\PrintProduct;
 use App\Models\PrintSize;
 use App\Models\PrintStatusLog;
+use App\Models\Setting;
 use App\Models\Supplier;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 class PrintingModuleController extends Controller
 {
@@ -424,7 +426,9 @@ class PrintingModuleController extends Controller
             return $order;
         });
 
-        return redirect()->route('printing.show', $order)->with('success', 'Pesanan percetakan berhasil dibuat.');
+        return redirect()
+            ->route('printing.orders.receipt', ['order' => $order, 'auto_print' => 1])
+            ->with('success', 'Pesanan percetakan berhasil dibuat.');
     }
 
     public function show(PrintOrder $order): View
@@ -655,9 +659,27 @@ class PrintingModuleController extends Controller
 
     public function receipt(PrintOrder $order): View
     {
-        $order->load(['customer', 'payments']);
+        $order->load([
+            'customer',
+            'items.product',
+            'items.material',
+            'items.size',
+            'items.finishing',
+            'payments',
+        ]);
 
-        return view('printing.receipt', compact('order'));
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
+
+        $detailUrl = URL::to(route('printing.show', $order, false));
+        $detailQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($detailUrl);
+
+        return view('printing.receipt', compact('order', 'store', 'detailUrl', 'detailQrUrl'));
     }
 
     protected function syncFinanceOnOrderCreated(PrintOrder $order): void
