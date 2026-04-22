@@ -153,6 +153,13 @@
                                 </a>
                             @endif
 
+                            @if($hasPayrollFeature && $canManagePayroll)
+                                <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-file-invoice-dollar text-base"></i>
+                                    <span>Payroll</span>
+                                </a>
+                            @endif
+
                             @if($canRequestLeave || $canApproveLeave)
                                 <a href="{{ route('leave-requests.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('leave-requests.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-file-signature text-base"></i>
@@ -216,12 +223,13 @@
                             </div>
                         @endif
 
-                        @if($hasPayrollFeature && $canManagePayroll)
+                        @if(! $hasHrdFeature && $hasPayrollFeature && $canManagePayroll)
                             <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                 <i class="fas fa-file-invoice-dollar text-base"></i>
                                 <span>Payroll</span>
                             </a>
                         @endif
+
                     </div>
                 </div>
             @endif
