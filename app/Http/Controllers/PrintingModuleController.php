@@ -438,8 +438,17 @@ class PrintingModuleController extends Controller
 
     public function storeOrder(Request $request): RedirectResponse
     {
+        $isCreatingNewCustomer = $request->input('customer_id') === '__new__';
+        if ($isCreatingNewCustomer) {
+            $request->merge(['customer_id' => null]);
+        }
+
         $validated = $request->validate([
             'customer_id' => ['nullable', 'exists:customers,id'],
+            'new_customer_name' => ['nullable', 'string', 'max:255'],
+            'new_customer_phone' => ['nullable', 'string', 'max:50'],
+            'new_customer_email' => ['nullable', 'email', 'max:255', 'unique:customers,email'],
+            'new_customer_address' => ['nullable', 'string'],
             'product_id' => ['nullable', 'exists:print_products,id'],
             'order_date' => ['required', 'date'],
             'deadline' => ['nullable', 'date'],
@@ -474,11 +483,29 @@ class PrintingModuleController extends Controller
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
+        if ($isCreatingNewCustomer && empty($validated['new_customer_name'])) {
+            return back()
+                ->withErrors(['new_customer_name' => 'Nama customer baru wajib diisi.'])
+                ->withInput();
+        }
+
         foreach ($validated['items'] as $index => $item) {
             $this->assertMinimumOrder($item['product_id'] ?? null, (float) ($item['qty'] ?? 0), "items.{$index}.qty");
         }
 
         $order = DB::transaction(function () use ($validated, $request) {
+            $resolvedCustomerId = $validated['customer_id'] ?? null;
+            if (! $resolvedCustomerId && ! empty($validated['new_customer_name'])) {
+                $customer = Customer::create([
+                    'name' => $validated['new_customer_name'],
+                    'category' => 'pelanggan biasa',
+                    'phone' => $validated['new_customer_phone'] ?? null,
+                    'email' => $validated['new_customer_email'] ?? null,
+                    'address' => $validated['new_customer_address'] ?? null,
+                ]);
+                $resolvedCustomerId = $customer->id;
+            }
+
             $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) ($item['unit_price'] ?? $item['price'] ?? 0));
             $discount = (float) ($validated['discount'] ?? 0);
             $shipping = (float) ($validated['shipping_cost'] ?? 0);
@@ -494,7 +521,7 @@ class PrintingModuleController extends Controller
             $order = PrintOrder::create([
                 'code' => $this->generateOrderNumber(),
                 'order_number' => $this->generateOrderNumber(),
-                'customer_id' => $validated['customer_id'] ?? null,
+                'customer_id' => $resolvedCustomerId,
                 'product_id' => $validated['product_id'] ?? collect($validated['items'])->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
                 'deadline' => $validated['deadline'] ?? null,
@@ -635,6 +662,7 @@ class PrintingModuleController extends Controller
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
             'production_status' => ['nullable', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'items' => ['required', 'array', 'min:1'],
+            'items.*.category_id' => ['nullable', 'integer'],
             'items.*.product_id' => ['nullable', 'exists:print_products,id'],
             'items.*.material_id' => ['nullable', 'exists:print_materials,id'],
             'items.*.size_id' => ['nullable', 'exists:print_sizes,id'],
@@ -677,6 +705,7 @@ class PrintingModuleController extends Controller
             foreach ($validated['items'] as $item) {
                 PrintOrderItem::create([
                     'print_order_id' => $order->id,
+                    'category_id' => $item['category_id'] ?? null,
                     'product_id' => $item['product_id'] ?? null,
                     'material_id' => $item['material_id'] ?? null,
                     'size_id' => $item['size_id'] ?? null,
