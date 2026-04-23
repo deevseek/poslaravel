@@ -38,8 +38,11 @@
                     <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" {{ (($item?->category_id ?? old('items.0.category_id')) == ($index + 1)) ? 'selected' : '' }}>{{ $category }}</option>@endforeach</select>
                     <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
                     <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" {{ $item?->material_id === $material->id ? 'selected' : '' }}>{{ $material->name }}</option>@endforeach</select>
-                    <div id="edit-size-wrapper">
+                    <div id="edit-size-field">
+                        <label id="edit-size-label" class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Ukuran</label>
+                        <div id="edit-size-wrapper">
                         <select name="items[0][size_id]" id="edit_size_id" class="w-full rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" {{ $item?->size_id === $size->id ? 'selected' : '' }}>{{ $size->name }}</option>@endforeach</select>
+                        </div>
                     </div>
                     <input id="edit_ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text', $item?->ukuran_text) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
                     <div id="edit-size-pxl-wrapper" class="{{ ($selectedProduct?->price_calculation_mode ?? 'qty') === 'pxl' ? '' : 'hidden' }}">
@@ -77,6 +80,7 @@
             const sizeInput = document.getElementById('edit_size_id');
             const sizeWrapper = document.getElementById('edit-size-wrapper');
             const sizePxlWrapper = document.getElementById('edit-size-pxl-wrapper');
+            const sizeLabel = document.getElementById('edit-size-label');
             const ukuranTextInput = document.getElementById('edit_ukuran_text');
             const dimensionP = document.getElementById('edit_dimension_p');
             const dimensionL = document.getElementById('edit_dimension_l');
@@ -127,9 +131,15 @@
                 qtyInput.readOnly = isPxL;
                 sizeWrapper?.classList.toggle('hidden', isPxL);
                 sizePxlWrapper?.classList.toggle('hidden', !isPxL);
+                if (sizeLabel) {
+                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran';
+                }
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
                     sizeInput.disabled = isPxL;
+                    if (isPxL) {
+                        sizeInput.value = '';
+                    }
                 }
                 if (ukuranTextInput) {
                     ukuranTextInput.readOnly = isPxL;
