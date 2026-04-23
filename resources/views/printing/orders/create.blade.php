@@ -27,6 +27,11 @@
             @csrf
             @php
                 $categoryOptions = $products->pluck('category')->filter()->unique()->values();
+                $customerMeta = $customers->mapWithKeys(fn ($customer) => [
+                    $customer->id => [
+                        'category' => strtolower(trim((string) ($customer->category ?? 'pelanggan biasa'))),
+                    ],
+                ]);
                 $productMeta = $products->mapWithKeys(fn ($product) => [
                     $product->id => [
                         'name' => $product->name,
@@ -267,6 +272,7 @@
             const dimensionP = document.getElementById('dimension_p');
             const dimensionL = document.getElementById('dimension_l');
             const productMeta = @json($productMeta);
+            const customerMeta = @json($customerMeta);
             const categories = @json($categoryOptions->values());
 
             const setPrice = (unitPrice, subtotal) => {
@@ -384,6 +390,18 @@
 
             estimateBtn.addEventListener('click', async () => {
                 const payload = {
+                    customer_id: (() => {
+                        const selectedCustomerId = document.getElementById('customer_id').value;
+                        return (selectedCustomerId && selectedCustomerId !== '__new__') ? selectedCustomerId : null;
+                    })(),
+                    customer_category: (() => {
+                        const selectedCustomerId = document.getElementById('customer_id').value;
+                        if (!selectedCustomerId || selectedCustomerId === '__new__') {
+                            return 'pelanggan biasa';
+                        }
+
+                        return customerMeta[selectedCustomerId]?.category || 'pelanggan biasa';
+                    })(),
                     product_id: document.getElementById('product_id').value,
                     finishing_id: document.getElementById('finishing_id').value,
                     qty: document.getElementById('qty').value || 1,

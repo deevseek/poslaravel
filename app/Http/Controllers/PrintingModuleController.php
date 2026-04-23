@@ -130,6 +130,8 @@ class PrintingModuleController extends Controller
     public function estimateOrder(Request $request, OrderPriceEstimator $estimator): JsonResponse
     {
         $validated = $request->validate([
+            'customer_id' => ['nullable', 'exists:customers,id'],
+            'customer_category' => ['nullable', 'string', 'max:100'],
             'priority' => ['nullable', 'in:normal,cepat,urgent,vip'],
             'product_id' => ['nullable', 'exists:print_products,id'],
             'finishing_id' => ['nullable', 'exists:print_finishings,id'],
@@ -439,7 +441,7 @@ class PrintingModuleController extends Controller
         return back()->with('success', 'Finishing percetakan berhasil dihapus.');
     }
 
-    public function storeOrder(Request $request): RedirectResponse
+    public function storeOrder(Request $request, OrderPriceEstimator $estimator): RedirectResponse
     {
         $isCreatingNewCustomer = $request->input('customer_id') === '__new__';
         if ($isCreatingNewCustomer) {
@@ -496,8 +498,16 @@ class PrintingModuleController extends Controller
             $this->assertMinimumOrder($item['product_id'] ?? null, (float) ($item['qty'] ?? 0), "items.{$index}.qty");
         }
 
-        $order = DB::transaction(function () use ($validated, $request) {
+        $order = DB::transaction(function () use ($validated, $request, $estimator) {
             $resolvedCustomerId = $validated['customer_id'] ?? null;
+            $resolvedCustomerCategory = 'pelanggan biasa';
+
+            if ($resolvedCustomerId) {
+                $resolvedCustomerCategory = strtolower(trim((string) (Customer::query()
+                    ->whereKey($resolvedCustomerId)
+                    ->value('category') ?: 'pelanggan biasa')));
+            }
+
             if (! $resolvedCustomerId && ! empty($validated['new_customer_name'])) {
                 $customer = Customer::create([
                     'name' => $validated['new_customer_name'],
@@ -509,7 +519,26 @@ class PrintingModuleController extends Controller
                 $resolvedCustomerId = $customer->id;
             }
 
-            $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) ($item['unit_price'] ?? $item['price'] ?? 0));
+            $pricedItems = collect($validated['items'])->map(function ($item) use ($estimator, $resolvedCustomerId, $resolvedCustomerCategory) {
+                $estimation = $estimator->estimate([
+                    'customer_id' => $resolvedCustomerId,
+                    'customer_category' => $resolvedCustomerCategory,
+                    'product_id' => $item['product_id'] ?? null,
+                    'finishing_id' => $item['finishing_id'] ?? null,
+                    'qty' => $item['qty'] ?? 1,
+                    'priority' => $item['priority'] ?? 'normal',
+                    'cutting_type' => $item['cutting_type'] ?? 'standar',
+                ]);
+
+                $unitPrice = (float) ($estimation['unit_price'] ?? 0);
+
+                return $item + [
+                    'unit_price' => $unitPrice,
+                    'price' => $unitPrice,
+                ];
+            })->values()->all();
+
+            $subtotal = collect($pricedItems)->sum(fn ($item) => (float) $item['qty'] * (float) ($item['unit_price'] ?? 0));
             $discount = (float) ($validated['discount'] ?? 0);
             $shipping = (float) ($validated['shipping_cost'] ?? 0);
             $designCost = (float) ($validated['design_cost'] ?? 0);
@@ -525,7 +554,7 @@ class PrintingModuleController extends Controller
                 'code' => $this->generateOrderNumber(),
                 'order_number' => $this->generateOrderNumber(),
                 'customer_id' => $resolvedCustomerId,
-                'product_id' => $validated['product_id'] ?? collect($validated['items'])->pluck('product_id')->filter()->first(),
+                'product_id' => $validated['product_id'] ?? collect($pricedItems)->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
                 'deadline' => $validated['deadline'] ?? null,
                 'notes' => $validated['notes'] ?? null,
@@ -557,7 +586,7 @@ class PrintingModuleController extends Controller
                 $designOriginalName = $file->getClientOriginalName();
             }
 
-            foreach ($validated['items'] as $item) {
+            foreach ($pricedItems as $item) {
                 PrintOrderItem::create([
                     'print_order_id' => $order->id,
                     'category_id' => $item['category_id'] ?? null,
