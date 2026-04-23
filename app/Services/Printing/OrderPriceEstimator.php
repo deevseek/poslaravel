@@ -2,6 +2,7 @@
 
 namespace App\Services\Printing;
 
+use App\Models\Customer;
 use App\Models\PrintFinishing;
 use App\Models\PrintProduct;
 
@@ -13,7 +14,11 @@ class OrderPriceEstimator
         $product = isset($payload['product_id']) ? PrintProduct::query()->find($payload['product_id']) : null;
         $finishing = isset($payload['finishing_id']) ? PrintFinishing::query()->find($payload['finishing_id']) : null;
 
-        $basePrice = (float) ($product?->base_price ?? 0);
+        $basePrice = $this->resolveBasePriceByCustomerCategory(
+            $product,
+            $qty,
+            $this->resolveCustomerCategory($payload)
+        );
         $finishingFee = (float) ($finishing?->extra_price ?? 0);
         $priorityMultiplier = $this->priorityMultiplier((string) ($payload['priority'] ?? 'normal'));
         $cuttingFee = $this->cuttingFee((string) ($payload['cutting_type'] ?? 'standar'));
@@ -38,6 +43,47 @@ class OrderPriceEstimator
             'subtotal' => $subtotal,
             'tax_amount' => $taxAmount,
         ];
+    }
+
+    private function resolveCustomerCategory(array $payload): string
+    {
+        $payloadCategory = strtolower(trim((string) ($payload['customer_category'] ?? '')));
+        if ($payloadCategory !== '') {
+            return $payloadCategory;
+        }
+
+        $customerId = $payload['customer_id'] ?? null;
+        if (! $customerId) {
+            return 'pelanggan biasa';
+        }
+
+        $category = Customer::query()
+            ->whereKey($customerId)
+            ->value('category');
+
+        return strtolower(trim((string) ($category ?: 'pelanggan biasa')));
+    }
+
+    private function resolveBasePriceByCustomerCategory(?PrintProduct $product, float $qty, string $customerCategory): float
+    {
+        if (! $product) {
+            return 0;
+        }
+
+        $isResellerCategory = in_array($customerCategory, [
+            'pelanggan pedagang besar',
+            'pelanggan pedagang kecil',
+        ], true);
+
+        $resellerMinQty = (float) max((int) ($product->reseller_min_qty ?? 1), 1);
+        $resellerPrice = (float) ($product->reseller_price ?? 0);
+        $basePrice = (float) ($product->base_price ?? 0);
+
+        if ($isResellerCategory && $resellerPrice > 0 && $qty >= $resellerMinQty) {
+            return $resellerPrice;
+        }
+
+        return $basePrice;
     }
 
     private function priorityMultiplier(string $priority): float
