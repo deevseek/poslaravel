@@ -12,6 +12,10 @@ return new class extends Migration
             return;
         }
 
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `print_orders` MODIFY `production_status` ENUM('draft','menunggu_file','menunggu_acc','diproses','finishing','selesai','dibatalkan','menunggu','dikerjakan') NOT NULL DEFAULT 'draft'");
+        }
+
         DB::table('print_orders')->whereIn('production_status', ['draft', 'menunggu_file', 'menunggu_acc'])->update([
             'production_status' => 'menunggu',
         ]);
@@ -39,10 +43,6 @@ return new class extends Migration
             return;
         }
 
-        if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE `print_orders` MODIFY `production_status` ENUM('draft','menunggu_file','menunggu_acc','diproses','finishing','selesai','dibatalkan') NOT NULL DEFAULT 'draft'");
-        }
-
         DB::table('print_orders')->where('production_status', 'menunggu')->update([
             'production_status' => 'draft',
         ]);
@@ -50,5 +50,9 @@ return new class extends Migration
         DB::table('print_orders')->where('production_status', 'dikerjakan')->update([
             'production_status' => 'diproses',
         ]);
+
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `print_orders` MODIFY `production_status` ENUM('draft','menunggu_file','menunggu_acc','diproses','finishing','selesai','dibatalkan') NOT NULL DEFAULT 'draft'");
+        }
     }
 };
