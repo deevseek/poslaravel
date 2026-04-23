@@ -389,19 +389,8 @@
             const getCalculationMode = () => {
                 const meta = productMeta[productInput.value] ?? null;
                 const selectedMode = productInput?.selectedOptions?.[0]?.dataset?.mode ?? '';
-                const mode = String(meta?.mode || selectedMode || '').toLowerCase().trim();
-                const productionSystem = String(meta?.production_system || '').toLowerCase().trim();
-                const productSize = String(meta?.product_size || '').toLowerCase().trim();
-                const unit = String(meta?.unit || '').toLowerCase().trim();
-                const isPxL = mode === 'pxl'
-                    || mode === 'p x l'
-                    || mode === 'p*l'
-                    || mode === 'p×l'
-                    || productionSystem === 'pl'
-                    || productSize.includes('p x l')
-                    || productSize.includes('pxl')
-                    || unit === 'm2'
-                    || unit === 'm²';
+                const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
+                const isPxL = mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
                 return isPxL ? 'pxl' : 'qty';
             };
 
