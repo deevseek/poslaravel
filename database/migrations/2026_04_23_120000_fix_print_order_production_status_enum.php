@@ -13,19 +13,30 @@ return new class extends Migration
         }
 
         if (DB::getDriverName() === 'mysql') {
-            DB::statement("ALTER TABLE `print_orders` MODIFY `production_status` ENUM('draft','menunggu_file','menunggu_acc','diproses','finishing','selesai','dibatalkan','menunggu','dikerjakan') NOT NULL DEFAULT 'draft'");
+            DB::statement("
+                ALTER TABLE `print_orders`
+                MODIFY `production_status` ENUM(
+                    'draft','menunggu_file','menunggu_acc','diproses','finishing','selesai','dibatalkan',
+                    'design','production','printing','completed','cancelled',
+                    'menunggu','dikerjakan'
+                ) NOT NULL DEFAULT 'draft'
+            ");
         }
 
-        DB::table('print_orders')->whereIn('production_status', ['draft', 'menunggu_file', 'menunggu_acc'])->update([
+        DB::table('print_orders')->whereIn('production_status', ['draft', 'menunggu_file', 'menunggu_acc', 'design'])->update([
             'production_status' => 'menunggu',
         ]);
 
-        DB::table('print_orders')->whereIn('production_status', ['diproses', 'finishing'])->update([
+        DB::table('print_orders')->whereIn('production_status', ['diproses', 'finishing', 'production', 'printing'])->update([
             'production_status' => 'dikerjakan',
         ]);
 
-        DB::table('print_orders')->where('production_status', 'dibatalkan')->update([
-            'production_status' => 'menunggu',
+        DB::table('print_orders')->whereIn('production_status', ['dibatalkan', 'cancelled'])->update([
+            'production_status' => 'selesai',
+        ]);
+
+        DB::table('print_orders')->where('production_status', 'completed')->update([
+            'production_status' => 'selesai',
         ]);
 
         DB::table('print_orders')
