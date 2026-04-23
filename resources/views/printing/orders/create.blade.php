@@ -36,7 +36,9 @@
                     $product->id => [
                         'name' => $product->name,
                         'category' => $product->category,
-                        'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
+                        'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? ''))),
+                        'production_system' => strtolower(trim((string) ($product->production_system ?? ''))),
+                        'product_size' => strtolower(trim((string) ($product->product_size ?? ''))),
                         'minimum_order' => (float) ($product->minimum_order ?? 0),
                         'general_min_qty' => (float) ($product->general_min_qty ?? 1),
                         'unit' => $product->unit ?? 'pcs',
@@ -80,7 +82,7 @@
                         <select id="product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Pilih produk</option>
                             @foreach($products as $product)
-                                <option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
+                                <option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? '')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
                             @endforeach
                         </select>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror

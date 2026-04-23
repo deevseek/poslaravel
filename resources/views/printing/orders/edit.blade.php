@@ -6,7 +6,9 @@
             $product->id => [
                 'name' => $product->name,
                 'category' => $product->category,
-                'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
+                'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? ''))),
+                'production_system' => strtolower(trim((string) ($product->production_system ?? ''))),
+                'product_size' => strtolower(trim((string) ($product->product_size ?? ''))),
                 'minimum_order' => (float) ($product->minimum_order ?? 0),
                 'general_min_qty' => (float) ($product->general_min_qty ?? 1),
                 'unit' => $product->unit ?? 'pcs',
@@ -36,7 +38,7 @@
                 <p class="mb-3 font-semibold">Item Pesanan</p>
                 <div class="grid gap-2 md:grid-cols-3">
                     <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" {{ (($item?->category_id ?? old('items.0.category_id')) == ($index + 1)) ? 'selected' : '' }}>{{ $category }}</option>@endforeach</select>
-                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
+                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? '')) }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
                     <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" {{ $item?->material_id === $material->id ? 'selected' : '' }}>{{ $material->name }}</option>@endforeach</select>
                     <div id="edit-size-field">
                         <label id="edit-size-label" class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Ukuran</label>
