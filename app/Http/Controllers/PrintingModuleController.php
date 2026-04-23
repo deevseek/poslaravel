@@ -989,7 +989,19 @@ class PrintingModuleController extends Controller
     {
         abort_unless(auth()->user()?->hasRole(['admin', 'owner']), 403);
 
-        $order->delete();
+        DB::transaction(function () use ($order): void {
+            Finance::query()
+                ->where('reference_type', 'print_order')
+                ->where('reference_id', $order->id)
+                ->delete();
+
+            $order->statusLogs()->delete();
+            $order->files()->delete();
+            $order->payments()->delete();
+            $order->components()->delete();
+            $order->items()->delete();
+            $order->delete();
+        });
 
         return redirect()->route('printing.orders.index')->with('success', 'Order percetakan berhasil dihapus.');
     }
