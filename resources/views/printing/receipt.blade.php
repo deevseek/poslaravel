@@ -88,6 +88,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     $items = $order->items;
     $totalQty = (float) $order->items->sum('qty');
     $formattedTotalQty = rtrim(rtrim(number_format($totalQty, 2, '.', ''), '0'), '.');
+    $mainItemUkuran = strtoupper($mainItem?->ukuran_text ?: ($mainItem?->size?->name ?? '-'));
 @endphp
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
@@ -146,7 +147,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <tr><td width="90px">Pelanggan</td><td>: {{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
                         <tr><td>Layanan</td><td>: {{ strtoupper($mainItem?->product?->name ?? $order->product?->name ?? '-') }}</td></tr>
                         <tr><td>Bahan</td><td>: {{ strtoupper($mainItem?->material?->name ?? '-') }}</td></tr>
-                        <tr><td>Ukuran</td><td>: {{ strtoupper($mainItem?->size?->name ?? '-') }}</td></tr>
+                        <tr><td>Ukuran</td><td>: {{ $mainItemUkuran }}</td></tr>
                         <tr><td>Finishing</td><td>: {{ strtoupper($mainItem?->finishing?->name ?? '-') }}</td></tr>
                         <tr><td>Qty Total</td><td>: {{ $formattedTotalQty }}</td></tr>
                         <tr><td>Deadline</td><td>: {{ $deadline?->format('d/m/Y') ?? '-' }}</td></tr>
@@ -155,38 +156,27 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     </table>
                 </td>
                 <td width="45%" style="padding-left: 10px;">
-                    <div style="font-size: 10pt; margin-bottom: 4px;">Rincian Sesuai Input:</div>
+                    <div style="font-size: 10pt; margin-bottom: 4px;">Catatan Pesanan:</div>
                     <div style="font-size: 9pt; margin-bottom: 8px; min-height: 42px;">
-                        @forelse($items as $index => $item)
-                            <div style="margin-bottom: 6px;">
-                                {{ $index + 1 }}.
-                                {{ strtoupper($item->order_name ?: ($item->product?->name ?? 'ITEM PESANAN')) }}
-                                | QTY {{ rtrim(rtrim(number_format((float) $item->qty, 2, '.', ''), '0'), '.') }}
-                                | UKURAN {{ strtoupper($item->ukuran_text ?: ($item->size?->name ?? '-')) }}
-                                | DEADLINE {{ $item->due_date ? \Illuminate\Support\Carbon::parse($item->due_date)->format('d/m/Y') : '-' }}{{ $item->due_time ? ' ' . \Illuminate\Support\Carbon::parse($item->due_time)->format('H:i') : '' }}
-                                @if($item->notes)
-                                    <br>CATATAN: {{ strtoupper($item->notes) }}
-                                @endif
-                            </div>
-                        @empty
-                            -
-                        @endforelse
-                        @if($order->additional_notes)
-                            <div>CATATAN TAMBAHAN: {{ strtoupper($order->additional_notes) }}</div>
+                        @php
+                            $notes = $items
+                                ->pluck('notes')
+                                ->filter()
+                                ->map(fn ($note) => strtoupper((string) $note))
+                                ->values();
+                        @endphp
+
+                        @if($notes->isNotEmpty())
+                            @foreach($notes as $index => $note)
+                                <div>{{ $index + 1 }}. {{ $note }}</div>
+                            @endforeach
+                        @elseif($order->additional_notes)
+                            <div>{{ strtoupper($order->additional_notes) }}</div>
+                        @elseif($order->notes)
+                            <div>{{ strtoupper($order->notes) }}</div>
+                        @else
+                            <div>-</div>
                         @endif
-                        @if($order->notes)
-                            <div>CATATAN ORDER: {{ strtoupper($order->notes) }}</div>
-                        @endif
-                    </div>
-                    <div style="margin-top: 8px; font-size: 9pt;">
-                        <div>Subtotal: Rp {{ number_format($order->subtotal ?? 0, 0, ',', '.') }}</div>
-                        <div>Diskon: Rp {{ number_format($order->discount ?? 0, 0, ',', '.') }}</div>
-                        <div>Biaya Desain: Rp {{ number_format($order->design_cost ?? 0, 0, ',', '.') }}</div>
-                        <div>Biaya Revisi: Rp {{ number_format($order->revision_cost ?? 0, 0, ',', '.') }}</div>
-                        <div>Biaya Ekspedisi: Rp {{ number_format($order->shipping_cost ?? 0, 0, ',', '.') }}</div>
-                        <div>Biaya Extra: Rp {{ number_format($order->extra_cost ?? 0, 0, ',', '.') }}</div>
-                        <div>Pajak: {{ rtrim(rtrim(number_format((float) ($order->tax ?? 0), 2, '.', ''), '0'), '.') }}%</div>
-                        <div><strong>Total Akhir: Rp {{ number_format($order->total ?? 0, 0, ',', '.') }}</strong></div>
                     </div>
                 </td>
             </tr>
@@ -248,7 +238,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <tr><td>CUST</td><td>:</td><td>{{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
             <tr><td>ITEM</td><td>:</td><td>{{ strtoupper($mainItem?->order_name ?: ($mainItem?->product?->name ?? $order->product?->name ?? '-')) }}</td></tr>
             <tr><td>QTY</td><td>:</td><td>{{ $formattedTotalQty }}</td></tr>
-            <tr><td>UKURAN</td><td>:</td><td>{{ strtoupper($mainItem?->ukuran_text ?: ($mainItem?->size?->name ?? '-')) }}</td></tr>
+            <tr><td>UKURAN</td><td>:</td><td>{{ $mainItemUkuran }}</td></tr>
             <tr><td>DEADLINE</td><td>:</td><td>{{ $deadline?->format('d/m/y') ?? '-' }}</td></tr>
             <tr><td>DP</td><td>:</td><td>Rp {{ number_format($order->dp_amount ?? 0,0,',','.') }}</td></tr>
             <tr><td>TOTAL</td><td>:</td><td>Rp {{ number_format($order->total ?? 0,0,',','.') }}</td></tr>

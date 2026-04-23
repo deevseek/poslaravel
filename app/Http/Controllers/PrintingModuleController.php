@@ -544,6 +544,12 @@ class PrintingModuleController extends Controller
                 $qty = $isPxL && $pxlResult > 0
                     ? $pxlResult
                     : (float) ($item['qty'] ?? 1);
+                $ukuranText = $item['ukuran_text'] ?? null;
+                if ($isPxL && $dimensionP > 0 && $dimensionL > 0) {
+                    $formattedP = rtrim(rtrim(number_format($dimensionP, 2, '.', ''), '0'), '.');
+                    $formattedL = rtrim(rtrim(number_format($dimensionL, 2, '.', ''), '0'), '.');
+                    $ukuranText = $formattedP . ' x ' . $formattedL . ' m';
+                }
 
                 $estimation = $estimator->estimate([
                     'customer_id' => $resolvedCustomerId,
@@ -559,6 +565,7 @@ class PrintingModuleController extends Controller
 
                 return $item + [
                     'qty' => $qty,
+                    'ukuran_text' => $ukuranText,
                     'unit_price' => $unitPrice,
                     'price' => $unitPrice,
                 ];
@@ -774,16 +781,34 @@ class PrintingModuleController extends Controller
             $order->items()->delete();
 
             foreach ($validated['items'] as $item) {
+                $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
+                $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+                $dimensionP = max((float) ($item['dimension_p'] ?? 0), 0);
+                $dimensionL = max((float) ($item['dimension_l'] ?? 0), 0);
+                $pxlResult = $dimensionP > 0 && $dimensionL > 0
+                    ? round($dimensionP * $dimensionL, 4)
+                    : 0;
+                $qty = $isPxL && $pxlResult > 0
+                    ? $pxlResult
+                    : (float) ($item['qty'] ?? 0);
+                $ukuranText = $item['ukuran_text'] ?? null;
+                if ($isPxL && $dimensionP > 0 && $dimensionL > 0) {
+                    $formattedP = rtrim(rtrim(number_format($dimensionP, 2, '.', ''), '0'), '.');
+                    $formattedL = rtrim(rtrim(number_format($dimensionL, 2, '.', ''), '0'), '.');
+                    $ukuranText = $formattedP . ' x ' . $formattedL . ' m';
+                }
+
                 PrintOrderItem::create([
                     'print_order_id' => $order->id,
                     'category_id' => $item['category_id'] ?? null,
                     'product_id' => $item['product_id'] ?? null,
                     'material_id' => $item['material_id'] ?? null,
                     'size_id' => $item['size_id'] ?? null,
+                    'ukuran_text' => $ukuranText,
                     'finishing_id' => $item['finishing_id'] ?? null,
-                    'qty' => $item['qty'],
+                    'qty' => $qty,
                     'price' => $item['price'],
-                    'subtotal' => round((float) $item['qty'] * (float) $item['price'], 2),
+                    'subtotal' => round($qty * (float) $item['price'], 2),
                     'notes' => $item['notes'] ?? null,
                 ]);
             }
