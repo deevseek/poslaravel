@@ -25,6 +25,8 @@ class PrintOrderItem extends Model
         'cutting_type',
         'division_id',
         'qty',
+        'dimension_p',
+        'dimension_l',
         'unit_price',
         'price',
         'subtotal',
