@@ -80,20 +80,35 @@
                         <select id="product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Pilih produk</option>
                             @foreach($products as $product)
-                                <option value="{{ $product->id }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
+                                <option value="{{ $product->id }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
                             @endforeach
                         </select>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Ukuran</label>
-                        <select name="items[0][size_id]" id="size_id" class="w-full rounded-lg border-gray-300 text-sm">
-                            <option value="">Pilih ukuran</option>
-                            @foreach($sizes as $size)
-                                <option value="{{ $size->id }}" @selected(old('items.0.size_id') == $size->id)>{{ $size->name }}</option>
-                            @endforeach
-                        </select>
-                        <input id="ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="mt-2 w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
+                        <div id="size-wrapper" class="space-y-2">
+                            <select name="items[0][size_id]" id="size_id" class="w-full rounded-lg border-gray-300 text-sm">
+                                <option value="">Pilih ukuran</option>
+                                @foreach($sizes as $size)
+                                    <option value="{{ $size->id }}" @selected(old('items.0.size_id') == $size->id)>{{ $size->name }}</option>
+                                @endforeach
+                            </select>
+                            <input id="ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
+                        </div>
+                        <div id="size-pxl-wrapper" class="hidden">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="flex">
+                                    <input type="number" min="0" step="0.01" id="dimension_p" name="items[0][dimension_p]" value="{{ old('items.0.dimension_p') }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
+                                    <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                                </div>
+                                <div class="flex">
+                                    <input type="number" min="0" step="0.01" id="dimension_l" name="items[0][dimension_l]" value="{{ old('items.0.dimension_l') }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
+                                    <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                                </div>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">Isi panjang & lebar. Qty otomatis = Panjang × Lebar.</p>
+                        </div>
                     </div>
 
                     <div class="lg:col-span-2">
@@ -106,20 +121,6 @@
                         <input type="number" min="1" step="1" id="qty" name="items[0][qty]" value="{{ old('items.0.qty', 1) }}" class="w-full rounded-lg border-gray-300 text-sm" required>
                         <p class="mt-1 text-xs text-gray-500" id="qty-helper">Min Order: 1 pcs</p>
                         @error('items.0.qty') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                    </div>
-                    <div id="pxl-dimension-wrapper" class="hidden">
-                        <label class="mb-2 block text-sm font-medium text-gray-700">Dimensi (P x L)</label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="flex">
-                                <input type="number" min="0" step="0.01" id="dimension_p" name="items[0][dimension_p]" value="{{ old('items.0.dimension_p') }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
-                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
-                            </div>
-                            <div class="flex">
-                                <input type="number" min="0" step="0.01" id="dimension_l" name="items[0][dimension_l]" value="{{ old('items.0.dimension_l') }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
-                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
-                            </div>
-                        </div>
-                        <p class="mt-1 text-xs text-gray-500">Qty otomatis = Panjang × Lebar.</p>
                     </div>
                     <div>
                         <label class="mb-2 block text-sm font-medium text-gray-700">Keterangan</label>
@@ -297,8 +298,9 @@
             const customerInput = document.getElementById('customer_id');
             const newCustomerWrapper = document.getElementById('new-customer-wrapper');
             const sizeInput = document.getElementById('size_id');
+            const sizeWrapper = document.getElementById('size-wrapper');
+            const sizePxlWrapper = document.getElementById('size-pxl-wrapper');
             const ukuranTextInput = document.getElementById('ukuran_text');
-            const pxlDimensionWrapper = document.getElementById('pxl-dimension-wrapper');
             const dimensionP = document.getElementById('dimension_p');
             const dimensionL = document.getElementById('dimension_l');
             const designCostInput = document.getElementById('design_cost');
@@ -363,7 +365,8 @@
                 const selectedProductId = productInput.value;
                 const optionsHtml = ['<option value="">Pilih produk</option>', ...entries.map(([id, meta]) => {
                     const safeName = String(meta?.name ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                    return `<option value="${id}">${safeName}</option>`;
+                    const safeMode = String(meta?.mode ?? 'qty').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+                    return `<option value="${id}" data-mode="${safeMode}">${safeName}</option>`;
                 })];
 
                 productInput.innerHTML = optionsHtml.join('');
@@ -377,9 +380,16 @@
                 syncOrderNameWithProduct();
             };
 
+            const isPxlProduct = () => {
+                const meta = productMeta[productInput.value] ?? null;
+                const selectedMode = productInput?.selectedOptions?.[0]?.dataset?.mode ?? '';
+                const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
+                return mode === 'pxl' || mode === 'p x l';
+            };
+
             const updateQtyMode = () => {
                 const meta = productMeta[productInput.value] ?? null;
-                const isPxL = meta?.mode === 'pxl';
+                const isPxL = isPxlProduct();
                 const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
                 const minQty = Math.max(defaultMin, 0.01);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
@@ -387,25 +397,24 @@
                 qtyInput.min = minQty;
                 qtyInput.step = isPxL ? '0.01' : '1';
                 qtyInput.readOnly = isPxL;
-                pxlDimensionWrapper.classList.toggle('hidden', !isPxL);
+                sizeWrapper?.classList.toggle('hidden', isPxL);
+                sizePxlWrapper?.classList.toggle('hidden', !isPxL);
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
-                    sizeInput.disabled = !isPxL;
+                    sizeInput.disabled = isPxL;
                 }
                 if (ukuranTextInput) {
-                    ukuranTextInput.readOnly = !isPxL;
+                    ukuranTextInput.readOnly = isPxL;
                 }
 
                 if (!isPxL) {
                     dimensionP.value = '';
                     dimensionL.value = '';
-                    if (sizeInput) sizeInput.value = '';
-                    if (ukuranTextInput) ukuranTextInput.value = '';
                 }
             };
 
             const syncQtyFromDimension = () => {
-                if (pxlDimensionWrapper.classList.contains('hidden')) {
+                if (sizePxlWrapper?.classList.contains('hidden')) {
                     return;
                 }
 
