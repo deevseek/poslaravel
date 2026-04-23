@@ -36,7 +36,9 @@
                     $product->id => [
                         'name' => $product->name,
                         'category' => $product->category,
-                        'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
+                        'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? ''))),
+                        'production_system' => strtolower(trim((string) ($product->production_system ?? ''))),
+                        'product_size' => strtolower(trim((string) ($product->product_size ?? ''))),
                         'minimum_order' => (float) ($product->minimum_order ?? 0),
                         'general_min_qty' => (float) ($product->general_min_qty ?? 1),
                         'unit' => $product->unit ?? 'pcs',
@@ -80,7 +82,7 @@
                         <select id="product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Pilih produk</option>
                             @foreach($products as $product)
-                                <option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
+                                <option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? '')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
                             @endforeach
                         </select>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -348,6 +350,8 @@
                 newCustomerWrapper.classList.toggle('hidden', customerInput.value !== '__new__');
             };
 
+            const normalizeText = (value) => String(value ?? '').trim().toLowerCase();
+
             const getCategoryNameFromSelect = () => {
                 const selectedIndex = Number(categoryInput.value || 0) - 1;
                 return selectedIndex >= 0 ? (categories[selectedIndex] ?? null) : null;
@@ -363,7 +367,8 @@
                         return;
                     }
 
-                    const isMatch = !selectedCategoryName || option.dataset.category === selectedCategoryName;
+                    const isMatch = !selectedCategoryName
+                        || normalizeText(option.dataset.category) === normalizeText(selectedCategoryName);
                     option.hidden = !isMatch;
                     option.disabled = !isMatch;
 
@@ -381,16 +386,29 @@
                 syncOrderNameWithProduct();
             };
 
-            const isPxlProduct = () => {
+            const getCalculationMode = () => {
                 const meta = productMeta[productInput.value] ?? null;
                 const selectedMode = productInput?.selectedOptions?.[0]?.dataset?.mode ?? '';
-                const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
-                return mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
+                const mode = String(meta?.mode || selectedMode || '').toLowerCase().trim();
+                const productionSystem = String(meta?.production_system || '').toLowerCase().trim();
+                const productSize = String(meta?.product_size || '').toLowerCase().trim();
+                const unit = String(meta?.unit || '').toLowerCase().trim();
+                const isPxL = mode === 'pxl'
+                    || mode === 'p x l'
+                    || mode === 'p*l'
+                    || mode === 'p×l'
+                    || productionSystem === 'pl'
+                    || productSize.includes('p x l')
+                    || productSize.includes('pxl')
+                    || unit === 'm2'
+                    || unit === 'm²';
+                return isPxL ? 'pxl' : 'qty';
             };
 
             const updateQtyMode = () => {
                 const meta = productMeta[productInput.value] ?? null;
-                const isPxL = isPxlProduct();
+                const mode = getCalculationMode();
+                const isPxL = mode === 'pxl';
                 const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
                 const minQty = Math.max(defaultMin, 0.01);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
@@ -401,20 +419,18 @@
                 sizeWrapper?.classList.toggle('hidden', isPxL);
                 sizePxlWrapper?.classList.toggle('hidden', !isPxL);
                 if (sizeLabel) {
-                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran';
+                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran (Terkunci)';
                 }
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
-                    sizeInput.disabled = isPxL;
-                    if (isPxL) {
-                        sizeInput.value = '';
-                    }
+                    sizeInput.disabled = true;
+                    sizeInput.value = '';
                 }
                 if (ukuranTextInput) {
-                    ukuranTextInput.readOnly = isPxL;
-                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
-                    ukuranTextInput.classList.toggle('hidden', isPxL);
-                    if (isPxL && !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
+                    ukuranTextInput.readOnly = true;
+                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (otomatis)' : 'Ukuran dikunci untuk produk hitung Qty';
+                    ukuranTextInput.classList.remove('hidden');
+                    if (!isPxL || !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
                         ukuranTextInput.value = '';
                     }
                 }

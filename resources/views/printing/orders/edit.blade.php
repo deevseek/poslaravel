@@ -6,7 +6,9 @@
             $product->id => [
                 'name' => $product->name,
                 'category' => $product->category,
-                'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
+                'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? ''))),
+                'production_system' => strtolower(trim((string) ($product->production_system ?? ''))),
+                'product_size' => strtolower(trim((string) ($product->product_size ?? ''))),
                 'minimum_order' => (float) ($product->minimum_order ?? 0),
                 'general_min_qty' => (float) ($product->general_min_qty ?? 1),
                 'unit' => $product->unit ?? 'pcs',
@@ -36,7 +38,7 @@
                 <p class="mb-3 font-semibold">Item Pesanan</p>
                 <div class="grid gap-2 md:grid-cols-3">
                     <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" {{ (($item?->category_id ?? old('items.0.category_id')) == ($index + 1)) ? 'selected' : '' }}>{{ $category }}</option>@endforeach</select>
-                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
+                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? '')) }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
                     <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" {{ $item?->material_id === $material->id ? 'selected' : '' }}>{{ $material->name }}</option>@endforeach</select>
                     <div id="edit-size-field">
                         <label id="edit-size-label" class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Ukuran</label>
@@ -88,6 +90,8 @@
 
             if (!productSelect || !categorySelect || !qtyInput || !qtyHelper || !sizePxlWrapper) return;
 
+            const normalizeText = (value) => String(value ?? '').trim().toLowerCase();
+
             const getCategoryNameFromSelect = () => {
                 const selectedIndex = Number(categorySelect.value || 0) - 1;
                 return selectedIndex >= 0 ? (categories[selectedIndex] ?? null) : null;
@@ -103,7 +107,8 @@
                         return;
                     }
 
-                    const isMatch = !selectedCategoryName || option.dataset.category === selectedCategoryName;
+                    const isMatch = !selectedCategoryName
+                        || normalizeText(option.dataset.category) === normalizeText(selectedCategoryName);
                     option.hidden = !isMatch;
                     option.disabled = !isMatch;
 
@@ -117,11 +122,29 @@
                 }
             };
 
-            const updateQtyMode = () => {
+            const getCalculationMode = () => {
                 const meta = productMeta[productSelect.value] ?? null;
                 const selectedMode = productSelect?.selectedOptions?.[0]?.dataset?.mode ?? '';
-                const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
-                const isPxL = mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
+                const mode = String(meta?.mode || selectedMode || '').toLowerCase().trim();
+                const productionSystem = String(meta?.production_system || '').toLowerCase().trim();
+                const productSize = String(meta?.product_size || '').toLowerCase().trim();
+                const unit = String(meta?.unit || '').toLowerCase().trim();
+                const isPxL = mode === 'pxl'
+                    || mode === 'p x l'
+                    || mode === 'p*l'
+                    || mode === 'p×l'
+                    || productionSystem === 'pl'
+                    || productSize.includes('p x l')
+                    || productSize.includes('pxl')
+                    || unit === 'm2'
+                    || unit === 'm²';
+                return isPxL ? 'pxl' : 'qty';
+            };
+
+            const updateQtyMode = () => {
+                const meta = productMeta[productSelect.value] ?? null;
+                const mode = getCalculationMode();
+                const isPxL = mode === 'pxl';
                 const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
                 const minQty = Math.max(defaultMin, 0.01);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
@@ -132,20 +155,18 @@
                 sizeWrapper?.classList.toggle('hidden', isPxL);
                 sizePxlWrapper?.classList.toggle('hidden', !isPxL);
                 if (sizeLabel) {
-                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran';
+                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran (Terkunci)';
                 }
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
-                    sizeInput.disabled = isPxL;
-                    if (isPxL) {
-                        sizeInput.value = '';
-                    }
+                    sizeInput.disabled = true;
+                    sizeInput.value = '';
                 }
                 if (ukuranTextInput) {
-                    ukuranTextInput.readOnly = isPxL;
-                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
-                    ukuranTextInput.classList.toggle('hidden', isPxL);
-                    if (isPxL && !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
+                    ukuranTextInput.readOnly = true;
+                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (otomatis)' : 'Ukuran dikunci untuk produk hitung Qty';
+                    ukuranTextInput.classList.remove('hidden');
+                    if (!isPxL || !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
                         ukuranTextInput.value = '';
                     }
                 }
