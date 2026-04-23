@@ -38,27 +38,28 @@
                     <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" {{ (($item?->category_id ?? old('items.0.category_id')) == ($index + 1)) ? 'selected' : '' }}>{{ $category }}</option>@endforeach</select>
                     <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
                     <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" {{ $item?->material_id === $material->id ? 'selected' : '' }}>{{ $material->name }}</option>@endforeach</select>
-                    <select name="items[0][size_id]" id="edit_size_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" {{ $item?->size_id === $size->id ? 'selected' : '' }}>{{ $size->name }}</option>@endforeach</select>
+                    <div id="edit-size-wrapper">
+                        <select name="items[0][size_id]" id="edit_size_id" class="w-full rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" {{ $item?->size_id === $size->id ? 'selected' : '' }}>{{ $size->name }}</option>@endforeach</select>
+                    </div>
+                    <div id="edit-size-pxl-wrapper" class="{{ ($selectedProduct?->price_calculation_mode ?? 'qty') === 'pxl' ? '' : 'hidden' }}">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex">
+                                <input type="number" min="0" step="0.01" id="edit_dimension_p" name="items[0][dimension_p]" value="{{ old('items.0.dimension_p', $item?->dimension_p) }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
+                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                            </div>
+                            <div class="flex">
+                                <input type="number" min="0" step="0.01" id="edit_dimension_l" name="items[0][dimension_l]" value="{{ old('items.0.dimension_l', $item?->dimension_l) }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
+                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
+                            </div>
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Isi panjang & lebar. Qty otomatis = Panjang × Lebar.</p>
+                    </div>
                     <select name="items[0][finishing_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Finishing --</option>@foreach($finishings as $finishing)<option value="{{ $finishing->id }}" {{ $item?->finishing_id === $finishing->id ? 'selected' : '' }}>{{ $finishing->name }}</option>@endforeach</select>
                     <div>
                         <input name="items[0][qty]" id="edit_qty" type="number" min="0.01" step="0.01" value="{{ $item?->qty ?? 1 }}" class="w-full rounded-lg border-gray-300 text-sm" required>
                         <p class="mt-1 text-xs text-gray-500" id="edit-qty-helper">Min Order: {{ $selectedProduct?->general_min_qty ?? 1 }} {{ $selectedProduct?->unit ?? 'pcs' }}</p>
                     </div>
                     <input name="items[0][price]" type="number" min="0" step="0.01" value="{{ $item?->price ?? 0 }}" class="rounded-lg border-gray-300 text-sm" required>
-                    <div id="edit-pxl-dimension-wrapper" class="{{ ($selectedProduct?->price_calculation_mode ?? 'qty') === 'pxl' ? '' : 'hidden' }} md:col-span-3">
-                        <label class="mb-2 block text-sm font-medium text-gray-700">Dimensi (P x L)</label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="flex">
-                                <input type="number" min="0" step="0.01" id="edit_dimension_p" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
-                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
-                            </div>
-                            <div class="flex">
-                                <input type="number" min="0" step="0.01" id="edit_dimension_l" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
-                                <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
-                            </div>
-                        </div>
-                        <p class="mt-1 text-xs text-gray-500">Qty otomatis = Panjang × Lebar.</p>
-                    </div>
                     <textarea name="items[0][notes]" class="rounded-lg border-gray-300 text-sm md:col-span-3" placeholder="Catatan item">{{ $item?->notes }}</textarea>
                 </div>
             </div>
@@ -73,12 +74,13 @@
             const qtyInput = document.getElementById('edit_qty');
             const qtyHelper = document.getElementById('edit-qty-helper');
             const sizeInput = document.getElementById('edit_size_id');
-            const pxlDimensionWrapper = document.getElementById('edit-pxl-dimension-wrapper');
+            const sizeWrapper = document.getElementById('edit-size-wrapper');
+            const sizePxlWrapper = document.getElementById('edit-size-pxl-wrapper');
             const dimensionP = document.getElementById('edit_dimension_p');
             const dimensionL = document.getElementById('edit_dimension_l');
             const categories = @json($categoryOptions->values());
 
-            if (!productSelect || !categorySelect || !qtyInput || !qtyHelper || !pxlDimensionWrapper) return;
+            if (!productSelect || !categorySelect || !qtyInput || !qtyHelper || !sizePxlWrapper) return;
 
             const getCategoryNameFromSelect = () => {
                 const selectedIndex = Number(categorySelect.value || 0) - 1;
@@ -119,19 +121,21 @@
                 qtyInput.min = minQty;
                 qtyInput.step = isPxL ? '0.01' : '1';
                 qtyInput.readOnly = isPxL;
-                pxlDimensionWrapper.classList.toggle('hidden', !isPxL);
+                sizeWrapper?.classList.toggle('hidden', isPxL);
+                sizePxlWrapper?.classList.toggle('hidden', !isPxL);
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
-                    sizeInput.disabled = !isPxL;
+                    sizeInput.disabled = isPxL;
                 }
 
                 if (!isPxL && sizeInput) {
-                    sizeInput.value = '';
+                    dimensionP.value = '';
+                    dimensionL.value = '';
                 }
             };
 
             const syncQtyFromDimension = () => {
-                if (pxlDimensionWrapper.classList.contains('hidden')) return;
+                if (sizePxlWrapper.classList.contains('hidden')) return;
                 const p = Number(dimensionP.value || 0);
                 const l = Number(dimensionL.value || 0);
                 const area = p > 0 && l > 0 ? Number((p * l).toFixed(4)) : 0;
@@ -148,6 +152,7 @@
 
             filterProductsByCategory();
             updateQtyMode();
+            syncQtyFromDimension();
         })();
     </script>
 </x-app-layout>
