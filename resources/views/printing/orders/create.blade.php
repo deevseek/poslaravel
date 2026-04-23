@@ -80,7 +80,7 @@
                         <select id="product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Pilih produk</option>
                             @foreach($products as $product)
-                                <option value="{{ $product->id }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
+                                <option value="{{ $product->id }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
                             @endforeach
                         </select>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -365,7 +365,8 @@
                 const selectedProductId = productInput.value;
                 const optionsHtml = ['<option value="">Pilih produk</option>', ...entries.map(([id, meta]) => {
                     const safeName = String(meta?.name ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                    return `<option value="${id}">${safeName}</option>`;
+                    const safeMode = String(meta?.mode ?? 'qty').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+                    return `<option value="${id}" data-mode="${safeMode}">${safeName}</option>`;
                 })];
 
                 productInput.innerHTML = optionsHtml.join('');
@@ -379,9 +380,16 @@
                 syncOrderNameWithProduct();
             };
 
+            const isPxlProduct = () => {
+                const meta = productMeta[productInput.value] ?? null;
+                const selectedMode = productInput?.selectedOptions?.[0]?.dataset?.mode ?? '';
+                const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
+                return mode === 'pxl' || mode === 'p x l';
+            };
+
             const updateQtyMode = () => {
                 const meta = productMeta[productInput.value] ?? null;
-                const isPxL = meta?.mode === 'pxl';
+                const isPxL = isPxlProduct();
                 const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
                 const minQty = Math.max(defaultMin, 0.01);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
