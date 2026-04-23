@@ -88,6 +88,8 @@
 
             if (!productSelect || !categorySelect || !qtyInput || !qtyHelper || !sizePxlWrapper) return;
 
+            const normalizeText = (value) => String(value ?? '').trim().toLowerCase();
+
             const getCategoryNameFromSelect = () => {
                 const selectedIndex = Number(categorySelect.value || 0) - 1;
                 return selectedIndex >= 0 ? (categories[selectedIndex] ?? null) : null;
@@ -103,7 +105,8 @@
                         return;
                     }
 
-                    const isMatch = !selectedCategoryName || option.dataset.category === selectedCategoryName;
+                    const isMatch = !selectedCategoryName
+                        || normalizeText(option.dataset.category) === normalizeText(selectedCategoryName);
                     option.hidden = !isMatch;
                     option.disabled = !isMatch;
 
@@ -117,11 +120,18 @@
                 }
             };
 
-            const updateQtyMode = () => {
+            const getCalculationMode = () => {
                 const meta = productMeta[productSelect.value] ?? null;
                 const selectedMode = productSelect?.selectedOptions?.[0]?.dataset?.mode ?? '';
                 const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
                 const isPxL = mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
+                return isPxL ? 'pxl' : 'qty';
+            };
+
+            const updateQtyMode = () => {
+                const meta = productMeta[productSelect.value] ?? null;
+                const mode = getCalculationMode();
+                const isPxL = mode === 'pxl';
                 const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
                 const minQty = Math.max(defaultMin, 0.01);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
@@ -132,20 +142,18 @@
                 sizeWrapper?.classList.toggle('hidden', isPxL);
                 sizePxlWrapper?.classList.toggle('hidden', !isPxL);
                 if (sizeLabel) {
-                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran';
+                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran (Terkunci)';
                 }
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
-                    sizeInput.disabled = isPxL;
-                    if (isPxL) {
-                        sizeInput.value = '';
-                    }
+                    sizeInput.disabled = true;
+                    sizeInput.value = '';
                 }
                 if (ukuranTextInput) {
-                    ukuranTextInput.readOnly = isPxL;
-                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
-                    ukuranTextInput.classList.toggle('hidden', isPxL);
-                    if (isPxL && !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
+                    ukuranTextInput.readOnly = true;
+                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (otomatis)' : 'Ukuran dikunci untuk produk hitung Qty';
+                    ukuranTextInput.classList.remove('hidden');
+                    if (!isPxL || !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
                         ukuranTextInput.value = '';
                     }
                 }
