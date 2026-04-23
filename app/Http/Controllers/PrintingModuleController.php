@@ -582,7 +582,7 @@ class PrintingModuleController extends Controller
                 'customer_id' => $resolvedCustomerId,
                 'product_id' => $validated['product_id'] ?? collect($pricedItems)->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
-                'deadline' => $validated['deadline'] ?? null,
+                'deadline' => $this->resolveOrderDeadline($validated['deadline'] ?? null, $pricedItems),
                 'notes' => $validated['notes'] ?? null,
                 'additional_notes' => $validated['additional_notes'] ?? null,
                 'subtotal' => $subtotal,
@@ -759,7 +759,7 @@ class PrintingModuleController extends Controller
                 'customer_id' => $validated['customer_id'] ?? null,
                 'product_id' => collect($validated['items'])->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
-                'deadline' => $validated['deadline'] ?? null,
+                'deadline' => $this->resolveOrderDeadline($validated['deadline'] ?? null, $validated['items']),
                 'notes' => $validated['notes'] ?? null,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
@@ -1102,6 +1102,21 @@ class PrintingModuleController extends Controller
         }
 
         return 'dp';
+    }
+
+    protected function resolveOrderDeadline(?string $orderDeadline, array $items): ?string
+    {
+        if (! empty($orderDeadline)) {
+            return $orderDeadline;
+        }
+
+        foreach ($items as $item) {
+            if (! empty($item['due_date'])) {
+                return $item['due_date'];
+            }
+        }
+
+        return null;
     }
 
     protected function generateOrderNumber(): string
