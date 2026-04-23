@@ -86,7 +86,7 @@
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-gray-700">Ukuran</label>
+                        <label id="size-label" class="mb-2 block text-sm font-medium text-gray-700">Ukuran</label>
                         <div id="size-wrapper" class="space-y-2">
                             <select name="items[0][size_id]" id="size_id" class="w-full rounded-lg border-gray-300 text-sm">
                                 <option value="">Pilih ukuran</option>
@@ -300,6 +300,7 @@
             const sizeInput = document.getElementById('size_id');
             const sizeWrapper = document.getElementById('size-wrapper');
             const sizePxlWrapper = document.getElementById('size-pxl-wrapper');
+            const sizeLabel = document.getElementById('size-label');
             const ukuranTextInput = document.getElementById('ukuran_text');
             const dimensionP = document.getElementById('dimension_p');
             const dimensionL = document.getElementById('dimension_l');
@@ -399,13 +400,22 @@
                 qtyInput.readOnly = isPxL;
                 sizeWrapper?.classList.toggle('hidden', isPxL);
                 sizePxlWrapper?.classList.toggle('hidden', !isPxL);
+                if (sizeLabel) {
+                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran';
+                }
                 qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
                 if (sizeInput) {
                     sizeInput.disabled = isPxL;
+                    if (isPxL) {
+                        sizeInput.value = '';
+                    }
                 }
                 if (ukuranTextInput) {
                     ukuranTextInput.readOnly = isPxL;
                     ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
+                    if (!isPxL && ukuranTextInput.value === `${Number(dimensionP.value || 0)} x ${Number(dimensionL.value || 0)} m`) {
+                        ukuranTextInput.value = '';
+                    }
                 }
 
                 if (!isPxL) {
