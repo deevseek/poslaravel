@@ -837,6 +837,22 @@ class PrintingModuleController extends Controller
         }
 
         $order->update($updates);
+        $order->refresh();
+
+        if ($order->getRawOriginal('production_status') !== $validated['production_status']) {
+            $legacyStatus = match ($validated['production_status']) {
+                'menunggu' => 'draft',
+                'dikerjakan' => 'diproses',
+                default => null,
+            };
+
+            if ($legacyStatus !== null) {
+                DB::table('print_orders')
+                    ->where('id', $order->id)
+                    ->update(['production_status' => $legacyStatus]);
+                $order->refresh();
+            }
+        }
 
         PrintStatusLog::create([
             'print_order_id' => $order->id,
