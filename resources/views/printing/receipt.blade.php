@@ -171,8 +171,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
                 <td width="15%" class="text-center">
-                    <img src="{{ $detailQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
-                    <div style="font-size: 8pt;">Detail</div>
+                    <img src="{{ $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <div style="font-size: 8pt;">Progress</div>
                 </td>
                 <td width="70%" style="padding: 0 10px;">
                     <div style="font-size: 8pt; border: 1.5pt dashed #000; padding: 4px;">
@@ -183,7 +183,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     </div>
                 </td>
                 <td width="15%" class="text-center">
-                    <img src="{{ $detailQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <img src="{{ $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
                     <div style="font-size: 8pt;">Tracking</div>
                 </td>
             </tr>
@@ -228,9 +228,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <div class="line-dashed"></div>
         <div class="text-center">
-            <img src="{{ $detailQrUrl }}" style="width: 80px; height: 80px; margin: 5px 0; border: 2pt solid #000;">
-            <div style="font-size: 8pt;">SCAN DETAIL PESANAN</div>
-            <div style="font-size: 7.5pt; margin-top: 6px;">{{ $detailUrl }}</div>
+            <img src="{{ $progressQrUrl }}" style="width: 80px; height: 80px; margin: 5px 0; border: 2pt solid #000;">
+            <div style="font-size: 8pt;">SCAN PROGRESS PESANAN</div>
+            <div style="font-size: 7.5pt; margin-top: 6px;">{{ $progressUrl }}</div>
             <div class="line-dashed" style="margin-bottom: 10px;"></div>
             <div class="text-center" style="font-size: 8pt; margin-bottom: 10px; font-weight: bold;">SYARAT & KETENTUAN:</div>
             <div style="font-size: 7.5pt; margin-bottom: 8px; line-height: 1.4;">

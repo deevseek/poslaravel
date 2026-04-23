@@ -16,4 +16,9 @@ class PrintStatusLog extends Model
     {
         return $this->belongsTo(PrintOrder::class, 'print_order_id');
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 }

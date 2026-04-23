@@ -43,6 +43,10 @@ Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
     ->name('services.progress')
     ->middleware('signed:relative');
 
+Route::get('printing-progress/{order}', [PrintingModuleController::class, 'progress'])
+    ->name('printing.progress')
+    ->middleware('signed:relative');
+
 Route::get('services/{service}/status', [ServiceController::class, 'status'])
     ->name('services.status.show');
 
