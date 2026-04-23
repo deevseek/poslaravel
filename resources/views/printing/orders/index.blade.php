@@ -52,9 +52,20 @@
                                 {{ ($orders->currentPage() - 1) * $orders->perPage() + $loop->iteration }}
                             </td>
                             <td class="px-4 py-3">
-                                <a class="inline-flex items-center rounded border bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200" href="{{ route('printing.show',$order) }}">
-                                    <i class="fas fa-list-ul mr-1"></i> Detail
-                                </a>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a class="inline-flex items-center rounded border bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200" href="{{ route('printing.show',$order) }}">
+                                        <i class="fas fa-list-ul mr-1"></i> Detail
+                                    </a>
+                                    @if(auth()->user()?->hasRole(['admin', 'owner']))
+                                        <form action="{{ route('printing.orders.destroy', $order) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus order ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex items-center rounded border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100">
+                                                <i class="fas fa-trash-alt mr-1"></i> Hapus
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-4 py-3">
                                 <a class="font-medium text-blue-600 hover:underline" href="{{ route('printing.show',$order) }}">

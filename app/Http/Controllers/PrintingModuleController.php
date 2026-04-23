@@ -987,6 +987,8 @@ class PrintingModuleController extends Controller
 
     public function destroy(PrintOrder $order): RedirectResponse
     {
+        abort_unless(auth()->user()?->hasRole(['admin', 'owner']), 403);
+
         $order->delete();
 
         return redirect()->route('printing.orders.index')->with('success', 'Order percetakan berhasil dihapus.');
