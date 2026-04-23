@@ -71,9 +71,11 @@ class PrintingModuleController extends Controller
         $search = $request->query('search');
         $status = $request->query('status');
         $paymentStatus = $request->query('payment_status');
+        $perPage = (int) $request->query('per_page', 20);
+        $perPage = in_array($perPage, [10, 20, 50, 100], true) ? $perPage : 20;
 
         $ordersQuery = PrintOrder::query()
-            ->with(['customer', 'product'])
+            ->with(['customer', 'product', 'items.product', 'creator'])
             ->when($search, fn ($query) => $query->where(function ($inner) use ($search) {
                 $inner->where('code', 'like', "%{$search}%")
                     ->orWhere('order_number', 'like', "%{$search}%")
@@ -84,7 +86,7 @@ class PrintingModuleController extends Controller
 
         $orders = (clone $ordersQuery)
             ->latest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('printing.orders.index', [
@@ -92,6 +94,7 @@ class PrintingModuleController extends Controller
             'search' => $search,
             'status' => $status,
             'paymentStatus' => $paymentStatus,
+            'perPage' => $perPage,
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
             'paymentStatuses' => PrintOrder::PAYMENT_STATUSES,
             'statusLabels' => self::PRODUCTION_STATUS_LABELS,

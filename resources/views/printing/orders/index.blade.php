@@ -2,32 +2,18 @@
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold">Daftar Pesanan Percetakan</h1>
-            <p class="text-sm text-gray-500">Pantau alur dari order masuk, proses produksi, hingga serah/kirim ke pelanggan.</p>
+            <p class="text-sm text-gray-500">Tampilan tabel dibuat seperti referensi screenshot: fokus pada invoice, daftar pesanan, deadline, dan CS.</p>
         </div>
         <a href="{{ route('printing.orders.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Tambah Pesanan</a>
     </div>
 
-    <div class="mb-5 grid gap-3 md:grid-cols-4">
-        <div class="rounded-xl border bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Total Order (Filter)</p>
-            <p class="mt-1 text-2xl font-semibold text-gray-900">{{ $summary['total'] }}</p>
-        </div>
-        <div class="rounded-xl border bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Belum Lunas</p>
-            <p class="mt-1 text-2xl font-semibold text-amber-600">{{ $summary['belum_lunas'] }}</p>
-        </div>
-        <div class="rounded-xl border bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Dalam Produksi</p>
-            <p class="mt-1 text-2xl font-semibold text-blue-600">{{ $summary['dalam_produksi'] }}</p>
-        </div>
-        <div class="rounded-xl border bg-white p-4">
-            <p class="text-xs uppercase tracking-wide text-gray-500">Siap Diserahkan</p>
-            <p class="mt-1 text-2xl font-semibold text-emerald-600">{{ $summary['siap_serah'] }}</p>
-        </div>
-    </div>
-
-    <form method="GET" class="mb-4 grid gap-2 rounded-xl border bg-white p-3 md:grid-cols-5">
-        <input name="search" value="{{ $search }}" placeholder="Cari kode / pelanggan" class="rounded-lg border-gray-300 text-sm">
+    <form method="GET" class="mb-4 grid gap-2 rounded-xl border bg-white p-3 md:grid-cols-6">
+        <select name="per_page" class="rounded-lg border-gray-300 text-sm">
+            @foreach([10, 20, 50, 100] as $size)
+                <option value="{{ $size }}" @selected($perPage === $size)>Show {{ $size }}</option>
+            @endforeach
+        </select>
+        <input name="search" value="{{ $search }}" placeholder="Cari invoice / pelanggan" class="rounded-lg border-gray-300 text-sm">
         <select name="status" class="rounded-lg border-gray-300 text-sm">
             <option value="">Semua status produksi</option>
             @foreach($statuses as $st)
@@ -47,56 +33,68 @@
     <div class="overflow-hidden rounded-xl border bg-white">
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead class="bg-gray-50 text-left text-gray-500">
+                <thead class="bg-gray-50 text-left text-xs font-bold uppercase text-gray-700">
                     <tr>
-                        <th class="px-4 py-3">Kode & Tanggal</th>
+                        <th class="px-4 py-3">No</th>
+                        <th class="px-4 py-3">Aksi</th>
+                        <th class="px-4 py-3">Invoice</th>
                         <th class="px-4 py-3">Pelanggan</th>
-                        <th class="px-4 py-3">Alur Produksi</th>
-                        <th class="px-4 py-3">Pembayaran</th>
-                        <th class="px-4 py-3 text-right">Nilai Order</th>
-                        <th class="px-4 py-3 text-right">Aksi</th>
+                        <th class="px-4 py-3">Tanggal Order</th>
+                        <th class="px-4 py-3">Daftar Pesanan</th>
+                        <th class="px-4 py-3">Deadline</th>
+                        <th class="px-4 py-3">CS</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($orders as $order)
                         <tr class="border-t align-top">
-                            <td class="px-4 py-3">
-                                <p class="font-semibold text-gray-900">{{ $order->code ?? $order->order_number }}</p>
-                                <p class="text-xs text-gray-500">Order: {{ optional($order->order_date)->format('d M Y') ?? '-' }}</p>
-                                <p class="text-xs text-gray-500">Deadline: {{ optional($order->deadline)->format('d M Y') ?? '-' }}</p>
+                            <td class="px-4 py-3 text-center text-sm text-gray-700">
+                                {{ ($orders->currentPage() - 1) * $orders->perPage() + $loop->iteration }}
                             </td>
                             <td class="px-4 py-3">
-                                <p class="font-medium text-gray-800">{{ $order->customer?->name ?? 'Pelanggan Umum' }}</p>
-                                <p class="text-xs text-gray-500">{{ $deliveryStatusLabels[$order->delivery_status] ?? strtoupper($order->delivery_status ?? '-') }}</p>
+                                <a class="inline-flex items-center rounded border bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200" href="{{ route('printing.show',$order) }}">
+                                    <i class="fas fa-list-ul mr-1"></i> Detail
+                                </a>
                             </td>
                             <td class="px-4 py-3">
-                                <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                    {{ $statusLabels[$order->production_status] ?? strtoupper($order->production_status ?? '-') }}
-                                </span>
+                                <a class="font-medium text-blue-600 hover:underline" href="{{ route('printing.show',$order) }}">
+                                    {{ $order->code ?? $order->order_number ?? '-' }}
+                                </a>
                             </td>
                             <td class="px-4 py-3">
-                                <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                                    {{ $paymentStatusLabels[$order->payment_status] ?? strtoupper($order->payment_status ?? '-') }}
-                                </span>
-                                <p class="mt-1 text-xs text-gray-500">
-                                    Sisa: Rp {{ number_format((float) $order->remaining_amount,0,',','.') }}
-                                </p>
+                                <p class="font-medium text-gray-800">{{ $order->customer?->name ?? 'Umum' }}</p>
                             </td>
-                            <td class="px-4 py-3 text-right">
-                                <p class="font-semibold text-gray-900">Rp {{ number_format((float) ($order->total ?? $order->selling_price),0,',','.') }}</p>
-                                <p class="text-xs text-gray-500">Dibayar: Rp {{ number_format((float) $order->paid_amount,0,',','.') }}</p>
+                            <td class="px-4 py-3 text-gray-800">
+                                {{ optional($order->order_date)->format('d/m/Y') ?? '-' }}
                             </td>
-                            <td class="px-4 py-3 text-right">
-                                <div class="space-x-2">
-                                    <a class="font-semibold text-blue-600 hover:underline" href="{{ route('printing.show',$order) }}">Detail</a>
-                                    <a class="font-semibold text-amber-600 hover:underline" href="{{ route('printing.orders.edit',$order) }}">Edit</a>
-                                    <a class="font-semibold text-gray-700 hover:underline" href="{{ route('printing.orders.invoice',$order) }}" target="_blank">Invoice</a>
-                                </div>
+                            <td class="px-4 py-3 text-gray-800">
+                                @forelse($order->items as $item)
+                                    <div>- {{ $item->order_name ?: ($item->product?->name ?? 'Item Pesanan') }}</div>
+                                @empty
+                                    <div>- {{ $order->product?->name ?? 'Pesanan Percetakan' }}</div>
+                                @endforelse
+                            </td>
+                            <td class="px-4 py-3">
+                                @php($deadline = $order->deadline)
+                                @if($deadline && $deadline->isToday())
+                                    <div class="font-medium text-amber-600">{{ $deadline->format('d/m/Y') }}</div>
+                                @elseif($deadline && $deadline->isPast())
+                                    <div class="font-medium text-red-600">{{ $deadline->format('d/m/Y') }}</div>
+                                    <div class="text-xs text-red-600">~ {{ $deadline->diffForHumans() }}</div>
+                                @elseif($deadline)
+                                    <div class="font-medium text-gray-800">{{ $deadline->format('d/m/Y') }}</div>
+                                    <div class="text-xs text-gray-500">{{ $deadline->diffForHumans() }}</div>
+                                @else
+                                    <div class="text-gray-500">-</div>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-gray-800">
+                                {{ $order->creator?->name ?? '-' }}
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
+                            <td colspan="8" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
                         </tr>
                     @endforelse
                 </tbody>

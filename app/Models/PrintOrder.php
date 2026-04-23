@@ -56,6 +56,7 @@ class PrintOrder extends Model
     ];
 
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
+    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
     public function product(): BelongsTo { return $this->belongsTo(PrintProduct::class, 'product_id'); }
     public function material(): BelongsTo { return $this->belongsTo(PrintMaterial::class, 'material_id'); }
     public function inkProfile(): BelongsTo { return $this->belongsTo(InkProfile::class, 'ink_profile_id'); }
