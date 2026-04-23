@@ -101,66 +101,118 @@
                 const selectedCategoryName = getCategoryNameFromSelect();
                 const selectableValues = [];
 
-                Array.from(productSelect.options).forEach((option) => {
-                    if (!option.value) {
-                        option.hidden = false;
-                        return;
-                    }
+                // Filter produk berdasarkan kategori yang dipilih
+                if (!selectedCategoryName) {
+                    // Jika kategori tidak dipilih, tampilkan semua produk
+                    Array.from(productSelect.options).forEach((option) => {
+                        if (option.value) {
+                            option.hidden = false;
+                            option.disabled = false;
+                            selectableValues.push(option.value);
+                        }
+                    });
+                } else {
+                    // Filter hanya produk yang sesuai dengan kategori
+                    Array.from(productSelect.options).forEach((option) => {
+                        if (!option.value) {
+                            option.hidden = false;
+                            return;
+                        }
 
-                    const isMatch = !selectedCategoryName
-                        || normalizeText(option.dataset.category) === normalizeText(selectedCategoryName);
-                    option.hidden = !isMatch;
-                    option.disabled = !isMatch;
+                        const optionCategory = normalizeText(option.dataset.category);
+                        const isMatch = optionCategory === normalizeText(selectedCategoryName);
+                        option.hidden = !isMatch;
+                        option.disabled = !isMatch;
 
-                    if (isMatch) {
-                        selectableValues.push(option.value);
-                    }
-                });
+                        if (isMatch) {
+                            selectableValues.push(option.value);
+                        }
+                    });
+                }
 
-                if (productSelect.value && !selectableValues.includes(productSelect.value)) {
+                // Reset produk jika tidak valid
+                if (!selectableValues.includes(productSelect.value)) {
                     productSelect.value = selectableValues[0] ?? '';
                 }
             };
 
             const getCalculationMode = () => {
+                if (!productSelect.value) return 'qty';
+                
                 const meta = productMeta[productSelect.value] ?? null;
                 const selectedMode = productSelect?.selectedOptions?.[0]?.dataset?.mode ?? '';
                 const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
-                const isPxL = mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
+                
+                // Deteksi mode pxl dengan berbagai variasi nama
+                const isPxL = mode.includes('pxl') 
+                    || mode === 'p x l' 
+                    || mode === 'p*l' 
+                    || mode === 'p×l'
+                    || mode.includes('panjang')
+                    || mode.includes('lebar');
+                    
                 return isPxL ? 'pxl' : 'qty';
             };
 
             const updateQtyMode = () => {
+                if (!productSelect.value) {
+                    // Reset ke default jika tidak ada produk
+                    sizeWrapper?.classList.remove('hidden');
+                    sizePxlWrapper?.classList.add('hidden');
+                    if (qtyInput) qtyInput.readOnly = false;
+                    return;
+                }
+
                 const meta = productMeta[productSelect.value] ?? null;
                 const mode = getCalculationMode();
                 const isPxL = mode === 'pxl';
-                const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
-                const minQty = Math.max(defaultMin, 0.01);
+                
+                const defaultMin = isPxL 
+                    ? Math.max(Number(meta?.minimum_order || 0), 0.01)
+                    : Math.max(Number(meta?.general_min_qty || 1), 1);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
 
-                qtyInput.min = minQty;
+                // Konfigurasi input qty
+                qtyInput.min = defaultMin;
                 qtyInput.step = isPxL ? '0.01' : '1';
                 qtyInput.readOnly = isPxL;
+                
+                // Toggle tampilan size/dimension fields
                 sizeWrapper?.classList.toggle('hidden', isPxL);
                 sizePxlWrapper?.classList.toggle('hidden', !isPxL);
+                
+                // Update label
                 if (sizeLabel) {
-                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran (Terkunci)';
+                    sizeLabel.textContent = isPxL ? 'Ukuran (P x L)' : 'Ukuran Terkunci';
                 }
-                qtyHelper.textContent = `Min Order: ${minQty} ${unit}`;
+                
+                // Update helper text
+                qtyHelper.textContent = isPxL 
+                    ? `Min Order: ${defaultMin} ${unit}`
+                    : `Qty otomatis diisi saat dimension P x L diisi`;
+                
+                // Disable size select (selalu terkunci)
                 if (sizeInput) {
                     sizeInput.disabled = true;
                     sizeInput.value = '';
                 }
+                
+                // Update text input ukuran
                 if (ukuranTextInput) {
                     ukuranTextInput.readOnly = true;
-                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (otomatis)' : 'Ukuran dikunci untuk produk hitung Qty';
-                    ukuranTextInput.classList.remove('hidden');
-                    if (!isPxL || !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
+                    if (isPxL) {
+                        const p = Number(dimensionP.value || 0);
+                        const l = Number(dimensionL.value || 0);
+                        ukuranTextInput.value = (p > 0 && l > 0) ? `${p} x ${l} m` : '';
+                        ukuranTextInput.placeholder = 'Otomatis dari Panjang x Lebar';
+                    } else {
                         ukuranTextInput.value = '';
+                        ukuranTextInput.placeholder = 'Ukuran terkunci untuk produk hitung Qty';
                     }
                 }
 
-                if (!isPxL && sizeInput) {
+                // Clear dimension jika bukan pxl mode
+                if (!isPxL) {
                     dimensionP.value = '';
                     dimensionL.value = '';
                 }
