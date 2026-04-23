@@ -94,8 +94,8 @@
                                     <option value="{{ $size->id }}" @selected(old('items.0.size_id') == $size->id)>{{ $size->name }}</option>
                                 @endforeach
                             </select>
-                            <input id="ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
                         </div>
+                        <input id="ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text') }}" class="mt-2 w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
                         <div id="size-pxl-wrapper" class="hidden">
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="flex">
@@ -405,6 +405,7 @@
                 }
                 if (ukuranTextInput) {
                     ukuranTextInput.readOnly = isPxL;
+                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
                 }
 
                 if (!isPxL) {
@@ -422,6 +423,9 @@
                 const l = Number(dimensionL.value || 0);
                 const area = p > 0 && l > 0 ? Number((p * l).toFixed(4)) : 0;
                 qtyInput.value = area > 0 ? area : '';
+                if (ukuranTextInput) {
+                    ukuranTextInput.value = area > 0 ? `${p} x ${l} m` : '';
+                }
             };
 
             const toPositiveNumber = (value) => {

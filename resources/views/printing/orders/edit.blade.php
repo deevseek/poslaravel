@@ -41,6 +41,7 @@
                     <div id="edit-size-wrapper">
                         <select name="items[0][size_id]" id="edit_size_id" class="w-full rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" {{ $item?->size_id === $size->id ? 'selected' : '' }}>{{ $size->name }}</option>@endforeach</select>
                     </div>
+                    <input id="edit_ukuran_text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text', $item?->ukuran_text) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Ukuran custom (opsional)">
                     <div id="edit-size-pxl-wrapper" class="{{ ($selectedProduct?->price_calculation_mode ?? 'qty') === 'pxl' ? '' : 'hidden' }}">
                         <div class="grid grid-cols-2 gap-3">
                             <div class="flex">
@@ -76,6 +77,7 @@
             const sizeInput = document.getElementById('edit_size_id');
             const sizeWrapper = document.getElementById('edit-size-wrapper');
             const sizePxlWrapper = document.getElementById('edit-size-pxl-wrapper');
+            const ukuranTextInput = document.getElementById('edit_ukuran_text');
             const dimensionP = document.getElementById('edit_dimension_p');
             const dimensionL = document.getElementById('edit_dimension_l');
             const categories = @json($categoryOptions->values());
@@ -129,6 +131,10 @@
                 if (sizeInput) {
                     sizeInput.disabled = isPxL;
                 }
+                if (ukuranTextInput) {
+                    ukuranTextInput.readOnly = isPxL;
+                    ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
+                }
 
                 if (!isPxL && sizeInput) {
                     dimensionP.value = '';
@@ -142,6 +148,9 @@
                 const l = Number(dimensionL.value || 0);
                 const area = p > 0 && l > 0 ? Number((p * l).toFixed(4)) : 0;
                 qtyInput.value = area > 0 ? area : '';
+                if (ukuranTextInput) {
+                    ukuranTextInput.value = area > 0 ? `${p} x ${l} m` : '';
+                }
             };
 
             categorySelect.addEventListener('change', () => {
