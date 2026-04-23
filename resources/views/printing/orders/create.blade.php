@@ -80,7 +80,7 @@
                         <select id="product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm">
                             <option value="">Pilih produk</option>
                             @foreach($products as $product)
-                                <option value="{{ $product->id }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
+                                <option value="{{ $product->id }}" data-category="{{ $product->category }}" data-mode="{{ strtolower((string) ($product->price_calculation_mode ?? 'qty')) }}" @selected(old('items.0.product_id') == $product->id)>{{ $product->name }}</option>
                             @endforeach
                         </select>
                         @error('items.0.product_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -354,27 +354,27 @@
 
             const renderProductsByCategory = () => {
                 const selectedCategoryName = getCategoryNameFromSelect();
-                const entries = Object.entries(productMeta).filter(([, meta]) => {
-                    if (!selectedCategoryName) {
-                        return true;
+                const selectableValues = [];
+
+                Array.from(productInput.options).forEach((option) => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
                     }
 
-                    return meta?.category === selectedCategoryName;
+                    const isMatch = !selectedCategoryName || option.dataset.category === selectedCategoryName;
+                    option.hidden = !isMatch;
+                    option.disabled = !isMatch;
+
+                    if (isMatch) {
+                        selectableValues.push(option.value);
+                    }
                 });
 
-                const selectedProductId = productInput.value;
-                const optionsHtml = ['<option value="">Pilih produk</option>', ...entries.map(([id, meta]) => {
-                    const safeName = String(meta?.name ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                    const safeMode = String(meta?.mode ?? 'qty').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-                    return `<option value="${id}" data-mode="${safeMode}">${safeName}</option>`;
-                })];
-
-                productInput.innerHTML = optionsHtml.join('');
-
-                if (entries.some(([id]) => id === selectedProductId)) {
-                    productInput.value = selectedProductId;
-                } else {
-                    productInput.value = entries[0]?.[0] ?? '';
+                if (productInput.value && !selectableValues.includes(productInput.value)) {
+                    productInput.value = selectableValues[0] ?? '';
+                } else if (!productInput.value && selectableValues.length > 0) {
+                    productInput.value = selectableValues[0];
                 }
 
                 syncOrderNameWithProduct();
