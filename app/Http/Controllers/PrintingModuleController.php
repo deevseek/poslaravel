@@ -483,6 +483,8 @@ class PrintingModuleController extends Controller
             'items.*.cutting_type' => ['nullable', 'string', 'max:50'],
             'items.*.division_id' => ['nullable', 'integer'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
+            'items.*.dimension_p' => ['nullable', 'numeric', 'min:0'],
+            'items.*.dimension_l' => ['nullable', 'numeric', 'min:0'],
             'items.*.price' => ['nullable', 'numeric', 'min:0'],
             'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string'],
@@ -495,7 +497,18 @@ class PrintingModuleController extends Controller
         }
 
         foreach ($validated['items'] as $index => $item) {
-            $this->assertMinimumOrder($item['product_id'] ?? null, (float) ($item['qty'] ?? 0), "items.{$index}.qty");
+            $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
+            $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+            $dimensionP = max((float) ($item['dimension_p'] ?? 0), 0);
+            $dimensionL = max((float) ($item['dimension_l'] ?? 0), 0);
+            $pxlResult = $dimensionP > 0 && $dimensionL > 0
+                ? round($dimensionP * $dimensionL, 4)
+                : 0;
+            $qty = $isPxL && $pxlResult > 0
+                ? $pxlResult
+                : (float) ($item['qty'] ?? 0);
+
+            $this->assertMinimumOrder($item['product_id'] ?? null, $qty, "items.{$index}.qty");
         }
 
         $order = DB::transaction(function () use ($validated, $request, $estimator) {
@@ -520,12 +533,24 @@ class PrintingModuleController extends Controller
             }
 
             $pricedItems = collect($validated['items'])->map(function ($item) use ($estimator, $resolvedCustomerId, $resolvedCustomerCategory) {
+                $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
+                $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+
+                $dimensionP = max((float) ($item['dimension_p'] ?? 0), 0);
+                $dimensionL = max((float) ($item['dimension_l'] ?? 0), 0);
+                $pxlResult = $dimensionP > 0 && $dimensionL > 0
+                    ? round($dimensionP * $dimensionL, 4)
+                    : 0;
+                $qty = $isPxL && $pxlResult > 0
+                    ? $pxlResult
+                    : (float) ($item['qty'] ?? 1);
+
                 $estimation = $estimator->estimate([
                     'customer_id' => $resolvedCustomerId,
                     'customer_category' => $resolvedCustomerCategory,
                     'product_id' => $item['product_id'] ?? null,
                     'finishing_id' => $item['finishing_id'] ?? null,
-                    'qty' => $item['qty'] ?? 1,
+                    'qty' => $qty,
                     'priority' => $item['priority'] ?? 'normal',
                     'cutting_type' => $item['cutting_type'] ?? 'standar',
                 ]);
@@ -533,6 +558,7 @@ class PrintingModuleController extends Controller
                 $unitPrice = (float) ($estimation['unit_price'] ?? 0);
 
                 return $item + [
+                    'qty' => $qty,
                     'unit_price' => $unitPrice,
                     'price' => $unitPrice,
                 ];
@@ -700,12 +726,25 @@ class PrintingModuleController extends Controller
             'items.*.size_id' => ['nullable', 'exists:print_sizes,id'],
             'items.*.finishing_id' => ['nullable', 'exists:print_finishings,id'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
+            'items.*.dimension_p' => ['nullable', 'numeric', 'min:0'],
+            'items.*.dimension_l' => ['nullable', 'numeric', 'min:0'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
         foreach ($validated['items'] as $index => $item) {
-            $this->assertMinimumOrder($item['product_id'] ?? null, (float) ($item['qty'] ?? 0), "items.{$index}.qty");
+            $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
+            $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+            $dimensionP = max((float) ($item['dimension_p'] ?? 0), 0);
+            $dimensionL = max((float) ($item['dimension_l'] ?? 0), 0);
+            $pxlResult = $dimensionP > 0 && $dimensionL > 0
+                ? round($dimensionP * $dimensionL, 4)
+                : 0;
+            $qty = $isPxL && $pxlResult > 0
+                ? $pxlResult
+                : (float) ($item['qty'] ?? 0);
+
+            $this->assertMinimumOrder($item['product_id'] ?? null, $qty, "items.{$index}.qty");
         }
 
         DB::transaction(function () use ($order, $validated): void {
