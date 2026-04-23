@@ -13,6 +13,15 @@ class PrintOrder extends Model
 
     public const STATUSES = ['draft', 'design', 'production', 'printing', 'finishing', 'completed', 'cancelled'];
     public const PRODUCTION_STATUSES = ['menunggu', 'dikerjakan', 'selesai'];
+    public const LEGACY_PRODUCTION_STATUS_MAP = [
+        'draft' => 'menunggu',
+        'menunggu_file' => 'menunggu',
+        'menunggu_acc' => 'menunggu',
+        'design' => 'menunggu',
+        'diproses' => 'dikerjakan',
+        'finishing' => 'dikerjakan',
+        'completed' => 'selesai',
+    ];
     public const PAYMENT_STATUSES = ['belum_bayar', 'dp', 'lunas', 'piutang'];
 
     protected $fillable = [
@@ -65,4 +74,18 @@ class PrintOrder extends Model
     public function payments(): HasMany { return $this->hasMany(PrintPayment::class, 'print_order_id')->latest('payment_date'); }
     public function files(): HasMany { return $this->hasMany(PrintFile::class, 'print_order_id')->latest(); }
     public function statusLogs(): HasMany { return $this->hasMany(PrintStatusLog::class, 'print_order_id')->latest(); }
+
+    public static function normalizeProductionStatus(?string $status): string
+    {
+        if (in_array($status, self::PRODUCTION_STATUSES, true)) {
+            return $status;
+        }
+
+        return self::LEGACY_PRODUCTION_STATUS_MAP[$status ?? ''] ?? 'menunggu';
+    }
+
+    public function getProductionStatusAttribute(?string $value): string
+    {
+        return self::normalizeProductionStatus($value);
+    }
 }
