@@ -1046,10 +1046,36 @@ class PrintingModuleController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
-        $detailUrl = URL::to(route('printing.show', $order, false));
-        $detailQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($detailUrl);
+        $progressPath = URL::signedRoute('printing.progress', $order, absolute: false);
+        $progressUrl = URL::to($progressPath);
+        $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
 
-        return view('printing.receipt', compact('order', 'store', 'detailUrl', 'detailQrUrl'));
+        return view('printing.receipt', compact('order', 'store', 'progressUrl', 'progressQrUrl'));
+    }
+
+    public function progress(PrintOrder $order): View
+    {
+        $order->load([
+            'customer',
+            'items.product',
+            'items.material',
+            'items.size',
+            'items.finishing',
+            'statusLogs.creator',
+        ]);
+
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+        ];
+
+        return view('printing.progress', [
+            'order' => $order,
+            'store' => $store,
+            'statusLabels' => self::PRODUCTION_STATUS_LABELS,
+            'paymentStatusLabels' => self::PAYMENT_STATUS_LABELS,
+            'deliveryStatusLabels' => self::DELIVERY_STATUS_LABELS,
+        ]);
     }
 
     protected function syncFinanceOnOrderCreated(PrintOrder $order): void
