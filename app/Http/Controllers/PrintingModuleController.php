@@ -152,8 +152,8 @@ class PrintingModuleController extends Controller
 
     public function reports(Request $request): View
     {
-        $from = $request->date('from', now()->startOfMonth());
-        $to = $request->date('to', now());
+        $from = $request->date('from') ?? now()->startOfMonth();
+        $to = $request->date('to') ?? now();
 
         $orders = PrintOrder::query()
             ->with(['customer', 'items.product'])
