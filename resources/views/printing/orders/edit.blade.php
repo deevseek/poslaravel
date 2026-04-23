@@ -21,10 +21,11 @@
 
     <div class="rounded-xl border bg-white p-5">
         <form action="{{ route('printing.orders.update', $order) }}" method="POST" class="space-y-4">
-            @csrf @method('PUT')
+            @csrf
+            @method('PUT')
             <div class="grid gap-3 md:grid-cols-2">
-                <select name="customer_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Pelanggan --</option>@foreach($customers as $customer)<option value="{{ $customer->id }}" @selected($order->customer_id===$customer->id)>{{ $customer->name }}</option>@endforeach</select>
-                <select name="production_status" class="rounded-lg border-gray-300 text-sm">@foreach($statuses as $st)<option value="{{ $st }}" @selected($order->production_status===$st)>{{ strtoupper($st) }}</option>@endforeach</select>
+                <select name="customer_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Pelanggan --</option>@foreach($customers as $customer)<option value="{{ $customer->id }}" {{ $order->customer_id === $customer->id ? 'selected' : '' }}>{{ $customer->name }}</option>@endforeach</select>
+                <select name="production_status" class="rounded-lg border-gray-300 text-sm">@foreach($statuses as $st)<option value="{{ $st }}" {{ $order->production_status === $st ? 'selected' : '' }}>{{ strtoupper($st) }}</option>@endforeach</select>
                 <input type="date" name="order_date" value="{{ optional($order->order_date)->toDateString() }}" class="rounded-lg border-gray-300 text-sm" required>
                 <input type="date" name="deadline" value="{{ optional($order->deadline)->toDateString() }}" class="rounded-lg border-gray-300 text-sm">
                 <input name="discount" type="number" step="0.01" min="0" placeholder="Diskon" value="{{ $order->discount }}" class="rounded-lg border-gray-300 text-sm">
@@ -34,11 +35,11 @@
             <div class="rounded-lg bg-gray-50 p-4">
                 <p class="mb-3 font-semibold">Item Pesanan</p>
                 <div class="grid gap-2 md:grid-cols-3">
-                    <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" @selected(($item?->category_id ?? old('items.0.category_id')) == ($index + 1))>{{ $category }}</option>@endforeach</select>
-                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" @selected($item?->product_id===$product->id)>{{ $product->name }}</option>@endforeach</select>
-                    <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" @selected($item?->material_id===$material->id)>{{ $material->name }}</option>@endforeach</select>
-                    <select name="items[0][size_id]" id="edit_size_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" @selected($item?->size_id===$size->id)>{{ $size->name }}</option>@endforeach</select>
-                    <select name="items[0][finishing_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Finishing --</option>@foreach($finishings as $finishing)<option value="{{ $finishing->id }}" @selected($item?->finishing_id===$finishing->id)>{{ $finishing->name }}</option>@endforeach</select>
+                    <select name="items[0][category_id]" id="edit_category_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Kategori --</option>@foreach($categoryOptions as $index => $category)<option value="{{ $index + 1 }}" {{ (($item?->category_id ?? old('items.0.category_id')) == ($index + 1)) ? 'selected' : '' }}>{{ $category }}</option>@endforeach</select>
+                    <select name="items[0][product_id]" id="edit_product_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Produk/Layanan --</option>@foreach($products as $product)<option value="{{ $product->id }}" data-category="{{ $product->category }}" {{ $item?->product_id === $product->id ? 'selected' : '' }}>{{ $product->name }}</option>@endforeach</select>
+                    <select name="items[0][material_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Bahan --</option>@foreach($materials as $material)<option value="{{ $material->id }}" {{ $item?->material_id === $material->id ? 'selected' : '' }}>{{ $material->name }}</option>@endforeach</select>
+                    <select name="items[0][size_id]" id="edit_size_id" class="rounded-lg border-gray-300 text-sm"><option value="">-- Ukuran --</option>@foreach($sizes as $size)<option value="{{ $size->id }}" {{ $item?->size_id === $size->id ? 'selected' : '' }}>{{ $size->name }}</option>@endforeach</select>
+                    <select name="items[0][finishing_id]" class="rounded-lg border-gray-300 text-sm"><option value="">-- Finishing --</option>@foreach($finishings as $finishing)<option value="{{ $finishing->id }}" {{ $item?->finishing_id === $finishing->id ? 'selected' : '' }}>{{ $finishing->name }}</option>@endforeach</select>
                     <div>
                         <input name="items[0][qty]" id="edit_qty" type="number" min="0.01" step="0.01" value="{{ $item?->qty ?? 1 }}" class="w-full rounded-lg border-gray-300 text-sm" required>
                         <p class="mt-1 text-xs text-gray-500" id="edit-qty-helper">Min Order: {{ $selectedProduct?->general_min_qty ?? 1 }} {{ $selectedProduct?->unit ?? 'pcs' }}</p>
