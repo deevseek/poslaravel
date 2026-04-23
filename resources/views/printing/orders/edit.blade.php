@@ -1,6 +1,6 @@
 <x-app-layout title="Edit Pesanan Percetakan">
-    @php($item = $order->items->first())
     @php
+        $item = $order->items->first();
         $categoryOptions = $products->pluck('category')->filter()->unique()->values();
         $productMeta = $products->mapWithKeys(fn ($product) => [
             $product->id => [
