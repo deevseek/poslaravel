@@ -111,11 +111,11 @@
                         <label class="mb-2 block text-sm font-medium text-gray-700">Dimensi (P x L)</label>
                         <div class="grid grid-cols-2 gap-3">
                             <div class="flex">
-                                <input type="number" min="0" step="0.01" id="dimension_p" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
+                                <input type="number" min="0" step="0.01" id="dimension_p" name="items[0][dimension_p]" value="{{ old('items.0.dimension_p') }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Panjang">
                                 <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
                             </div>
                             <div class="flex">
-                                <input type="number" min="0" step="0.01" id="dimension_l" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
+                                <input type="number" min="0" step="0.01" id="dimension_l" name="items[0][dimension_l]" value="{{ old('items.0.dimension_l') }}" class="w-full rounded-l-lg border border-r-0 border-gray-300 text-sm" placeholder="Lebar">
                                 <span class="inline-flex items-center rounded-r-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-600">m</span>
                             </div>
                         </div>
@@ -283,6 +283,8 @@
             };
 
             setPrice(Number(unitPriceInput.value || 0), Number({{ old('items.0.qty', 1) }} * (unitPriceInput.value || 0)));
+            const oldDimensionP = Number(@json(old('items.0.dimension_p', 0)) || 0);
+            const oldDimensionL = Number(@json(old('items.0.dimension_l', 0)) || 0);
             let lastAutoOrderName = '';
 
             const syncOrderNameWithProduct = () => {
@@ -383,8 +385,11 @@
             customerInput?.addEventListener('change', toggleNewCustomerForm);
             dimensionP.addEventListener('input', syncQtyFromDimension);
             dimensionL.addEventListener('input', syncQtyFromDimension);
+            if (oldDimensionP > 0) dimensionP.value = oldDimensionP;
+            if (oldDimensionL > 0) dimensionL.value = oldDimensionL;
             renderProductsByCategory();
             updateQtyMode();
+            syncQtyFromDimension();
             syncOrderNameWithProduct();
             toggleNewCustomerForm();
 
@@ -413,6 +418,8 @@
                     shipping_cost: document.getElementById('shipping_cost').value || 0,
                     discount: document.getElementById('discount').value || 0,
                     tax: document.getElementById('tax').value || 0,
+                    dimension_p: dimensionP?.value || 0,
+                    dimension_l: dimensionL?.value || 0,
                 };
 
                 const response = await fetch('{{ route('printing.orders.estimate') }}', {
