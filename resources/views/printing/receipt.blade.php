@@ -88,7 +88,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     $items = $order->items;
     $totalQty = (float) $order->items->sum('qty');
     $formattedTotalQty = rtrim(rtrim(number_format($totalQty, 2, '.', ''), '0'), '.');
-    $mainItemUkuran = strtoupper($mainItem?->ukuran_text ?: ($mainItem?->size?->name ?? '-'));
+    $mainItemP = $mainItem?->dimension_p ? rtrim(rtrim(number_format((float) $mainItem->dimension_p, 2, '.', ''), '0'), '.') : null;
+    $mainItemL = $mainItem?->dimension_l ? rtrim(rtrim(number_format((float) $mainItem->dimension_l, 2, '.', ''), '0'), '.') : null;
+    $mainItemUkuran = strtoupper(
+        $mainItem?->ukuran_text
+            ?: (($mainItemP && $mainItemL) ? ($mainItemP . ' x ' . $mainItemL . ' m') : ($mainItem?->size?->name ?? '-'))
+    );
 @endphp
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">

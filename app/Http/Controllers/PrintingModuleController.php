@@ -545,7 +545,7 @@ class PrintingModuleController extends Controller
                     ? $pxlResult
                     : (float) ($item['qty'] ?? 1);
                 $ukuranText = $item['ukuran_text'] ?? null;
-                if ($isPxL && $dimensionP > 0 && $dimensionL > 0) {
+                if ($dimensionP > 0 && $dimensionL > 0) {
                     $formattedP = rtrim(rtrim(number_format($dimensionP, 2, '.', ''), '0'), '.');
                     $formattedL = rtrim(rtrim(number_format($dimensionL, 2, '.', ''), '0'), '.');
                     $ukuranText = $formattedP . ' x ' . $formattedL . ' m';
@@ -565,6 +565,8 @@ class PrintingModuleController extends Controller
 
                 return $item + [
                     'qty' => $qty,
+                    'dimension_p' => $dimensionP > 0 ? $dimensionP : null,
+                    'dimension_l' => $dimensionL > 0 ? $dimensionL : null,
                     'ukuran_text' => $ukuranText,
                     'unit_price' => $unitPrice,
                     'price' => $unitPrice,
@@ -635,6 +637,8 @@ class PrintingModuleController extends Controller
                     'cutting_type' => $item['cutting_type'] ?? null,
                     'division_id' => $item['division_id'] ?? null,
                     'qty' => $item['qty'],
+                    'dimension_p' => $item['dimension_p'] ?? null,
+                    'dimension_l' => $item['dimension_l'] ?? null,
                     'unit_price' => (float) ($item['unit_price'] ?? $item['price'] ?? 0),
                     'price' => (float) ($item['unit_price'] ?? $item['price'] ?? 0),
                     'subtotal' => round((float) $item['qty'] * (float) ($item['unit_price'] ?? $item['price'] ?? 0), 2),
@@ -792,7 +796,7 @@ class PrintingModuleController extends Controller
                     ? $pxlResult
                     : (float) ($item['qty'] ?? 0);
                 $ukuranText = $item['ukuran_text'] ?? null;
-                if ($isPxL && $dimensionP > 0 && $dimensionL > 0) {
+                if ($dimensionP > 0 && $dimensionL > 0) {
                     $formattedP = rtrim(rtrim(number_format($dimensionP, 2, '.', ''), '0'), '.');
                     $formattedL = rtrim(rtrim(number_format($dimensionL, 2, '.', ''), '0'), '.');
                     $ukuranText = $formattedP . ' x ' . $formattedL . ' m';
@@ -807,6 +811,8 @@ class PrintingModuleController extends Controller
                     'ukuran_text' => $ukuranText,
                     'finishing_id' => $item['finishing_id'] ?? null,
                     'qty' => $qty,
+                    'dimension_p' => $dimensionP > 0 ? $dimensionP : null,
+                    'dimension_l' => $dimensionL > 0 ? $dimensionL : null,
                     'price' => $item['price'],
                     'subtotal' => round($qty * (float) $item['price'], 2),
                     'notes' => $item['notes'] ?? null,
