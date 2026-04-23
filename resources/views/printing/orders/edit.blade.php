@@ -6,7 +6,7 @@
             $product->id => [
                 'name' => $product->name,
                 'category' => $product->category,
-                'mode' => $product->price_calculation_mode ?? 'qty',
+                'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
                 'minimum_order' => (float) ($product->minimum_order ?? 0),
                 'general_min_qty' => (float) ($product->general_min_qty ?? 1),
                 'unit' => $product->unit ?? 'pcs',
@@ -121,7 +121,7 @@
                 const meta = productMeta[productSelect.value] ?? null;
                 const selectedMode = productSelect?.selectedOptions?.[0]?.dataset?.mode ?? '';
                 const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
-                const isPxL = mode === 'pxl' || mode === 'p x l';
+                const isPxL = mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
                 const defaultMin = isPxL ? Number(meta?.minimum_order || 0) : Number(meta?.general_min_qty || 1);
                 const minQty = Math.max(defaultMin, 0.01);
                 const unit = (meta?.unit === 'meter' || meta?.unit === 'm') ? 'm²' : (meta?.unit || 'pcs');
@@ -144,6 +144,10 @@
                 if (ukuranTextInput) {
                     ukuranTextInput.readOnly = isPxL;
                     ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
+                    ukuranTextInput.classList.toggle('hidden', isPxL);
+                    if (isPxL && !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
+                        ukuranTextInput.value = '';
+                    }
                 }
 
                 if (!isPxL && sizeInput) {

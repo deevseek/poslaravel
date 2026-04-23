@@ -36,7 +36,7 @@
                     $product->id => [
                         'name' => $product->name,
                         'category' => $product->category,
-                        'mode' => $product->price_calculation_mode ?? 'qty',
+                        'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
                         'minimum_order' => (float) ($product->minimum_order ?? 0),
                         'general_min_qty' => (float) ($product->general_min_qty ?? 1),
                         'unit' => $product->unit ?? 'pcs',
@@ -385,7 +385,7 @@
                 const meta = productMeta[productInput.value] ?? null;
                 const selectedMode = productInput?.selectedOptions?.[0]?.dataset?.mode ?? '';
                 const mode = String(meta?.mode ?? selectedMode ?? '').toLowerCase().trim();
-                return mode === 'pxl' || mode === 'p x l';
+                return mode.includes('pxl') || mode === 'p x l' || mode === 'p*l' || mode === 'p×l';
             };
 
             const updateQtyMode = () => {
@@ -413,7 +413,8 @@
                 if (ukuranTextInput) {
                     ukuranTextInput.readOnly = isPxL;
                     ukuranTextInput.placeholder = isPxL ? 'Panjang x Lebar (m)' : 'Ukuran custom (opsional)';
-                    if (!isPxL && ukuranTextInput.value === `${Number(dimensionP.value || 0)} x ${Number(dimensionL.value || 0)} m`) {
+                    ukuranTextInput.classList.toggle('hidden', isPxL);
+                    if (isPxL && !(Number(dimensionP.value || 0) > 0 && Number(dimensionL.value || 0) > 0)) {
                         ukuranTextInput.value = '';
                     }
                 }
