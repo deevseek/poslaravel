@@ -232,6 +232,36 @@
                 </div>
             </div>
 
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <h3 class="text-sm font-semibold text-gray-800">Ringkasan Pembayaran</h3>
+                <div class="mt-3 grid gap-4 lg:grid-cols-2">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Total Tagihan</label>
+                            <input type="text" id="grand_total_preview" class="w-full rounded-lg border-gray-300 bg-white text-sm" readonly>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">DP</label>
+                            <input type="number" min="0" step="0.01" id="dp_amount" name="dp_amount" value="{{ old('dp_amount', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                            @error('dp_amount') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Kekurangan Pembayaran</label>
+                            <input type="text" id="remaining_payment_preview" class="w-full rounded-lg border-gray-300 bg-white text-sm font-semibold text-amber-700" readonly>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Status Pembayaran</label>
+                            <input type="text" id="payment_status_preview" class="w-full rounded-lg border-gray-300 bg-white text-sm" readonly>
+                        </div>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500">
+                    DP akan otomatis mengurangi kekurangan pembayaran. Saat pesanan disimpan, DP dan sisa tagihan langsung tercatat di keuangan.
+                </p>
+            </div>
+
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 pt-5">
                 <button type="button" id="estimate-btn" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cek Estimasi Harga</button>
                 <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">Tambahkan</button>
@@ -271,6 +301,16 @@
             const pxlDimensionWrapper = document.getElementById('pxl-dimension-wrapper');
             const dimensionP = document.getElementById('dimension_p');
             const dimensionL = document.getElementById('dimension_l');
+            const designCostInput = document.getElementById('design_cost');
+            const revisionCostInput = document.getElementById('revision_cost');
+            const shippingCostInput = document.getElementById('shipping_cost');
+            const extraCostInput = document.getElementById('extra_cost');
+            const discountInput = document.getElementById('discount');
+            const taxInput = document.getElementById('tax');
+            const dpAmountInput = document.getElementById('dp_amount');
+            const grandTotalPreview = document.getElementById('grand_total_preview');
+            const remainingPaymentPreview = document.getElementById('remaining_payment_preview');
+            const paymentStatusPreview = document.getElementById('payment_status_preview');
             const productMeta = @json($productMeta);
             const customerMeta = @json($customerMeta);
             const categories = @json($categoryOptions->values());
@@ -280,6 +320,7 @@
                 priceHidden.value = unitPrice;
                 unitPricePreview.value = formatter.format(unitPrice || 0);
                 subtotalPreview.value = formatter.format(subtotal || 0);
+                recalculatePaymentSummary();
             };
 
             setPrice(Number(unitPriceInput.value || 0), Number({{ old('items.0.qty', 1) }} * (unitPriceInput.value || 0)));
@@ -374,6 +415,40 @@
                 qtyInput.value = area > 0 ? area : '';
             };
 
+            const toPositiveNumber = (value) => {
+                const numericValue = Number(value || 0);
+                return Number.isFinite(numericValue) ? Math.max(numericValue, 0) : 0;
+            };
+
+            const recalculatePaymentSummary = () => {
+                const subtotal = toPositiveNumber(qtyInput.value) * toPositiveNumber(unitPriceInput.value);
+                const designCost = toPositiveNumber(designCostInput?.value);
+                const revisionCost = toPositiveNumber(revisionCostInput?.value);
+                const shippingCost = toPositiveNumber(shippingCostInput?.value);
+                const extraCost = toPositiveNumber(extraCostInput?.value);
+                const discount = toPositiveNumber(discountInput?.value);
+                const taxRate = toPositiveNumber(taxInput?.value);
+
+                const beforeTax = Math.max(subtotal + designCost + revisionCost + shippingCost + extraCost - discount, 0);
+                const taxNominal = beforeTax * (taxRate / 100);
+                const grandTotal = Math.max(beforeTax + taxNominal, 0);
+
+                let dpValue = toPositiveNumber(dpAmountInput?.value);
+                if (dpValue > grandTotal) {
+                    dpValue = grandTotal;
+                    if (dpAmountInput) dpAmountInput.value = dpValue.toFixed(2);
+                }
+
+                const remaining = Math.max(grandTotal - dpValue, 0);
+                const status = dpValue <= 0
+                    ? 'Belum Bayar'
+                    : (remaining <= 0 ? 'Lunas' : 'DP / Sebagian');
+
+                if (grandTotalPreview) grandTotalPreview.value = formatter.format(grandTotal);
+                if (remainingPaymentPreview) remainingPaymentPreview.value = formatter.format(remaining);
+                if (paymentStatusPreview) paymentStatusPreview.value = status;
+            };
+
             categoryInput.addEventListener('change', () => {
                 renderProductsByCategory();
                 updateQtyMode();
@@ -392,6 +467,14 @@
             syncQtyFromDimension();
             syncOrderNameWithProduct();
             toggleNewCustomerForm();
+            recalculatePaymentSummary();
+
+            [qtyInput, unitPriceInput, designCostInput, revisionCostInput, shippingCostInput, extraCostInput, discountInput, taxInput, dpAmountInput]
+                .filter(Boolean)
+                .forEach((input) => {
+                    input.addEventListener('input', recalculatePaymentSummary);
+                    input.addEventListener('change', recalculatePaymentSummary);
+                });
 
             estimateBtn.addEventListener('click', async () => {
                 const payload = {
