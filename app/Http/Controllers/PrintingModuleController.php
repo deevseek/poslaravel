@@ -143,7 +143,26 @@ class PrintingModuleController extends Controller
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'tax' => ['nullable', 'numeric', 'min:0'],
+            'dimension_p' => ['nullable', 'numeric', 'min:0'],
+            'dimension_l' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        $product = isset($validated['product_id']) ? PrintProduct::query()->find($validated['product_id']) : null;
+        $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+        $dimensionP = max((float) ($validated['dimension_p'] ?? 0), 0);
+        $dimensionL = max((float) ($validated['dimension_l'] ?? 0), 0);
+        $pxlResult = $dimensionP > 0 && $dimensionL > 0
+            ? round($dimensionP * $dimensionL, 4)
+            : 0;
+
+        if ($isPxL && $pxlResult <= 0) {
+            throw ValidationException::withMessages([
+                'dimension_p' => 'Untuk produk mode PXL, panjang dan lebar wajib diisi lebih dari 0.',
+                'dimension_l' => 'Untuk produk mode PXL, panjang dan lebar wajib diisi lebih dari 0.',
+            ]);
+        }
+
+        $validated['qty'] = $isPxL ? $pxlResult : (float) $validated['qty'];
 
         $this->assertMinimumOrder($validated['product_id'] ?? null, (float) $validated['qty']);
 
@@ -508,6 +527,13 @@ class PrintingModuleController extends Controller
                 ? $pxlResult
                 : (float) ($item['qty'] ?? 0);
 
+            if ($isPxL && $pxlResult <= 0) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.dimension_p" => 'Untuk produk mode PXL, panjang wajib diisi lebih dari 0.',
+                    "items.{$index}.dimension_l" => 'Untuk produk mode PXL, lebar wajib diisi lebih dari 0.',
+                ]);
+            }
+
             $this->assertMinimumOrder($item['product_id'] ?? null, $qty, "items.{$index}.qty");
         }
 
@@ -541,7 +567,7 @@ class PrintingModuleController extends Controller
                 $pxlResult = $dimensionP > 0 && $dimensionL > 0
                     ? round($dimensionP * $dimensionL, 4)
                     : 0;
-                $qty = $isPxL && $pxlResult > 0
+                $qty = $isPxL
                     ? $pxlResult
                     : (float) ($item['qty'] ?? 1);
                 $ukuranText = $item['ukuran_text'] ?? null;
