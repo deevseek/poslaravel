@@ -611,9 +611,11 @@ class PrintingModuleController extends Controller
             $total = round($beforeTax + $taxAmount, 2);
             $dp = min((float) ($validated['dp_amount'] ?? 0), $total);
 
+            $orderNumber = $this->generateOrderNumber();
+
             $order = PrintOrder::create([
-                'code' => $this->generateOrderNumber(),
-                'order_number' => $this->generateOrderNumber(),
+                'code' => $orderNumber,
+                'order_number' => $orderNumber,
                 'customer_id' => $resolvedCustomerId,
                 'product_id' => $validated['product_id'] ?? collect($pricedItems)->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
@@ -785,7 +787,25 @@ class PrintingModuleController extends Controller
         }
 
         DB::transaction(function () use ($order, $validated): void {
-            $subtotal = collect($validated['items'])->sum(fn ($item) => (float) $item['qty'] * (float) $item['price']);
+            $normalizedItems = collect($validated['items'])->map(function ($item) {
+                $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
+                $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+                $dimensionP = max((float) ($item['dimension_p'] ?? 0), 0);
+                $dimensionL = max((float) ($item['dimension_l'] ?? 0), 0);
+                $pxlResult = $dimensionP > 0 && $dimensionL > 0
+                    ? round($dimensionP * $dimensionL, 4)
+                    : 0;
+                $qty = $isPxL && $pxlResult > 0
+                    ? $pxlResult
+                    : (float) ($item['qty'] ?? 0);
+
+                return [
+                    ...$item,
+                    'normalized_qty' => $qty,
+                ];
+            })->values();
+
+            $subtotal = $normalizedItems->sum(fn ($item) => (float) ($item['normalized_qty'] ?? 0) * (float) $item['price']);
             $discount = (float) ($validated['discount'] ?? 0);
             $shipping = (float) ($validated['shipping_cost'] ?? 0);
             $total = round(max($subtotal - $discount, 0) + $shipping, 2);
@@ -794,9 +814,9 @@ class PrintingModuleController extends Controller
 
             $order->update([
                 'customer_id' => $validated['customer_id'] ?? null,
-                'product_id' => collect($validated['items'])->pluck('product_id')->filter()->first(),
+                'product_id' => $normalizedItems->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
-                'deadline' => $this->resolveOrderDeadline($validated['deadline'] ?? null, $validated['items']),
+                'deadline' => $this->resolveOrderDeadline($validated['deadline'] ?? null, $normalizedItems->all()),
                 'notes' => $validated['notes'] ?? null,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
@@ -810,17 +830,10 @@ class PrintingModuleController extends Controller
 
             $order->items()->delete();
 
-            foreach ($validated['items'] as $item) {
-                $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
-                $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
+            foreach ($normalizedItems as $item) {
                 $dimensionP = max((float) ($item['dimension_p'] ?? 0), 0);
                 $dimensionL = max((float) ($item['dimension_l'] ?? 0), 0);
-                $pxlResult = $dimensionP > 0 && $dimensionL > 0
-                    ? round($dimensionP * $dimensionL, 4)
-                    : 0;
-                $qty = $isPxL && $pxlResult > 0
-                    ? $pxlResult
-                    : (float) ($item['qty'] ?? 0);
+                $qty = (float) ($item['normalized_qty'] ?? 0);
                 $ukuranText = $item['ukuran_text'] ?? null;
                 if ($dimensionP > 0 && $dimensionL > 0) {
                     $formattedP = rtrim(rtrim(number_format($dimensionP, 2, '.', ''), '0'), '.');
@@ -839,6 +852,7 @@ class PrintingModuleController extends Controller
                     'qty' => $qty,
                     'dimension_p' => $dimensionP > 0 ? $dimensionP : null,
                     'dimension_l' => $dimensionL > 0 ? $dimensionL : null,
+                    'unit_price' => (float) $item['price'],
                     'price' => $item['price'],
                     'subtotal' => round($qty * (float) $item['price'], 2),
                     'notes' => $item['notes'] ?? null,
@@ -895,21 +909,6 @@ class PrintingModuleController extends Controller
 
         $order->update($updates);
         $order->refresh();
-
-        if ($order->getRawOriginal('production_status') !== $validated['production_status']) {
-            $legacyStatus = match ($validated['production_status']) {
-                'menunggu' => 'draft',
-                'dikerjakan' => 'diproses',
-                default => null,
-            };
-
-            if ($legacyStatus !== null) {
-                DB::table('print_orders')
-                    ->where('id', $order->id)
-                    ->update(['production_status' => $legacyStatus]);
-                $order->refresh();
-            }
-        }
 
         PrintStatusLog::create([
             'print_order_id' => $order->id,
