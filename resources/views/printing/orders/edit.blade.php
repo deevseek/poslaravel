@@ -187,9 +187,9 @@
                 }
                 
                 // Update helper text
-                qtyHelper.textContent = isPxL 
-                    ? `Min Order: ${defaultMin} ${unit}`
-                    : `Qty otomatis diisi saat dimension P x L diisi`;
+                qtyHelper.textContent = isPxL
+                    ? `Qty otomatis diisi saat dimension P x L diisi`
+                    : `Min Order: ${defaultMin} ${unit}`;
                 
                 // Disable size select (selalu terkunci)
                 if (sizeInput) {
