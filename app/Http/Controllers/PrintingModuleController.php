@@ -18,6 +18,7 @@ use App\Models\PrintSize;
 use App\Models\PrintStatusLog;
 use App\Models\Setting;
 use App\Models\Supplier;
+use App\Services\WhatsAppService;
 use App\Services\Printing\OrderPriceEstimator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -706,7 +707,7 @@ class PrintingModuleController extends Controller
             ->with('success', 'Pesanan percetakan berhasil dibuat.');
     }
 
-    public function show(PrintOrder $order): View
+    public function show(PrintOrder $order, WhatsAppService $whatsAppService): View
     {
         $order->load([
             'customer', 'product', 'material', 'inkProfile', 'components.material',
@@ -730,6 +731,7 @@ class PrintingModuleController extends Controller
             'paymentStatusLabels' => self::PAYMENT_STATUS_LABELS,
             'deliveryStatusLabels' => self::DELIVERY_STATUS_LABELS,
             'nextProductionStatuses' => $this->nextProductionStatuses($order->production_status),
+            'whatsappNotifications' => $this->buildOrderWhatsappNotifications($order, $whatsAppService),
         ]);
     }
 
@@ -1350,5 +1352,54 @@ class PrintingModuleController extends Controller
             'dikirim' => 'Pesanan telah dikirim ke pelanggan.',
             default => 'Status order diperbarui.',
         };
+    }
+
+    protected function buildOrderWhatsappNotifications(PrintOrder $order, WhatsAppService $whatsAppService): array
+    {
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storePhone = Setting::getValue(Setting::STORE_PHONE);
+        $orderCode = $order->code ?? $order->order_number;
+        $orderDate = optional($order->order_date)->translatedFormat('d F Y');
+        $deadline = optional($order->deadline)->translatedFormat('d F Y');
+        $total = number_format((float) $order->total, 0, ',', '.');
+        $paid = number_format((float) $order->paid_amount, 0, ',', '.');
+        $remaining = number_format((float) $order->remaining_amount, 0, ',', '.');
+        $paymentStatus = self::PAYMENT_STATUS_LABELS[$order->payment_status] ?? strtoupper((string) $order->payment_status);
+        $productionStatus = self::PRODUCTION_STATUS_LABELS[$order->production_status] ?? strtoupper((string) $order->production_status);
+        $deliveryStatus = self::DELIVERY_STATUS_LABELS[$order->delivery_status] ?? strtoupper((string) $order->delivery_status);
+        $customerName = $order->customer?->name ?? 'Pelanggan';
+        $contact = $storePhone ?: '-';
+        $phone = $order->customer?->phone;
+
+        $messages = [
+            [
+                'key' => 'order_created',
+                'label' => 'Notifikasi Order Diterima',
+                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Total: Rp {$total}\n\nKontak toko: {$contact}\n\nTerima kasih.",
+            ],
+            [
+                'key' => 'order_progress',
+                'label' => 'Notifikasi Update Status',
+                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n\nTotal: Rp {$total}\nSudah dibayar: Rp {$paid}\nSisa tagihan: Rp {$remaining}\n\nKontak toko: {$contact}",
+            ],
+            [
+                'key' => 'order_done',
+                'label' => 'Notifikasi Pesanan Selesai',
+                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nSisa tagihan saat ini: Rp {$remaining}\nKontak toko: {$contact}\n\n{$storeName}",
+            ],
+        ];
+
+        $notifications = array_map(function (array $item) use ($phone, $whatsAppService) {
+            $item['link'] = $whatsAppService->buildLink($phone, $item['message']);
+            $item['web_link'] = $whatsAppService->buildWebLink($phone, $item['message']);
+
+            return $item;
+        }, $messages);
+
+        return [
+            'phone' => $phone,
+            'store_phone' => $storePhone,
+            'items' => $notifications,
+        ];
     }
 }

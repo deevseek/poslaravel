@@ -122,6 +122,43 @@
         </div>
 
         <div class="space-y-6">
+            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-5">
+                <div class="mb-4 flex flex-col items-start justify-between gap-2 md:flex-row md:items-center">
+                    <h3 class="text-lg font-bold text-gray-900">WhatsApp Notifikasi</h3>
+                    @if ($whatsappNotifications['phone'])
+                        <span class="rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-medium text-gray-500">
+                            {{ $whatsappNotifications['phone'] }}
+                        </span>
+                    @endif
+                </div>
+
+                @if (! $whatsappNotifications['phone'])
+                    <p class="text-xs italic text-gray-500">Nomor HP pelanggan belum terdaftar.</p>
+                @else
+                    <div class="divide-y divide-gray-100">
+                        @foreach ($whatsappNotifications['items'] as $item)
+                            <div class="py-3 first:pt-0 last:pb-0">
+                                <div class="flex flex-col items-start justify-between gap-3 md:flex-row md:items-start">
+                                    <div class="flex-1">
+                                        <h4 class="mb-1 text-sm font-bold text-gray-800">{{ $item['label'] }}</h4>
+                                        <p class="text-xs italic leading-relaxed text-gray-500">
+                                            "{{ Str::limit($item['message'], 120) }}"
+                                        </p>
+                                    </div>
+                                    @if ($item['link'])
+                                        <a href="{{ $item['link'] }}"
+                                            target="_blank"
+                                            class="inline-flex items-center whitespace-nowrap rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-bold text-green-700 shadow-sm transition-colors hover:bg-green-100">
+                                            Kirim WA
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
             <div class="rounded-xl border bg-white p-5">
                 <h3 class="font-semibold">Update Alur Order</h3>
                 <p class="mt-1 text-xs text-gray-500">Urutan produksi: Menunggu → Dikerjakan → Selesai.</p>
