@@ -1,10 +1,10 @@
 <x-app-layout title="Daftar Kategori">
-    <div class="flex items-center justify-between mb-6">
+    <div class="mb-6 flex items-start justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Kategori</h1>
             <p class="text-gray-600">Kelola kategori produk untuk memudahkan pengelompokan.</p>
         </div>
-        <a href="{{ route('categories.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+        <a href="{{ route('categories.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700 sm:px-4 sm:text-sm">
             ➕
             <span>Tambah Kategori</span>
         </a>
@@ -55,7 +55,44 @@
         </form>
     </div>
 
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div class="mb-4 flex items-center gap-2 md:hidden">
+        <div class="relative flex-1">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">🔍</span>
+            <input type="text" value="" placeholder="Cari kategori..." class="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+        </div>
+        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 text-sm text-gray-500" aria-label="Filter kategori">
+            ⏷
+        </button>
+    </div>
+
+    <div class="space-y-2.5 md:hidden">
+        @forelse ($categories as $category)
+            <div class="rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-gray-900">{{ $category->name }}</p>
+                        <p class="mt-0.5 text-xs text-gray-500">{{ $category->description ?? 'Kategori tanpa deskripsi.' }}</p>
+                    </div>
+                    <a href="{{ route('categories.show', $category) }}" class="text-xs font-semibold text-gray-400">›</a>
+                </div>
+                <div class="mt-2 flex items-center justify-end gap-1.5">
+                    <a href="{{ route('categories.show', $category) }}" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-xs text-gray-600" aria-label="Detail kategori">👁️</a>
+                    <a href="{{ route('categories.edit', $category) }}" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-200 text-xs text-blue-600" aria-label="Edit kategori">✏️</a>
+                    <form action="{{ route('categories.destroy', $category) }}" method="POST" data-confirm="Hapus kategori ini?">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 text-xs text-red-600" aria-label="Hapus kategori">🗑️</button>
+                    </form>
+                </div>
+            </div>
+        @empty
+            <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
+                Belum ada data kategori.
+            </div>
+        @endforelse
+    </div>
+
+    <div class="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm md:block">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
