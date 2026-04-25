@@ -16,6 +16,12 @@
     $selectedProductId = old('items.0.product_id', $firstItem?->product_id);
     $selectedProduct = $selectedProductId ? $products->firstWhere('id', (int) $selectedProductId) : null;
     $isPxlMode = strtolower((string) ($selectedProduct?->price_calculation_mode ?? 'qty')) === 'pxl';
+    $priorityOptions = [
+        'normal' => 'Normal',
+        'cepat' => 'Cepat',
+        'urgent' => 'Urgent',
+        'vip' => 'VIP',
+    ];
 @endphp
 
 @if ($errors->any())
@@ -131,6 +137,15 @@
                 <option value="">-</option>
                 @foreach($finishings as $finishing)
                     <option value="{{ $finishing->id }}" @selected((string) old('items.0.finishing_id', $firstItem?->finishing_id) === (string) $finishing->id)>{{ $finishing->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">Prioritas Cetak</label>
+            <select name="items[0][priority]" class="w-full rounded-lg border-gray-300 text-sm">
+                @foreach($priorityOptions as $priorityValue => $priorityLabel)
+                    <option value="{{ $priorityValue }}" @selected(old('items.0.priority', $firstItem?->priority ?? 'normal') === $priorityValue)>{{ $priorityLabel }}</option>
                 @endforeach
             </select>
         </div>
