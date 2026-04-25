@@ -83,17 +83,17 @@
                                     @php
                                         $priority = strtolower((string) ($item->priority ?? 'normal'));
                                         $priorityMeta = match ($priority) {
-                                            'vip' => ['icon' => 'fas fa-crown', 'label' => 'VIP', 'class' => 'bg-purple-100 text-purple-700 border-purple-200'],
-                                            'urgent' => ['icon' => 'fas fa-bolt', 'label' => 'Urgent', 'class' => 'bg-red-100 text-red-700 border-red-200'],
-                                            'cepat' => ['icon' => 'fas fa-forward', 'label' => 'Cepat', 'class' => 'bg-amber-100 text-amber-700 border-amber-200'],
-                                            default => ['icon' => 'fas fa-clock', 'label' => 'Normal', 'class' => 'bg-gray-100 text-gray-700 border-gray-200'],
+                                            'vip' => ['icon' => '👑', 'label' => 'VIP', 'class' => 'bg-purple-100 text-purple-700 border-purple-200'],
+                                            'urgent' => ['icon' => '⚡', 'label' => 'Urgent', 'class' => 'bg-red-100 text-red-700 border-red-200'],
+                                            'cepat' => ['icon' => '🚀', 'label' => 'Cepat', 'class' => 'bg-amber-100 text-amber-700 border-amber-200'],
+                                            default => ['icon' => '🕒', 'label' => 'Normal', 'class' => 'bg-gray-100 text-gray-700 border-gray-200'],
                                         };
                                     @endphp
                                     <div class="mb-1">
                                         - {{ $item->order_name ?: ($item->product?->name ?? 'Item Pesanan') }}
                                         <span class="ml-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium {{ $priorityMeta['class'] }}">
-                                            <i class="{{ $priorityMeta['icon'] }}"></i>
-                                            {{ $priorityMeta['label'] }}
+                                            <span aria-hidden="true">{{ $priorityMeta['icon'] }}</span>
+                                            <span>{{ $priorityMeta['label'] }}</span>
                                         </span>
                                     </div>
                                 @empty
