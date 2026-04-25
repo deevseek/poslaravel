@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="flex items-center justify-between mb-6">
+    <div class="mb-6 flex items-center justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Riwayat Pembelian</h1>
             <p class="text-gray-600">Pantau pembelian dari supplier dan status pembayarannya.</p>
@@ -9,8 +9,10 @@
 
         @permission('purchase.create')
             <a href="{{ route('purchases.create') }}"
-                class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
-                Tambah Pembelian
+                class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:px-4">
+                <span class="text-base leading-none">+</span>
+                <span class="hidden sm:inline">Tambah Pembelian</span>
+                <span class="sm:hidden">Tambah</span>
             </a>
         @endpermission
     </div>
@@ -70,20 +72,78 @@
                             class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                     </div>
                 </div>
-                <div class="flex items-end gap-2 md:col-span-5">
+                <div class="grid grid-cols-2 gap-2 md:col-span-5 md:flex md:items-end">
                     <button type="submit"
-                        class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+                        class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
                         Terapkan
                     </button>
                     <a href="{{ route('purchases.index') }}"
-                        class="inline-flex items-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
+                        class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">
                         Reset
                     </a>
                 </div>
             </form>
         </div>
 
-        <div class="overflow-hidden rounded-lg border border-gray-100">
+        <div class="space-y-3 md:hidden">
+            @forelse ($purchases as $purchase)
+                <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">{{ $purchase->invoice_number }}</p>
+                            <p class="text-xs text-gray-500">{{ $purchase->purchase_date->format('d M Y') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">{{ $purchase->supplier->name }}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="rounded-full px-2 py-1 text-[11px] font-semibold {{ $purchase->payment_status === \App\Models\Purchase::STATUS_PAID ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' }}">
+                                {{ $purchase->payment_status === \App\Models\Purchase::STATUS_PAID ? 'Lunas' : 'Hutang' }}
+                            </span>
+                            <p class="mt-2 text-sm font-semibold text-gray-900">Rp {{ number_format($purchase->total_amount, 0, ',', '.') }}</p>
+                        </div>
+                    </div>
+
+                    <ul class="mt-3 space-y-1 text-xs text-gray-600">
+                        @foreach ($purchase->items as $item)
+                            <li>• {{ $item->product->name }} ({{ $item->quantity }} x Rp {{ number_format($item->price, 0, ',', '.') }})</li>
+                        @endforeach
+                    </ul>
+
+                    <div class="mt-3 space-y-2">
+                        @if ($purchase->payment_status === \App\Models\Purchase::STATUS_DEBT)
+                            @permission('purchase.approve')
+                                <form action="{{ route('purchases.settle-debt', $purchase) }}" method="POST"
+                                    data-confirm="Yakin ingin melunasi hutang pembelian ini?">
+                                    @csrf
+                                    <input type="hidden" name="recorded_at" value="{{ now()->toDateString() }}">
+                                    <button type="submit"
+                                        class="inline-flex w-full items-center justify-center rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 shadow-sm transition hover:bg-green-100">
+                                        Lunasi Hutang
+                                    </button>
+                                </form>
+                            @endpermission
+                        @endif
+
+                        @permission('purchase.delete')
+                            <form action="{{ route('purchases.destroy', $purchase) }}" method="POST"
+                                data-confirm="Yakin ingin menghapus pembelian ini?">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit"
+                                    class="inline-flex w-full items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-100">
+                                    Hapus
+                                </button>
+                            </form>
+                        @endpermission
+                    </div>
+                </div>
+            @empty
+                <div class="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500">
+                    Belum ada data.
+                </div>
+            @endforelse
+        </div>
+
+        <div class="hidden overflow-hidden rounded-lg border border-gray-100 md:block">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>

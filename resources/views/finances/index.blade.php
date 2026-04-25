@@ -22,7 +22,7 @@
                         <input type="date" id="date" name="date" value="{{ $filterDate ?? '' }}"
                             class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                     </div>
-                    <div class="flex gap-2">
+                    <div class="grid grid-cols-2 gap-2">
                         <button type="submit"
                             class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Filter</button>
                         <a href="{{ route('finances.index', ['month' => now()->format('Y-m')]) }}"
@@ -51,8 +51,10 @@
             <div class="space-y-6">
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-semibold text-gray-900">Saldo Kas Toko Saat Ini</h2>
-                    <p class="mt-2 text-2xl font-semibold text-gray-900">Rp {{ number_format($cashAccountBalance, 0, ',', '.') }}</p>
-                    <p class="mt-1 text-xs text-gray-500">Saldo kas global (carry-over antar hari).</p>
+                    <div class="mt-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-4 py-4 text-white md:bg-none md:p-0 md:text-gray-900">
+                        <p class="text-2xl font-semibold md:text-2xl">Rp {{ number_format($cashAccountBalance, 0, ',', '.') }}</p>
+                        <p class="mt-1 text-xs text-blue-100 md:text-gray-500">Saldo kas global (carry-over antar hari).</p>
+                    </div>
                 </div>
 
                 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -66,7 +68,7 @@
                         $currentBalance = $activeSession->opening_balance + $sessionIncome - $sessionExpense;
                     @endphp
 
-                    <dl class="mt-4 space-y-2 text-sm text-gray-700">
+                    <dl class="mt-4 grid grid-cols-1 gap-2 text-sm text-gray-700 sm:grid-cols-2 md:grid-cols-1">
                         <div class="flex justify-between"><dt>Saldo awal</dt><dd class="font-semibold">Rp {{ number_format($activeSession->opening_balance, 0, ',', '.') }}</dd></div>
                         <div class="flex justify-between text-green-700"><dt>Pemasukan</dt><dd class="font-semibold">+ Rp {{ number_format($sessionIncome, 0, ',', '.') }}</dd></div>
                         <div class="flex justify-between text-red-700"><dt>Pengeluaran</dt><dd class="font-semibold">- Rp {{ number_format($sessionExpense, 0, ',', '.') }}</dd></div>
@@ -219,7 +221,7 @@
                     
                 </div>
 
-                <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
                     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                         <div>
                             <h2 class="text-lg font-semibold text-gray-900">{{ $periodTitle }}</h2>
@@ -243,68 +245,68 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                    <div class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Omset POS</p>
-                            <p class="text-xl font-semibold text-gray-900">Rp {{ number_format($posIncome, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($posIncome, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Omset Service</p>
-                            <p class="text-xl font-semibold text-gray-900">Rp {{ number_format($serviceIncome, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($serviceIncome, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Nilai Persediaan Saat Ini</p>
-                            <p class="text-xl font-semibold text-gray-900">Rp {{ number_format($inventoryAssetValue, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($inventoryAssetValue, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Piutang Customer (Outstanding)</p>
-                            <p class="text-xl font-semibold text-blue-700">Rp {{ number_format($outstandingDebtCustomer, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-blue-700 sm:text-xl">Rp {{ number_format($outstandingDebtCustomer, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Hutang Supplier (Outstanding)</p>
-                            <p class="text-xl font-semibold text-amber-700">Rp {{ number_format($outstandingDebtSupplier, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-amber-700 sm:text-xl">Rp {{ number_format($outstandingDebtSupplier, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Utang PPN Keluaran</p>
-                            <p class="text-xl font-semibold text-amber-700">Rp {{ number_format($outstandingTaxPayable, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-amber-700 sm:text-xl">Rp {{ number_format($outstandingTaxPayable, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">HPP POS</p>
-                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($posHpp, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($posHpp, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">HPP Service</p>
-                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">HPP Garansi Service</p>
-                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">PPN Keluaran</p>
-                            <p class="text-xl font-semibold text-amber-700">Rp {{ number_format($taxExpense, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-amber-700 sm:text-xl">Rp {{ number_format($taxExpense, 0, ',', '.') }}</p>
                             <p class="mt-1 text-xs text-gray-500">Tercatat otomatis dari transaksi POS dan tidak mengurangi laba usaha.</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Belanja Modal / Pembentukan Stok</p>
-                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($purchaseExpense, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($purchaseExpense, 0, ',', '.') }}</p>
                             <p class="mt-1 text-xs text-gray-500">Pembentukan persediaan, bukan beban laba.</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Total Beban Usaha</p>
-                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($businessExpense, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($businessExpense, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Biaya Operasional</p>
-                            <p class="text-xl font-semibold text-red-700">Rp {{ number_format($total_expense, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($total_expense, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Laba Kotor</p>
-                            <p class="text-xl font-semibold text-green-700">Rp {{ number_format($gross_profit, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-green-700 sm:text-xl">Rp {{ number_format($gross_profit, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Laba Bersih</p>
-                            <p class="text-xl font-semibold text-blue-700">Rp {{ number_format($net_profit, 0, ',', '.') }}</p>
+                            <p class="text-base font-semibold text-blue-700 sm:text-xl">Rp {{ number_format($net_profit, 0, ',', '.') }}</p>
                         </div>
                     </div>
 
