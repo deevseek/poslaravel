@@ -8,7 +8,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('printing.orders.invoice', $order) }}" class="rounded-lg border px-3 py-2 text-sm">Invoice</a>
-            <a href="{{ route('printing.orders.receipt', $order) }}" class="rounded-lg border px-3 py-2 text-sm">Nota</a>
+            <a href="{{ route('printing.orders.receipt', $order) }}" class="rounded-lg border px-3 py-2 text-sm">Tanda Terima</a>
             <a href="{{ route('printing.orders.edit', $order) }}" class="rounded-lg border px-3 py-2 text-sm">Edit Order</a>
             <a href="{{ route('printing.orders.index') }}" class="rounded-lg border px-3 py-2 text-sm">Kembali</a>
         </div>

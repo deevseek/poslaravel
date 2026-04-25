@@ -107,7 +107,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="flex items-center gap-4">
             <a href="{{ route('printing.show', $order) }}" class="rounded bg-gray-700 px-4 py-2 text-sm font-bold hover:bg-gray-600">Kembali ke Detail</a>
             <span class="text-xs italic text-yellow-400 font-bold">*Set Margin: NONE & Headers: OFF</span>
-            <button onclick="window.print()" class="bg-blue-500 hover:bg-blue-400 px-8 py-2 font-bold rounded shadow-lg transition-all">🖨️ CETAK NOTA</button>
+            <button onclick="window.print()" class="bg-blue-500 hover:bg-blue-400 px-8 py-2 font-bold rounded shadow-lg transition-all">🖨️ CETAK TANDA TERIMA</button>
         </div>
     </div>
 </div>
@@ -198,7 +198,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <td width="70%" style="padding: 0 10px;">
                     <div style="font-size: 8pt; border: 1.5pt dashed #000; padding: 4px;">
                         <strong>SYARAT & KETENTUAN:</strong><br>
-                        1. Nota wajib dibawa saat pengambilan pesanan.<br>
+                        1. Tanda terima wajib dibawa saat pengambilan pesanan.<br>
                         2. Komplain hasil cetak maksimal 1x24 jam setelah diterima.<br>
                         3. Pesanan yang tidak diambil > 30 hari diluar tanggung jawab kami.
                     </div>
@@ -268,7 +268,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <div class="line-dashed" style="margin-bottom: 10px;"></div>
             <div class="text-center" style="font-size: 8pt; margin-bottom: 10px; font-weight: bold;">SYARAT & KETENTUAN:</div>
             <div style="font-size: 7.5pt; margin-bottom: 8px; line-height: 1.4;">
-                <div style="margin-bottom: 5px;">Nota wajib dibawa saat pengambilan pesanan.</div>
+                <div style="margin-bottom: 5px;">Tanda terima wajib dibawa saat pengambilan pesanan.</div>
                 <div style="margin-bottom: 5px;">Komplain hasil cetak maksimal 1x24 jam.</div>
                 <div style="margin-bottom: 8px;">Pesanan tidak diambil > 30 hari diluar tanggung jawab kami.</div>
             </div>
