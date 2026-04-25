@@ -394,3 +394,39 @@
         display: block;
     }
 }
+
+@media (max-width: 1024px) {
+    .mobile-modern-ui .mobile-modern-main {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        padding-top: 0.75rem;
+        padding-bottom: 5.75rem;
+        background:
+            radial-gradient(circle at 12% -8%, rgba(59, 130, 246, 0.15), transparent 45%),
+            radial-gradient(circle at 88% -14%, rgba(14, 165, 233, 0.16), transparent 42%),
+            #f1f5f9;
+    }
+
+    .mobile-modern-ui .mobile-modern-main > .app-card {
+        border: 0;
+        border-radius: 1.25rem;
+        padding: 0.95rem;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .mobile-modern-ui .mobile-modern-main > .app-card > * {
+        border-radius: 1rem;
+    }
+
+    .mobile-modern-ui .mobile-modern-main > .app-card > .rounded-lg,
+    .mobile-modern-ui .mobile-modern-main > .app-card > .rounded-xl,
+    .mobile-modern-ui .mobile-modern-main > .app-card > .rounded-2xl,
+    .mobile-modern-ui .mobile-modern-main > .app-card > .app-card,
+    .mobile-modern-ui .mobile-modern-main > .app-card > .app-surface {
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        background-color: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 18px 32px -28px rgba(15, 23, 42, 0.44);
+        backdrop-filter: blur(3px);
+    }
+}
