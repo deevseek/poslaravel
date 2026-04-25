@@ -1,11 +1,11 @@
 <x-app-layout title="Daftar Supplier">
-    <div class="flex items-center justify-between mb-6">
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Suppliers</h1>
-            <p class="text-gray-600">Kelola pemasok barang dan layanan.</p>
+            <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl">Suppliers</h1>
+            <p class="text-sm text-gray-600 sm:text-base">Kelola pemasok barang dan layanan.</p>
         </div>
         @permission('supplier.manage')
-            <a href="{{ route('suppliers.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+            <a href="{{ route('suppliers.create') }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:w-auto">
                 ➕
                 <span>Tambah Supplier</span>
             </a>
@@ -42,7 +42,46 @@
         </div>
     </form>
 
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div class="space-y-3 sm:hidden">
+        @forelse ($suppliers as $supplier)
+            <article class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900">{{ $supplier->name }}</h3>
+                        <p class="text-xs text-gray-500">{{ $supplier->contact_person ?? '-' }}</p>
+                    </div>
+                    @permission('supplier.manage')
+                        <a href="{{ route('suppliers.show', $supplier) }}" class="rounded-md border border-gray-200 px-2 py-1 text-[11px] font-semibold text-gray-600">
+                            ⋮
+                        </a>
+                    @endpermission
+                </div>
+
+                <div class="mt-2 space-y-1 text-xs text-gray-600">
+                    <p>{{ $supplier->email ?? '-' }}</p>
+                    <x-wa-link :phone="$supplier->phone" class="text-gray-600" />
+                </div>
+
+                @permission('supplier.manage')
+                    <div class="mt-3 flex items-center gap-2">
+                        <a href="{{ route('suppliers.show', $supplier) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700">Detail</a>
+                        <a href="{{ route('suppliers.edit', $supplier) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700">Edit</a>
+                        <form action="{{ route('suppliers.destroy', $supplier) }}" method="POST" data-confirm="Hapus supplier ini?">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-red-200 px-3 py-1 text-xs font-semibold text-red-700">Hapus</button>
+                        </form>
+                    </div>
+                @endpermission
+            </article>
+        @empty
+            <div class="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-500 shadow-sm">
+                Belum ada data supplier.
+            </div>
+        @endforelse
+    </div>
+
+    <div class="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:block">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
