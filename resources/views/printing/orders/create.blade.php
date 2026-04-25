@@ -1,21 +1,43 @@
-<x-app-layout title="Input Pesanan Percetakan">
-    <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Input Pesanan Percetakan</h1>
-            <p class="mt-1 text-sm text-gray-500">Form transaksi pesanan percetakan dengan fokus pada input order.</p>
-        </div>
+<x-app-layout title="Transaksi Penjualan">
+    <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h1 class="text-2xl font-semibold text-gray-900">🛒 Transaksi Penjualan</h1>
         <nav class="text-sm text-gray-500">
             <ol class="flex items-center gap-2">
-                <li><a href="{{ route('printing.index') }}" class="hover:text-blue-600">Percetakan</a></li>
-                <li>/</li>
-                <li><a href="{{ route('printing.orders.index') }}" class="hover:text-blue-600">Pesanan</a></li>
-                <li>/</li>
-                <li class="font-medium text-gray-700">Create</li>
+                <li><a href="{{ route('printing.index') }}" class="hover:text-blue-600">Dashboard</a></li>
+                <li>›</li>
+                <li class="font-medium text-gray-700">Transaksi</li>
             </ol>
         </nav>
     </div>
 
-    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:p-8">
+    @php
+        $selectedCustomerId = old('customer_id');
+        $selectedCustomer = $customers->firstWhere('id', (int) $selectedCustomerId);
+    @endphp
+
+    <div class="grid gap-5 xl:grid-cols-12">
+        <div class="xl:col-span-4">
+            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div class="border-b border-gray-200 bg-gray-50 px-4 py-3">
+                    <h2 class="text-xl font-medium text-gray-800">Data Pelanggan</h2>
+                </div>
+                <div class="space-y-4 px-4 py-4 text-sm">
+                    <div>
+                        <p class="mb-1 text-gray-600">Nama</p>
+                        <p class="font-semibold text-gray-900" id="customer-name-preview">{{ $selectedCustomer?->name ?? 'Customer Umum' }}</p>
+                    </div>
+                    <div>
+                        <p class="mb-1 text-gray-600">Type</p>
+                        <span id="customer-type-preview" class="inline-flex rounded bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                            {{ $selectedCustomer?->category ? ucfirst($selectedCustomer->category) : 'Umum' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="xl:col-span-8">
+            <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm lg:p-8">
         <div class="mb-5 border-b border-gray-200">
             <nav class="-mb-px flex gap-6 text-sm font-medium">
                 <button type="button" data-tab-target="input-pesanan" class="tab-trigger border-b-2 border-blue-600 px-1 py-3 text-blue-600">Input Pesanan</button>
@@ -270,6 +292,34 @@
                 <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">Tambahkan</button>
             </div>
         </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div class="border-b border-gray-200 bg-gray-50 px-4 py-3">
+            <h3 class="text-xl font-medium text-gray-800">Daftar Pesanan</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="bg-gray-50 text-gray-700">
+                    <tr>
+                        <th class="px-4 py-3 text-left">No</th>
+                        <th class="px-4 py-3 text-left">Detail Pesanan</th>
+                        <th class="px-4 py-3 text-left">Ukuran</th>
+                        <th class="px-4 py-3 text-left">Divisi</th>
+                        <th class="px-4 py-3 text-left">Harga</th>
+                        <th class="px-4 py-3 text-left">Qty</th>
+                        <th class="px-4 py-3 text-left">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="7" class="px-4 py-5 text-center text-gray-500">Belum ada item yang ditambahkan.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <script>
@@ -299,6 +349,8 @@
             const orderNameInput = document.getElementById('order_name');
             const customerInput = document.getElementById('customer_id');
             const newCustomerWrapper = document.getElementById('new-customer-wrapper');
+            const customerNamePreview = document.getElementById('customer-name-preview');
+            const customerTypePreview = document.getElementById('customer-type-preview');
             const sizeInput = document.getElementById('size_id');
             const sizeWrapper = document.getElementById('size-wrapper');
             const sizePxlWrapper = document.getElementById('size-pxl-wrapper');
@@ -348,6 +400,20 @@
             const toggleNewCustomerForm = () => {
                 if (!customerInput || !newCustomerWrapper) return;
                 newCustomerWrapper.classList.toggle('hidden', customerInput.value !== '__new__');
+            };
+
+            const syncCustomerPreview = () => {
+                if (!customerInput || !customerNamePreview || !customerTypePreview) return;
+
+                const selectedValue = customerInput.value;
+                const selectedLabel = customerInput.selectedOptions?.[0]?.textContent?.trim() || 'Customer Umum';
+                const isGeneral = !selectedValue || selectedValue === '__new__';
+                const customerCategory = customerMeta[selectedValue]?.category || 'umum';
+
+                customerNamePreview.textContent = isGeneral
+                    ? (selectedValue === '__new__' ? 'Customer Baru' : 'Customer Umum')
+                    : selectedLabel;
+                customerTypePreview.textContent = isGeneral ? 'Umum' : (customerCategory.charAt(0).toUpperCase() + customerCategory.slice(1));
             };
 
             const normalizeText = (value) => String(value ?? '').trim().toLowerCase();
@@ -543,7 +609,10 @@
             });
             
             // Event listeners lainnya
-            customerInput?.addEventListener('change', toggleNewCustomerForm);
+            customerInput?.addEventListener('change', () => {
+                toggleNewCustomerForm();
+                syncCustomerPreview();
+            });
             dimensionP.addEventListener('input', () => {
                 syncQtyFromDimension();
                 recalculatePaymentSummary();
@@ -563,6 +632,7 @@
             syncQtyFromDimension();
             syncOrderNameWithProduct();
             toggleNewCustomerForm();
+            syncCustomerPreview();
             recalculatePaymentSummary();
 
             [qtyInput, unitPriceInput, designCostInput, revisionCostInput, shippingCostInput, extraCostInput, discountInput, taxInput, dpAmountInput]
