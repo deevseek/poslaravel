@@ -941,9 +941,41 @@ class PrintingModuleController extends Controller
             }
 
             if (($updates['delivery_status'] ?? null) === 'diambil') {
+                if ((float) $order->remaining_amount > 0) {
+                    $settlementAmount = round((float) $order->remaining_amount, 2);
+
+                    PrintPayment::create([
+                        'print_order_id' => $order->id,
+                        'payment_date' => now()->toDateString(),
+                        'amount' => $settlementAmount,
+                        'payment_method' => 'pelunasan_saat_diambil',
+                        'notes' => 'Pelunasan otomatis saat status diambil.',
+                        'created_by' => auth()->id(),
+                    ]);
+
+                    $paid = (float) $order->dp_amount + (float) $order->payments()->sum('amount');
+                    $remaining = round(max((float) $order->total - $paid, 0), 2);
+
+                    $order->update([
+                        'paid_amount' => $paid,
+                        'remaining_amount' => $remaining,
+                        'payment_status' => $this->resolvePaymentStatus((float) $order->total, $paid),
+                    ]);
+
+                    $this->createFinancePaymentEntry(
+                        $order,
+                        $settlementAmount,
+                        'Pelunasan otomatis saat order diambil ' . $order->code,
+                        true
+                    );
+
+                    $this->createDebtSettlementEntry($order);
+                    $order->refresh();
+                }
+
                 return redirect()
                     ->route('printing.orders.invoice', ['order' => $order, 'auto_print' => 1])
-                    ->with('success', 'Status pesanan menjadi diambil. Invoice siap dicetak dan sudah tercatat di keuangan.');
+                    ->with('success', 'Status pesanan menjadi diambil. Pelunasan (jika ada sisa) dihitung otomatis, invoice siap dicetak, dan keuangan sudah ter-update.');
             }
 
             return back()->with('success', 'Status pesanan diperbarui: barang sudah dikirim dan tercatat di keuangan.');
@@ -997,20 +1029,7 @@ class PrintingModuleController extends Controller
             $this->createFinancePaymentEntry($order, (float) $validated['amount'], 'Pembayaran order percetakan ' . $order->code, true);
 
             if ($remaining <= 0) {
-                Finance::create([
-                    'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
-                    'reference_type' => 'print_order',
-                    'reference_id' => $order->id,
-                    'type' => 'income',
-                    'category' => 'Hutang',
-                    'nominal' => -(float) $order->total,
-                    'note' => 'Penutupan piutang percetakan - ' . $order->code,
-                    'recorded_at' => now()->toDateString(),
-                    'impact_cash' => false,
-                    'source' => 'printing',
-                    'debt_direction' => 'in',
-                    'created_by' => auth()->id(),
-                ]);
+                $this->createDebtSettlementEntry($order);
             }
         });
 
@@ -1169,6 +1188,35 @@ class PrintingModuleController extends Controller
             'recorded_at' => now()->toDateString(),
             'impact_cash' => $impactCash,
             'source' => 'printing',
+            'created_by' => auth()->id(),
+        ]);
+    }
+
+    protected function createDebtSettlementEntry(PrintOrder $order): void
+    {
+        $alreadyClosed = Finance::query()
+            ->where('reference_type', 'print_order')
+            ->where('reference_id', $order->id)
+            ->where('category', 'Hutang')
+            ->where('nominal', '<', 0)
+            ->exists();
+
+        if ($alreadyClosed) {
+            return;
+        }
+
+        Finance::create([
+            'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
+            'reference_type' => 'print_order',
+            'reference_id' => $order->id,
+            'type' => 'income',
+            'category' => 'Hutang',
+            'nominal' => -(float) $order->total,
+            'note' => 'Penutupan piutang percetakan - ' . $order->code,
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => false,
+            'source' => 'printing',
+            'debt_direction' => 'in',
             'created_by' => auth()->id(),
         ]);
     }
