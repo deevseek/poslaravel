@@ -66,6 +66,14 @@
         <input type="number" name="shipping_cost" min="0" step="0.01" value="{{ old('shipping_cost', $order?->shipping_cost ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
     </div>
 
+    @if (! $isEdit)
+        <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">DP Awal</label>
+            <input id="dp_amount" type="number" name="dp_amount" min="0" step="0.01" value="{{ old('dp_amount', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+            <p class="mt-1 text-xs text-gray-500">DP akan langsung tercatat ke keuangan sebagai pembayaran awal order.</p>
+        </div>
+    @endif
+
     <div class="md:col-span-2">
         <label class="mb-1 block text-sm font-medium text-gray-700">Catatan</label>
         <textarea name="notes" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('notes', $order?->notes) }}</textarea>
@@ -158,6 +166,15 @@
     </div>
 </div>
 
+@if (! $isEdit)
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-amber-700">Ringkasan Pembayaran Awal</h2>
+        <p class="mt-2 text-sm text-gray-700">Total estimasi: <span id="estimated_total" class="font-semibold">Rp 0</span></p>
+        <p class="mt-1 text-sm text-gray-700">Sisa setelah DP: <span id="estimated_remaining" class="font-semibold">Rp 0</span></p>
+        <p class="mt-1 text-xs text-gray-500">Nilai final dihitung saat simpan berdasarkan seluruh komponen biaya order.</p>
+    </div>
+@endif
+
 <script>
     (() => {
         const productMeta = @json($productMeta);
@@ -166,6 +183,12 @@
         const categorySelect = document.getElementById('order_category_id');
         const productSelect = document.getElementById('order_product_id');
         const qtyInput = document.getElementById('order_qty');
+        const priceInput = document.querySelector('input[name="items[0][price]"]');
+        const discountInput = document.querySelector('input[name="discount"]');
+        const shippingInput = document.querySelector('input[name="shipping_cost"]');
+        const dpInput = document.getElementById('dp_amount');
+        const estimatedTotal = document.getElementById('estimated_total');
+        const estimatedRemaining = document.getElementById('estimated_remaining');
         const helper = document.getElementById('qty_helper');
         const pxlInputs = document.getElementById('pxl_inputs');
         const dimensionP = document.getElementById('dimension_p');
@@ -176,6 +199,11 @@
         if (!categorySelect || !productSelect || !qtyInput) return;
 
         const normalize = (v) => String(v ?? '').trim().toLowerCase();
+        const toNumber = (value) => {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+        };
+        const formatIdr = (value) => `Rp ${Math.max(value, 0).toLocaleString('id-ID')}`;
 
         const syncProductByCategory = () => {
             const index = Number(categorySelect.value || 0) - 1;
@@ -227,16 +255,49 @@
             if (ukuranText) ukuranText.value = area > 0 ? `${p} x ${l} m` : '';
         };
 
+        const syncPaymentSummary = () => {
+            if (!estimatedTotal || !estimatedRemaining) return;
+
+            const qty = Math.max(toNumber(qtyInput?.value), 0);
+            const price = Math.max(toNumber(priceInput?.value), 0);
+            const discount = Math.max(toNumber(discountInput?.value), 0);
+            const shipping = Math.max(toNumber(shippingInput?.value), 0);
+            const dp = Math.max(toNumber(dpInput?.value), 0);
+
+            const subtotal = qty * price;
+            const total = Math.max(subtotal - discount + shipping, 0);
+            const remaining = Math.max(total - dp, 0);
+
+            estimatedTotal.textContent = formatIdr(total);
+            estimatedRemaining.textContent = formatIdr(remaining);
+        };
+
         categorySelect.addEventListener('change', () => {
             syncProductByCategory();
             applyMode();
+            syncPaymentSummary();
         });
-        productSelect.addEventListener('change', applyMode);
-        dimensionP?.addEventListener('input', syncQtyFromDimension);
-        dimensionL?.addEventListener('input', syncQtyFromDimension);
+        productSelect.addEventListener('change', () => {
+            applyMode();
+            syncPaymentSummary();
+        });
+        qtyInput.addEventListener('input', syncPaymentSummary);
+        priceInput?.addEventListener('input', syncPaymentSummary);
+        discountInput?.addEventListener('input', syncPaymentSummary);
+        shippingInput?.addEventListener('input', syncPaymentSummary);
+        dpInput?.addEventListener('input', syncPaymentSummary);
+        dimensionP?.addEventListener('input', () => {
+            syncQtyFromDimension();
+            syncPaymentSummary();
+        });
+        dimensionL?.addEventListener('input', () => {
+            syncQtyFromDimension();
+            syncPaymentSummary();
+        });
 
         syncProductByCategory();
         applyMode();
         syncQtyFromDimension();
+        syncPaymentSummary();
     })();
 </script>
