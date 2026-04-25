@@ -18,14 +18,32 @@
         })();
     </script>
 </head>
-<body class="app-shell min-h-screen antialiased transition-colors duration-200" data-tenant-id="{{ auth()->user()?->tenant_id }}">
+@php
+        $routeName = request()->route()?->getName() ?? '';
+        $legacyMobileExcludedPrefixes = [
+            'pos.',
+            'services.',
+            'customers.',
+            'suppliers.',
+            'categories.',
+            'products.',
+            'purchases.',
+            'stock-movements.',
+            'finances.',
+        ];
+
+        $enableModernMobileUi = ! collect($legacyMobileExcludedPrefixes)
+            ->contains(fn (string $prefix) => str_starts_with($routeName, $prefix));
+    @endphp
+
+<body class="app-shell min-h-screen antialiased transition-colors duration-200 {{ $enableModernMobileUi ? 'mobile-modern-ui' : '' }}" data-tenant-id="{{ auth()->user()?->tenant_id }}" data-route-name="{{ $routeName }}">
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 
         <div class="app-main-content flex min-h-screen flex-1 flex-col lg:ml-64">
             @include('layouts.navigation')
 
-            <main class="mobile-readable flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
+            <main class="mobile-readable flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-10 {{ $enableModernMobileUi ? 'mobile-modern-main' : '' }}">
                 @isset($header)
                     <div class="app-card mb-4 rounded-xl p-4 sm:mb-6 sm:rounded-2xl sm:p-6">
                         <div class="text-lg font-semibold text-slate-900 dark:text-slate-100">
