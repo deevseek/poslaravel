@@ -1123,8 +1123,7 @@ class PrintingModuleController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
-        $progressPath = URL::signedRoute('printing.progress', $order, absolute: false);
-        $progressUrl = URL::to($progressPath);
+        $progressUrl = $this->buildProgressUrl($order);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
 
         return view('printing.receipt', compact('order', 'store', 'progressUrl', 'progressQrUrl'));
@@ -1370,22 +1369,23 @@ class PrintingModuleController extends Controller
         $customerName = $order->customer?->name ?? 'Pelanggan';
         $contact = $storePhone ?: '-';
         $phone = $order->customer?->phone;
+        $progressUrl = $this->buildProgressUrl($order);
 
         $messages = [
             [
                 'key' => 'order_created',
                 'label' => 'Notifikasi Order Diterima',
-                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Total: Rp {$total}\n\nKontak toko: {$contact}\n\nTerima kasih.",
+                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Total: Rp {$total}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\nTerima kasih.",
             ],
             [
                 'key' => 'order_progress',
                 'label' => 'Notifikasi Update Status',
-                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n\nTotal: Rp {$total}\nSudah dibayar: Rp {$paid}\nSisa tagihan: Rp {$remaining}\n\nKontak toko: {$contact}",
+                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n\nTotal: Rp {$total}\nSudah dibayar: Rp {$paid}\nSisa tagihan: Rp {$remaining}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}",
             ],
             [
                 'key' => 'order_done',
                 'label' => 'Notifikasi Pesanan Selesai',
-                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nSisa tagihan saat ini: Rp {$remaining}\nKontak toko: {$contact}\n\n{$storeName}",
+                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nSisa tagihan saat ini: Rp {$remaining}\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\n{$storeName}",
             ],
         ];
 
@@ -1401,5 +1401,12 @@ class PrintingModuleController extends Controller
             'store_phone' => $storePhone,
             'items' => $notifications,
         ];
+    }
+
+    protected function buildProgressUrl(PrintOrder $order): string
+    {
+        $progressPath = URL::signedRoute('printing.progress', $order, absolute: false);
+
+        return URL::to($progressPath);
     }
 }
