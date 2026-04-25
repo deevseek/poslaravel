@@ -1,7 +1,7 @@
-<x-app-layout title="Nota / Invoice Percetakan">
+<x-app-layout title="Tanda Terima / Invoice Percetakan">
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Nota / Invoice Percetakan</h1>
+            <h1 class="text-2xl font-semibold text-gray-900">Tanda Terima / Invoice Percetakan</h1>
             <p class="text-sm text-gray-600">Akses cepat untuk preview dan cetak ulang dokumen order.</p>
         </div>
         <form method="GET" class="w-full sm:w-auto">
@@ -28,7 +28,7 @@
                             <td class="px-4 py-3 text-gray-700">{{ optional($order->order_date)->format('d/m/Y') }}</td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-2">
-                                    <a href="{{ route('printing.orders.receipt',$order) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" target="_blank">Preview Nota</a>
+                                    <a href="{{ route('printing.orders.receipt',$order) }}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50" target="_blank">Preview Tanda Terima</a>
                                     <a href="{{ route('printing.orders.invoice',$order) }}" class="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50" target="_blank">Preview Invoice</a>
                                 </div>
                             </td>

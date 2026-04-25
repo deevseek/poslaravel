@@ -389,7 +389,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:printing', 'can:print.payment.manage'])
             ->name('payments.index');
 
-        Route::get('/nota-invoice', 'invoices')
+        Route::get('/tanda-terima-invoice', 'invoices')
             ->middleware(['feature:printing', 'can:print.order.view'])
             ->name('invoices.index');
 
