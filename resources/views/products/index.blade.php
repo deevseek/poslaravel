@@ -88,52 +88,59 @@
         @endif
     </form>
 
-    <div class="space-y-3 md:hidden">
+    <div class="space-y-2.5 md:hidden">
         @forelse ($products as $product)
-            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+            <div class="rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="truncate text-base font-semibold text-gray-900">{{ $product->name }}</p>
-                        <p class="text-xs text-gray-500">{{ $product->category?->name ?? '-' }} • {{ $product->sku ?: '-' }}</p>
+                        <p class="truncate text-sm font-semibold text-gray-900">{{ $product->name }}</p>
+                        <p class="text-[11px] text-gray-500">{{ $product->sku ?: '-' }}</p>
                     </div>
-                    <span class="inline-flex shrink-0 items-center rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
-                        Tersedia
-                    </span>
+                    @if ($product->pricing_mode === \App\Models\Product::PRICING_MODE_PERCENTAGE)
+                        <span class="inline-flex shrink-0 items-center rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">Persentase</span>
+                    @else
+                        <span class="inline-flex shrink-0 items-center rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">Manual</span>
+                    @endif
                 </div>
-                <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
-                    <div class="rounded-lg bg-gray-50 px-2 py-1.5">
+                <div class="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
+                    <div class="rounded-lg bg-gray-50 px-2 py-1">
+                        <p class="text-[10px] uppercase text-gray-500">Harga</p>
+                        <p class="font-semibold text-gray-700">
+                            Rp {{ number_format($product->price, 0, ',', '.') }}
+                        </p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 px-2 py-1">
+                        <p class="text-[10px] uppercase text-gray-500">Stok</p>
+                        <p class="font-semibold text-gray-700">{{ $product->stock }}</p>
+                    </div>
+                    <div class="rounded-lg bg-gray-50 px-2 py-1">
                         <p class="text-[10px] uppercase text-gray-500">HPP</p>
                         <p class="font-semibold text-gray-700">
                             @if (!is_null($product->cost_price) && $product->cost_price > 0)
                                 Rp {{ number_format($product->cost_price, 0, ',', '.') }}
                             @else
-                                -
+                                Belum ada
                             @endif
                         </p>
                     </div>
-                    <div class="rounded-lg bg-gray-50 px-2 py-1.5">
-                        <p class="text-[10px] uppercase text-gray-500">Harga</p>
-                        <p class="font-semibold text-gray-700">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
-                    </div>
-                    <div class="rounded-lg bg-gray-50 px-2 py-1.5">
-                        <p class="text-[10px] uppercase text-gray-500">Stok</p>
-                        <p class="font-semibold text-gray-700">{{ $product->stock }}</p>
-                    </div>
                 </div>
-                <div class="mt-3 flex items-center justify-end gap-2">
+                <div class="mt-2 flex items-center justify-between gap-2">
+                    <p class="truncate text-[11px] text-gray-500">{{ $product->category?->name ?? '-' }}</p>
+                    <div class="flex items-center gap-1.5">
                     @can('inventory.view')
-                        <a href="{{ route('products.show', $product) }}" class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700">Detail</a>
+                        <a href="{{ route('products.show', $product) }}" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-xs text-gray-700" aria-label="Detail produk">👁️</a>
                     @endcan
                     @can('inventory.update')
-                        <a href="{{ route('products.edit', $product) }}" class="rounded-lg border border-blue-200 px-2.5 py-1 text-xs font-semibold text-blue-700">Edit</a>
+                        <a href="{{ route('products.edit', $product) }}" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-blue-200 text-xs text-blue-700" aria-label="Edit produk">✏️</a>
                     @endcan
                     @can('inventory.delete')
                         <form action="{{ route('products.destroy', $product) }}" method="POST" data-confirm="Hapus produk ini?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700">Hapus</button>
+                            <button type="submit" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-red-200 text-xs text-red-700" aria-label="Hapus produk">🗑️</button>
                         </form>
                     @endcan
+                    </div>
                 </div>
             </div>
         @empty
