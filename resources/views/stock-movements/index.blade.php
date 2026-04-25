@@ -24,7 +24,7 @@
     @endif
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <div class="lg:col-span-1 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-1">
             <h2 class="text-lg font-semibold text-gray-900">Catat Pergerakan Baru</h2>
             <p class="text-sm text-gray-600 mb-4">Tambahkan stok masuk atau keluar untuk produk.</p>
 
@@ -78,17 +78,44 @@
                 </div>
 
                 <div class="flex items-center justify-end">
-                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan</button>
+                    <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 lg:w-auto">Simpan</button>
                 </div>
             </form>
         </div>
 
-        <div class="lg:col-span-2 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-2">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-semibold text-gray-900">Riwayat Pergerakan</h2>
             </div>
 
-            <div class="overflow-hidden rounded-lg border border-gray-100">
+            <div class="space-y-3 md:hidden">
+                @forelse ($movements as $movement)
+                    <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-xs text-gray-500">{{ $movement->created_at->format('d M Y H:i') }}</p>
+                                <p class="text-sm font-semibold text-gray-900">{{ $movement->product->name }}</p>
+                                <p class="mt-1 text-xs text-gray-500">{{ $movement->note ?? '-' }}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-700">{{ $movement->source ?? 'Manual' }}</span>
+                                <p class="mt-2">
+                                    <span class="rounded-full px-2 py-1 text-[11px] font-semibold {{ $movement->type === 'in' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
+                                        {{ $movement->type === 'in' ? 'Masuk' : 'Keluar' }}
+                                    </span>
+                                </p>
+                                <p class="mt-2 text-sm font-semibold text-gray-900">{{ $movement->quantity }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500">
+                        Belum ada pergerakan stok.
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="hidden overflow-hidden rounded-lg border border-gray-100 md:block">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
