@@ -10,6 +10,7 @@
             'general_min_qty' => (float) ($product->general_min_qty ?? 1),
             'minimum_order' => (float) ($product->minimum_order ?? 0),
             'unit' => $product->unit ?? 'pcs',
+            'base_price' => (float) ($product->base_price ?? 0),
         ],
     ]);
 
@@ -194,6 +195,7 @@
     (() => {
         const productMeta = @json($productMeta);
         const categories = @json($categoryOptions->values());
+        const shouldAutoPrice = @json(! $isEdit);
 
         const categorySelect = document.getElementById('order_category_id');
         const productSelect = document.getElementById('order_product_id');
@@ -258,6 +260,10 @@
             if (!isPxl) {
                 if (dimensionP) dimensionP.value = '';
                 if (dimensionL) dimensionL.value = '';
+            }
+
+            if (shouldAutoPrice && priceInput && meta) {
+                priceInput.value = Number(meta.base_price || 0);
             }
         };
 
