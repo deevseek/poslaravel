@@ -95,6 +95,11 @@
                                             <span aria-hidden="true">{{ $priorityMeta['icon'] }}</span>
                                             <span>{{ $priorityMeta['label'] }}</span>
                                         </span>
+                                        @if($item->design_file)
+                                            <div class="mt-1 text-xs text-gray-500">
+                                                File desain: {{ basename($item->design_file) }}
+                                            </div>
+                                        @endif
                                     </div>
                                 @empty
                                     <div>- {{ $order->product?->name ?? 'Pesanan Percetakan' }}</div>
