@@ -117,6 +117,12 @@
             <p id="qty_helper" class="mt-1 text-xs text-gray-500">Min order: 1 pcs</p>
         </div>
 
+        <div id="print_count_wrapper" class="{{ $isPxlMode ? '' : 'hidden' }}">
+            <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah Cetakan</label>
+            <input id="print_count" type="number" name="items[0][print_count]" min="1" step="1" value="{{ old('items.0.print_count', 1) }}" class="w-full rounded-lg border-gray-300 text-sm">
+            <p class="mt-1 text-xs text-gray-500">Dipakai untuk produk mode PXL (subtotal = qty PXL × harga satuan × jumlah cetakan).</p>
+        </div>
+
         <div>
             <label class="mb-1 block text-sm font-medium text-gray-700">Harga Satuan</label>
             <input type="number" name="items[0][price]" min="0" step="0.01" value="{{ old('items.0.price', $firstItem?->price ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm" required>
@@ -217,6 +223,8 @@
         const dimensionL = document.getElementById('dimension_l');
         const ukuranText = document.getElementById('order_ukuran_text');
         const sizeSelect = document.getElementById('order_size_id');
+        const printCountWrapper = document.getElementById('print_count_wrapper');
+        const printCountInput = document.getElementById('print_count');
 
         if (!categorySelect || !productSelect || !qtyInput) return;
 
@@ -259,12 +267,14 @@
             if (helper) helper.textContent = isPxl ? 'Qty otomatis dari P x L.' : `Min order: ${min} ${unit}`;
 
             pxlInputs?.classList.toggle('hidden', !isPxl);
+            printCountWrapper?.classList.toggle('hidden', !isPxl);
             if (sizeSelect) sizeSelect.disabled = isPxl;
             if (ukuranText) ukuranText.readOnly = false;
 
             if (!isPxl) {
                 if (dimensionP) dimensionP.value = '';
                 if (dimensionL) dimensionL.value = '';
+                if (printCountInput) printCountInput.value = '1';
             }
 
             if (shouldAutoPrice && priceInput && meta) {
@@ -290,7 +300,9 @@
             const shipping = Math.max(toNumber(shippingInput?.value), 0);
             const dp = Math.max(toNumber(dpInput?.value), 0);
 
-            const subtotal = qty * price;
+            const isPxl = !pxlInputs?.classList.contains('hidden');
+            const printCount = isPxl ? Math.max(toNumber(printCountInput?.value), 1) : 1;
+            const subtotal = qty * price * printCount;
             const total = Math.max(subtotal - discount + shipping, 0);
             const remaining = Math.max(total - dp, 0);
 
@@ -312,6 +324,7 @@
         discountInput?.addEventListener('input', syncPaymentSummary);
         shippingInput?.addEventListener('input', syncPaymentSummary);
         dpInput?.addEventListener('input', syncPaymentSummary);
+        printCountInput?.addEventListener('input', syncPaymentSummary);
         dimensionP?.addEventListener('input', () => {
             syncQtyFromDimension();
             syncPaymentSummary();
