@@ -255,6 +255,10 @@
                             <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($serviceIncome, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">Pemasukan Manual</p>
+                            <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($manual_income ?? 0, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Nilai Persediaan Saat Ini</p>
                             <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($inventoryAssetValue, 0, ',', '.') }}</p>
                         </div>
