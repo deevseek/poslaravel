@@ -166,6 +166,11 @@
             <input id="order_ukuran_text" type="text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text', $firstItem?->ukuran_text) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: 40 x 60 cm">
         </div>
 
+        <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">Nama File Desain</label>
+            <input type="text" name="items[0][order_name]" value="{{ old('items.0.order_name', $firstItem?->order_name) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: brosur-promosi-v3.cdr">
+        </div>
+
         <div id="pxl_inputs" class="{{ $isPxlMode ? '' : 'hidden' }} md:col-span-2">
             <label class="mb-1 block text-sm font-medium text-gray-700">Dimensi P x L (meter)</label>
             <div class="grid gap-3 md:grid-cols-2">
