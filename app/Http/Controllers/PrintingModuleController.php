@@ -1401,11 +1401,28 @@ class PrintingModuleController extends Controller
 
                 return max((float) round((float) ($item->qty ?? 0) / $pxlResult), 1);
             });
-        $designFiles = $order->items()
-            ->pluck('design_file')
-            ->filter(fn ($file) => filled($file))
+        $designFiles = $order->files()
+            ->pluck('file_name')
+            ->filter(fn ($fileName) => filled($fileName))
             ->unique()
             ->implode(', ');
+
+        if ($designFiles === '') {
+            $designFiles = $order->items()
+                ->pluck('order_name')
+                ->filter(fn ($fileName) => filled($fileName))
+                ->unique()
+                ->implode(', ');
+        }
+
+        if ($designFiles === '') {
+            $designFiles = $order->items()
+                ->pluck('design_file')
+                ->filter(fn ($filePath) => filled($filePath))
+                ->map(fn ($filePath) => basename((string) $filePath))
+                ->unique()
+                ->implode(', ');
+        }
         $designFileText = $designFiles !== '' ? $designFiles : '-';
 
         $messages = [
