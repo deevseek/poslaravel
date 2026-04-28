@@ -3,7 +3,7 @@
     $isEdit = (bool) $order;
     $firstItem = $order?->items->first();
 
-    $categoryOptions = $products->pluck('category')->filter()->unique()->values();
+    $categoryOptions = ($categories ?? collect())->values();
     $productMeta = $products->mapWithKeys(fn ($product) => [
         $product->id => [
             'mode' => strtolower(trim((string) ($product->price_calculation_mode ?? 'qty'))),
@@ -95,8 +95,8 @@
             <label class="mb-1 block text-sm font-medium text-gray-700">Kategori</label>
             <select id="order_category_id" name="items[0][category_id]" class="w-full rounded-lg border-gray-300 text-sm">
                 <option value="">Pilih kategori</option>
-                @foreach($categoryOptions as $index => $category)
-                    <option value="{{ $index + 1 }}" @selected((string) old('items.0.category_id', $firstItem?->category_id) === (string) ($index + 1))>{{ $category }}</option>
+                @foreach($categoryOptions as $category)
+                    <option value="{{ $category->id }}" @selected((string) old('items.0.category_id', $firstItem?->category_id) === (string) $category->id)>{{ $category->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -205,7 +205,7 @@
 <script>
     (() => {
         const productMeta = @json($productMeta);
-        const categories = @json($categoryOptions->values());
+        const categories = @json($categoryOptions->pluck('name', 'id'));
         const shouldAutoPrice = @json(! $isEdit);
 
         const categorySelect = document.getElementById('order_category_id');
@@ -236,8 +236,7 @@
         const formatIdr = (value) => `Rp ${Math.max(value, 0).toLocaleString('id-ID')}`;
 
         const syncProductByCategory = () => {
-            const index = Number(categorySelect.value || 0) - 1;
-            const selectedCategory = index >= 0 ? categories[index] : '';
+            const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
             const allowed = [];
 
             [...productSelect.options].forEach((option) => {

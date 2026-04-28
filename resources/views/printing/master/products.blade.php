@@ -14,6 +14,22 @@
         <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
     @endif
 
+    <form method="GET" action="{{ route('printing.master.products.index') }}" class="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4">
+        <div class="min-w-[240px]">
+            <label for="category" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Kategori</label>
+            <select id="category" name="category" class="w-full rounded-lg border-gray-300 text-sm">
+                <option value="">Semua kategori</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->name }}" @selected($selectedCategory === $category->name)>{{ $category->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Filter</button>
+            <a href="{{ route('printing.master.products.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Reset</a>
+        </div>
+    </form>
+
     <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full border-collapse text-sm">
             <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-600">

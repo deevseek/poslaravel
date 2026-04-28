@@ -14,6 +14,7 @@
 
             @include('printing.master.partials.product-form-fields', [
                 'product' => $product,
+                'categories' => $categories,
                 'formIdPrefix' => 'edit-'.$product->id,
                 'submitText' => 'Simpan Perubahan',
                 'method' => 'PUT',

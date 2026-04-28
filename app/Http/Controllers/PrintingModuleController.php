@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CashSession;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Finance;
 use App\Models\InkProfile;
@@ -121,7 +122,7 @@ class PrintingModuleController extends Controller
             'finishings' => PrintFinishing::query()->orderBy('name')->get(),
             'customers' => Customer::query()->orderBy('name')->get(),
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
-            'categories' => $products->pluck('category')->filter()->unique()->values(),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'priorities' => ['normal' => 'Normal', 'cepat' => 'Cepat', 'urgent' => 'Urgent', 'vip' => 'VIP'],
             'cuttingTypes' => ['standar' => 'Standar', 'presisi' => 'Presisi', 'laser' => 'Laser'],
             'divisions' => [1 => 'Deskprint', 2 => 'Digital Printing', 3 => 'Offset'],
@@ -196,20 +197,31 @@ class PrintingModuleController extends Controller
 
     public function products(): View
     {
+        $selectedCategory = request()->query('category');
+
         return view('printing.master.products', [
-            'products' => PrintProduct::query()->latest()->paginate(10),
+            'products' => PrintProduct::query()
+                ->when($selectedCategory, fn ($query) => $query->where('category', $selectedCategory))
+                ->latest()
+                ->paginate(10)
+                ->withQueryString(),
+            'categories' => Category::query()->orderBy('name')->get(),
+            'selectedCategory' => $selectedCategory,
         ]);
     }
 
     public function createProduct(): View
     {
-        return view('printing.master.products-create');
+        return view('printing.master.products-create', [
+            'categories' => Category::query()->orderBy('name')->get(),
+        ]);
     }
 
     public function editProduct(PrintProduct $product): View
     {
         return view('printing.master.products-edit', [
             'product' => $product,
+            'categories' => Category::query()->orderBy('name')->get(),
         ]);
     }
 
@@ -305,7 +317,7 @@ class PrintingModuleController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100', 'exists:categories,name'],
             'product_code' => ['nullable', 'string', 'max:50'],
             'product_size' => ['nullable', 'string', 'max:100'],
             'unit' => ['nullable', 'string', 'max:50'],
@@ -334,7 +346,7 @@ class PrintingModuleController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100', 'exists:categories,name'],
             'product_code' => ['nullable', 'string', 'max:50'],
             'product_size' => ['nullable', 'string', 'max:100'],
             'unit' => ['nullable', 'string', 'max:50'],
@@ -506,7 +518,7 @@ class PrintingModuleController extends Controller
             'production_status' => ['nullable', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil,dikirim'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.category_id' => ['nullable', 'integer'],
+            'items.*.category_id' => ['nullable', 'exists:categories,id'],
             'items.*.priority' => ['nullable', 'in:normal,cepat,urgent,vip'],
             'items.*.product_id' => ['nullable', 'exists:print_products,id'],
             'items.*.material_id' => ['nullable', 'exists:print_materials,id'],
@@ -766,6 +778,7 @@ class PrintingModuleController extends Controller
             'finishings' => PrintFinishing::query()->orderBy('name')->get(),
             'customers' => Customer::query()->orderBy('name')->get(),
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -780,7 +793,7 @@ class PrintingModuleController extends Controller
             'shipping_cost' => ['nullable', 'numeric', 'min:0'],
             'production_status' => ['nullable', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.category_id' => ['nullable', 'integer'],
+            'items.*.category_id' => ['nullable', 'exists:categories,id'],
             'items.*.product_id' => ['nullable', 'exists:print_products,id'],
             'items.*.material_id' => ['nullable', 'exists:print_materials,id'],
             'items.*.size_id' => ['nullable', 'exists:print_sizes,id'],
