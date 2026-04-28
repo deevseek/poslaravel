@@ -1380,7 +1380,27 @@ class PrintingModuleController extends Controller
         $contact = $storePhone ?: '-';
         $phone = $order->customer?->phone;
         $progressUrl = $this->buildProgressUrl($order);
-        $totalPrintQty = (int) $order->items()->sum('qty');
+        $totalPrintQty = (int) $order->items()
+            ->with('product:id,price_calculation_mode')
+            ->get()
+            ->sum(function (PrintOrderItem $item): float {
+                $isPxL = ($item->product?->price_calculation_mode ?? 'qty') === 'pxl';
+                if (! $isPxL) {
+                    return (float) ($item->qty ?? 0);
+                }
+
+                $dimensionP = max((float) ($item->dimension_p ?? 0), 0);
+                $dimensionL = max((float) ($item->dimension_l ?? 0), 0);
+                $pxlResult = $dimensionP > 0 && $dimensionL > 0
+                    ? round($dimensionP * $dimensionL, 4)
+                    : 0;
+
+                if ($pxlResult <= 0) {
+                    return 0;
+                }
+
+                return max((float) round((float) ($item->qty ?? 0) / $pxlResult), 1);
+            });
         $designFiles = $order->items()
             ->pluck('design_file')
             ->filter(fn ($file) => filled($file))
