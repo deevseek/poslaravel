@@ -20,12 +20,6 @@
             'statuses' => $statuses,
         ])
 
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">File Desain (Opsional)</label>
-            <input type="file" name="design_file" accept=".pdf,.cdr,.ai,.eps,.psd,.jpg,.jpeg,.png" class="w-full rounded-lg border-gray-300 text-sm">
-            <p class="mt-1 text-xs text-gray-500">Maksimal 20MB.</p>
-        </div>
-
         <div class="flex justify-end">
             <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan Pesanan</button>
         </div>
