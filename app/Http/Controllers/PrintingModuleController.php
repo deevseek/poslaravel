@@ -1380,22 +1380,29 @@ class PrintingModuleController extends Controller
         $contact = $storePhone ?: '-';
         $phone = $order->customer?->phone;
         $progressUrl = $this->buildProgressUrl($order);
+        $totalPrintQty = (int) $order->items()->sum('qty');
+        $designFiles = $order->items()
+            ->pluck('design_file')
+            ->filter(fn ($file) => filled($file))
+            ->unique()
+            ->implode(', ');
+        $designFileText = $designFiles !== '' ? $designFiles : '-';
 
         $messages = [
             [
                 'key' => 'order_created',
                 'label' => 'Notifikasi Order Diterima',
-                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Total: Rp {$total}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\nTerima kasih.",
+                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Jumlah cetakan: {$totalPrintQty}\n- Nama file desain: {$designFileText}\n- Total: Rp {$total}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\nTerima kasih.",
             ],
             [
                 'key' => 'order_progress',
                 'label' => 'Notifikasi Update Status',
-                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n\nTotal: Rp {$total}\nSudah dibayar: Rp {$paid}\nSisa tagihan: Rp {$remaining}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}",
+                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n- Jumlah cetakan: {$totalPrintQty}\n- Nama file desain: {$designFileText}\n\nTotal: Rp {$total}\nSudah dibayar: Rp {$paid}\nSisa tagihan: Rp {$remaining}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}",
             ],
             [
                 'key' => 'order_done',
                 'label' => 'Notifikasi Pesanan Selesai',
-                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nSisa tagihan saat ini: Rp {$remaining}\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\n{$storeName}",
+                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nJumlah cetakan: {$totalPrintQty}\nNama file desain: {$designFileText}\nSisa tagihan saat ini: Rp {$remaining}\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\n{$storeName}",
             ],
         ];
 
