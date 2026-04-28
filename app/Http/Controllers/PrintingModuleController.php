@@ -76,7 +76,7 @@ class PrintingModuleController extends Controller
         $perPage = in_array($perPage, [10, 20, 50, 100], true) ? $perPage : 20;
 
         $ordersQuery = PrintOrder::query()
-            ->with(['customer', 'product', 'items.product', 'creator'])
+            ->with(['customer', 'product', 'items.product', 'creator', 'files'])
             ->when($search, fn ($query) => $query->where(function ($inner) use ($search) {
                 $inner->where('code', 'like', "%{$search}%")
                     ->orWhere('order_number', 'like', "%{$search}%")

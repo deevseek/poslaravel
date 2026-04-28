@@ -41,6 +41,7 @@
                         <th class="px-4 py-3">Pelanggan</th>
                         <th class="px-4 py-3">Tanggal Order</th>
                         <th class="px-4 py-3">Daftar Pesanan</th>
+                        <th class="px-4 py-3">Nama File Desain</th>
                         <th class="px-4 py-3">Deadline</th>
                         <th class="px-4 py-3">CS</th>
                     </tr>
@@ -105,6 +106,13 @@
                                     <div>- {{ $order->product?->name ?? 'Pesanan Percetakan' }}</div>
                                 @endforelse
                             </td>
+                            <td class="px-4 py-3 text-gray-800">
+                                @php
+                                    $designFile = $order->files->firstWhere('notes', 'Upload saat create order')?->file_name
+                                        ?? $order->files->first()?->file_name;
+                                @endphp
+                                {{ $designFile ?: '-' }}
+                            </td>
                             <td class="px-4 py-3">
                                 @php($deadline = $order->deadline)
                                 @if($deadline && $deadline->isToday())
@@ -125,7 +133,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
+                            <td colspan="9" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
                         </tr>
                     @endforelse
                 </tbody>
