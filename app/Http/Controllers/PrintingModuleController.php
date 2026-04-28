@@ -1409,6 +1409,14 @@ class PrintingModuleController extends Controller
 
         if ($designFiles === '') {
             $designFiles = $order->items()
+                ->pluck('order_name')
+                ->filter(fn ($fileName) => filled($fileName))
+                ->unique()
+                ->implode(', ');
+        }
+
+        if ($designFiles === '') {
+            $designFiles = $order->items()
                 ->pluck('design_file')
                 ->filter(fn ($filePath) => filled($filePath))
                 ->map(fn ($filePath) => basename((string) $filePath))
