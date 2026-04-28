@@ -44,6 +44,11 @@ class PrintOrderItem extends Model
         return $this->belongsTo(PrintProduct::class, 'product_id');
     }
 
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
     public function material(): BelongsTo
     {
         return $this->belongsTo(PrintMaterial::class, 'material_id');
