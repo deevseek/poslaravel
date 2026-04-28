@@ -146,6 +146,7 @@ class PrintingModuleController extends Controller
             'tax' => ['nullable', 'numeric', 'min:0'],
             'dimension_p' => ['nullable', 'numeric', 'min:0'],
             'dimension_l' => ['nullable', 'numeric', 'min:0'],
+            'print_count' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $product = isset($validated['product_id']) ? PrintProduct::query()->find($validated['product_id']) : null;
@@ -163,7 +164,8 @@ class PrintingModuleController extends Controller
             ]);
         }
 
-        $validated['qty'] = $isPxL ? $pxlResult : (float) $validated['qty'];
+        $printCount = max((int) ($validated['print_count'] ?? 1), 1);
+        $validated['qty'] = $isPxL ? $pxlResult * $printCount : (float) $validated['qty'];
 
         $this->assertMinimumOrder($validated['product_id'] ?? null, (float) $validated['qty']);
 
@@ -505,6 +507,7 @@ class PrintingModuleController extends Controller
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'items.*.dimension_p' => ['nullable', 'numeric', 'min:0'],
             'items.*.dimension_l' => ['nullable', 'numeric', 'min:0'],
+            'items.*.print_count' => ['nullable', 'integer', 'min:1'],
             'items.*.price' => ['nullable', 'numeric', 'min:0'],
             'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string'],
@@ -524,8 +527,9 @@ class PrintingModuleController extends Controller
             $pxlResult = $dimensionP > 0 && $dimensionL > 0
                 ? round($dimensionP * $dimensionL, 4)
                 : 0;
+            $printCount = max((int) ($item['print_count'] ?? 1), 1);
             $qty = $isPxL && $pxlResult > 0
-                ? $pxlResult
+                ? $pxlResult * $printCount
                 : (float) ($item['qty'] ?? 0);
 
             if ($isPxL && $pxlResult <= 0) {
@@ -568,8 +572,9 @@ class PrintingModuleController extends Controller
                 $pxlResult = $dimensionP > 0 && $dimensionL > 0
                     ? round($dimensionP * $dimensionL, 4)
                     : 0;
+                $printCount = max((int) ($item['print_count'] ?? 1), 1);
                 $qty = $isPxL
-                    ? $pxlResult
+                    ? $pxlResult * $printCount
                     : (float) ($item['qty'] ?? 1);
                 $ukuranText = $item['ukuran_text'] ?? null;
                 if ($dimensionP > 0 && $dimensionL > 0) {
@@ -770,6 +775,7 @@ class PrintingModuleController extends Controller
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'items.*.dimension_p' => ['nullable', 'numeric', 'min:0'],
             'items.*.dimension_l' => ['nullable', 'numeric', 'min:0'],
+            'items.*.print_count' => ['nullable', 'integer', 'min:1'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
             'items.*.notes' => ['nullable', 'string'],
         ]);
@@ -782,8 +788,9 @@ class PrintingModuleController extends Controller
             $pxlResult = $dimensionP > 0 && $dimensionL > 0
                 ? round($dimensionP * $dimensionL, 4)
                 : 0;
+            $printCount = max((int) ($item['print_count'] ?? 1), 1);
             $qty = $isPxL && $pxlResult > 0
-                ? $pxlResult
+                ? $pxlResult * $printCount
                 : (float) ($item['qty'] ?? 0);
 
             $this->assertMinimumOrder($item['product_id'] ?? null, $qty, "items.{$index}.qty");
@@ -798,8 +805,9 @@ class PrintingModuleController extends Controller
                 $pxlResult = $dimensionP > 0 && $dimensionL > 0
                     ? round($dimensionP * $dimensionL, 4)
                     : 0;
+                $printCount = max((int) ($item['print_count'] ?? 1), 1);
                 $qty = $isPxL && $pxlResult > 0
-                    ? $pxlResult
+                    ? $pxlResult * $printCount
                     : (float) ($item['qty'] ?? 0);
 
                 return [
