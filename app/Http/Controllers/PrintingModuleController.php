@@ -784,8 +784,14 @@ class PrintingModuleController extends Controller
 
     public function updateOrder(Request $request, PrintOrder $order): RedirectResponse
     {
+        $isCreatingNewCustomer = ! $request->filled('customer_id');
+
         $validated = $request->validate([
             'customer_id' => ['nullable', 'exists:customers,id'],
+            'new_customer_name' => ['nullable', 'string', 'max:255'],
+            'new_customer_phone' => ['nullable', 'string', 'max:50'],
+            'new_customer_email' => ['nullable', 'email', 'max:255', 'unique:customers,email'],
+            'new_customer_address' => ['nullable', 'string'],
             'order_date' => ['required', 'date'],
             'deadline' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
@@ -807,6 +813,12 @@ class PrintingModuleController extends Controller
             'items.*.notes' => ['nullable', 'string'],
         ]);
 
+        if ($isCreatingNewCustomer && empty($validated['new_customer_name'])) {
+            return back()
+                ->withErrors(['new_customer_name' => 'Nama customer baru wajib diisi saat customer belum tersedia.'])
+                ->withInput();
+        }
+
         foreach ($validated['items'] as $index => $item) {
             $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
             $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
@@ -824,6 +836,18 @@ class PrintingModuleController extends Controller
         }
 
         DB::transaction(function () use ($order, $validated): void {
+            $resolvedCustomerId = $validated['customer_id'] ?? null;
+            if (! $resolvedCustomerId && ! empty($validated['new_customer_name'])) {
+                $customer = Customer::create([
+                    'name' => $validated['new_customer_name'],
+                    'category' => 'pelanggan biasa',
+                    'phone' => $validated['new_customer_phone'] ?? null,
+                    'email' => $validated['new_customer_email'] ?? null,
+                    'address' => $validated['new_customer_address'] ?? null,
+                ]);
+                $resolvedCustomerId = $customer->id;
+            }
+
             $normalizedItems = collect($validated['items'])->map(function ($item) {
                 $product = isset($item['product_id']) ? PrintProduct::query()->find($item['product_id']) : null;
                 $isPxL = ($product?->price_calculation_mode ?? 'qty') === 'pxl';
@@ -851,7 +875,7 @@ class PrintingModuleController extends Controller
             $remaining = round(max($total - $paid, 0), 2);
 
             $order->update([
-                'customer_id' => $validated['customer_id'] ?? null,
+                'customer_id' => $resolvedCustomerId,
                 'product_id' => $normalizedItems->pluck('product_id')->filter()->first(),
                 'order_date' => $validated['order_date'],
                 'deadline' => $this->resolveOrderDeadline($validated['deadline'] ?? null, $normalizedItems->all()),
