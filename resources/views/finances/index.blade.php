@@ -6,7 +6,7 @@
                 <p class="text-gray-600">Catat pemasukan, pengeluaran, serta kelola kas harian. Hutang/piutang dicatat otomatis dari transaksi.</p>
             </div>
             <form method="GET" action="{{ route('finances.index') }}" class="w-full rounded-xl border border-gray-200 bg-white p-4 shadow-sm xl:w-auto">
-                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-[auto_auto_auto_auto_auto] xl:items-end">
+                <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 xl:items-end">
                     <div>
                         <label for="month" class="text-sm font-medium text-gray-700">Periode</label>
                         <input type="month" id="month" name="month" value="{{ $month }}"
@@ -22,6 +22,26 @@
                         <input type="date" id="date" name="date" value="{{ $filterDate ?? '' }}"
                             class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" />
                     </div>
+                    <div>
+                        <label for="income_category" class="text-sm font-medium text-gray-700">Jenis Pemasukan</label>
+                        <select id="income_category" name="income_category"
+                            class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Semua pemasukan</option>
+                            @foreach ($incomeCategories as $category)
+                                <option value="{{ $category }}" @selected($incomeCategory === $category)>{{ $category }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="expense_category" class="text-sm font-medium text-gray-700">Jenis Pengeluaran</label>
+                        <select id="expense_category" name="expense_category"
+                            class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Semua pengeluaran</option>
+                            @foreach ($expenseCategories as $category)
+                                <option value="{{ $category }}" @selected($expenseCategory === $category)>{{ $category }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="submit"
                             class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Filter</button>
@@ -29,11 +49,11 @@
                             class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Reset</a>
                     </div>
                     <div class="flex flex-wrap gap-2 xl:justify-end">
-                    <a href="{{ route('finances.export', ['month' => $month, 'year' => $year]) }}"
+                    <a href="{{ route('finances.export', ['month' => $month, 'year' => $year, 'date' => $filterDate, 'income_category' => $incomeCategory, 'expense_category' => $expenseCategory]) }}"
                         class="rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50">📄 CSV</a>
-                    <a href="{{ route('finances.export.xlsx', ['month' => $month, 'year' => $year]) }}"
+                    <a href="{{ route('finances.export.xlsx', ['month' => $month, 'year' => $year, 'date' => $filterDate, 'income_category' => $incomeCategory, 'expense_category' => $expenseCategory]) }}"
                         class="rounded-lg border border-green-600 px-4 py-2 text-sm font-semibold text-green-600 hover:bg-green-50">📊 XLSX</a>
-                    <a href="{{ route('finances.export.pdf', ['month' => $month, 'year' => $year]) }}"
+                    <a href="{{ route('finances.export.pdf', ['month' => $month, 'year' => $year, 'date' => $filterDate, 'income_category' => $incomeCategory, 'expense_category' => $expenseCategory]) }}"
                         class="rounded-lg border border-red-600 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">📋 PDF</a>
                     </div>
                 </div>
@@ -364,7 +384,7 @@
                     </div>
 
                     <div class="mt-4">
-                        {{ $finances->appends(['month' => $month, 'date' => $filterDate])->links() }}
+                        {{ $finances->appends(['month' => $month, 'year' => $year, 'date' => $filterDate, 'income_category' => $incomeCategory, 'expense_category' => $expenseCategory])->links() }}
                     </div>
                 </div>
             </div>
