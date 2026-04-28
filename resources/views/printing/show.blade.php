@@ -201,25 +201,6 @@
                 </ul>
             </div>
 
-            <div class="rounded-xl border bg-white p-5">
-                <h3 class="font-semibold">File Desain</h3>
-                <form action="{{ route('printing.orders.files.store', $order) }}" method="POST" enctype="multipart/form-data" class="mt-3 space-y-2">
-                    @csrf
-                    <input type="file" name="design_file" class="w-full rounded-lg border-gray-300 text-sm" required>
-                    <select name="status" class="w-full rounded-lg border-gray-300 text-sm">
-                        <option value="file_diterima">File diterima</option>
-                        <option value="revisi">Revisi</option>
-                        <option value="acc">ACC</option>
-                    </select>
-                    <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan"></textarea>
-                    <button class="w-full rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white">Upload File</button>
-                </form>
-                <ul class="mt-3 space-y-1 text-xs text-gray-600">
-                    @foreach($order->files as $file)
-                        <li>v{{ $file->version }} - {{ $file->file_name }} ({{ strtoupper($file->status) }})</li>
-                    @endforeach
-                </ul>
-            </div>
         </div>
     </div>
 </x-app-layout>
