@@ -91,16 +91,11 @@
                                         };
                                     @endphp
                                     <div class="mb-1">
-                                        - {{ $item->order_name ?: ($item->product?->name ?? 'Item Pesanan') }}
+                                        - {{ $item->product?->name ?? 'Item Pesanan' }}
                                         <span class="ml-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium {{ $priorityMeta['class'] }}">
                                             <span aria-hidden="true">{{ $priorityMeta['icon'] }}</span>
                                             <span>{{ $priorityMeta['label'] }}</span>
                                         </span>
-                                        @if($item->design_file)
-                                            <div class="mt-1 text-xs text-gray-500">
-                                                File desain: {{ basename($item->design_file) }}
-                                            </div>
-                                        @endif
                                     </div>
                                 @empty
                                     <div>- {{ $order->product?->name ?? 'Pesanan Percetakan' }}</div>
@@ -108,10 +103,21 @@
                             </td>
                             <td class="px-4 py-3 text-gray-800">
                                 @php
-                                    $designFile = $order->files->firstWhere('notes', 'Upload saat create order')?->file_name
+                                    $designFileFromItems = $order->items
+                                        ->pluck('order_name')
+                                        ->filter(fn ($name) => filled($name))
+                                        ->values();
+                                    $designFileFallback = $order->files->firstWhere('notes', 'Upload saat create order')?->file_name
                                         ?? $order->files->first()?->file_name;
                                 @endphp
-                                {{ $designFile ?: '-' }}
+
+                                @if($designFileFromItems->isNotEmpty())
+                                    @foreach($designFileFromItems as $designFileName)
+                                        <div class="mb-1">- {{ $designFileName }}</div>
+                                    @endforeach
+                                @else
+                                    {{ $designFileFallback ?: '-' }}
+                                @endif
                             </td>
                             <td class="px-4 py-3">
                                 @php($deadline = $order->deadline)
