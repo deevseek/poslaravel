@@ -107,6 +107,30 @@
                 </div>
 
                 <div>
+                    <p class="block text-sm font-medium text-gray-700">Zona Waktu Toko</p>
+                    @php
+                        $selectedTimezone = old(App\Models\Setting::STORE_TIMEZONE, $settings[App\Models\Setting::STORE_TIMEZONE] ?? 'Asia/Jakarta');
+                        $timezoneOptions = [
+                            'Asia/Jakarta' => 'WIB (UTC+7)',
+                            'Asia/Makassar' => 'WITA (UTC+8)',
+                            'Asia/Jayapura' => 'WIT (UTC+9)',
+                        ];
+                    @endphp
+                    <div class="mt-2 grid gap-2 sm:grid-cols-3">
+                        @foreach ($timezoneOptions as $timezoneValue => $timezoneLabel)
+                            <label class="cursor-pointer rounded-lg border px-4 py-3 text-sm font-medium transition {{ $selectedTimezone === $timezoneValue ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:border-blue-300' }}">
+                                <input type="radio" name="{{ App\Models\Setting::STORE_TIMEZONE }}" value="{{ $timezoneValue }}" class="sr-only" {{ $selectedTimezone === $timezoneValue ? 'checked' : '' }}>
+                                {{ $timezoneLabel }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Pilih zona waktu lokal toko: WIB, WITA, atau WIT.</p>
+                    @error(App\Models\Setting::STORE_TIMEZONE)
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
                     <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::GOOGLE_REVIEW_URL }}">URL Google Review</label>
                     <input type="url" id="{{ App\Models\Setting::GOOGLE_REVIEW_URL }}"
                         name="{{ App\Models\Setting::GOOGLE_REVIEW_URL }}"

@@ -14,6 +14,7 @@ class Setting extends Model
     public const STORE_PHONE = 'store_phone';
     public const STORE_EMAIL = 'store_email';
     public const STORE_HOURS = 'store_hours';
+    public const STORE_TIMEZONE = 'store_timezone';
     public const TRANSACTION_PREFIX = 'transaction_prefix';
     public const TRANSACTION_PADDING = 'transaction_padding';
     public const SERVICE_TRANSACTION_PREFIX = 'service_transaction_prefix';
