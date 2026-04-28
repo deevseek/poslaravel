@@ -11,6 +11,7 @@ use App\Models\LeaveRequest;
 use App\Models\Payroll;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\Setting;
 use App\Models\Service;
 use App\Models\StockMovement;
 use App\Models\Supplier;
@@ -42,6 +43,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $storeTimezone = Setting::getValue(Setting::STORE_TIMEZONE, config('app.timezone'));
+
+        if (is_string($storeTimezone) && in_array($storeTimezone, ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'], true)) {
+            config(['app.timezone' => $storeTimezone]);
+            date_default_timezone_set($storeTimezone);
+        }
+
         if (request()->isSecure() || request()->header('x-forwarded-proto') === 'https') {
             URL::forceScheme('https');
         }

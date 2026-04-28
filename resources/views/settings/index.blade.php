@@ -116,10 +116,19 @@
                             'Asia/Jayapura' => 'WIT (UTC+9)',
                         ];
                     @endphp
-                    <div class="mt-2 grid gap-2 sm:grid-cols-3">
+                    <div class="mt-2 grid gap-2 sm:grid-cols-3" id="timezone-toggle-group">
                         @foreach ($timezoneOptions as $timezoneValue => $timezoneLabel)
-                            <label class="cursor-pointer rounded-lg border px-4 py-3 text-sm font-medium transition {{ $selectedTimezone === $timezoneValue ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:border-blue-300' }}">
-                                <input type="radio" name="{{ App\Models\Setting::STORE_TIMEZONE }}" value="{{ $timezoneValue }}" class="sr-only" {{ $selectedTimezone === $timezoneValue ? 'checked' : '' }}>
+                            <label
+                                class="timezone-toggle-item cursor-pointer rounded-lg border px-4 py-3 text-sm font-medium transition {{ $selectedTimezone === $timezoneValue ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700 hover:border-blue-300' }}"
+                                data-active="{{ $selectedTimezone === $timezoneValue ? 'true' : 'false' }}"
+                            >
+                                <input
+                                    type="radio"
+                                    name="{{ App\Models\Setting::STORE_TIMEZONE }}"
+                                    value="{{ $timezoneValue }}"
+                                    class="sr-only timezone-toggle-input"
+                                    {{ $selectedTimezone === $timezoneValue ? 'checked' : '' }}
+                                >
                                 {{ $timezoneLabel }}
                             </label>
                         @endforeach
@@ -229,4 +238,42 @@
             </form>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const group = document.getElementById('timezone-toggle-group');
+
+            if (!group) {
+                return;
+            }
+
+            const labels = Array.from(group.querySelectorAll('.timezone-toggle-item'));
+
+            const activate = (selectedInput) => {
+                labels.forEach((label) => {
+                    const input = label.querySelector('.timezone-toggle-input');
+                    const isActive = input === selectedInput;
+
+                    label.dataset.active = isActive ? 'true' : 'false';
+                    label.classList.toggle('border-blue-500', isActive);
+                    label.classList.toggle('bg-blue-50', isActive);
+                    label.classList.toggle('text-blue-700', isActive);
+                    label.classList.toggle('border-gray-300', !isActive);
+                    label.classList.toggle('text-gray-700', !isActive);
+                    label.classList.toggle('hover:border-blue-300', !isActive);
+                });
+            };
+
+            labels.forEach((label) => {
+                const input = label.querySelector('.timezone-toggle-input');
+
+                label.addEventListener('click', () => activate(input));
+                input.addEventListener('change', () => activate(input));
+
+                if (input.checked) {
+                    activate(input);
+                }
+            });
+        });
+    </script>
 </x-app-layout>
