@@ -13,6 +13,7 @@
 
             @include('printing.master.partials.product-form-fields', [
                 'product' => null,
+                'categories' => $categories,
                 'formIdPrefix' => 'create',
                 'submitText' => 'Simpan Produk',
                 'method' => 'POST',

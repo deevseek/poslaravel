@@ -102,7 +102,12 @@
     <div class="space-y-4 lg:col-span-5">
         <div>
             <label class="mb-1 block text-sm font-semibold text-gray-700">Kategori <span class="text-red-500">*</span></label>
-            <input name="category" value="{{ $oldKey('category') }}" required placeholder="Digital Printing" class="w-full rounded-lg border-gray-300 text-sm">
+            <select name="category" required class="w-full rounded-lg border-gray-300 text-sm">
+                <option value="">Pilih kategori</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->name }}" @selected($oldKey('category') === $category->name)>{{ $category->name }}</option>
+                @endforeach
+            </select>
         </div>
 
         <div>
