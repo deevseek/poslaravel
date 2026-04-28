@@ -1148,6 +1148,7 @@ class PrintingModuleController extends Controller
     {
         $order->load([
             'customer',
+            'items.category',
             'items.product',
             'items.material',
             'items.size',
@@ -1169,6 +1170,7 @@ class PrintingModuleController extends Controller
     {
         $order->load([
             'customer',
+            'items.category',
             'items.product',
             'items.material',
             'items.size',

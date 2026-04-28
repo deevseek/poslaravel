@@ -88,12 +88,26 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     $items = $order->items;
     $totalQty = (float) $order->items->sum('qty');
     $formattedTotalQty = rtrim(rtrim(number_format($totalQty, 2, '.', ''), '0'), '.');
-    $mainItemP = $mainItem?->dimension_p ? rtrim(rtrim(number_format((float) $mainItem->dimension_p, 2, '.', ''), '0'), '.') : null;
-    $mainItemL = $mainItem?->dimension_l ? rtrim(rtrim(number_format((float) $mainItem->dimension_l, 2, '.', ''), '0'), '.') : null;
-    $mainItemUkuran = strtoupper(
-        $mainItem?->ukuran_text
-            ?: (($mainItemP && $mainItemL) ? ($mainItemP . ' x ' . $mainItemL . ' m') : ($mainItem?->size?->name ?? '-'))
-    );
+    $formatQty = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    $itemSpecs = function ($item) {
+        $dimension = null;
+        if ((float) ($item?->dimension_p ?? 0) > 0 && (float) ($item?->dimension_l ?? 0) > 0) {
+            $p = rtrim(rtrim(number_format((float) $item->dimension_p, 2, '.', ''), '0'), '.');
+            $l = rtrim(rtrim(number_format((float) $item->dimension_l, 2, '.', ''), '0'), '.');
+            $dimension = $p . ' x ' . $l . ' m';
+        }
+
+        return trim(implode(' / ', array_filter([
+            $item?->category?->name,
+            $item?->material?->name,
+            $item?->ukuran_text,
+            $dimension,
+            $item?->size?->name,
+            $item?->finishing?->name,
+        ], fn ($value) => filled($value))));
+    };
+
+    $mainItemUkuran = strtoupper($itemSpecs($mainItem) ?: '-');
 @endphp
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
@@ -155,14 +169,34 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <tr><td>Ukuran</td><td>: {{ $mainItemUkuran }}</td></tr>
                         <tr><td>Finishing</td><td>: {{ strtoupper($mainItem?->finishing?->name ?? '-') }}</td></tr>
                         <tr><td>Qty Total</td><td>: {{ $formattedTotalQty }}</td></tr>
+                        <tr><td>Item</td><td>: {{ $items->count() }} BARIS</td></tr>
                         <tr><td>Deadline</td><td>: {{ $deadline?->format('d/m/Y') ?? '-' }}</td></tr>
+                        <tr><td>Status Produksi</td><td>: {{ strtoupper(str_replace('_', ' ', (string) $order->production_status)) }}</td></tr>
+                        <tr><td>Status Bayar</td><td>: {{ strtoupper(str_replace('_', ' ', (string) $order->payment_status)) }}</td></tr>
                         <tr><td>Uang Muka</td><td>: Rp {{ number_format($order->dp_amount ?? 0, 0, ',', '.') }}</td></tr>
+                        <tr><td>Sudah Bayar</td><td>: Rp {{ number_format($order->paid_amount ?? 0, 0, ',', '.') }}</td></tr>
+                        <tr><td>Sisa</td><td>: Rp {{ number_format($order->remaining_amount ?? 0, 0, ',', '.') }}</td></tr>
                         <tr><td>Total</td><td>: Rp {{ number_format($order->total ?? 0, 0, ',', '.') }}</td></tr>
                     </table>
                 </td>
                 <td width="45%" style="padding-left: 10px;">
+                    <div style="font-size: 10pt; margin-bottom: 4px;">Ringkasan Item:</div>
+                    <div style="font-size: 8.5pt; margin-bottom: 8px; min-height: 42px;">
+                        @foreach($items as $index => $item)
+                            @php($specText = $itemSpecs($item))
+                            <div style="margin-bottom: 4px;">
+                                {{ $index + 1 }}. {{ strtoupper($item->order_name ?: ($item->product?->name ?? 'ITEM')) }} ({{ $formatQty($item->qty) }})
+                                @if($specText !== '')
+                                    <div>↳ {{ strtoupper($specText) }}</div>
+                                @endif
+                                @if(filled($item->priority))
+                                    <div>↳ PRIORITAS {{ strtoupper((string) $item->priority) }}</div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                     <div style="font-size: 10pt; margin-bottom: 4px;">Catatan Pesanan:</div>
-                    <div style="font-size: 9pt; margin-bottom: 8px; min-height: 42px;">
+                    <div style="font-size: 9pt; min-height: 42px;">
                         @php
                             $notes = $items
                                 ->pluck('notes')
@@ -241,21 +275,39 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             </colgroup>
             <tr><td>TGL</td><td>:</td><td>{{ $orderDate?->format('d/m/y H:i') }}</td></tr>
             <tr><td>CUST</td><td>:</td><td>{{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
-            <tr><td>ITEM</td><td>:</td><td>{{ strtoupper($mainItem?->order_name ?: ($mainItem?->product?->name ?? $order->product?->name ?? '-')) }}</td></tr>
+            <tr><td>ITEM</td><td>:</td><td>{{ $items->count() }} BARIS</td></tr>
             <tr><td>QTY</td><td>:</td><td>{{ $formattedTotalQty }}</td></tr>
-            <tr><td>UKURAN</td><td>:</td><td>{{ $mainItemUkuran }}</td></tr>
             <tr><td>DEADLINE</td><td>:</td><td>{{ $deadline?->format('d/m/y') ?? '-' }}</td></tr>
+            <tr><td>STATUS</td><td>:</td><td>{{ strtoupper(str_replace('_', ' ', (string) $order->payment_status)) }}</td></tr>
             <tr><td>DP</td><td>:</td><td>Rp {{ number_format($order->dp_amount ?? 0,0,',','.') }}</td></tr>
+            <tr><td>BAYAR</td><td>:</td><td>Rp {{ number_format($order->paid_amount ?? 0,0,',','.') }}</td></tr>
+            <tr><td>SISA</td><td>:</td><td>Rp {{ number_format($order->remaining_amount ?? 0,0,',','.') }}</td></tr>
             <tr><td>TOTAL</td><td>:</td><td>Rp {{ number_format($order->total ?? 0,0,',','.') }}</td></tr>
         </table>
 
-        @if($mainItem?->notes || $order->additional_notes)
+        <div style="font-size: 8pt; margin-top: 6px;">
+            @foreach($items as $index => $item)
+                @php($specText = $itemSpecs($item))
+                <div style="margin-bottom: 4px;">
+                    {{ $index + 1 }}. {{ strtoupper($item->order_name ?: ($item->product?->name ?? 'ITEM')) }} ({{ $formatQty($item->qty) }})
+                    @if($specText !== '')
+                        <div>- {{ strtoupper($specText) }}</div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+
+        @php($itemNotes = $items->pluck('notes')->filter()->values())
+        @if($itemNotes->isNotEmpty() || $order->additional_notes || $order->notes)
             <div style="font-size: 8pt; margin-top: 6px;">
-                @if($mainItem?->notes)
-                    <div>NOTE ITEM: {{ strtoupper($mainItem->notes) }}</div>
-                @endif
+                @foreach($itemNotes as $index => $itemNote)
+                    <div>NOTE ITEM {{ $index + 1 }}: {{ strtoupper((string) $itemNote) }}</div>
+                @endforeach
                 @if($order->additional_notes)
                     <div>NOTE TAMBAHAN: {{ strtoupper($order->additional_notes) }}</div>
+                @endif
+                @if($order->notes)
+                    <div>NOTE ORDER: {{ strtoupper($order->notes) }}</div>
                 @endif
             </div>
         @endif

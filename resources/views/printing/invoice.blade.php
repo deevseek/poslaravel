@@ -79,13 +79,32 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
 @php
     $orderDate = $order->order_date ? \Illuminate\Support\Carbon::parse($order->order_date) : $order->created_at;
+    $deadline = $order->deadline ? \Illuminate\Support\Carbon::parse($order->deadline) : null;
     $paymentStatus = strtoupper(str_replace('_', ' ', (string) ($order->payment_status ?? '-')));
+    $productionStatus = strtoupper(str_replace('_', ' ', (string) ($order->production_status ?? '-')));
+    $deliveryStatus = strtoupper(str_replace('_', ' ', (string) ($order->delivery_status ?? '-')));
     $mainItem = $order->items->first();
-    $mainSpecs = trim(implode(' / ', array_filter([
-        $mainItem?->material?->name,
-        $mainItem?->size?->name,
-        $mainItem?->finishing?->name,
-    ], fn ($value) => filled($value))));
+    $formatQty = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    $itemSpecs = function ($item) {
+        $dimension = null;
+        if ((float) ($item?->dimension_p ?? 0) > 0 && (float) ($item?->dimension_l ?? 0) > 0) {
+            $p = rtrim(rtrim(number_format((float) $item->dimension_p, 2, '.', ''), '0'), '.');
+            $l = rtrim(rtrim(number_format((float) $item->dimension_l, 2, '.', ''), '0'), '.');
+            $dimension = $p . ' x ' . $l . ' m';
+        }
+
+        return trim(implode(' / ', array_filter([
+            $item?->category?->name,
+            $item?->material?->name,
+            $item?->ukuran_text,
+            $dimension,
+            $item?->size?->name,
+            $item?->finishing?->name,
+        ], fn ($value) => filled($value))));
+    };
+
+    $mainSpecs = $itemSpecs($mainItem);
+    $taxAmount = round(max((float) $order->subtotal + (float) $order->shipping_cost + (float) $order->design_cost + (float) $order->extra_cost + (float) $order->revision_cost - (float) $order->discount, 0) * ((float) $order->tax / 100), 2);
 @endphp
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
@@ -132,6 +151,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <table style="width: 100%; font-size: 10pt;">
                         <tr><td class="text-right">No:</td><td class="text-right">{{ $order->code ?? $order->order_number }}</td></tr>
                         <tr><td class="text-right">Tgl:</td><td class="text-right">{{ $orderDate?->format('d/m/Y H:i') }}</td></tr>
+                        <tr><td class="text-right">Deadline:</td><td class="text-right">{{ $deadline?->format('d/m/Y') ?? '-' }}</td></tr>
                         <tr><td class="text-right">Cust:</td><td class="text-right">{{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
                         <tr><td class="text-right">Status:</td><td class="text-right">{{ $paymentStatus ?: '-' }}</td></tr>
                     </table>
@@ -156,16 +176,16 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <tr>
                         <td class="text-center">{{ rtrim(rtrim(number_format((float) $item->qty, 2, '.', ''), '0'), '.') }}</td>
                         <td>
-                            {{ strtoupper($item->product?->name ?? 'Layanan Percetakan') }}
-                            @php
-                                $itemSpecs = trim(implode(' / ', array_filter([
-                                    $item->material?->name,
-                                    $item->size?->name,
-                                    $item->finishing?->name,
-                                ], fn ($value) => filled($value))));
-                            @endphp
-                            @if($itemSpecs !== '')
-                                <div style="font-size: 8pt;">{{ strtoupper($itemSpecs) }}</div>
+                            {{ strtoupper($item->order_name ?: ($item->product?->name ?? 'Layanan Percetakan')) }}
+                            @php($specText = $itemSpecs($item))
+                            @if($specText !== '')
+                                <div style="font-size: 8pt;">{{ strtoupper($specText) }}</div>
+                            @endif
+                            @if(filled($item->priority))
+                                <div style="font-size: 8pt;">PRIORITAS: {{ strtoupper((string) $item->priority) }}</div>
+                            @endif
+                            @if(filled($item->notes))
+                                <div style="font-size: 8pt;">NOTE: {{ strtoupper((string) $item->notes) }}</div>
                             @endif
                         </td>
                         <td class="text-right">Rp {{ number_format((float) $item->price, 0, ',', '.') }}</td>
@@ -184,7 +204,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <tr><td style="font-size: 9pt;">LAYANAN: {{ strtoupper($mainItem?->product?->name ?? '-') }}</td></tr>
                         <tr><td style="font-size: 9pt;">SPESIFIKASI: {{ strtoupper($mainSpecs !== '' ? $mainSpecs : '-') }}</td></tr>
                         <tr><td style="font-size: 9pt;">TOTAL ITEM: {{ $order->items->count() }}</td></tr>
-                        <tr><td style="font-size: 9pt;">STATUS PRODUKSI: {{ strtoupper((string) $order->production_status) }}</td></tr>
+                        <tr><td style="font-size: 9pt;">STATUS PRODUKSI: {{ $productionStatus }}</td></tr>
+                        <tr><td style="font-size: 9pt;">STATUS PENYERAHAN: {{ $deliveryStatus }}</td></tr>
                     </table>
                 </td>
                 <td width="50%" style="padding-left: 5px; vertical-align: top;">
@@ -197,6 +218,36 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                             <tr>
                                 <td style="text-align: left;">DISKON:</td>
                                 <td class="text-right">-Rp {{ number_format((float) $order->discount, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        @if((float) $order->shipping_cost > 0)
+                            <tr>
+                                <td style="text-align: left;">ONGKIR:</td>
+                                <td class="text-right">Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        @if((float) $order->design_cost > 0)
+                            <tr>
+                                <td style="text-align: left;">BIAYA DESAIN:</td>
+                                <td class="text-right">Rp {{ number_format((float) $order->design_cost, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        @if((float) $order->extra_cost > 0)
+                            <tr>
+                                <td style="text-align: left;">BIAYA TAMBAHAN:</td>
+                                <td class="text-right">Rp {{ number_format((float) $order->extra_cost, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        @if((float) $order->revision_cost > 0)
+                            <tr>
+                                <td style="text-align: left;">BIAYA REVISI:</td>
+                                <td class="text-right">Rp {{ number_format((float) $order->revision_cost, 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
+                        @if((float) $order->tax > 0)
+                            <tr>
+                                <td style="text-align: left;">PAJAK ({{ rtrim(rtrim(number_format((float) $order->tax, 2, '.', ''), '0'), '.') }}%):</td>
+                                <td class="text-right">Rp {{ number_format((float) $taxAmount, 0, ',', '.') }}</td>
                             </tr>
                         @endif
                         <tr>
@@ -277,6 +328,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <table class="layout-table" style="font-size: 9pt; margin-bottom: 10px;">
             <tr><td width="30%">TGL</td><td width="5%">:</td><td>{{ $orderDate?->format('d/m/y H:i') }}</td></tr>
+            <tr><td>DEADLINE</td><td>:</td><td>{{ $deadline?->format('d/m/y') ?? '-' }}</td></tr>
             <tr><td>CUST</td><td>:</td><td>{{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
             <tr><td>STATUS</td><td>:</td><td>{{ $paymentStatus ?: '-' }}</td></tr>
         </table>
@@ -286,16 +338,33 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         @foreach ($order->items as $item)
             <div style="margin-bottom: 8px;">
                 <div style="display: flex; justify-content: space-between; font-size: 9pt; margin-bottom: 2px;">
-                    <span style="font-weight: bold;">{{ rtrim(rtrim(number_format((float) $item->qty, 2, '.', ''), '0'), '.') }}x</span>
+                    <span style="font-weight: bold;">{{ $formatQty($item->qty) }}x</span>
                     <span style="text-align: right;">Rp {{ number_format((float) $item->subtotal, 0, ',', '.') }}</span>
                 </div>
-                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->product?->name ?? 'LAYANAN PERCETAKAN') }}</div>
+                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->order_name ?: ($item->product?->name ?? 'LAYANAN PERCETAKAN')) }}</div>
+                @php($specText = $itemSpecs($item))
+                @if($specText !== '')
+                    <div style="font-size: 8pt;">{{ strtoupper($specText) }}</div>
+                @endif
+                @if(filled($item->priority))
+                    <div style="font-size: 8pt;">PRIORITAS: {{ strtoupper((string) $item->priority) }}</div>
+                @endif
             </div>
         @endforeach
 
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
         <table class="layout-table" style="font-size: 9pt;">
+            <tr><td>SUBTOTAL</td><td class="text-right">Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</td></tr>
+            @if((float) $order->discount > 0)
+                <tr><td>DISKON</td><td class="text-right">-Rp {{ number_format((float) $order->discount, 0, ',', '.') }}</td></tr>
+            @endif
+            @if((float) $order->shipping_cost > 0)
+                <tr><td>ONGKIR</td><td class="text-right">Rp {{ number_format((float) $order->shipping_cost, 0, ',', '.') }}</td></tr>
+            @endif
+            @if((float) $order->tax > 0)
+                <tr><td>PAJAK</td><td class="text-right">Rp {{ number_format((float) $taxAmount, 0, ',', '.') }}</td></tr>
+            @endif
             <tr><td>TOTAL</td><td class="text-right">Rp {{ number_format((float) $order->total, 0, ',', '.') }}</td></tr>
             @if((float) $order->dp_amount > 0)
                 <tr><td>DP/UANG MUKA</td><td class="text-right">Rp {{ number_format((float) $order->dp_amount, 0, ',', '.') }}</td></tr>
