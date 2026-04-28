@@ -30,7 +30,16 @@ class FinancialReportService
             ->where('category', 'Penjualan')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalIncome = $omsetPos + $omsetService;
+        $manualIncome = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where(function ($query) {
+                $query->where('category', '!=', 'Penjualan')
+                    ->orWhereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service']);
+            })
+            ->sum('nominal');
+        $totalIncome = $omsetPos + $omsetService + $manualIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -109,6 +118,7 @@ class FinancialReportService
             'finances' => $finances,
             'omsetPos' => $omsetPos,
             'omsetService' => $omsetService,
+            'manualIncome' => $manualIncome,
             'totalIncome' => $totalIncome,
             'hppPos' => $hppPos,
             'hppService' => $hppService,

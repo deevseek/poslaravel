@@ -87,6 +87,15 @@ class FinanceController extends BaseApiResourceController
             ->where('category', 'Penjualan')
             ->where('source', 'service')
             ->sum('nominal');
+        $manualIncome = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where(function ($query) {
+                $query->where('category', '!=', 'Penjualan')
+                    ->orWhereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service']);
+            })
+            ->sum('nominal');
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -142,14 +151,15 @@ class FinanceController extends BaseApiResourceController
             'summary' => [
                 'pos_income' => $omsetPos,
                 'service_income' => $omsetService,
-                'total_income' => $omsetPos + $omsetService,
+                'manual_income' => $manualIncome,
+                'total_income' => $omsetPos + $omsetService + $manualIncome,
                 'pos_hpp' => $hppPos,
                 'service_hpp' => $hppService,
                 'warranty_hpp' => $hppWarranty,
                 'total_hpp' => $totalHpp,
                 'operational_expense' => $operationalExpense,
-                'gross_profit' => ($omsetPos + $omsetService) - $totalHpp,
-                'net_profit' => (($omsetPos + $omsetService) - $totalHpp) - $operationalExpense,
+                'gross_profit' => (($omsetPos + $omsetService + $manualIncome) - $totalHpp),
+                'net_profit' => ((($omsetPos + $omsetService + $manualIncome) - $totalHpp) - $operationalExpense),
                 'today_income' => Finance::withoutProductAssets()
                     ->whereDate('recorded_at', $today)
                     ->where('type', 'income')

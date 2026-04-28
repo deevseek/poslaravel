@@ -109,7 +109,17 @@ class FinanceController extends Controller
             ->where('source', 'service')
             ->sum('nominal');
 
-        $totalIncome = $omsetPos + $omsetService;
+        $manualIncome = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where(function ($query) {
+                $query->where('category', '!=', 'Penjualan')
+                    ->orWhereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service']);
+            })
+            ->sum('nominal');
+
+        $totalIncome = $omsetPos + $omsetService + $manualIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -153,7 +163,7 @@ class FinanceController extends Controller
         $businessExpense = $totalHpp + $operationalExpense;
         $stockFormationExpense = $purchaseExpense;
 
-        $grossProfit = ($omsetPos + $omsetService) - $totalHpp;
+        $grossProfit = $totalIncome - $totalHpp;
         $netProfit = $grossProfit - $operationalExpense;
 
         $today = now()->toDateString();
@@ -196,6 +206,7 @@ class FinanceController extends Controller
             'serviceIncome' => $omsetService,
             'omset_pos' => $omsetPos,
             'omset_service' => $omsetService,
+            'manual_income' => $manualIncome,
             'total_income' => $totalIncome,
             'posHpp' => $hppPos,
             'serviceHpp' => $hppService,
@@ -445,7 +456,16 @@ class FinanceController extends Controller
             ->where('category', 'Penjualan')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalIncome = $omsetPos + $omsetService;
+        $manualIncome = Finance::withoutProductAssets()
+            ->whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where(function ($query) {
+                $query->where('category', '!=', 'Penjualan')
+                    ->orWhereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service']);
+            })
+            ->sum('nominal');
+        $totalIncome = $omsetPos + $omsetService + $manualIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
