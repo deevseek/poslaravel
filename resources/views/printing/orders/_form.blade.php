@@ -1,7 +1,6 @@
 @php
     $order = $order ?? null;
     $isEdit = (bool) $order;
-    $firstItem = $order?->items->first();
 
     $categoryOptions = ($categories ?? collect())->values();
     $productMeta = $products->mapWithKeys(fn ($product) => [
@@ -11,18 +10,59 @@
             'minimum_order' => (float) ($product->minimum_order ?? 0),
             'unit' => $product->unit ?? 'pcs',
             'base_price' => (float) ($product->base_price ?? 0),
+            'category' => strtolower(trim((string) ($product->category ?? ''))),
         ],
     ]);
 
-    $selectedProductId = old('items.0.product_id', $firstItem?->product_id);
-    $selectedProduct = $selectedProductId ? $products->firstWhere('id', (int) $selectedProductId) : null;
-    $isPxlMode = strtolower((string) ($selectedProduct?->price_calculation_mode ?? 'qty')) === 'pxl';
     $priorityOptions = [
         'normal' => 'Normal',
         'cepat' => 'Cepat',
         'urgent' => 'Urgent',
         'vip' => 'VIP',
     ];
+
+    $oldItems = old('items');
+    $formItems = collect();
+
+    if (is_array($oldItems) && count($oldItems) > 0) {
+        $formItems = collect($oldItems);
+    } elseif ($order && $order->relationLoaded('items') && $order->items->isNotEmpty()) {
+        $formItems = $order->items->map(fn ($item) => [
+            'category_id' => $item->category_id,
+            'product_id' => $item->product_id,
+            'qty' => $item->qty,
+            'print_count' => 1,
+            'price' => $item->price,
+            'material_id' => $item->material_id,
+            'finishing_id' => $item->finishing_id,
+            'priority' => $item->priority ?? 'normal',
+            'size_id' => $item->size_id,
+            'ukuran_text' => $item->ukuran_text,
+            'order_name' => $item->order_name,
+            'dimension_p' => $item->dimension_p,
+            'dimension_l' => $item->dimension_l,
+            'notes' => $item->notes,
+        ]);
+    }
+
+    if ($formItems->isEmpty()) {
+        $formItems = collect([[
+            'category_id' => null,
+            'product_id' => null,
+            'qty' => 1,
+            'print_count' => 1,
+            'price' => 0,
+            'material_id' => null,
+            'finishing_id' => null,
+            'priority' => 'normal',
+            'size_id' => null,
+            'ukuran_text' => null,
+            'order_name' => null,
+            'dimension_p' => null,
+            'dimension_l' => null,
+            'notes' => null,
+        ]]);
+    }
 @endphp
 
 @if ($errors->any())
@@ -88,109 +128,12 @@
 </div>
 
 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
-    <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-700">Item Pesanan</h2>
-
-    <div class="grid gap-4 md:grid-cols-2">
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Kategori</label>
-            <select id="order_category_id" name="items[0][category_id]" class="w-full rounded-lg border-gray-300 text-sm">
-                <option value="">Pilih kategori</option>
-                @foreach($categoryOptions as $category)
-                    <option value="{{ $category->id }}" @selected((string) old('items.0.category_id', $firstItem?->category_id) === (string) $category->id)>{{ $category->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Produk</label>
-            <select id="order_product_id" name="items[0][product_id]" class="w-full rounded-lg border-gray-300 text-sm" required>
-                <option value="">Pilih produk</option>
-                @foreach($products as $product)
-                    <option value="{{ $product->id }}" data-category="{{ $product->category }}" @selected((string) old('items.0.product_id', $firstItem?->product_id) === (string) $product->id)>{{ $product->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah</label>
-            <input id="order_qty" type="number" name="items[0][qty]" min="0.01" step="0.01" value="{{ old('items.0.qty', $firstItem?->qty ?? 1) }}" class="w-full rounded-lg border-gray-300 text-sm" required>
-            <p id="qty_helper" class="mt-1 text-xs text-gray-500">Min order: 1 pcs</p>
-        </div>
-
-        <div id="print_count_wrapper" class="{{ $isPxlMode ? '' : 'hidden' }}">
-            <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah Cetakan</label>
-            <input id="print_count" type="number" name="items[0][print_count]" min="1" step="1" value="{{ old('items.0.print_count', 1) }}" class="w-full rounded-lg border-gray-300 text-sm">
-            <p class="mt-1 text-xs text-gray-500">Dipakai untuk produk mode PXL (subtotal = qty PXL × harga satuan × jumlah cetakan).</p>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Harga Satuan</label>
-            <input type="number" name="items[0][price]" min="0" step="0.01" value="{{ old('items.0.price', $firstItem?->price ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm" required>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Bahan</label>
-            <select name="items[0][material_id]" class="w-full rounded-lg border-gray-300 text-sm">
-                <option value="">-</option>
-                @foreach($materials as $material)
-                    <option value="{{ $material->id }}" @selected((string) old('items.0.material_id', $firstItem?->material_id) === (string) $material->id)>{{ $material->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Finishing</label>
-            <select name="items[0][finishing_id]" class="w-full rounded-lg border-gray-300 text-sm">
-                <option value="">-</option>
-                @foreach($finishings as $finishing)
-                    <option value="{{ $finishing->id }}" @selected((string) old('items.0.finishing_id', $firstItem?->finishing_id) === (string) $finishing->id)>{{ $finishing->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Prioritas Cetak</label>
-            <select name="items[0][priority]" class="w-full rounded-lg border-gray-300 text-sm">
-                @foreach($priorityOptions as $priorityValue => $priorityLabel)
-                    <option value="{{ $priorityValue }}" @selected(old('items.0.priority', $firstItem?->priority ?? 'normal') === $priorityValue)>{{ $priorityLabel }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Ukuran Preset</label>
-            <select id="order_size_id" name="items[0][size_id]" class="w-full rounded-lg border-gray-300 text-sm">
-                <option value="">-</option>
-                @foreach($sizes as $size)
-                    <option value="{{ $size->id }}" @selected((string) old('items.0.size_id', $firstItem?->size_id) === (string) $size->id)>{{ $size->name }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Ukuran Custom</label>
-            <input id="order_ukuran_text" type="text" name="items[0][ukuran_text]" value="{{ old('items.0.ukuran_text', $firstItem?->ukuran_text) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: 40 x 60 cm">
-        </div>
-
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Nama File Desain</label>
-            <input type="text" name="items[0][order_name]" value="{{ old('items.0.order_name', $firstItem?->order_name) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: brosur-promosi-v3.cdr">
-        </div>
-
-        <div id="pxl_inputs" class="{{ $isPxlMode ? '' : 'hidden' }} md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-gray-700">Dimensi P x L (meter)</label>
-            <div class="grid gap-3 md:grid-cols-2">
-                <input id="dimension_p" type="number" min="0" step="0.01" name="items[0][dimension_p]" value="{{ old('items.0.dimension_p', $firstItem?->dimension_p) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Panjang">
-                <input id="dimension_l" type="number" min="0" step="0.01" name="items[0][dimension_l]" value="{{ old('items.0.dimension_l', $firstItem?->dimension_l) }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Lebar">
-            </div>
-            <p class="mt-1 text-xs text-gray-500">Untuk produk mode PXL, qty dihitung otomatis dari panjang × lebar.</p>
-        </div>
-
-        <div class="md:col-span-2">
-            <label class="mb-1 block text-sm font-medium text-gray-700">Catatan Item</label>
-            <textarea name="items[0][notes]" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('items.0.notes', $firstItem?->notes) }}</textarea>
-        </div>
+    <div class="mb-4 flex items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-700">Item Pesanan</h2>
+        <button type="button" id="add_item_btn" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">+ Tambah Item Produk</button>
     </div>
+
+    <div id="item_rows" class="space-y-4"></div>
 </div>
 
 @if (! $isEdit)
@@ -207,35 +150,146 @@
         const productMeta = @json($productMeta);
         const categories = @json($categoryOptions->pluck('name', 'id'));
         const shouldAutoPrice = @json(! $isEdit);
+        const priorityOptions = @json($priorityOptions);
+        const initialItems = @json($formItems->values());
+        const materials = @json($materials->map(fn ($material) => ['id' => $material->id, 'name' => $material->name])->values());
+        const finishings = @json($finishings->map(fn ($finishing) => ['id' => $finishing->id, 'name' => $finishing->name])->values());
+        const sizes = @json($sizes->map(fn ($size) => ['id' => $size->id, 'name' => $size->name])->values());
+        const products = @json($products->map(fn ($product) => ['id' => $product->id, 'name' => $product->name, 'category' => $product->category])->values());
 
-        const categorySelect = document.getElementById('order_category_id');
-        const productSelect = document.getElementById('order_product_id');
-        const qtyInput = document.getElementById('order_qty');
-        const priceInput = document.querySelector('input[name="items[0][price]"]');
+        const container = document.getElementById('item_rows');
+        const addButton = document.getElementById('add_item_btn');
         const discountInput = document.querySelector('input[name="discount"]');
         const shippingInput = document.querySelector('input[name="shipping_cost"]');
         const dpInput = document.getElementById('dp_amount');
         const estimatedTotal = document.getElementById('estimated_total');
         const estimatedRemaining = document.getElementById('estimated_remaining');
-        const helper = document.getElementById('qty_helper');
-        const pxlInputs = document.getElementById('pxl_inputs');
-        const dimensionP = document.getElementById('dimension_p');
-        const dimensionL = document.getElementById('dimension_l');
-        const ukuranText = document.getElementById('order_ukuran_text');
-        const sizeSelect = document.getElementById('order_size_id');
-        const printCountWrapper = document.getElementById('print_count_wrapper');
-        const printCountInput = document.getElementById('print_count');
 
-        if (!categorySelect || !productSelect || !qtyInput) return;
+        if (!container || !addButton) return;
 
         const normalize = (v) => String(v ?? '').trim().toLowerCase();
         const toNumber = (value) => {
             const parsed = Number(value);
             return Number.isFinite(parsed) ? parsed : 0;
         };
+
         const formatIdr = (value) => `Rp ${Math.max(value, 0).toLocaleString('id-ID')}`;
 
-        const syncProductByCategory = () => {
+        const buildOptions = (list, selected, placeholder = '-', includeEmpty = true) => {
+            const options = includeEmpty ? `<option value="">${placeholder}</option>` : '';
+            return options + list.map((item) => `<option value="${item.id}" ${String(selected ?? '') === String(item.id) ? 'selected' : ''}>${item.name}</option>`).join('');
+        };
+
+        const buildPriorityOptions = (selected) => Object.entries(priorityOptions)
+            .map(([value, label]) => `<option value="${value}" ${String(selected ?? 'normal') === value ? 'selected' : ''}>${label}</option>`)
+            .join('');
+
+        const renderItem = (item = {}, index = 0) => {
+            const selectedProductMeta = productMeta[item.product_id] ?? null;
+            const isPxl = normalize(selectedProductMeta?.mode || 'qty') === 'pxl';
+            const modeClass = isPxl ? '' : 'hidden';
+
+            const card = document.createElement('div');
+            card.className = 'rounded-xl border border-gray-200 bg-white p-4';
+            card.dataset.index = index;
+
+            card.innerHTML = `
+                <div class="mb-3 flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-gray-700">Produk #${index + 1}</h3>
+                    <button type="button" class="remove-item rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus</button>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Kategori</label>
+                        <select data-field="category_id" class="w-full rounded-lg border-gray-300 text-sm">${buildOptions(Object.entries(categories).map(([id, name]) => ({ id, name })), item.category_id, 'Pilih kategori')}</select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Produk</label>
+                        <select data-field="product_id" class="w-full rounded-lg border-gray-300 text-sm" required>
+                            <option value="">Pilih produk</option>
+                            ${products.map((product) => `<option value="${product.id}" data-category="${product.category ?? ''}" ${String(item.product_id ?? '') === String(product.id) ? 'selected' : ''}>${product.name}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah</label>
+                        <input data-field="qty" type="number" min="0.01" step="0.01" value="${item.qty ?? 1}" class="w-full rounded-lg border-gray-300 text-sm" required>
+                        <p data-helper class="mt-1 text-xs text-gray-500">Min order: 1 pcs</p>
+                    </div>
+                    <div data-print-wrapper class="${modeClass}">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah Cetakan</label>
+                        <input data-field="print_count" type="number" min="1" step="1" value="${item.print_count ?? 1}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Harga Satuan</label>
+                        <input data-field="price" type="number" min="0" step="0.01" value="${item.price ?? 0}" class="w-full rounded-lg border-gray-300 text-sm" required>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Bahan</label>
+                        <select data-field="material_id" class="w-full rounded-lg border-gray-300 text-sm">${buildOptions(materials, item.material_id)}</select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Finishing</label>
+                        <select data-field="finishing_id" class="w-full rounded-lg border-gray-300 text-sm">${buildOptions(finishings, item.finishing_id)}</select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Prioritas Cetak</label>
+                        <select data-field="priority" class="w-full rounded-lg border-gray-300 text-sm">${buildPriorityOptions(item.priority)}</select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Ukuran Preset</label>
+                        <select data-field="size_id" class="w-full rounded-lg border-gray-300 text-sm">${buildOptions(sizes, item.size_id)}</select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Ukuran Custom</label>
+                        <input data-field="ukuran_text" type="text" value="${item.ukuran_text ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: 40 x 60 cm">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Nama File Desain</label>
+                        <input data-field="order_name" type="text" value="${item.order_name ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: brosur-promosi-v3.cdr">
+                    </div>
+                    <div data-pxl-wrapper class="${modeClass} md:col-span-2">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Dimensi P x L (meter)</label>
+                        <div class="grid gap-3 md:grid-cols-2">
+                            <input data-field="dimension_p" type="number" min="0" step="0.01" value="${item.dimension_p ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Panjang">
+                            <input data-field="dimension_l" type="number" min="0" step="0.01" value="${item.dimension_l ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Lebar">
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Catatan Item</label>
+                        <textarea data-field="notes" rows="2" class="w-full rounded-lg border-gray-300 text-sm">${item.notes ?? ''}</textarea>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(card);
+            bindItemEvents(card);
+            renameInputNames();
+            syncCardMode(card, false);
+            syncPaymentSummary();
+        };
+
+        const renameInputNames = () => {
+            [...container.querySelectorAll('[data-index]')].forEach((card, index) => {
+                card.dataset.index = index;
+                const title = card.querySelector('h3');
+                if (title) title.textContent = `Produk #${index + 1}`;
+                card.querySelectorAll('[data-field]').forEach((input) => {
+                    input.name = `items[${index}][${input.dataset.field}]`;
+                });
+                const removeButton = card.querySelector('.remove-item');
+                if (removeButton) {
+                    removeButton.disabled = container.children.length === 1;
+                    removeButton.classList.toggle('opacity-50', container.children.length === 1);
+                    removeButton.classList.toggle('cursor-not-allowed', container.children.length === 1);
+                }
+            });
+        };
+
+        const syncProductByCategory = (card) => {
+            const categorySelect = card.querySelector('[data-field="category_id"]');
+            const productSelect = card.querySelector('[data-field="product_id"]');
+            if (!categorySelect || !productSelect) return;
+
             const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
             const allowed = [];
 
@@ -252,7 +306,21 @@
             }
         };
 
-        const applyMode = () => {
+        const syncCardMode = (card, autoPrice = true) => {
+            const productSelect = card.querySelector('[data-field="product_id"]');
+            const qtyInput = card.querySelector('[data-field="qty"]');
+            const helper = card.querySelector('[data-helper]');
+            const pxlWrapper = card.querySelector('[data-pxl-wrapper]');
+            const printWrapper = card.querySelector('[data-print-wrapper]');
+            const priceInput = card.querySelector('[data-field="price"]');
+            const sizeSelect = card.querySelector('[data-field="size_id"]');
+            const dimP = card.querySelector('[data-field="dimension_p"]');
+            const dimL = card.querySelector('[data-field="dimension_l"]');
+            const printCountInput = card.querySelector('[data-field="print_count"]');
+            const ukuranTextInput = card.querySelector('[data-field="ukuran_text"]');
+
+            if (!productSelect || !qtyInput) return;
+
             const meta = productMeta[productSelect.value] ?? null;
             const mode = normalize(meta?.mode || 'qty');
             const isPxl = mode === 'pxl';
@@ -265,43 +333,46 @@
             qtyInput.readOnly = isPxl;
             if (helper) helper.textContent = isPxl ? 'Qty otomatis dari P x L.' : `Min order: ${min} ${unit}`;
 
-            pxlInputs?.classList.toggle('hidden', !isPxl);
-            printCountWrapper?.classList.toggle('hidden', !isPxl);
+            pxlWrapper?.classList.toggle('hidden', !isPxl);
+            printWrapper?.classList.toggle('hidden', !isPxl);
             if (sizeSelect) sizeSelect.disabled = isPxl;
-            if (ukuranText) ukuranText.readOnly = false;
 
             if (!isPxl) {
-                if (dimensionP) dimensionP.value = '';
-                if (dimensionL) dimensionL.value = '';
-                if (printCountInput) printCountInput.value = '1';
+                if (printCountInput && !printCountInput.value) printCountInput.value = '1';
+                if (dimP) dimP.value = '';
+                if (dimL) dimL.value = '';
             }
 
-            if (shouldAutoPrice && priceInput && meta) {
+            if (shouldAutoPrice && autoPrice && priceInput && meta) {
                 priceInput.value = Number(meta.base_price || 0);
             }
-        };
 
-        const syncQtyFromDimension = () => {
-            if (pxlInputs?.classList.contains('hidden')) return;
-            const p = Number(dimensionP?.value || 0);
-            const l = Number(dimensionL?.value || 0);
-            const area = p > 0 && l > 0 ? Number((p * l).toFixed(4)) : 0;
-            qtyInput.value = area > 0 ? area : '';
-            if (ukuranText) ukuranText.value = area > 0 ? `${p} x ${l} m` : '';
+            if (isPxl) {
+                const p = Number(dimP?.value || 0);
+                const l = Number(dimL?.value || 0);
+                const area = p > 0 && l > 0 ? Number((p * l).toFixed(4)) : 0;
+                qtyInput.value = area > 0 ? area : '';
+                if (ukuranTextInput) ukuranTextInput.value = area > 0 ? `${p} x ${l} m` : ukuranTextInput.value;
+            }
         };
 
         const syncPaymentSummary = () => {
             if (!estimatedTotal || !estimatedRemaining) return;
 
-            const qty = Math.max(toNumber(qtyInput?.value), 0);
-            const price = Math.max(toNumber(priceInput?.value), 0);
+            const subtotal = [...container.querySelectorAll('[data-index]')].reduce((acc, card) => {
+                const qtyInput = card.querySelector('[data-field="qty"]');
+                const priceInput = card.querySelector('[data-field="price"]');
+                const isPxl = !card.querySelector('[data-pxl-wrapper]')?.classList.contains('hidden');
+                const printCountInput = card.querySelector('[data-field="print_count"]');
+                const qty = Math.max(toNumber(qtyInput?.value), 0);
+                const price = Math.max(toNumber(priceInput?.value), 0);
+                const printCount = isPxl ? Math.max(toNumber(printCountInput?.value), 1) : 1;
+                return acc + (qty * price * printCount);
+            }, 0);
+
             const discount = Math.max(toNumber(discountInput?.value), 0);
             const shipping = Math.max(toNumber(shippingInput?.value), 0);
             const dp = Math.max(toNumber(dpInput?.value), 0);
-
-            const isPxl = !pxlInputs?.classList.contains('hidden');
-            const printCount = isPxl ? Math.max(toNumber(printCountInput?.value), 1) : 1;
-            const subtotal = qty * price * printCount;
             const total = Math.max(subtotal - discount + shipping, 0);
             const remaining = Math.max(total - dp, 0);
 
@@ -309,33 +380,64 @@
             estimatedRemaining.textContent = formatIdr(remaining);
         };
 
-        categorySelect.addEventListener('change', () => {
-            syncProductByCategory();
-            applyMode();
-            syncPaymentSummary();
+        const bindItemEvents = (card) => {
+            const categorySelect = card.querySelector('[data-field="category_id"]');
+            const productSelect = card.querySelector('[data-field="product_id"]');
+            const removeButton = card.querySelector('.remove-item');
+
+            categorySelect?.addEventListener('change', () => {
+                syncProductByCategory(card);
+                syncCardMode(card);
+                syncPaymentSummary();
+            });
+
+            productSelect?.addEventListener('change', () => {
+                syncCardMode(card);
+                syncPaymentSummary();
+            });
+
+            card.querySelectorAll('[data-field="qty"], [data-field="price"], [data-field="print_count"], [data-field="dimension_p"], [data-field="dimension_l"]').forEach((input) => {
+                input.addEventListener('input', () => {
+                    syncCardMode(card, false);
+                    syncPaymentSummary();
+                });
+            });
+
+            removeButton?.addEventListener('click', () => {
+                if (container.children.length <= 1) return;
+                card.remove();
+                renameInputNames();
+                syncPaymentSummary();
+            });
+
+            syncProductByCategory(card);
+        };
+
+        addButton.addEventListener('click', () => {
+            renderItem({
+                category_id: '',
+                product_id: '',
+                qty: 1,
+                print_count: 1,
+                price: 0,
+                material_id: '',
+                finishing_id: '',
+                priority: 'normal',
+                size_id: '',
+                ukuran_text: '',
+                order_name: '',
+                dimension_p: '',
+                dimension_l: '',
+                notes: '',
+            }, container.children.length);
         });
-        productSelect.addEventListener('change', () => {
-            applyMode();
-            syncPaymentSummary();
-        });
-        qtyInput.addEventListener('input', syncPaymentSummary);
-        priceInput?.addEventListener('input', syncPaymentSummary);
+
         discountInput?.addEventListener('input', syncPaymentSummary);
         shippingInput?.addEventListener('input', syncPaymentSummary);
         dpInput?.addEventListener('input', syncPaymentSummary);
-        printCountInput?.addEventListener('input', syncPaymentSummary);
-        dimensionP?.addEventListener('input', () => {
-            syncQtyFromDimension();
-            syncPaymentSummary();
-        });
-        dimensionL?.addEventListener('input', () => {
-            syncQtyFromDimension();
-            syncPaymentSummary();
-        });
 
-        syncProductByCategory();
-        applyMode();
-        syncQtyFromDimension();
+        initialItems.forEach((item, index) => renderItem(item, index));
+        renameInputNames();
         syncPaymentSummary();
     })();
 </script>
