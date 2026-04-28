@@ -1433,9 +1433,10 @@ class PrintingModuleController extends Controller
         $contact = $storePhone ?: '-';
         $phone = $order->customer?->phone;
         $progressUrl = $this->buildProgressUrl($order);
-        $totalPrintQty = (int) $order->items()
-            ->with('product:id,price_calculation_mode')
-            ->get()
+        $orderItems = $order->items()
+            ->with(['product:id,name,price_calculation_mode,unit', 'material:id,name', 'size:id,name', 'finishing:id,name'])
+            ->get();
+        $totalPrintQty = (int) $orderItems
             ->sum(function (PrintOrderItem $item): float {
                 $isPxL = ($item->product?->price_calculation_mode ?? 'qty') === 'pxl';
                 if (! $isPxL) {
@@ -1454,6 +1455,44 @@ class PrintingModuleController extends Controller
 
                 return max((float) round((float) ($item->qty ?? 0) / $pxlResult), 1);
             });
+        $itemsSummary = $orderItems
+            ->map(function (PrintOrderItem $item, int $index): string {
+                $qty = rtrim(rtrim(number_format((float) ($item->qty ?? 0), 2, '.', ''), '0'), '.');
+                $unit = $item->product?->unit ?: 'pcs';
+                $price = number_format((float) ($item->price ?? 0), 0, ',', '.');
+                $subtotal = number_format((float) ($item->subtotal ?? 0), 0, ',', '.');
+                $productName = $item->order_name ?: ($item->product?->name ?? 'Layanan Percetakan');
+                $materialName = $item->material?->name ?? '-';
+                $sizeName = $item->size?->name ?? ($item->ukuran_text ?: '-');
+                $finishingName = $item->finishing?->name ?? '-';
+                $priority = filled($item->priority) ? ucfirst((string) $item->priority) : '-';
+                $itemNotes = filled($item->notes) ? (string) $item->notes : '-';
+
+                $dimensionText = '-';
+                if ((float) ($item->dimension_p ?? 0) > 0 && (float) ($item->dimension_l ?? 0) > 0) {
+                    $dimensionP = rtrim(rtrim(number_format((float) $item->dimension_p, 2, '.', ''), '0'), '.');
+                    $dimensionL = rtrim(rtrim(number_format((float) $item->dimension_l, 2, '.', ''), '0'), '.');
+                    $dimensionText = "{$dimensionP} x {$dimensionL} m";
+                }
+
+                return sprintf(
+                    "%d) %s\n   - Qty: %s %s\n   - Bahan/Ukuran: %s / %s\n   - Finishing/Prioritas: %s / %s\n   - Dimensi: %s\n   - Harga: Rp %s | Subtotal: Rp %s\n   - Catatan item: %s",
+                    $index + 1,
+                    $productName,
+                    $qty,
+                    $unit,
+                    $materialName,
+                    $sizeName,
+                    $finishingName,
+                    $priority,
+                    $dimensionText,
+                    $price,
+                    $subtotal,
+                    $itemNotes
+                );
+            })
+            ->implode("\n");
+        $itemsSummary = $itemsSummary !== '' ? $itemsSummary : '-';
         $designFiles = $order->files()
             ->pluck('file_name')
             ->filter(fn ($fileName) => filled($fileName))
@@ -1477,22 +1516,26 @@ class PrintingModuleController extends Controller
                 ->implode(', ');
         }
         $designFileText = $designFiles !== '' ? $designFiles : '-';
+        $shippingCost = number_format((float) $order->shipping_cost, 0, ',', '.');
+        $discount = number_format((float) $order->discount, 0, ',', '.');
+        $dp = number_format((float) $order->dp_amount, 0, ',', '.');
+        $notes = filled($order->notes) ? (string) $order->notes : '-';
 
         $messages = [
             [
                 'key' => 'order_created',
                 'label' => 'Notifikasi Order Diterima',
-                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Jumlah cetakan: {$totalPrintQty}\n- Nama file desain: {$designFileText}\n- Total: Rp {$total}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\nTerima kasih.",
+                'message' => "Halo {$customerName},\n\nPesanan percetakan Anda sudah kami terima di {$storeName}.\n\nDetail Pesanan\n- Kode: {$orderCode}\n- Tanggal order: {$orderDate}\n- Deadline: {$deadline}\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n- Jumlah item: {$orderItems->count()}\n- Jumlah cetakan: {$totalPrintQty}\n- Nama file desain: {$designFileText}\n\nRincian Item\n{$itemsSummary}\n\nRingkasan Biaya\n- Subtotal: Rp " . number_format((float) $order->subtotal, 0, ',', '.') . "\n- Diskon: Rp {$discount}\n- Ongkir: Rp {$shippingCost}\n- DP: Rp {$dp}\n- Total: Rp {$total}\n- Sudah dibayar: Rp {$paid}\n- Sisa tagihan: Rp {$remaining}\n- Catatan order: {$notes}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\nTerima kasih.",
             ],
             [
                 'key' => 'order_progress',
                 'label' => 'Notifikasi Update Status',
-                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n- Jumlah cetakan: {$totalPrintQty}\n- Nama file desain: {$designFileText}\n\nTotal: Rp {$total}\nSudah dibayar: Rp {$paid}\nSisa tagihan: Rp {$remaining}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}",
+                'message' => "Halo {$customerName},\n\nUpdate pesanan {$orderCode}:\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n- Deadline: {$deadline}\n- Jumlah item: {$orderItems->count()}\n- Jumlah cetakan: {$totalPrintQty}\n- Nama file desain: {$designFileText}\n\nRincian Item\n{$itemsSummary}\n\nRingkasan Biaya\n- Subtotal: Rp " . number_format((float) $order->subtotal, 0, ',', '.') . "\n- Diskon: Rp {$discount}\n- Ongkir: Rp {$shippingCost}\n- DP: Rp {$dp}\n- Total: Rp {$total}\n- Sudah dibayar: Rp {$paid}\n- Sisa tagihan: Rp {$remaining}\n- Catatan order: {$notes}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}",
             ],
             [
                 'key' => 'order_done',
                 'label' => 'Notifikasi Pesanan Selesai',
-                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nJumlah cetakan: {$totalPrintQty}\nNama file desain: {$designFileText}\nSisa tagihan saat ini: Rp {$remaining}\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\n{$storeName}",
+                'message' => "Halo {$customerName},\n\nPesanan {$orderCode} sudah selesai diproduksi dan siap diproses penyerahan.\n\nStatus saat ini\n- Status produksi: {$productionStatus}\n- Status penyerahan: {$deliveryStatus}\n- Status pembayaran: {$paymentStatus}\n- Deadline: {$deadline}\n\nRincian Item\n{$itemsSummary}\n\nRingkasan Biaya\n- Total: Rp {$total}\n- Sudah dibayar: Rp {$paid}\n- Sisa tagihan: Rp {$remaining}\n- Catatan order: {$notes}\n- Nama file desain: {$designFileText}\n\nCek progress pesanan: {$progressUrl}\nKontak toko: {$contact}\n\n{$storeName}",
             ],
         ];
 
