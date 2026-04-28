@@ -80,6 +80,64 @@
                 <option value="{{ $customer->id }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
             @endforeach
         </select>
+        <p class="mt-1 text-xs text-gray-500">Jika pelanggan belum ada, kosongkan pilihan lalu isi data pelanggan baru di bawah.</p>
+    </div>
+
+    <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Nama</label>
+        <input
+            type="text"
+            name="new_customer_name"
+            value="{{ old('new_customer_name') }}"
+            class="w-full rounded-lg border-gray-300 text-sm"
+            placeholder="Isi jika pelanggan belum terdaftar"
+        >
+        @error('new_customer_name')
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Kategori Pelanggan</label>
+        <select name="new_customer_category" class="w-full rounded-lg border-gray-300 text-sm">
+            @foreach (($customerCategories ?? ['pelanggan biasa']) as $category)
+                <option value="{{ $category }}" @selected(old('new_customer_category', 'pelanggan biasa') === $category)>
+                    {{ ucwords($category) }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+
+    <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Email</label>
+        <input
+            type="email"
+            name="new_customer_email"
+            value="{{ old('new_customer_email') }}"
+            class="w-full rounded-lg border-gray-300 text-sm"
+            placeholder="Opsional"
+        >
+    </div>
+
+    <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Telepon</label>
+        <input
+            type="text"
+            name="new_customer_phone"
+            value="{{ old('new_customer_phone') }}"
+            class="w-full rounded-lg border-gray-300 text-sm"
+            placeholder="Opsional"
+        >
+    </div>
+
+    <div class="md:col-span-2">
+        <label class="mb-1 block text-sm font-medium text-gray-700">Alamat</label>
+        <textarea
+            name="new_customer_address"
+            rows="2"
+            class="w-full rounded-lg border-gray-300 text-sm"
+            placeholder="Opsional"
+        >{{ old('new_customer_address') }}</textarea>
     </div>
 
     <div>
