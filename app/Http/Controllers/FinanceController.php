@@ -112,6 +112,7 @@ class FinanceController extends Controller
         $manualIncome = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->where('category', '!=', 'Penjualan')
                     ->orWhereNull('source')
@@ -459,6 +460,7 @@ class FinanceController extends Controller
         $manualIncome = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->where('category', '!=', 'Penjualan')
                     ->orWhereNull('source')

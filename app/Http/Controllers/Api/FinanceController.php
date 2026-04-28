@@ -90,6 +90,7 @@ class FinanceController extends BaseApiResourceController
         $manualIncome = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->where('category', '!=', 'Penjualan')
                     ->orWhereNull('source')
