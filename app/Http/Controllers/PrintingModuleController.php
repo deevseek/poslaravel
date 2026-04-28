@@ -237,17 +237,31 @@ class PrintingModuleController extends Controller
 
     public function production(Request $request): View
     {
+        $search = $request->query('search');
         $status = $request->query('status');
+        $perPage = (int) $request->query('per_page', 20);
+        $perPage = in_array($perPage, [10, 20, 50, 100], true) ? $perPage : 20;
+
+        $ordersQuery = PrintOrder::query()
+            ->with(['customer', 'product', 'items.product', 'creator', 'files'])
+            ->when($search, fn ($query) => $query->where(function ($inner) use ($search) {
+                $inner->where('code', 'like', "%{$search}%")
+                    ->orWhere('order_number', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', "%{$search}%"));
+            }))
+            ->when($status, fn ($query) => $query->where('production_status', $status))
+            ->whereIn('production_status', ['menunggu', 'dikerjakan']);
 
         return view('printing.production', [
-            'orders' => PrintOrder::with('customer')
-                ->when($status, fn ($query) => $query->where('production_status', $status))
-                ->where('production_status', '!=', 'selesai')
+            'orders' => (clone $ordersQuery)
                 ->latest()
-                ->paginate(12)
+                ->paginate($perPage)
                 ->withQueryString(),
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
+            'statusLabels' => self::PRODUCTION_STATUS_LABELS,
             'status' => $status,
+            'search' => $search,
+            'perPage' => $perPage,
         ]);
     }
 
