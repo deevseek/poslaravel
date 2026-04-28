@@ -32,6 +32,8 @@ class FinanceController extends Controller
         $month = $request->input('month', now()->format('Y-m'));
         $year = $request->input('year');
         $date = $request->input('date');
+        $incomeCategory = $request->input('income_category');
+        $expenseCategory = $request->input('expense_category');
         $filterDate = null;
 
         if ($date) {
@@ -73,7 +75,7 @@ class FinanceController extends Controller
             ? Carbon::createFromFormat('Y-m-d', $filterDate)->translatedFormat('d F Y')
             : ($year ? Carbon::createFromFormat('!Y', $year)->translatedFormat('Y') : Carbon::createFromFormat('!Y-m', $month)->translatedFormat('F Y'));
 
-        $finances = Finance::with('cashSession')
+        $financesQuery = Finance::with('cashSession')
             ->whereBetween('recorded_at', [$start, $end])
             ->where(function ($query) {
                 $query->whereNotIn('type', ['inventory', 'Persediaan'])
@@ -81,10 +83,42 @@ class FinanceController extends Controller
                         $builder->whereNull('category')
                             ->orWhere('category', 'not like', '%Persediaan%');
                     });
-            })
+            });
+
+        if ($incomeCategory) {
+            $financesQuery->where(function ($query) use ($incomeCategory) {
+                $query->where('type', '!=', 'income')
+                    ->orWhere('category', $incomeCategory);
+            });
+        }
+
+        if ($expenseCategory) {
+            $financesQuery->where(function ($query) use ($expenseCategory) {
+                $query->where('type', '!=', 'expense')
+                    ->orWhere('category', $expenseCategory);
+            });
+        }
+
+        $finances = $financesQuery
             ->orderByDesc('recorded_at')
             ->latest()
             ->paginate(15);
+
+        $incomeCategories = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        $expenseCategories = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
 
         $incomeTotal = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
@@ -232,6 +266,10 @@ class FinanceController extends Controller
             'month' => $month,
             'year' => $year,
             'filterDate' => $filterDate,
+            'incomeCategory' => $incomeCategory,
+            'expenseCategory' => $expenseCategory,
+            'incomeCategories' => $incomeCategories,
+            'expenseCategories' => $expenseCategories,
             'periodTitle' => $periodTitle,
             'periodSubtitle' => $periodSubtitle,
             'activeSession' => $activeSession,
