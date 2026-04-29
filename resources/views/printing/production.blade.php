@@ -72,7 +72,22 @@
                             <td class="px-4 py-3 text-gray-800">{{ optional($order->order_date)->format('d/m/Y') ?? '-' }}</td>
                             <td class="px-4 py-3 text-gray-800">
                                 @forelse($order->items as $item)
-                                    <div class="mb-1">- {{ $item->product?->name ?? 'Item Pesanan' }}</div>
+                                    @php
+                                        $priority = strtolower((string) ($item->priority ?? 'normal'));
+                                        $priorityMeta = match ($priority) {
+                                            'vip' => ['icon' => '👑', 'label' => 'VIP', 'class' => 'bg-purple-100 text-purple-700 border-purple-200'],
+                                            'urgent' => ['icon' => '⚡', 'label' => 'Urgent', 'class' => 'bg-red-100 text-red-700 border-red-200'],
+                                            'cepat' => ['icon' => '🚀', 'label' => 'Cepat', 'class' => 'bg-amber-100 text-amber-700 border-amber-200'],
+                                            default => ['icon' => '🕒', 'label' => 'Normal', 'class' => 'bg-gray-100 text-gray-700 border-gray-200'],
+                                        };
+                                    @endphp
+                                    <div class="mb-1">
+                                        - {{ $item->product?->name ?? 'Item Pesanan' }}
+                                        <span class="ml-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium {{ $priorityMeta['class'] }}">
+                                            <span aria-hidden="true">{{ $priorityMeta['icon'] }}</span>
+                                            <span>{{ $priorityMeta['label'] }}</span>
+                                        </span>
+                                    </div>
                                 @empty
                                     <div>- {{ $order->product?->name ?? 'Pesanan Percetakan' }}</div>
                                 @endforelse
