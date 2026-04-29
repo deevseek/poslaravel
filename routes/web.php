@@ -299,7 +299,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:printing', 'can:print.order.edit'])
             ->name('orders.update');
         Route::patch('/pesanan/{order}/status', 'updateStatus')
-            ->middleware(['feature:printing', 'can:print.production.manage', 'role:admin,produksi-percetakan'])
+            ->middleware(['feature:printing', 'can:print.production.manage', 'role:admin,produksi,produksi-percetakan'])
             ->name('orders.status');
         Route::post('/pesanan/{order}/payments', 'storePayment')
             ->middleware(['feature:printing', 'can:print.payment.manage'])
