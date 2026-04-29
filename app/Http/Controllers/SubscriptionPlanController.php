@@ -111,6 +111,16 @@ class SubscriptionPlanController extends Controller
             ->with('success', 'Paket langganan berhasil dihapus.');
     }
 
+    public function toggleLandingVisibility(SubscriptionPlan $subscriptionPlan): RedirectResponse
+    {
+        $subscriptionPlan->update([
+            'show_on_landing' => ! $subscriptionPlan->show_on_landing,
+        ]);
+
+        return redirect()->route('subscription-plans.index')
+            ->with('success', 'Visibilitas paket di landing page berhasil diperbarui.');
+    }
+
     private function normalizeFeatures(array $features, array $availableFeatures): array
     {
         $featureValues = collect($availableFeatures)->pluck('value');

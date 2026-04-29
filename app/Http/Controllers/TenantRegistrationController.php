@@ -32,7 +32,10 @@ class TenantRegistrationController extends Controller
             return redirect()->route('dashboard');
         }
 
-        $plans = SubscriptionPlan::orderBy('price')->get();
+        $plans = SubscriptionPlan::query()
+            ->where('show_on_landing', true)
+            ->orderBy('price')
+            ->get();
         $appUpdates = AppUpdate::query()
             ->where('is_published', true)
             ->latest('released_at')

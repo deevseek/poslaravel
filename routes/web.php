@@ -440,6 +440,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
         Route::resource('subscription-plans', SubscriptionPlanController::class)
             ->except(['show']);
+        Route::patch('subscription-plans/{subscriptionPlan}/toggle-landing-visibility', [SubscriptionPlanController::class, 'toggleLandingVisibility'])
+            ->name('subscription-plans.toggle-landing-visibility');
 
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
 
