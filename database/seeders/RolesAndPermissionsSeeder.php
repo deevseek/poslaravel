@@ -226,6 +226,18 @@ class RolesAndPermissionsSeeder extends Seeder
                     'print.production.manage',
                 ])->pluck('id'),
             ],
+            'produksi' => [
+                'name' => 'Produksi',
+                'description' => 'Fokus update status progres percetakan dari modul produksi',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'printing.access',
+                    'print.dashboard.view',
+                    'print.order.view',
+                    'print.order.edit',
+                    'print.production.manage',
+                ])->pluck('id'),
+            ],
             'karyawan' => [
                 'name' => 'Karyawan',
                 'description' => 'Karyawan yang hanya dapat melakukan absensi',
