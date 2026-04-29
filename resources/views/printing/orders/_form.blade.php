@@ -252,6 +252,14 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-gray-700">Produk</label>
+                        <input
+                            type="text"
+                            data-field="product_search"
+                            value="${products.find((product) => String(product.id) === String(item.product_id ?? ''))?.name ?? ''}"
+                            class="mb-2 w-full rounded-lg border-gray-300 text-sm"
+                            placeholder="Ketik nama produk..."
+                        >
+                        <div data-product-suggestions class="hidden max-h-40 overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-sm"></div>
                         <select data-field="product_id" class="w-full rounded-lg border-gray-300 text-sm" required>
                             <option value="">Pilih produk</option>
                             ${products.map((product) => `<option value="${product.id}" data-category="${product.category ?? ''}" ${String(item.product_id ?? '') === String(product.id) ? 'selected' : ''}>${product.name}</option>`).join('')}
@@ -330,6 +338,42 @@
                     removeButton.classList.toggle('cursor-not-allowed', container.children.length === 1);
                 }
             });
+        };
+
+        const syncProductSearchList = (card) => {
+            const productSearch = card.querySelector('[data-field="product_search"]');
+            const productSelect = card.querySelector('[data-field="product_id"]');
+            const suggestionBox = card.querySelector('[data-product-suggestions]');
+            if (!productSearch || !productSelect || !suggestionBox) return;
+
+            const selectedCategory = categories[String(card.querySelector('[data-field="category_id"]')?.value || '')] ?? '';
+            const keyword = normalize(productSearch.value);
+
+            const filtered = products.filter((product) => {
+                const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                const sameKeyword = !keyword || normalize(product.name).includes(keyword);
+                return sameCategory && sameKeyword;
+            }).slice(0, 8);
+
+            if (!keyword || filtered.length === 0) {
+                suggestionBox.classList.add('hidden');
+                suggestionBox.innerHTML = '';
+                return;
+            }
+
+            suggestionBox.innerHTML = filtered
+                .map((product) => `<button type="button" data-product-pick="${product.id}" class="block w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100">${product.name}</button>`)
+                .join('');
+            suggestionBox.classList.remove('hidden');
+        };
+
+        const syncProductSearchValue = (card) => {
+            const productSearch = card.querySelector('[data-field="product_search"]');
+            const productSelect = card.querySelector('[data-field="product_id"]');
+            if (!productSearch || !productSelect) return;
+
+            const selectedProduct = products.find((product) => String(product.id) === String(productSelect.value || ''));
+            productSearch.value = selectedProduct?.name ?? productSearch.value;
         };
 
         const syncProductByCategory = (card) => {
@@ -430,15 +474,79 @@
         const bindItemEvents = (card) => {
             const categorySelect = card.querySelector('[data-field="category_id"]');
             const productSelect = card.querySelector('[data-field="product_id"]');
+            const productSearch = card.querySelector('[data-field="product_search"]');
             const removeButton = card.querySelector('.remove-item');
 
             categorySelect?.addEventListener('change', () => {
                 syncProductByCategory(card);
+                syncProductSearchList(card);
+                syncProductSearchValue(card);
                 syncCardMode(card);
                 syncPaymentSummary();
             });
 
             productSelect?.addEventListener('change', () => {
+                syncProductSearchValue(card);
+                syncCardMode(card);
+                syncPaymentSummary();
+                card.querySelector('[data-product-suggestions]')?.classList.add('hidden');
+            });
+
+            productSearch?.addEventListener('input', () => {
+                syncProductSearchList(card);
+                const typed = normalize(productSearch.value);
+                const selectedCategory = categories[String(categorySelect?.value || '')] ?? '';
+                const matchedProduct = products.find((product) => {
+                    const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                    return sameCategory && normalize(product.name) === typed;
+                });
+
+                const fallbackProduct = typed
+                    ? products.find((product) => {
+                        const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                        return sameCategory && normalize(product.name).includes(typed);
+                    })
+                    : null;
+
+                const chosenProduct = matchedProduct ?? fallbackProduct;
+
+                if (chosenProduct) {
+                    productSelect.value = String(chosenProduct.id);
+                    syncProductSearchValue(card);
+                    syncCardMode(card);
+                    syncPaymentSummary();
+                    return;
+                }
+
+                if (!typed) {
+                    productSelect.value = '';
+                    card.querySelector('[data-product-suggestions]')?.classList.add('hidden');
+                    syncCardMode(card, false);
+                    syncPaymentSummary();
+                }
+            });
+
+            productSearch?.addEventListener('change', () => {
+                const typed = normalize(productSearch.value);
+                const matchedProduct = products.find((product) => normalize(product.name) === typed);
+                if (!matchedProduct) return;
+                productSelect.value = String(matchedProduct.id);
+                syncCardMode(card);
+                syncPaymentSummary();
+            });
+
+
+            card.addEventListener('click', (event) => {
+                const pickButton = event.target.closest('[data-product-pick]');
+                if (!pickButton) return;
+                const selectedId = String(pickButton.dataset.productPick || '');
+                const selectedProduct = products.find((product) => String(product.id) === selectedId);
+                if (!selectedProduct) return;
+
+                productSelect.value = selectedId;
+                productSearch.value = selectedProduct.name;
+                const suggestionBox = card.querySelector('[data-product-suggestions]');
+                suggestionBox?.classList.add('hidden');
                 syncCardMode(card);
                 syncPaymentSummary();
             });
@@ -458,6 +566,8 @@
             });
 
             syncProductByCategory(card);
+            syncProductSearchList(card);
+            syncProductSearchValue(card);
         };
 
         addButton.addEventListener('click', () => {
