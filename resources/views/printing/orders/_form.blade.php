@@ -482,6 +482,49 @@
             });
 
             productSelect?.addEventListener('change', () => {
+                syncProductSearchValue(card);
+                syncCardMode(card);
+                syncPaymentSummary();
+            });
+
+            productSearch?.addEventListener('input', () => {
+                syncProductSearchList(card);
+                const typed = normalize(productSearch.value);
+                const selectedCategory = categories[String(categorySelect?.value || '')] ?? '';
+                const matchedProduct = products.find((product) => {
+                    const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                    return sameCategory && normalize(product.name) === typed;
+                });
+
+                const fallbackProduct = typed
+                    ? products.find((product) => {
+                        const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                        return sameCategory && normalize(product.name).includes(typed);
+                    })
+                    : null;
+
+                const chosenProduct = matchedProduct ?? fallbackProduct;
+
+                if (chosenProduct) {
+                    productSelect.value = String(chosenProduct.id);
+                    syncProductSearchValue(card);
+                    syncCardMode(card);
+                    syncPaymentSummary();
+                    return;
+                }
+
+                if (!typed) {
+                    productSelect.value = '';
+                    syncCardMode(card, false);
+                    syncPaymentSummary();
+                }
+            });
+
+            productSearch?.addEventListener('change', () => {
+                const typed = normalize(productSearch.value);
+                const matchedProduct = products.find((product) => normalize(product.name) === typed);
+                if (!matchedProduct) return;
+                productSelect.value = String(matchedProduct.id);
                 syncCardMode(card);
                 syncPaymentSummary();
             });
