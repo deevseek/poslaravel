@@ -73,11 +73,18 @@
 
 <div class="grid gap-4 md:grid-cols-2">
     <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Cari Pelanggan</label>
+        <input
+            type="text"
+            id="customer-search"
+            class="mb-2 w-full rounded-lg border-gray-300 text-sm"
+            placeholder="Ketik nama / no HP pelanggan..."
+        >
         <label class="mb-1 block text-sm font-medium text-gray-700">Pelanggan</label>
         <select name="customer_id" class="w-full rounded-lg border-gray-300 text-sm">
             <option value="">Umum / Walk-in</option>
             @foreach($customers as $customer)
-                <option value="{{ $customer->id }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
+                <option value="{{ $customer->id }}" data-phone="{{ $customer->phone ?? '' }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
             @endforeach
         </select>
         <p class="mt-1 text-xs text-gray-500">Jika pelanggan belum ada, kosongkan pilihan lalu isi data pelanggan baru di bawah.</p>
@@ -211,6 +218,9 @@
         const dpInput = document.getElementById('dp_amount');
         const estimatedTotal = document.getElementById('estimated_total');
         const estimatedRemaining = document.getElementById('estimated_remaining');
+        const customerSearch = document.getElementById('customer-search');
+        const customerSelect = document.querySelector('select[name="customer_id"]');
+        const customerNameInput = document.querySelector('input[name="new_customer_name"]');
 
         if (!container || !addButton) return;
 
@@ -525,36 +535,6 @@
                 }
             });
 
-            productSearch?.addEventListener('change', () => {
-                const typed = normalize(productSearch.value);
-                const matchedProduct = products.find((product) => normalize(product.name) === typed);
-                if (!matchedProduct) return;
-                productSelect.value = String(matchedProduct.id);
-                syncCardMode(card);
-                syncPaymentSummary();
-            });
-
-            productSearch?.addEventListener('input', () => {
-                syncProductSearchList(card);
-                syncProductByCategory(card, productSearch.value);
-                const typed = normalize(productSearch.value);
-                const matchedProduct = products.find((product) => normalize(product.name) === typed);
-                if (matchedProduct) {
-                    productSelect.value = String(matchedProduct.id);
-                    syncCardMode(card);
-                    syncPaymentSummary();
-                }
-            });
-
-            productSearch?.addEventListener('change', () => {
-                const typed = normalize(productSearch.value);
-                const matchedProduct = products.find((product) => normalize(product.name) === typed);
-                if (!matchedProduct) return;
-                productSelect.value = String(matchedProduct.id);
-                syncCardMode(card);
-                syncPaymentSummary();
-            });
-
             card.querySelectorAll('[data-field="qty"], [data-field="price"], [data-field="print_count"], [data-field="dimension_p"], [data-field="dimension_l"]').forEach((input) => {
                 input.addEventListener('input', () => {
                     syncCardMode(card, false);
@@ -596,6 +576,62 @@
         discountInput?.addEventListener('input', syncPaymentSummary);
         shippingInput?.addEventListener('input', syncPaymentSummary);
         dpInput?.addEventListener('input', syncPaymentSummary);
+
+        if (customerSearch && customerSelect) {
+            const customerOptions = Array.from(customerSelect.options);
+            const visibleCustomerOptions = () => customerOptions.filter((option) => option.value && !option.hidden);
+            const isNewCustomerFilled = () => (customerNameInput?.value ?? '').trim().length > 0;
+
+            const filterCustomers = () => {
+                const keyword = (customerSearch.value ?? '').trim().toLowerCase();
+                const normalizedKeyword = keyword.replace(/\D/g, '');
+
+                customerOptions.forEach((option) => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const label = (option.textContent ?? '').toLowerCase();
+                    const phone = String(option.dataset.phone ?? '');
+                    const normalizedPhone = phone.replace(/\D/g, '');
+                    const matchesName = label.includes(keyword);
+                    const matchesPhone = normalizedKeyword.length > 0 && normalizedPhone.includes(normalizedKeyword);
+                    option.hidden = keyword.length > 0 && !matchesName && !matchesPhone;
+                });
+
+                const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+                const selectedStillVisible = selectedOption && selectedOption.value && !selectedOption.hidden;
+                const visible = visibleCustomerOptions();
+
+                if (visible.length > 0 && !selectedStillVisible && !isNewCustomerFilled()) {
+                    customerSelect.value = visible[0].value;
+                }
+            };
+
+            customerSelect.addEventListener('change', () => {
+                const selected = customerSelect.options[customerSelect.selectedIndex];
+                customerSearch.value = selected?.value ? (selected.textContent ?? '').trim() : '';
+            });
+
+            customerNameInput?.addEventListener('input', () => {
+                if ((customerNameInput.value ?? '').trim().length > 0) {
+                    customerSelect.value = '';
+                    customerSearch.value = '';
+                }
+            });
+
+            customerSearch.addEventListener('input', filterCustomers);
+            customerSearch.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') event.preventDefault();
+            });
+
+            const preselectedCustomer = customerSelect.options[customerSelect.selectedIndex];
+            if (preselectedCustomer?.value) {
+                customerSearch.value = (preselectedCustomer.textContent ?? '').trim();
+            }
+            filterCustomers();
+        }
 
         initialItems.forEach((item, index) => renderItem(item, index));
         renameInputNames();
