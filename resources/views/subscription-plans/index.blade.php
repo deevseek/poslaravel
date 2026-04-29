@@ -32,6 +32,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Diskon</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Siklus</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Fitur</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Landing Page</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                 </tr>
             </thead>
@@ -62,7 +63,19 @@
                             @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
+                            <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold {{ $plan->show_on_landing ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}">
+                                {{ $plan->show_on_landing ? 'Tampil' : 'Sembunyi' }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
                             <div class="flex items-center justify-end gap-2">
+                                <form action="{{ route('subscription-plans.toggle-landing-visibility', $plan) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="rounded-lg border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50">
+                                        {{ $plan->show_on_landing ? 'Sembunyikan' : 'Tampilkan' }}
+                                    </button>
+                                </form>
                                 <a href="{{ route('subscription-plans.edit', $plan) }}" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">Edit</a>
                                 <form action="{{ route('subscription-plans.destroy', $plan) }}" method="POST" data-confirm="Hapus paket ini?">
                                     @csrf
@@ -74,7 +87,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada paket langganan.</td>
+                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada paket langganan.</td>
                     </tr>
                 @endforelse
             </tbody>

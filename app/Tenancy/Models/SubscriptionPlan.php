@@ -13,11 +13,13 @@ class SubscriptionPlan extends Model
         'discount_percentage',
         'billing_cycle',
         'features',
+        'show_on_landing',
     ];
 
     protected $casts = [
         'features' => 'array',
         'discount_percentage' => 'decimal:2',
+        'show_on_landing' => 'boolean',
     ];
 
     public const BILLING_CYCLES = [
