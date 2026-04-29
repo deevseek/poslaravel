@@ -463,11 +463,31 @@
             const productSearch = card.querySelector('[data-field="product_search"]');
             const removeButton = card.querySelector('.remove-item');
 
+            const visibleProductOptions = () => [...(productSelect?.options ?? [])].filter((option) => option.value && !option.hidden);
+            const filterProducts = () => {
+                if (!productSearch || !productSelect) return;
+                syncProductByCategory(card, productSearch.value);
+
+                const selectedOption = productSelect.options[productSelect.selectedIndex];
+                const selectedStillVisible = selectedOption && selectedOption.value && !selectedOption.hidden;
+                const visible = visibleProductOptions();
+
+                if (visible.length > 0 && !selectedStillVisible) {
+                    productSelect.value = visible[0].value;
+                    syncProductSearchValue(card);
+                    syncCardMode(card);
+                    syncPaymentSummary();
+                }
+
+                if (visible.length === 0) {
+                    productSelect.value = '';
+                    syncCardMode(card, false);
+                    syncPaymentSummary();
+                }
+            };
+
             categorySelect?.addEventListener('change', () => {
-                syncProductByCategory(card, productSearch?.value || '');
-                syncProductSearchValue(card);
-                syncCardMode(card);
-                syncPaymentSummary();
+                filterProducts();
             });
 
             productSelect?.addEventListener('change', () => {
@@ -477,31 +497,11 @@
             });
 
             productSearch?.addEventListener('input', () => {
-                syncProductByCategory(card, productSearch.value);
-                const typed = normalize(productSearch.value);
-                const selectedCategory = categories[String(categorySelect?.value || '')] ?? '';
-                const matchedProduct = products.find((product) => {
-                    const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
-                    return sameCategory && normalize(product.name) === typed;
-                });
+                filterProducts();
+            });
 
-                const fallbackProduct = null;
-
-                const chosenProduct = matchedProduct ?? fallbackProduct;
-
-                if (chosenProduct) {
-                    productSelect.value = String(chosenProduct.id);
-                    syncProductSearchValue(card);
-                    syncCardMode(card);
-                    syncPaymentSummary();
-                    return;
-                }
-
-                if (!typed) {
-                    productSelect.value = '';
-                    syncCardMode(card, false);
-                    syncPaymentSummary();
-                }
+            productSearch?.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') event.preventDefault();
             });
 
             card.querySelectorAll('[data-field="qty"], [data-field="price"], [data-field="print_count"], [data-field="dimension_p"], [data-field="dimension_l"]').forEach((input) => {
@@ -518,7 +518,7 @@
                 syncPaymentSummary();
             });
 
-            syncProductByCategory(card);
+            filterProducts();
             syncProductSearchValue(card);
         };
 
