@@ -274,14 +274,21 @@
                             ${products.map((product) => `<option value="${product.id}" data-category="${product.category ?? ''}" ${String(item.product_id ?? '') === String(product.id) ? 'selected' : ''}>${product.name}</option>`).join('')}
                         </select>
                     </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah</label>
-                        <input data-field="qty" type="number" min="0.01" step="0.01" value="${item.qty ?? 1}" class="w-full rounded-lg border-gray-300 text-sm" required>
-                        <p data-helper class="mt-1 text-xs text-gray-500">Min order: 1 pcs</p>
+                    <div data-pxl-wrapper class="${modeClass} md:col-span-2">
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Dimensi P x L (meter)</label>
+                        <div class="grid gap-3 md:grid-cols-2">
+                            <input data-field="dimension_p" type="number" min="0" step="0.01" value="${item.dimension_p ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Panjang">
+                            <input data-field="dimension_l" type="number" min="0" step="0.01" value="${item.dimension_l ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Lebar">
+                        </div>
                     </div>
                     <div data-print-wrapper class="${modeClass}">
                         <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah Cetakan</label>
                         <input data-field="print_count" type="number" min="1" step="1" value="${item.print_count ?? 1}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-gray-700">Jumlah</label>
+                        <input data-field="qty" type="number" min="0.01" step="0.01" value="${item.qty ?? 1}" class="w-full rounded-lg border-gray-300 text-sm" required>
+                        <p data-helper class="mt-1 text-xs text-gray-500">Min order: 1 pcs</p>
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-gray-700">Harga Satuan</label>
@@ -310,13 +317,6 @@
                     <div>
                         <label class="mb-1 block text-sm font-medium text-gray-700">Nama File Desain</label>
                         <input data-field="order_name" type="text" value="${item.order_name ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: brosur-promosi-v3.cdr">
-                    </div>
-                    <div data-pxl-wrapper class="${modeClass} md:col-span-2">
-                        <label class="mb-1 block text-sm font-medium text-gray-700">Dimensi P x L (meter)</label>
-                        <div class="grid gap-3 md:grid-cols-2">
-                            <input data-field="dimension_p" type="number" min="0" step="0.01" value="${item.dimension_p ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Panjang">
-                            <input data-field="dimension_l" type="number" min="0" step="0.01" value="${item.dimension_l ?? ''}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Lebar">
-                        </div>
                     </div>
                     <div class="md:col-span-2">
                         <label class="mb-1 block text-sm font-medium text-gray-700">Catatan Item</label>
