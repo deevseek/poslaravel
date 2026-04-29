@@ -372,17 +372,21 @@
             productSearch.value = selectedProduct?.name ?? productSearch.value;
         };
 
-        const syncProductByCategory = (card) => {
+        const syncProductByCategory = (card, keyword = '') => {
             const categorySelect = card.querySelector('[data-field="category_id"]');
             const productSelect = card.querySelector('[data-field="product_id"]');
             if (!categorySelect || !productSelect) return;
 
             const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
+            const normalizedKeyword = normalize(keyword);
+            const hasKeyword = normalizedKeyword.length >= 1;
             const allowed = [];
 
             [...productSelect.options].forEach((option) => {
                 if (!option.value) return;
-                const match = !selectedCategory || normalize(option.dataset.category) === normalize(selectedCategory);
+                const sameCategory = !selectedCategory || normalize(option.dataset.category) === normalize(selectedCategory);
+                const sameKeyword = !hasKeyword || normalize(option.textContent || '').includes(normalizedKeyword);
+                const match = sameCategory && sameKeyword;
                 option.hidden = !match;
                 option.disabled = !match;
                 if (match) allowed.push(option.value);
@@ -474,7 +478,7 @@
             const removeButton = card.querySelector('.remove-item');
 
             categorySelect?.addEventListener('change', () => {
-                syncProductByCategory(card);
+                syncProductByCategory(card, productSearch?.value || '');
                 syncProductSearchList(card);
                 syncProductSearchValue(card);
                 syncCardMode(card);
@@ -489,6 +493,7 @@
 
             productSearch?.addEventListener('input', () => {
                 syncProductSearchList(card);
+                syncProductByCategory(card, productSearch.value);
                 const typed = normalize(productSearch.value);
                 const selectedCategory = categories[String(categorySelect?.value || '')] ?? '';
                 const matchedProduct = products.find((product) => {
@@ -531,6 +536,7 @@
 
             productSearch?.addEventListener('input', () => {
                 syncProductSearchList(card);
+                syncProductByCategory(card, productSearch.value);
                 const typed = normalize(productSearch.value);
                 const matchedProduct = products.find((product) => normalize(product.name) === typed);
                 if (matchedProduct) {
