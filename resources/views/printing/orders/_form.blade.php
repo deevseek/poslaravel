@@ -742,6 +742,18 @@
             }) ?? null;
         };
 
+        const showPrintingAlert = (message) => {
+            if (window.appDialogs?.alert) {
+                window.appDialogs.alert(message, {
+                    title: 'Informasi Pesanan',
+                    confirmText: 'OK',
+                });
+                return;
+            }
+
+            window.alert(message);
+        };
+
         document.querySelectorAll('[data-next-step]').forEach((button) => {
             button.addEventListener('click', () => {
                 const nextStep = Number(button.dataset.nextStep);
@@ -749,7 +761,7 @@
                 if (nextStep === 2 && !customerSelect?.value && (customerNameInput?.value ?? '').trim().length > 0) {
                     const duplicate = findDuplicateNewCustomer();
                     if (duplicate) {
-                        alert(`data pelanggan ini sudah ada di database dengan atas nama ${duplicate.textContent.trim()} nomer telp ${duplicate.dataset.phone?.trim() || '-'}. Silakan isi ulang data customer baru.`);
+                        showPrintingAlert(`data pelanggan ini sudah ada di database dengan atas nama ${duplicate.textContent.trim()} nomer telp ${duplicate.dataset.phone?.trim() || '-'}. Silakan isi ulang data customer baru.`);
                         if (customerNameInput) customerNameInput.value = '';
                         if (customerPhoneInput) customerPhoneInput.value = '';
                         if (customerEmailInput) customerEmailInput.value = '';
@@ -770,7 +782,7 @@
         syncPaymentSummary();
 
         @if (session('duplicate_customer_alert'))
-            alert(@json(session('duplicate_customer_alert')));
+            showPrintingAlert(@json(session('duplicate_customer_alert')));
         @endif
     })();
 </script>
