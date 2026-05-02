@@ -574,8 +574,11 @@
 
     @if (session('duplicate_customer_alert'))
         <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                alert(@json(session('duplicate_customer_alert')));
+            window.addEventListener('codex:dialogs-ready', () => {
+                window.appDialogs?.alert(@json(session('duplicate_customer_alert')), {
+                    title: 'Informasi',
+                    confirmText: 'Mengerti',
+                });
             });
         </script>
     @endif
