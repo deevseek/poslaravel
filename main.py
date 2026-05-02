@@ -30,7 +30,7 @@ DET_SIZE = (640, 640)
 MATCH_MODE = os.getenv("FACE_MATCH_MODE", "avg")  # avg | knn
 KNN_K = int(os.getenv("FACE_KNN_K", "3"))
 
-SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.35"))
+SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.30"))  # lebih longgar agar matching wajah borderline tetap lolos
 MAX_FACES = 1
 
 LIVENESS_MIN_FACE_SIZE = int(os.getenv("FACE_LIVENESS_MIN_FACE_SIZE", "110"))
