@@ -496,7 +496,7 @@ class PrintingModuleController extends Controller
     }
 
 
-    private function hasDuplicateNewCustomer(array $validated): bool
+    private function findDuplicateNewCustomer(array $validated): ?Customer
     {
         return Customer::query()
             ->where(function ($query) use ($validated) {
@@ -518,7 +518,7 @@ class PrintingModuleController extends Controller
                     $query->orWhere('phone', $validated['new_customer_phone']);
                 }
             })
-            ->exists();
+            ->first();
     }
 
     public function storeOrder(Request $request, OrderPriceEstimator $estimator): RedirectResponse
@@ -577,10 +577,12 @@ class PrintingModuleController extends Controller
                 ->withInput();
         }
 
-        if ($isCreatingNewCustomer && $this->hasDuplicateNewCustomer($validated)) {
+        if ($isCreatingNewCustomer && ($duplicateCustomer = $this->findDuplicateNewCustomer($validated))) {
+            $duplicateMessage = 'data pelanggan ini sudah ada di database dengan atas nama ' . $duplicateCustomer->name . ' nomer telp ' . ($duplicateCustomer->phone ?? '-');
+
             return back()
-                ->withErrors(['new_customer_name' => 'Data pelanggan ini sudah ada di database.'])
-                ->with('duplicate_customer_alert', true)
+                ->withErrors(['new_customer_name' => $duplicateMessage])
+                ->with('duplicate_customer_alert', $duplicateMessage)
                 ->withInput([
                     'customer_id' => '',
                     'new_customer_name' => '',
@@ -870,10 +872,12 @@ class PrintingModuleController extends Controller
                 ->withInput();
         }
 
-        if ($isCreatingNewCustomer && $this->hasDuplicateNewCustomer($validated)) {
+        if ($isCreatingNewCustomer && ($duplicateCustomer = $this->findDuplicateNewCustomer($validated))) {
+            $duplicateMessage = 'data pelanggan ini sudah ada di database dengan atas nama ' . $duplicateCustomer->name . ' nomer telp ' . ($duplicateCustomer->phone ?? '-');
+
             return back()
-                ->withErrors(['new_customer_name' => 'Data pelanggan ini sudah ada di database.'])
-                ->with('duplicate_customer_alert', true)
+                ->withErrors(['new_customer_name' => $duplicateMessage])
+                ->with('duplicate_customer_alert', $duplicateMessage)
                 ->withInput([
                     'customer_id' => '',
                     'new_customer_name' => '',

@@ -727,7 +727,7 @@
         syncPaymentSummary();
 
         @if (session('duplicate_customer_alert'))
-            alert('data pelanggan ini sudah ada di database');
+            alert(@json(session('duplicate_customer_alert')));
         @endif
     })();
 </script>
