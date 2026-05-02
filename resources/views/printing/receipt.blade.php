@@ -161,6 +161,11 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <div class="line-dashed"></div>
 
+        <div class="text-center" style="margin: 10px 0 8px;">
+            <img src="{{ $progressQrUrl }}" alt="QR progress pesanan" style="width: 90px; height: 90px; border: 1.5pt solid #000; padding: 3px;">
+            <div style="font-size: 8.5pt; margin-top: 4px;">SCAN QRCODE UNTUK CEK STATUS PROGRESS PESANAN</div>
+        </div>
+
         <table class="layout-table" style="margin-top: 15px;">
             <tr>
                 <td width="33%" class="text-center">Penerima,<br><br><br><div>({{ Auth::user()->name ?? 'Admin' }})</div></td>
