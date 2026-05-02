@@ -75,12 +75,12 @@
 @endif
 
 <div class="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
-    <p class="text-sm font-semibold text-blue-800">Alur input pesanan: 1) Customer → 2) Item pesanan → 3) Pembayaran → 4) Preview order.</p>
+    <p class="text-sm font-semibold text-blue-800">Tahapan input pesanan: 1) Data Pelanggan → 2) Detail Pesanan → 3) Informasi Pembayaran → 4) Tinjau Pesanan.</p>
     <div class="mt-2 flex flex-wrap gap-2 text-xs font-semibold" id="wizard-indicators">
-        <span data-step-indicator="1" class="rounded-full bg-blue-600 px-3 py-1 text-white">1. Customer</span>
-        <span data-step-indicator="2" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">2. Item</span>
+        <span data-step-indicator="1" class="rounded-full bg-blue-600 px-3 py-1 text-white">1. Pelanggan</span>
+        <span data-step-indicator="2" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">2. Detail Pesanan</span>
         <span data-step-indicator="3" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">3. Pembayaran</span>
-        <span data-step-indicator="4" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">4. Preview</span>
+        <span data-step-indicator="4" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">4. Tinjau Pesanan</span>
     </div>
 </div>
 
