@@ -126,7 +126,7 @@
 
     <div id="app-modern-dialog" class="pointer-events-none fixed inset-0 z-[90] hidden items-center justify-center px-4" aria-live="assertive">
         <div data-overlay class="app-overlay absolute inset-0 backdrop-blur-sm"></div>
-        <div class="app-card relative w-full max-w-md overflow-hidden rounded-3xl p-6">
+        <div data-dialog-card class="app-card relative w-full max-w-xl overflow-hidden rounded-[28px] p-8 sm:p-10 transition-all duration-200">
             <div class="absolute -top-16 right-0 h-40 w-40 rounded-full bg-indigo-500/15 blur-3xl"></div>
             <div class="absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-fuchsia-500/15 blur-3xl"></div>
 
@@ -134,10 +134,10 @@
                 <div id="app-modern-dialog-icon" class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200">
                     <i class="fas fa-circle-info text-xl"></i>
                 </div>
-                <h3 id="app-modern-dialog-title" class="text-center text-xl font-bold text-slate-900">Konfirmasi Aksi</h3>
-                <p id="app-modern-dialog-message" class="mt-2 text-center text-sm leading-relaxed text-slate-600"></p>
+                <h3 id="app-modern-dialog-title" class="text-center text-3xl font-extrabold tracking-tight text-slate-900">Konfirmasi Aksi</h3>
+                <p id="app-modern-dialog-message" class="mt-4 text-center text-xl leading-relaxed text-slate-700"></p>
 
-                <div class="mt-6 flex items-center justify-center gap-3">
+                <div class="mt-8 flex items-center justify-center gap-3">
                     <button type="button" id="app-modern-dialog-cancel" class="app-btn-ghost rounded-xl px-4 py-2 text-sm font-semibold">Batal</button>
                     <button type="button" id="app-modern-dialog-confirm" class="app-btn-primary rounded-xl px-4 py-2 text-sm font-semibold shadow-lg shadow-blue-500/20 hover:opacity-95">Lanjutkan</button>
                 </div>
@@ -170,6 +170,7 @@
             const confirmBtn = document.getElementById('app-modern-dialog-confirm');
             const cancelBtn = document.getElementById('app-modern-dialog-cancel');
             const iconEl = document.getElementById('app-modern-dialog-icon');
+            const dialogCardEl = modal.querySelector('[data-dialog-card]');
             const overlayEl = modal.querySelector('[data-overlay]');
             const globalLoading = document.getElementById('app-global-loading');
 
@@ -201,11 +202,20 @@
                 confirmBtn.textContent = confirmText;
                 cancelBtn.textContent = cancelText;
 
+                confirmBtn.classList.remove('bg-emerald-500', 'border-emerald-500', 'shadow-emerald-500/20', 'hover:bg-emerald-600', 'px-9', 'py-3', 'text-lg');
+                confirmBtn.classList.add('app-btn-primary', 'shadow-lg', 'shadow-blue-500/20', 'hover:opacity-95');
+                dialogCardEl?.classList.remove('ring-2', 'ring-emerald-200/80', 'bg-gradient-to-br', 'from-white', 'to-slate-50');
+
                 if (type === 'alert') {
                     cancelBtn.classList.add('hidden');
-                    iconEl.innerHTML = '<i class="fas fa-circle-check text-xl"></i>';
+                    iconEl.className = 'mx-auto mb-8 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-xl shadow-emerald-300/60';
+                    iconEl.innerHTML = '<i class="fas fa-circle-check text-2xl"></i>';
+                    confirmBtn.classList.remove('app-btn-primary', 'shadow-blue-500/20', 'hover:opacity-95');
+                    confirmBtn.classList.add('bg-emerald-500', 'border-emerald-500', 'shadow-emerald-500/20', 'hover:bg-emerald-600', 'px-9', 'py-3', 'text-lg');
+                    dialogCardEl?.classList.add('ring-2', 'ring-emerald-200/80', 'bg-gradient-to-br', 'from-white', 'to-slate-50');
                 } else {
                     cancelBtn.classList.remove('hidden');
+                    iconEl.className = 'mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200';
                     iconEl.innerHTML = '<i class="fas fa-triangle-exclamation text-xl"></i>';
                 }
 
@@ -219,7 +229,7 @@
 
             window.appDialogs = {
                 confirm: (message, options = {}) => openDialog({ type: 'confirm', message, ...options }),
-                alert: (message, options = {}) => openDialog({ type: 'alert', message, confirmText: options.confirmText || 'OK', ...options }),
+                alert: (message, options = {}) => openDialog({ type: 'alert', message, confirmText: options.confirmText || 'Mengerti', ...options }),
             };
 
             confirmBtn.addEventListener('click', () => closeDialog(true));
