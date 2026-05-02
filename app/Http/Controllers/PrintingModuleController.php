@@ -1188,8 +1188,9 @@ class PrintingModuleController extends Controller
 
         $progressUrl = $this->buildProgressUrl($order);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
+        $progressBarcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code128&scale=2&includetext&text=' . urlencode($progressUrl);
 
-        return view('printing.receipt', compact('order', 'store', 'progressUrl', 'progressQrUrl'));
+        return view('printing.receipt', compact('order', 'store', 'progressUrl', 'progressQrUrl', 'progressBarcodeUrl'));
     }
 
     public function progress(PrintOrder $order): View
