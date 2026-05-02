@@ -157,12 +157,12 @@ class ServiceController extends Controller
                 ->when(!empty($validated['customer_phone']), fn ($query) => $query->orWhere('phone', $validated['customer_phone']))
                 ->when(!empty($validated['customer_email']), fn ($query) => $query->orWhere('email', $validated['customer_email']))
                 ->when(!empty($validated['customer_address']), fn ($query) => $query->orWhere('address', $validated['customer_address']))
-                ->exists();
+                ->first();
 
             if ($duplicateCustomer) {
                 return back()
                     ->withInput()
-                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database');
+                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database dengan atas nama ' . $duplicateCustomer->name . ' nomer telp ' . ($duplicateCustomer->phone ?? '-'));
             }
 
             $customer = Customer::create([

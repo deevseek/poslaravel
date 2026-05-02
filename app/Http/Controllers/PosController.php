@@ -199,12 +199,12 @@ class PosController extends Controller
                 ->when(!empty($validated['new_customer_phone']), fn ($query) => $query->orWhere('phone', $validated['new_customer_phone']))
                 ->when(!empty($validated['new_customer_email']), fn ($query) => $query->orWhere('email', $validated['new_customer_email']))
                 ->when(!empty($validated['new_customer_address']), fn ($query) => $query->orWhere('address', $validated['new_customer_address']))
-                ->exists();
+                ->first();
 
             if ($duplicateCustomer) {
                 return back()
                     ->withInput()
-                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database');
+                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database dengan atas nama ' . $duplicateCustomer->name . ' nomer telp ' . ($duplicateCustomer->phone ?? '-'));
             }
 
             $customer = Customer::create([
