@@ -418,7 +418,7 @@
             productSearch.value = selectedProduct?.name ?? productSearch.value;
         };
 
-        const syncProductByCategory = (card, keyword = '') => {
+        const syncProductByCategory = (card, keyword = '', forceSelectFirst = false) => {
             const categorySelect = card.querySelector('[data-field="category_id"]');
             const productSelect = card.querySelector('[data-field="product_id"]');
             if (!categorySelect || !productSelect) return;
@@ -426,21 +426,19 @@
             const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
             const normalizedKeyword = normalize(keyword);
             const hasKeyword = normalizedKeyword.length >= 1;
-            const allowed = [];
+            const currentValue = String(productSelect.value || '');
 
-            [...productSelect.options].forEach((option) => {
-                if (!option.value) return;
-                const sameCategory = !selectedCategory || normalize(option.dataset.category) === normalize(selectedCategory);
-                const sameKeyword = !hasKeyword || normalize(option.textContent || '').includes(normalizedKeyword);
-                const match = sameCategory && sameKeyword;
-                option.hidden = !match;
-                option.disabled = !match;
-                if (match) allowed.push(option.value);
+            const filteredProducts = products.filter((product) => {
+                const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                const sameKeyword = !hasKeyword || normalize(product.name).includes(normalizedKeyword);
+                return sameCategory && sameKeyword;
             });
 
-            if (productSelect.value && !allowed.includes(productSelect.value)) {
-                productSelect.value = allowed[0] ?? '';
-            }
+            productSelect.innerHTML = '<option value="">Pilih produk</option>'
+                + filteredProducts.map((product) => `<option value="${product.id}" data-category="${product.category ?? ''}">${product.name}</option>`).join('');
+
+            const shouldKeepCurrent = filteredProducts.some((product) => String(product.id) === currentValue) && !forceSelectFirst;
+            productSelect.value = shouldKeepCurrent ? currentValue : (filteredProducts[0]?.id ?? '');
         };
 
         const syncCardMode = (card, autoPrice = true) => {
@@ -527,7 +525,7 @@
             const visibleProductOptions = () => [...(productSelect?.options ?? [])].filter((option) => option.value && !option.hidden);
             const filterProducts = () => {
                 if (!productSearch || !productSelect) return;
-                syncProductByCategory(card, productSearch.value);
+                syncProductByCategory(card, productSearch.value, false);
 
                 const selectedOption = productSelect.options[productSelect.selectedIndex];
                 const selectedStillVisible = selectedOption && selectedOption.value && !selectedOption.hidden;
@@ -548,6 +546,7 @@
             };
 
             categorySelect?.addEventListener('change', () => {
+                syncProductByCategory(card, productSearch?.value ?? '', true);
                 filterProducts();
             });
 
