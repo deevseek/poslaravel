@@ -152,17 +152,25 @@ class ServiceController extends Controller
         if (!empty($validated['customer_id'])) {
             $customerId = (int) $validated['customer_id'];
         } elseif (!empty($validated['customer_name'])) {
-            // Create new customer from provided information
-            $customer = Customer::firstOrCreate(
-                [
-                    'name' => $validated['customer_name'],
-                    'phone' => $validated['customer_phone'] ?? null,
-                ],
-                [
-                    'email' => $validated['customer_email'] ?? null,
-                    'address' => $validated['customer_address'] ?? null,
-                ]
-            );
+            $duplicateCustomer = Customer::query()
+                ->where('name', $validated['customer_name'])
+                ->when(!empty($validated['customer_phone']), fn ($query) => $query->orWhere('phone', $validated['customer_phone']))
+                ->when(!empty($validated['customer_email']), fn ($query) => $query->orWhere('email', $validated['customer_email']))
+                ->when(!empty($validated['customer_address']), fn ($query) => $query->orWhere('address', $validated['customer_address']))
+                ->exists();
+
+            if ($duplicateCustomer) {
+                return back()
+                    ->withInput()
+                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database');
+            }
+
+            $customer = Customer::create([
+                'name' => $validated['customer_name'],
+                'phone' => $validated['customer_phone'] ?? null,
+                'email' => $validated['customer_email'] ?? null,
+                'address' => $validated['customer_address'] ?? null,
+            ]);
             $customerId = $customer->id;
         }
 
