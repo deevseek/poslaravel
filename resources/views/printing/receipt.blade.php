@@ -91,19 +91,19 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     $formatQty = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
     $itemSpecs = function ($item) {
         $dimension = null;
-        if ((float) ($item?->dimension_p ?? 0) > 0 && (float) ($item?->dimension_l ?? 0) > 0) {
+        if ((float) data_get($item, 'dimension_p', 0) > 0 && (float) data_get($item, 'dimension_l', 0) > 0) {
             $p = rtrim(rtrim(number_format((float) $item->dimension_p, 2, '.', ''), '0'), '.');
             $l = rtrim(rtrim(number_format((float) $item->dimension_l, 2, '.', ''), '0'), '.');
             $dimension = $p . ' x ' . $l . ' m';
         }
 
         return trim(implode(' / ', array_filter([
-            $item?->category?->name,
-            $item?->material?->name,
-            $item?->ukuran_text,
+            data_get($item, 'category.name'),
+            data_get($item, 'material.name'),
+            data_get($item, 'ukuran_text'),
             $dimension,
-            $item?->size?->name,
-            $item?->finishing?->name,
+            data_get($item, 'size.name'),
+            data_get($item, 'finishing.name'),
         ], fn ($value) => filled($value))));
     };
 
@@ -163,11 +163,11 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <td width="55%" style="border-right: 2pt dashed #000; padding-right: 10px;">
                     <div style="font-size: 10pt; margin-bottom: 3px;">[ DATA PESANAN PERCETAKAN ]</div>
                     <table style="width: 100%; font-size: 10pt;">
-                        <tr><td width="90px">Pelanggan</td><td>: {{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
-                        <tr><td>Layanan</td><td>: {{ strtoupper($mainItem?->product?->name ?? $order->product?->name ?? '-') }}</td></tr>
-                        <tr><td>Bahan</td><td>: {{ strtoupper($mainItem?->material?->name ?? '-') }}</td></tr>
+                        <tr><td width="90px">Pelanggan</td><td>: {{ strtoupper(data_get($order, 'customer.name', 'UMUM')) }}</td></tr>
+                        <tr><td>Layanan</td><td>: {{ strtoupper(data_get($mainItem, 'product.name', data_get($order, 'product.name', '-'))) }}</td></tr>
+                        <tr><td>Bahan</td><td>: {{ strtoupper(data_get($mainItem, 'material.name', '-')) }}</td></tr>
                         <tr><td>Ukuran</td><td>: {{ $mainItemUkuran }}</td></tr>
-                        <tr><td>Finishing</td><td>: {{ strtoupper($mainItem?->finishing?->name ?? '-') }}</td></tr>
+                        <tr><td>Finishing</td><td>: {{ strtoupper(data_get($mainItem, 'finishing.name', '-')) }}</td></tr>
                         <tr><td>Qty Total</td><td>: {{ $formattedTotalQty }}</td></tr>
                         <tr><td>Item</td><td>: {{ $items->count() }} BARIS</td></tr>
                         <tr><td>Deadline</td><td>: {{ $deadline?->format('d/m/Y') ?? '-' }}</td></tr>
@@ -185,7 +185,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         @foreach($items as $index => $item)
                             @php($specText = $itemSpecs($item))
                             <div style="margin-bottom: 4px;">
-                                {{ $index + 1 }}. {{ strtoupper($item->order_name ?: ($item->product?->name ?? 'ITEM')) }} ({{ $formatQty($item->qty) }})
+                                {{ $index + 1 }}. {{ strtoupper($item->order_name ?: data_get($item, 'product.name', 'ITEM')) }} ({{ $formatQty($item->qty) }})
                                 @if($specText !== '')
                                     <div>↳ {{ strtoupper($specText) }}</div>
                                 @endif
@@ -248,7 +248,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <tr>
                 <td width="33%" class="text-center">Penerima,<br><br><br><div>({{ Auth::user()->name ?? 'Admin' }})</div></td>
                 <td width="34%" class="text-center" style="vertical-align: bottom; font-size: 8pt;">Dicetak: {{ now()->format('d/m/Y H:i') }}</td>
-                <td width="33%" class="text-center">Pemesan,<br><br><br><div>({{ strtoupper($order->customer?->name ?? 'UMUM') }})</div></td>
+                <td width="33%" class="text-center">Pemesan,<br><br><br><div>({{ strtoupper(data_get($order, 'customer.name', 'UMUM')) }})</div></td>
             </tr>
         </table>
     </div>
@@ -274,7 +274,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <col style="width: 70%">
             </colgroup>
             <tr><td>TGL</td><td>:</td><td>{{ $orderDate?->format('d/m/y H:i') }}</td></tr>
-            <tr><td>CUST</td><td>:</td><td>{{ strtoupper($order->customer?->name ?? 'UMUM') }}</td></tr>
+            <tr><td>CUST</td><td>:</td><td>{{ strtoupper(data_get($order, 'customer.name', 'UMUM')) }}</td></tr>
             <tr><td>ITEM</td><td>:</td><td>{{ $items->count() }} BARIS</td></tr>
             <tr><td>QTY</td><td>:</td><td>{{ $formattedTotalQty }}</td></tr>
             <tr><td>DEADLINE</td><td>:</td><td>{{ $deadline?->format('d/m/y') ?? '-' }}</td></tr>
@@ -289,7 +289,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             @foreach($items as $index => $item)
                 @php($specText = $itemSpecs($item))
                 <div style="margin-bottom: 4px;">
-                    {{ $index + 1 }}. {{ strtoupper($item->order_name ?: ($item->product?->name ?? 'ITEM')) }} ({{ $formatQty($item->qty) }})
+                    {{ $index + 1 }}. {{ strtoupper($item->order_name ?: data_get($item, 'product.name', 'ITEM')) }} ({{ $formatQty($item->qty) }})
                     @if($specText !== '')
                         <div>- {{ strtoupper($specText) }}</div>
                     @endif
