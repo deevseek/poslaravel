@@ -82,17 +82,17 @@ class CustomerController extends Controller
             'address' => ['nullable', 'string'],
         ]);
 
-        $duplicateCustomerExists = Customer::query()
+        $duplicateCustomer = Customer::query()
             ->where('name', $validated['name'])
             ->when(!empty($validated['email']), fn ($query) => $query->orWhere('email', $validated['email']))
             ->when(!empty($validated['phone']), fn ($query) => $query->orWhere('phone', $validated['phone']))
             ->when(!empty($validated['address']), fn ($query) => $query->orWhere('address', $validated['address']))
-            ->exists();
+            ->first();
 
-        if ($duplicateCustomerExists) {
+        if ($duplicateCustomer) {
             return redirect()
                 ->route('customers.create')
-                ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database');
+                ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database dengan atas nama ' . $duplicateCustomer->name . ' nomer telp ' . ($duplicateCustomer->phone ?? '-'));
         }
 
         Customer::create($validated);
