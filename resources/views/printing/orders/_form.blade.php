@@ -167,29 +167,6 @@
         <label class="mb-1 block text-sm font-medium text-gray-700">Deadline</label>
         <input type="date" name="deadline" value="{{ old('deadline', optional($order?->deadline)->toDateString()) }}" class="w-full rounded-lg border-gray-300 text-sm">
     </div>
-
-    <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Diskon</label>
-        <input type="number" name="discount" min="0" step="0.01" value="{{ old('discount', $order?->discount ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
-    </div>
-
-    <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Ongkir</label>
-        <input type="number" name="shipping_cost" min="0" step="0.01" value="{{ old('shipping_cost', $order?->shipping_cost ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
-    </div>
-
-    @if (! $isEdit)
-        <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">DP Awal</label>
-            <input id="dp_amount" type="number" name="dp_amount" min="0" step="0.01" value="{{ old('dp_amount', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
-            <p class="mt-1 text-xs text-gray-500">DP akan langsung tercatat ke keuangan sebagai pembayaran awal order.</p>
-        </div>
-    @endif
-
-    <div class="md:col-span-2">
-        <label class="mb-1 block text-sm font-medium text-gray-700">Catatan</label>
-        <textarea name="notes" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('notes', $order?->notes) }}</textarea>
-    </div>
 </div>
 <div class="mt-4 flex justify-end">
     <button type="button" data-next-step="2" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Next: Item Pesanan</button>
@@ -217,6 +194,27 @@
         <p class="mt-2 text-sm text-gray-700">Total estimasi: <span id="estimated_total" class="font-semibold">Rp 0</span></p>
         <p class="mt-1 text-sm text-gray-700">Sisa setelah DP: <span id="estimated_remaining" class="font-semibold">Rp 0</span></p>
         <p class="mt-1 text-xs text-gray-500">Nilai final dihitung saat simpan berdasarkan seluruh komponen biaya order.</p>
+
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">Diskon</label>
+            <input type="number" name="discount" min="0" step="0.01" value="{{ old('discount', $order?->discount ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+        </div>
+
+        <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">Ongkir</label>
+            <input type="number" name="shipping_cost" min="0" step="0.01" value="{{ old('shipping_cost', $order?->shipping_cost ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+        </div>
+
+        @if (! $isEdit)
+            <div>
+                <label class="mb-1 block text-sm font-medium text-gray-700">DP Awal</label>
+                <input id="dp_amount" type="number" name="dp_amount" min="0" step="0.01" value="{{ old('dp_amount', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                <p class="mt-1 text-xs text-gray-500">DP akan langsung tercatat ke keuangan sebagai pembayaran awal order.</p>
+            </div>
+        @endif
+    </div>
+
     </div>
 <div class="mt-4 flex justify-between">
     <button type="button" data-prev-step="2" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Kembali</button>
