@@ -223,13 +223,39 @@
 </section>
 
 <section data-step-panel="4" class="hidden">
-    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Preview Order</h2>
-        <p class="mt-2 text-sm text-gray-700">Customer: <span id="preview-customer" class="font-semibold">-</span></p>
-        <p class="mt-1 text-sm text-gray-700">Jumlah item: <span id="preview-items" class="font-semibold">0</span></p>
-        <p class="mt-1 text-sm text-gray-700">Total estimasi: <span id="preview-total" class="font-semibold">Rp 0</span></p>
-        <p class="mt-1 text-xs text-gray-500">Pastikan seluruh data benar sebelum simpan.</p>
+    <div class="rounded-xl border border-gray-300 bg-gray-100 p-4 font-mono text-[13px] text-black shadow-inner">
+        <div class="flex items-start justify-between border-b-2 border-gray-700 pb-3">
+            <div>
+                <p class="text-lg font-bold tracking-wide">ANT COMPUSINDO</p>
+                <p class="mt-1">Jl. Imam Bonjol No. 11 Demak</p>
+                <p>Telp/WA: 082136252815</p>
+            </div>
+            <div class="text-right">
+                <p class="text-lg font-bold">TANDA TERIMA PESANAN</p>
+                <p class="mt-2">No: <span id="preview-number">PRT-PREVIEW</span></p>
+                <p>Tgl: <span id="preview-date">-</span></p>
+            </div>
+        </div>
+
+        <div class="mt-2 grid grid-cols-1 gap-0 border-y-2 border-dashed border-gray-700 md:grid-cols-2">
+            <div class="border-b border-dashed border-gray-700 p-3 md:border-b-0 md:border-r-2">
+                <p class="mb-1 font-bold">[ DATA PESANAN PERCETAKAN ]</p>
+                <p>Pelanggan : <span id="preview-customer" class="font-bold">-</span></p>
+                <p>Qty Total  : <span id="preview-items" class="font-bold">0</span></p>
+                <p>Deadline   : <span id="preview-deadline">-</span></p>
+                <p>Sisa Bayar : <span id="preview-total" class="font-bold">Rp 0</span></p>
+            </div>
+            <div class="p-3">
+                <p class="font-bold">Ringkasan Item:</p>
+                <ol id="preview-item-list" class="list-decimal pl-5">
+                    <li>-</li>
+                </ol>
+            </div>
+        </div>
+
+        <p class="mt-4 text-center text-xs font-semibold">SCAN QRCODE UNTUK CEK STATUS PROGRESS PESANAN</p>
     </div>
+    <p class="mt-2 text-xs text-gray-500">Preview ini hanya tampilan referensi (main logic tidak diubah).</p>
     <div class="mt-4 flex justify-start">
         <button type="button" data-prev-step="3" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Kembali</button>
     </div>
@@ -260,6 +286,9 @@
         const previewCustomer = document.getElementById('preview-customer');
         const previewItems = document.getElementById('preview-items');
         const previewTotal = document.getElementById('preview-total');
+        const previewItemList = document.getElementById('preview-item-list');
+        const previewDeadline = document.getElementById('preview-deadline');
+        const previewDate = document.getElementById('preview-date');
 
         if (!container || !addButton) return;
 
@@ -287,9 +316,23 @@
         const updatePreview = () => {
             const selected = customerSelect?.options?.[customerSelect.selectedIndex];
             const customerLabel = (customerNameInput?.value ?? '').trim() || (selected?.value ? (selected.textContent ?? '').trim() : 'Umum / Walk-in');
+            const cards = [...container.querySelectorAll('[data-index]')];
             if (previewCustomer) previewCustomer.textContent = customerLabel || '-';
-            if (previewItems) previewItems.textContent = String(container.querySelectorAll('[data-index]').length);
-            if (previewTotal) previewTotal.textContent = estimatedTotal?.textContent || 'Rp 0';
+            if (previewItems) previewItems.textContent = String(cards.length);
+            if (previewTotal) previewTotal.textContent = estimatedRemaining?.textContent || estimatedTotal?.textContent || 'Rp 0';
+
+            const deadlineInput = document.querySelector('input[name="deadline"]');
+            if (previewDeadline) previewDeadline.textContent = deadlineInput?.value || '-';
+            if (previewDate) previewDate.textContent = document.querySelector('input[name="order_date"]')?.value || '-';
+
+            if (previewItemList) {
+                const lines = cards.map((card) => {
+                    const productName = card.querySelector('[data-field="product_id"] option:checked')?.textContent?.trim() || 'Produk belum dipilih';
+                    const qty = card.querySelector('[data-field="qty"]')?.value || '0';
+                    return `${productName} (${qty})`;
+                });
+                previewItemList.innerHTML = (lines.length ? lines : ['-']).map((line) => `<li>${line}</li>`).join('');
+            }
         };
 
         const buildOptions = (list, selected, placeholder = '-', includeEmpty = true) => {
