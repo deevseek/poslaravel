@@ -482,20 +482,22 @@
 
             const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
             const normalizedKeyword = normalize(keyword);
-            const hasKeyword = normalizedKeyword.length >= 1;
+            const hasKeyword = normalizedKeyword.length >= 3;
             const currentValue = String(productSelect.value || '');
 
-            const filteredProducts = products.filter((product) => {
-                const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
-                const sameKeyword = !hasKeyword || normalize(product.name).includes(normalizedKeyword);
-                return sameCategory && sameKeyword;
-            });
+            const filteredProducts = hasKeyword
+                ? products.filter((product) => {
+                    const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
+                    const sameKeyword = normalize(product.name).includes(normalizedKeyword);
+                    return sameCategory && sameKeyword;
+                })
+                : [];
 
             productSelect.innerHTML = '<option value="">Pilih produk</option>'
                 + filteredProducts.map((product) => `<option value="${product.id}" data-category="${product.category ?? ''}">${product.name}</option>`).join('');
 
             const shouldKeepCurrent = filteredProducts.some((product) => String(product.id) === currentValue) && !forceSelectFirst;
-            productSelect.value = shouldKeepCurrent ? currentValue : (filteredProducts[0]?.id ?? '');
+            productSelect.value = shouldKeepCurrent ? currentValue : '';
         };
 
         const syncCardMode = (card, autoPrice = true) => {
