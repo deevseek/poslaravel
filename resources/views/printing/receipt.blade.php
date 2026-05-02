@@ -1,5 +1,6 @@
 <x-app-layout :title="'Tanda Terima Pesanan Percetakan'">
 
+@verbatim
 <style>
 @media print {
     @page { margin: 0; }
@@ -80,6 +81,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 }
 .dots-fill { border-bottom: 1.5pt dashed #000; display: block; width: 100%; height: 12px; margin-bottom: 4px; }
 </style>
+@endverbatim
 
 @php
     $orderDate = $order->order_date ? \Illuminate\Support\Carbon::parse($order->order_date) : $order->created_at;
