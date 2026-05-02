@@ -98,7 +98,7 @@
         <select name="customer_id" class="w-full rounded-lg border-gray-300 text-sm">
             <option value="">Umum / Walk-in</option>
             @foreach($customers as $customer)
-                <option value="{{ $customer->id }}" data-phone="{{ $customer->phone ?? '' }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
+                <option value="{{ $customer->id }}" data-phone="{{ $customer->phone ?? '' }}" data-email="{{ $customer->email ?? '' }}" data-address="{{ $customer->address ?? '' }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
             @endforeach
         </select>
         <p class="mt-1 text-xs text-gray-500">Jika pelanggan belum ada, kosongkan pilihan lalu isi data pelanggan baru di bawah.</p>
@@ -286,6 +286,9 @@
         const customerSearch = document.getElementById('customer-search');
         const customerSelect = document.querySelector('select[name="customer_id"]');
         const customerNameInput = document.querySelector('input[name="new_customer_name"]');
+        const customerPhoneInput = document.querySelector('input[name="new_customer_phone"]');
+        const customerEmailInput = document.querySelector('input[name="new_customer_email"]');
+        const customerAddressInput = document.querySelector('textarea[name="new_customer_address"]');
         const previewCustomer = document.getElementById('preview-customer');
         const previewItems = document.getElementById('preview-items');
         const previewTotal = document.getElementById('preview-total');
@@ -716,8 +719,48 @@
         }
 
         initialItems.forEach((item, index) => renderItem(item, index));
+        const findDuplicateNewCustomer = () => {
+            const name = normalize(customerNameInput?.value);
+            const phone = normalize(customerPhoneInput?.value);
+            const email = normalize(customerEmailInput?.value);
+            const address = normalize(customerAddressInput?.value);
+
+            if (!name && !phone && !email && !address) return null;
+
+            return Array.from(customerSelect?.options ?? []).find((option) => {
+                if (!option.value) return false;
+
+                const existingName = normalize(option.textContent);
+                const existingPhone = normalize(option.dataset.phone);
+                const existingEmail = normalize(option.dataset.email);
+                const existingAddress = normalize(option.dataset.address);
+
+                return (name && existingName === name)
+                    || (phone && existingPhone === phone)
+                    || (email && existingEmail === email)
+                    || (address && existingAddress === address);
+            }) ?? null;
+        };
+
         document.querySelectorAll('[data-next-step]').forEach((button) => {
-            button.addEventListener('click', () => setStep(Number(button.dataset.nextStep)));
+            button.addEventListener('click', () => {
+                const nextStep = Number(button.dataset.nextStep);
+
+                if (nextStep === 2 && !customerSelect?.value && (customerNameInput?.value ?? '').trim().length > 0) {
+                    const duplicate = findDuplicateNewCustomer();
+                    if (duplicate) {
+                        alert(`data pelanggan ini sudah ada di database dengan atas nama ${duplicate.textContent.trim()} nomer telp ${duplicate.dataset.phone?.trim() || '-'}. Silakan isi ulang data customer baru.`);
+                        if (customerNameInput) customerNameInput.value = '';
+                        if (customerPhoneInput) customerPhoneInput.value = '';
+                        if (customerEmailInput) customerEmailInput.value = '';
+                        if (customerAddressInput) customerAddressInput.value = '';
+                        customerNameInput?.focus();
+                        return;
+                    }
+                }
+
+                setStep(nextStep);
+            });
         });
         document.querySelectorAll('[data-prev-step]').forEach((button) => {
             button.addEventListener('click', () => setStep(Number(button.dataset.prevStep)));
