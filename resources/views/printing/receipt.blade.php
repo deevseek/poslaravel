@@ -90,7 +90,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     $items = $order->items;
     $totalQty = (float) $order->items->sum('qty');
     $formattedTotalQty = rtrim(rtrim(number_format($totalQty, 2, '.', ''), '0'), '.');
-    $formatQty = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    $formatQty = function ($value) {
+        return rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    };
     $itemSpecs = function ($item) {
         $dimension = null;
         if ((float) data_get($item, 'dimension_p', 0) > 0 && (float) data_get($item, 'dimension_l', 0) > 0) {
@@ -106,7 +108,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             $dimension,
             data_get($item, 'size.name'),
             data_get($item, 'finishing.name'),
-        ], fn ($value) => filled($value))));
+        ], function ($value) {
+            return filled($value);
+        })));
     };
 
     $mainItemUkuran = strtoupper($itemSpecs($mainItem) ?: '-');
@@ -152,7 +156,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <div style="font-size: 14pt; margin-bottom: 2px;">TANDA TERIMA PESANAN</div>
                     <table style="width: 100%; font-size: 9pt;">
                         <tr><td class="text-right">No:</td><td class="text-right">{{ $order->code ?? $order->order_number }}</td></tr>
-                        <tr><td class="text-right">Tgl:</td><td class="text-right">{{ $orderDate?->format('d/m/Y') }}</td></tr>
+                        <tr><td class="text-right">Tgl:</td><td class="text-right">{{ $orderDate ? $orderDate->format('d/m/Y') : '-' }}</td></tr>
                     </table>
                 </td>
             </tr>
@@ -172,7 +176,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <tr><td>Finishing</td><td>: {{ strtoupper(data_get($mainItem, 'finishing.name', '-')) }}</td></tr>
                         <tr><td>Qty Total</td><td>: {{ $formattedTotalQty }}</td></tr>
                         <tr><td>Item</td><td>: {{ $items->count() }} BARIS</td></tr>
-                        <tr><td>Deadline</td><td>: {{ $deadline?->format('d/m/Y') ?? '-' }}</td></tr>
+                        <tr><td>Deadline</td><td>: {{ $deadline ? $deadline->format('d/m/Y') : '-' }}</td></tr>
                         <tr><td>Status Produksi</td><td>: {{ strtoupper(str_replace('_', ' ', (string) $order->production_status)) }}</td></tr>
                         <tr><td>Status Bayar</td><td>: {{ strtoupper(str_replace('_', ' ', (string) $order->payment_status)) }}</td></tr>
                         <tr><td>Uang Muka</td><td>: Rp {{ number_format($order->dp_amount ?? 0, 0, ',', '.') }}</td></tr>
@@ -203,7 +207,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                             $notes = $items
                                 ->pluck('notes')
                                 ->filter()
-                                ->map(fn ($note) => strtoupper((string) $note))
+                                ->map(function ($note) {
+                                    return strtoupper((string) $note);
+                                })
                                 ->values();
                         @endphp
 
@@ -275,11 +281,11 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <col style="width: 5%">
                 <col style="width: 70%">
             </colgroup>
-            <tr><td>TGL</td><td>:</td><td>{{ $orderDate?->format('d/m/y H:i') }}</td></tr>
+            <tr><td>TGL</td><td>:</td><td>{{ $orderDate ? $orderDate->format('d/m/y H:i') : '-' }}</td></tr>
             <tr><td>CUST</td><td>:</td><td>{{ strtoupper(data_get($order, 'customer.name', 'UMUM')) }}</td></tr>
             <tr><td>ITEM</td><td>:</td><td>{{ $items->count() }} BARIS</td></tr>
             <tr><td>QTY</td><td>:</td><td>{{ $formattedTotalQty }}</td></tr>
-            <tr><td>DEADLINE</td><td>:</td><td>{{ $deadline?->format('d/m/y') ?? '-' }}</td></tr>
+            <tr><td>DEADLINE</td><td>:</td><td>{{ $deadline ? $deadline->format('d/m/y') : '-' }}</td></tr>
             <tr><td>STATUS</td><td>:</td><td>{{ strtoupper(str_replace('_', ' ', (string) $order->payment_status)) }}</td></tr>
             <tr><td>DP</td><td>:</td><td>Rp {{ number_format($order->dp_amount ?? 0,0,',','.') }}</td></tr>
             <tr><td>BAYAR</td><td>:</td><td>Rp {{ number_format($order->paid_amount ?? 0,0,',','.') }}</td></tr>
