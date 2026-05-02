@@ -71,6 +71,17 @@
     </div>
 @endif
 
+<div class="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
+    <p class="text-sm font-semibold text-blue-800">Alur input pesanan: 1) Customer → 2) Item pesanan → 3) Pembayaran → 4) Preview order.</p>
+    <div class="mt-2 flex flex-wrap gap-2 text-xs font-semibold" id="wizard-indicators">
+        <span data-step-indicator="1" class="rounded-full bg-blue-600 px-3 py-1 text-white">1. Customer</span>
+        <span data-step-indicator="2" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">2. Item</span>
+        <span data-step-indicator="3" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">3. Pembayaran</span>
+        <span data-step-indicator="4" class="rounded-full bg-blue-100 px-3 py-1 text-blue-700">4. Preview</span>
+    </div>
+</div>
+
+<section data-step-panel="1">
 <div class="grid gap-4 md:grid-cols-2">
     <div>
         <label class="mb-1 block text-sm font-medium text-gray-700">Cari Pelanggan</label>
@@ -180,7 +191,12 @@
         <textarea name="notes" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ old('notes', $order?->notes) }}</textarea>
     </div>
 </div>
+<div class="mt-4 flex justify-end">
+    <button type="button" data-next-step="2" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Next: Item Pesanan</button>
+</div>
+</section>
 
+<section data-step-panel="2" class="hidden">
 <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
     <div class="mb-4 flex items-center justify-between gap-3">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-700">Item Pesanan</h2>
@@ -189,15 +205,37 @@
 
     <div id="item_rows" class="space-y-4"></div>
 </div>
+<div class="mt-4 flex justify-between">
+    <button type="button" data-prev-step="1" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Kembali</button>
+    <button type="button" data-next-step="3" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Next: Pembayaran</button>
+</div>
+</section>
 
-@if (! $isEdit)
+<section data-step-panel="3" class="hidden">
     <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-amber-700">Ringkasan Pembayaran Awal</h2>
         <p class="mt-2 text-sm text-gray-700">Total estimasi: <span id="estimated_total" class="font-semibold">Rp 0</span></p>
         <p class="mt-1 text-sm text-gray-700">Sisa setelah DP: <span id="estimated_remaining" class="font-semibold">Rp 0</span></p>
         <p class="mt-1 text-xs text-gray-500">Nilai final dihitung saat simpan berdasarkan seluruh komponen biaya order.</p>
     </div>
-@endif
+<div class="mt-4 flex justify-between">
+    <button type="button" data-prev-step="2" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Kembali</button>
+    <button type="button" data-next-step="4" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Next: Preview</button>
+</div>
+</section>
+
+<section data-step-panel="4" class="hidden">
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Preview Order</h2>
+        <p class="mt-2 text-sm text-gray-700">Customer: <span id="preview-customer" class="font-semibold">-</span></p>
+        <p class="mt-1 text-sm text-gray-700">Jumlah item: <span id="preview-items" class="font-semibold">0</span></p>
+        <p class="mt-1 text-sm text-gray-700">Total estimasi: <span id="preview-total" class="font-semibold">Rp 0</span></p>
+        <p class="mt-1 text-xs text-gray-500">Pastikan seluruh data benar sebelum simpan.</p>
+    </div>
+    <div class="mt-4 flex justify-start">
+        <button type="button" data-prev-step="3" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Kembali</button>
+    </div>
+</section>
 
 <script>
     (() => {
@@ -221,6 +259,9 @@
         const customerSearch = document.getElementById('customer-search');
         const customerSelect = document.querySelector('select[name="customer_id"]');
         const customerNameInput = document.querySelector('input[name="new_customer_name"]');
+        const previewCustomer = document.getElementById('preview-customer');
+        const previewItems = document.getElementById('preview-items');
+        const previewTotal = document.getElementById('preview-total');
 
         if (!container || !addButton) return;
 
@@ -231,6 +272,27 @@
         };
 
         const formatIdr = (value) => `Rp ${Math.max(value, 0).toLocaleString('id-ID')}`;
+        const stepPanels = Array.from(document.querySelectorAll('[data-step-panel]'));
+        const stepIndicators = Array.from(document.querySelectorAll('[data-step-indicator]'));
+        const setStep = (step) => {
+            stepPanels.forEach((panel) => panel.classList.toggle('hidden', Number(panel.dataset.stepPanel) !== step));
+            stepIndicators.forEach((indicator) => {
+                const active = Number(indicator.dataset.stepIndicator) === step;
+                indicator.classList.toggle('bg-blue-600', active);
+                indicator.classList.toggle('text-white', active);
+                indicator.classList.toggle('bg-blue-100', !active);
+                indicator.classList.toggle('text-blue-700', !active);
+            });
+            if (step === 4) updatePreview();
+        };
+
+        const updatePreview = () => {
+            const selected = customerSelect?.options?.[customerSelect.selectedIndex];
+            const customerLabel = (customerNameInput?.value ?? '').trim() || (selected?.value ? (selected.textContent ?? '').trim() : 'Umum / Walk-in');
+            if (previewCustomer) previewCustomer.textContent = customerLabel || '-';
+            if (previewItems) previewItems.textContent = String(container.querySelectorAll('[data-index]').length);
+            if (previewTotal) previewTotal.textContent = estimatedTotal?.textContent || 'Rp 0';
+        };
 
         const buildOptions = (list, selected, placeholder = '-', includeEmpty = true) => {
             const options = includeEmpty ? `<option value="">${placeholder}</option>` : '';
@@ -455,6 +517,7 @@
 
             estimatedTotal.textContent = formatIdr(total);
             estimatedRemaining.textContent = formatIdr(remaining);
+            updatePreview();
         };
 
         const bindItemEvents = (card) => {
@@ -602,6 +665,13 @@
         }
 
         initialItems.forEach((item, index) => renderItem(item, index));
+        document.querySelectorAll('[data-next-step]').forEach((button) => {
+            button.addEventListener('click', () => setStep(Number(button.dataset.nextStep)));
+        });
+        document.querySelectorAll('[data-prev-step]').forEach((button) => {
+            button.addEventListener('click', () => setStep(Number(button.dataset.prevStep)));
+        });
+        setStep(1);
         renameInputNames();
         syncPaymentSummary();
     })();
