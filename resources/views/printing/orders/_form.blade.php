@@ -482,13 +482,14 @@
 
             const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
             const normalizedKeyword = normalize(keyword);
-            const hasKeyword = normalizedKeyword.length >= 3;
+            const hasKeyword = normalizedKeyword.length >= 1;
+            const hasCategory = normalize(selectedCategory).length >= 1;
             const currentValue = String(productSelect.value || '');
 
-            const filteredProducts = hasKeyword
+            const filteredProducts = hasCategory
                 ? products.filter((product) => {
-                    const sameCategory = !selectedCategory || normalize(product.category) === normalize(selectedCategory);
-                    const sameKeyword = normalize(product.name).includes(normalizedKeyword);
+                    const sameCategory = normalize(product.category) === normalize(selectedCategory);
+                    const sameKeyword = !hasKeyword || normalize(product.name).includes(normalizedKeyword);
                     return sameCategory && sameKeyword;
                 })
                 : [];
