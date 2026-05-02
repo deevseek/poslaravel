@@ -91,7 +91,7 @@
     </div>
 
     <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Nama Pelanggan Baru</label>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Nama</label>
         <input
             type="text"
             name="new_customer_name"
@@ -105,18 +105,18 @@
     </div>
 
     <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">No. HP Pelanggan Baru</label>
-        <input
-            type="text"
-            name="new_customer_phone"
-            value="{{ old('new_customer_phone') }}"
-            class="w-full rounded-lg border-gray-300 text-sm"
-            placeholder="Opsional"
-        >
+        <label class="mb-1 block text-sm font-medium text-gray-700">Kategori Pelanggan</label>
+        <select name="new_customer_category" class="w-full rounded-lg border-gray-300 text-sm">
+            @foreach (($customerCategories ?? ['pelanggan biasa']) as $category)
+                <option value="{{ $category }}" @selected(old('new_customer_category', 'pelanggan biasa') === $category)>
+                    {{ ucwords($category) }}
+                </option>
+            @endforeach
+        </select>
     </div>
 
     <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Email Pelanggan Baru</label>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Email</label>
         <input
             type="email"
             name="new_customer_email"
@@ -126,8 +126,19 @@
         >
     </div>
 
+    <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Telepon</label>
+        <input
+            type="text"
+            name="new_customer_phone"
+            value="{{ old('new_customer_phone') }}"
+            class="w-full rounded-lg border-gray-300 text-sm"
+            placeholder="Opsional"
+        >
+    </div>
+
     <div class="md:col-span-2">
-        <label class="mb-1 block text-sm font-medium text-gray-700">Alamat Pelanggan Baru</label>
+        <label class="mb-1 block text-sm font-medium text-gray-700">Alamat</label>
         <textarea
             name="new_customer_address"
             rows="2"
