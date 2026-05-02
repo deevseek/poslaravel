@@ -482,7 +482,7 @@
 
             const selectedCategory = categories[String(categorySelect.value || '')] ?? '';
             const normalizedKeyword = normalize(keyword);
-            const hasKeyword = normalizedKeyword.length >= 1;
+            const hasKeyword = normalizedKeyword.length >= 3;
             const currentValue = String(productSelect.value || '');
 
             const filteredProducts = hasKeyword
