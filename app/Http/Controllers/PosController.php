@@ -194,7 +194,19 @@ class PosController extends Controller
         if (!empty($validated['customer_id'])) {
             $customerId = (int) $validated['customer_id'];
         } elseif (!empty($validated['new_customer_name'])) {
-            // Create new customer from provided information
+            $duplicateCustomer = Customer::query()
+                ->where('name', $validated['new_customer_name'])
+                ->when(!empty($validated['new_customer_phone']), fn ($query) => $query->orWhere('phone', $validated['new_customer_phone']))
+                ->when(!empty($validated['new_customer_email']), fn ($query) => $query->orWhere('email', $validated['new_customer_email']))
+                ->when(!empty($validated['new_customer_address']), fn ($query) => $query->orWhere('address', $validated['new_customer_address']))
+                ->exists();
+
+            if ($duplicateCustomer) {
+                return back()
+                    ->withInput()
+                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database');
+            }
+
             $customer = Customer::create([
                 'name' => $validated['new_customer_name'],
                 'email' => $validated['new_customer_email'] ?? null,

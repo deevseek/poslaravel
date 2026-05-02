@@ -245,4 +245,14 @@
             filterOptions();
         });
     </script>
+
+
+    @if (session('duplicate_customer_alert'))
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                alert(@json(session('duplicate_customer_alert')));
+            });
+        </script>
+    @endif
+
 </x-app-layout>
