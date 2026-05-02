@@ -126,7 +126,7 @@
 
     <div id="app-modern-dialog" class="pointer-events-none fixed inset-0 z-[90] hidden items-center justify-center px-4" aria-live="assertive">
         <div data-overlay class="app-overlay absolute inset-0 backdrop-blur-sm"></div>
-        <div class="app-card relative w-full max-w-md overflow-hidden rounded-3xl p-6">
+        <div data-dialog-card class="app-card relative w-full max-w-md overflow-hidden rounded-3xl p-6 transition-all duration-200">
             <div class="absolute -top-16 right-0 h-40 w-40 rounded-full bg-indigo-500/15 blur-3xl"></div>
             <div class="absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-fuchsia-500/15 blur-3xl"></div>
 
@@ -170,6 +170,7 @@
             const confirmBtn = document.getElementById('app-modern-dialog-confirm');
             const cancelBtn = document.getElementById('app-modern-dialog-cancel');
             const iconEl = document.getElementById('app-modern-dialog-icon');
+            const dialogCardEl = modal.querySelector('[data-dialog-card]');
             const overlayEl = modal.querySelector('[data-overlay]');
             const globalLoading = document.getElementById('app-global-loading');
 
@@ -201,11 +202,20 @@
                 confirmBtn.textContent = confirmText;
                 cancelBtn.textContent = cancelText;
 
+                confirmBtn.classList.remove('bg-emerald-500', 'border-emerald-500', 'shadow-emerald-500/20', 'hover:bg-emerald-600');
+                confirmBtn.classList.add('app-btn-primary', 'shadow-lg', 'shadow-blue-500/20', 'hover:opacity-95');
+                dialogCardEl?.classList.remove('ring-1', 'ring-emerald-300/50');
+
                 if (type === 'alert') {
                     cancelBtn.classList.add('hidden');
+                    iconEl.className = 'mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-200';
                     iconEl.innerHTML = '<i class="fas fa-circle-check text-xl"></i>';
+                    confirmBtn.classList.remove('app-btn-primary', 'shadow-blue-500/20', 'hover:opacity-95');
+                    confirmBtn.classList.add('bg-emerald-500', 'border-emerald-500', 'shadow-emerald-500/20', 'hover:bg-emerald-600');
+                    dialogCardEl?.classList.add('ring-1', 'ring-emerald-300/50');
                 } else {
                     cancelBtn.classList.remove('hidden');
+                    iconEl.className = 'mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200';
                     iconEl.innerHTML = '<i class="fas fa-triangle-exclamation text-xl"></i>';
                 }
 
