@@ -114,6 +114,11 @@ class PrintingModuleController extends Controller
     public function createOrder(): View
     {
         $products = PrintProduct::query()->where('is_active', true)->orderBy('name')->get();
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+        ];
 
         return view('printing.orders.create', [
             'products' => $products,
@@ -126,6 +131,7 @@ class PrintingModuleController extends Controller
             'priorities' => ['normal' => 'Normal', 'cepat' => 'Cepat', 'urgent' => 'Urgent', 'vip' => 'VIP'],
             'cuttingTypes' => ['standar' => 'Standar', 'presisi' => 'Presisi', 'laser' => 'Laser'],
             'divisions' => [1 => 'Deskprint', 2 => 'Digital Printing', 3 => 'Offset'],
+            'store' => $store,
         ]);
     }
 
@@ -769,6 +775,11 @@ class PrintingModuleController extends Controller
     public function editOrder(PrintOrder $order): View
     {
         $order->load('items');
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+        ];
 
         return view('printing.orders.edit', [
             'order' => $order,
@@ -779,6 +790,7 @@ class PrintingModuleController extends Controller
             'customers' => Customer::query()->orderBy('name')->get(),
             'statuses' => PrintOrder::PRODUCTION_STATUSES,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'store' => $store,
         ]);
     }
 

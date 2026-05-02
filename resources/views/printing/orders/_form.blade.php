@@ -1,6 +1,9 @@
 @php
     $order = $order ?? null;
     $isEdit = (bool) $order;
+    $previewStoreName = data_get($store ?? [], 'name', config('app.name'));
+    $previewStoreAddress = data_get($store ?? [], 'address', '-');
+    $previewStorePhone = data_get($store ?? [], 'phone', '-');
 
     $categoryOptions = ($categories ?? collect())->values();
     $productMeta = $products->mapWithKeys(fn ($product) => [
@@ -226,13 +229,13 @@
     <div class="rounded-xl border border-gray-300 bg-gray-100 p-4 font-mono text-[13px] text-black shadow-inner">
         <div class="flex items-start justify-between border-b-2 border-gray-700 pb-3">
             <div>
-                <p class="text-lg font-bold tracking-wide">ANT COMPUSINDO</p>
-                <p class="mt-1">Jl. Imam Bonjol No. 11 Demak</p>
-                <p>Telp/WA: 082136252815</p>
+                <p class="text-lg font-bold tracking-wide">{{ $previewStoreName }}</p>
+                <p class="mt-1">{{ $previewStoreAddress }}</p>
+                <p>Telp/WA: {{ $previewStorePhone }}</p>
             </div>
             <div class="text-right">
                 <p class="text-lg font-bold">TANDA TERIMA PESANAN</p>
-                <p class="mt-2">No: <span id="preview-number">PRT-PREVIEW</span></p>
+                <p class="mt-2">No: <span id="preview-number">{{ old('preview_order_number', $order->code ?? $order->order_number ?? 'AUTO') }}</span></p>
                 <p>Tgl: <span id="preview-date">-</span></p>
             </div>
         </div>
@@ -289,6 +292,7 @@
         const previewItemList = document.getElementById('preview-item-list');
         const previewDeadline = document.getElementById('preview-deadline');
         const previewDate = document.getElementById('preview-date');
+        const previewNumber = document.getElementById('preview-number');
 
         if (!container || !addButton) return;
 
@@ -317,13 +321,20 @@
             const selected = customerSelect?.options?.[customerSelect.selectedIndex];
             const customerLabel = (customerNameInput?.value ?? '').trim() || (selected?.value ? (selected.textContent ?? '').trim() : 'Umum / Walk-in');
             const cards = [...container.querySelectorAll('[data-index]')];
+            const formatDate = (value) => {
+                if (!value || !value.includes('-')) return value || '-';
+                const [year, month, day] = value.split('-');
+                return `${day}/${month}/${year}`;
+            };
+
             if (previewCustomer) previewCustomer.textContent = customerLabel || '-';
             if (previewItems) previewItems.textContent = String(cards.length);
             if (previewTotal) previewTotal.textContent = estimatedRemaining?.textContent || estimatedTotal?.textContent || 'Rp 0';
 
             const deadlineInput = document.querySelector('input[name="deadline"]');
-            if (previewDeadline) previewDeadline.textContent = deadlineInput?.value || '-';
-            if (previewDate) previewDate.textContent = document.querySelector('input[name="order_date"]')?.value || '-';
+            if (previewDeadline) previewDeadline.textContent = formatDate(deadlineInput?.value || '-');
+            if (previewDate) previewDate.textContent = formatDate(document.querySelector('input[name="order_date"]')?.value || '-');
+            if (previewNumber && !previewNumber.textContent.trim()) previewNumber.textContent = 'AUTO';
 
             if (previewItemList) {
                 const lines = cards.map((card) => {
