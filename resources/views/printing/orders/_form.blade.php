@@ -725,5 +725,9 @@
         setStep(1);
         renameInputNames();
         syncPaymentSummary();
+
+        @if (session('duplicate_customer_alert'))
+            alert('data pelanggan ini sudah ada di database');
+        @endif
     })();
 </script>

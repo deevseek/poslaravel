@@ -495,6 +495,32 @@ class PrintingModuleController extends Controller
         return back()->with('success', 'Finishing percetakan berhasil dihapus.');
     }
 
+
+    private function hasDuplicateNewCustomer(array $validated): bool
+    {
+        return Customer::query()
+            ->where(function ($query) use ($validated) {
+                $query->whereRaw('1 = 0');
+
+                if (! empty($validated['new_customer_name'])) {
+                    $query->orWhere('name', $validated['new_customer_name']);
+                }
+
+                if (! empty($validated['new_customer_address'])) {
+                    $query->orWhere('address', $validated['new_customer_address']);
+                }
+
+                if (! empty($validated['new_customer_email'])) {
+                    $query->orWhere('email', $validated['new_customer_email']);
+                }
+
+                if (! empty($validated['new_customer_phone'])) {
+                    $query->orWhere('phone', $validated['new_customer_phone']);
+                }
+            })
+            ->exists();
+    }
+
     public function storeOrder(Request $request, OrderPriceEstimator $estimator): RedirectResponse
     {
         $isCreatingNewCustomer = $request->input('customer_id') === '__new__';
@@ -549,6 +575,19 @@ class PrintingModuleController extends Controller
             return back()
                 ->withErrors(['new_customer_name' => 'Nama customer baru wajib diisi.'])
                 ->withInput();
+        }
+
+        if ($isCreatingNewCustomer && $this->hasDuplicateNewCustomer($validated)) {
+            return back()
+                ->withErrors(['new_customer_name' => 'Data pelanggan ini sudah ada di database.'])
+                ->with('duplicate_customer_alert', true)
+                ->withInput([
+                    'customer_id' => '',
+                    'new_customer_name' => '',
+                    'new_customer_phone' => '',
+                    'new_customer_email' => '',
+                    'new_customer_address' => '',
+                ] + $request->except(['new_customer_name', 'new_customer_phone', 'new_customer_email', 'new_customer_address']));
         }
 
         foreach ($validated['items'] as $index => $item) {
@@ -829,6 +868,19 @@ class PrintingModuleController extends Controller
             return back()
                 ->withErrors(['new_customer_name' => 'Nama customer baru wajib diisi saat customer belum tersedia.'])
                 ->withInput();
+        }
+
+        if ($isCreatingNewCustomer && $this->hasDuplicateNewCustomer($validated)) {
+            return back()
+                ->withErrors(['new_customer_name' => 'Data pelanggan ini sudah ada di database.'])
+                ->with('duplicate_customer_alert', true)
+                ->withInput([
+                    'customer_id' => '',
+                    'new_customer_name' => '',
+                    'new_customer_phone' => '',
+                    'new_customer_email' => '',
+                    'new_customer_address' => '',
+                ] + $request->except(['new_customer_name', 'new_customer_phone', 'new_customer_email', 'new_customer_address']));
         }
 
         foreach ($validated['items'] as $index => $item) {
