@@ -592,9 +592,8 @@
                 const visible = visibleProductOptions();
 
                 if (visible.length > 0 && !selectedStillVisible) {
-                    productSelect.value = visible[0].value;
-                    syncProductSearchValue(card);
-                    syncCardMode(card);
+                    productSelect.value = '';
+                    syncCardMode(card, false);
                     syncPaymentSummary();
                 }
 
