@@ -998,9 +998,6 @@ class PrintingModuleController extends Controller
     {
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
-            'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil,dikirim'],
-            'settlement_action' => ['nullable', 'in:lunasi,hutang'],
-            'settlement_method' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -1020,108 +1017,16 @@ class PrintingModuleController extends Controller
             ]);
         }
 
-        $updates = [
+        $order->update([
             'production_status' => $validated['production_status'],
-        ];
-
-        if ($validated['production_status'] === 'selesai') {
-            $updates['delivery_status'] = $order->delivery_status === 'diambil'
-                ? 'diambil'
-                : 'menunggu_pengambilan';
-        }
-
-        if (in_array(($validated['delivery_status'] ?? null), ['diambil', 'dikirim'], true)) {
-            if ($validated['production_status'] !== 'selesai' && $order->production_status !== 'selesai') {
-                return back()->withErrors([
-                    'delivery_status' => 'Pesanan hanya bisa diserahkan (diambil/dikirim) setelah status produksi Selesai.',
-                ]);
-            }
-
-            $updates['delivery_status'] = $validated['delivery_status'];
-        }
-
-        $order->update($updates);
-        $order->refresh();
+        ]);
 
         PrintStatusLog::create([
             'print_order_id' => $order->id,
-            'status' => $updates['delivery_status'] ?? $validated['production_status'],
-            'notes' => $validated['notes'] ?? $this->defaultStatusLogNote($updates['delivery_status'] ?? $validated['production_status']),
+            'status' => $validated['production_status'],
+            'notes' => $validated['notes'] ?? $this->defaultStatusLogNote($validated['production_status']),
             'created_by' => auth()->id(),
         ]);
-
-        if (in_array(($updates['delivery_status'] ?? null), ['diambil', 'dikirim'], true)) {
-            $alreadyRecorded = Finance::query()
-                ->where('reference_type', 'print_order')
-                ->where('reference_id', $order->id)
-                ->where('category', 'Penyerahan Percetakan')
-                ->exists();
-
-            if (! $alreadyRecorded) {
-                Finance::create([
-                    'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
-                    'reference_type' => 'print_order',
-                    'reference_id' => $order->id,
-                    'type' => 'income',
-                    'category' => 'Penyerahan Percetakan',
-                    'nominal' => 0,
-                    'note' => 'Pesanan diserahkan (' . $updates['delivery_status'] . ') - ' . $order->code,
-                    'recorded_at' => now()->toDateString(),
-                    'impact_cash' => false,
-                    'source' => 'printing',
-                    'created_by' => auth()->id(),
-                ]);
-            }
-
-            if (($updates['delivery_status'] ?? null) === 'diambil') {
-                if ((float) $order->remaining_amount > 0) {
-                    $settlementAction = $validated['settlement_action'] ?? 'hutang';
-
-                    if ($settlementAction === 'lunasi') {
-                        $settlementAmount = round((float) $order->remaining_amount, 2);
-
-                        PrintPayment::create([
-                            'print_order_id' => $order->id,
-                            'payment_date' => now()->toDateString(),
-                            'amount' => $settlementAmount,
-                            'payment_method' => $validated['settlement_method'] ?? 'pelunasan_saat_diambil',
-                            'notes' => 'Pelunasan saat status diambil.',
-                            'created_by' => auth()->id(),
-                        ]);
-
-                        $paid = (float) $order->dp_amount + (float) $order->payments()->sum('amount');
-                        $remaining = round(max((float) $order->total - $paid, 0), 2);
-
-                        $order->update([
-                            'paid_amount' => $paid,
-                            'remaining_amount' => $remaining,
-                            'payment_status' => $this->resolvePaymentStatus((float) $order->total, $paid),
-                        ]);
-
-                        $this->createFinancePaymentEntry(
-                            $order,
-                            $settlementAmount,
-                            'Pelunasan saat order diambil ' . $order->code,
-                            true
-                        );
-
-                        $this->createDebtSettlementEntry($order);
-                    } else {
-                        $order->update([
-                            'payment_status' => 'piutang',
-                        ]);
-                    }
-
-                    $order->refresh();
-                }
-
-                return redirect()
-                    ->route('printing.orders.invoice', ['order' => $order, 'auto_print' => 1])
-                    ->with('success', 'Status pesanan menjadi diambil. Invoice siap dicetak, dan sisa pembayaran ditandai sesuai metode pelunasan.');
-            }
-
-            return back()->with('success', 'Status pesanan diperbarui: barang sudah dikirim dan tercatat di keuangan.');
-        }
 
         return back()->with('success', 'Status produksi order berhasil diperbarui.');
     }
