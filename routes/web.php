@@ -399,6 +399,12 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('/laporan', 'reports')
             ->middleware(['feature:printing', 'can:print.report.view'])
             ->name('reports');
+        Route::get('/laporan/hutang-piutang/export-csv', 'exportDebtReportCsv')
+            ->middleware(['feature:printing', 'can:print.report.view'])
+            ->name('reports.debts.export.csv');
+        Route::get('/laporan/hutang-piutang/export-xlsx', 'exportDebtReportXlsx')
+            ->middleware(['feature:printing', 'can:print.report.view'])
+            ->name('reports.debts.export.xlsx');
 
         Route::post('/ink-profiles', 'storeInkProfile')
             ->middleware(['feature:printing', 'can:printing.access'])
