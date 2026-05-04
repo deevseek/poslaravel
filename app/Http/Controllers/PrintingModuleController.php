@@ -1000,6 +1000,10 @@ class PrintingModuleController extends Controller
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'notes' => ['nullable', 'string'],
+            'source' => ['required', 'in:production_module'],
+        ], [
+            'source.in' => 'Status order percetakan hanya bisa diperbarui dari modul Produksi.',
+            'source.required' => 'Status order percetakan hanya bisa diperbarui dari modul Produksi.',
         ]);
 
         $transitions = [

@@ -161,18 +161,10 @@
 
             <div class="rounded-xl border bg-white p-5">
                 <h3 class="font-semibold">Update Alur Order</h3>
-                <p class="mt-1 text-xs text-gray-500">Urutan produksi: Menunggu → Dikerjakan → Selesai.</p>
-                <form action="{{ route('printing.orders.status', $order) }}" method="POST" class="mt-3 space-y-2">
-                    @csrf
-                    @method('PATCH')
-                    <select name="production_status" class="w-full rounded-lg border-gray-300 text-sm">
-                        @foreach($nextProductionStatuses as $st)
-                            <option value="{{ $st }}" @selected($order->production_status===$st)>{{ $statusLabels[$st] ?? strtoupper($st) }}</option>
-                        @endforeach
-                    </select>
-                    <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan perubahan status"></textarea>
-                    <button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Simpan Status</button>
-                </form>
+                <p class="mt-1 text-xs text-gray-500">Status order percetakan hanya dapat diperbarui dari modul Produksi.</p>
+                <a href="{{ route('printing.production.index') }}" class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                    Buka Modul Produksi
+                </a>
             </div>
 
             <div class="rounded-xl border bg-white p-5">
