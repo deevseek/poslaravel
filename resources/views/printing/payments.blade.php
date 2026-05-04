@@ -47,7 +47,7 @@
                     <p class="text-xs text-gray-600">Gunakan opsi ini jika order diserahkan namun belum lunas.</p>
                     <button class="w-full rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-amber-300" @disabled($remaining <= 0)>Tandai sebagai Hutang/Piutang</button>
                     @if($remaining <= 0)
-                        <p class="text-xs text-emerald-700">Order ini sudah lunas.</p>
+                        <img src="{{ asset('images/lunas-stamp.svg') }}" alt="LUNAS" class="mx-auto w-full max-w-md">
                     @endif
                 </form>
             </div>
