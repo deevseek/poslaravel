@@ -170,35 +170,18 @@
                             <option value="{{ $st }}" @selected($order->production_status===$st)>{{ $statusLabels[$st] ?? strtoupper($st) }}</option>
                         @endforeach
                     </select>
-                    <select name="delivery_status" class="w-full rounded-lg border-gray-300 text-sm">
-                        <option value="menunggu_pengambilan" @selected($order->delivery_status==='menunggu_pengambilan')>Menunggu Pengambilan</option>
-                        <option value="diambil" @selected($order->delivery_status==='diambil')>Sudah Diambil (Cetak Invoice)</option>
-                        <option value="dikirim" @selected($order->delivery_status==='dikirim')>Sudah Dikirim</option>
-                    </select>
-                    <select name="settlement_action" class="w-full rounded-lg border-gray-300 text-sm">
-                        <option value="hutang">Jika belum dilunasi, jadikan Hutang/Piutang</option>
-                        <option value="lunasi">Lunasi saat diambil</option>
-                    </select>
-                    <input name="settlement_method" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Metode pelunasan saat diambil (cash/transfer/qris)">
                     <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan perubahan status"></textarea>
                     <button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Simpan Status</button>
                 </form>
             </div>
 
             <div class="rounded-xl border bg-white p-5">
-                <h3 class="font-semibold">Catat Pembayaran</h3>
-                @php($remainingAmount = (float) $order->remaining_amount)
-                <form action="{{ route('printing.orders.payments.store', $order) }}" method="POST" class="mt-3 space-y-2">
-                    @csrf
-                    <input type="date" name="payment_date" value="{{ now()->toDateString() }}" class="w-full rounded-lg border-gray-300 text-sm" required>
-                    <input type="number" step="0.01" min="0.01" max="{{ $remainingAmount > 0 ? $remainingAmount : 0.01 }}" name="amount" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Nominal" required @disabled($remainingAmount <= 0)>
-                    <input name="payment_method" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Metode bayar (cash/transfer/qris)" required @disabled($remainingAmount <= 0)>
-                    <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Keterangan" @disabled($remainingAmount <= 0)></textarea>
-                    <button class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-emerald-300" @disabled($remainingAmount <= 0)>Simpan Pembayaran</button>
-                </form>
-                @if($remainingAmount <= 0)
-                    <p class="mt-2 text-xs text-emerald-700">Order sudah lunas. Form pembayaran dinonaktifkan.</p>
-                @endif
+                <h3 class="font-semibold">Catatan Pembayaran</h3>
+                <p class="mt-1 text-xs text-gray-500">Pelunasan, hutang/piutang, dan cetak invoice dilakukan melalui menu Catatan Pembayaran.</p>
+                <div class="mt-3 grid gap-2">
+                    <a href="{{ route('printing.payments.index', ['order_id' => $order->id]) }}" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-700 hover:bg-emerald-100">Buka Catatan Pembayaran</a>
+                    <a href="{{ route('printing.invoices.index', ['search' => $order->code ?? $order->order_number]) }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-100">Buka Menu Cetak Invoice</a>
+                </div>
                 <ul class="mt-3 space-y-1 text-xs text-gray-600">
                     @foreach($order->payments as $payment)
                         <li>{{ $payment->payment_date?->format('d/m/Y') }} - Rp {{ number_format((float) $payment->amount,0,',','.') }} ({{ $payment->payment_method }})</li>

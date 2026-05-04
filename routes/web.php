@@ -304,6 +304,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::post('/pesanan/{order}/payments', 'storePayment')
             ->middleware(['feature:printing', 'can:print.payment.manage'])
             ->name('orders.payments.store');
+        Route::post('/pesanan/{order}/mark-debt', 'markAsDebt')
+            ->middleware(['feature:printing', 'can:print.payment.manage'])
+            ->name('orders.mark-debt');
         Route::post('/pesanan/{order}/files', 'storeFile')
             ->middleware(['feature:printing', 'can:print.order.edit'])
             ->name('orders.files.store');

@@ -1,8 +1,8 @@
 <x-app-layout title="Pembayaran Percetakan">
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Pembayaran Order Percetakan</h1>
-            <p class="text-sm text-gray-600">Pantau dan filter histori pembayaran order percetakan.</p>
+            <h1 class="text-2xl font-semibold text-gray-900">Catatan Pembayaran Order Percetakan</h1>
+            <p class="text-sm text-gray-600">Kelola pelunasan/hutang dan cetak invoice melalui modul ini.</p>
         </div>
     </div>
 
@@ -20,6 +20,39 @@
             <button class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-semibold text-white">Terapkan Filter</button>
         </form>
     </div>
+
+    @if($selectedOrder)
+        @php($remaining = (float) $selectedOrder->remaining_amount)
+        <div class="mb-4 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-gray-900">Order {{ $selectedOrder->code }}</h2>
+                <a href="{{ route('printing.orders.invoice', $selectedOrder) }}" target="_blank" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">Cetak Invoice</a>
+            </div>
+            <p class="mb-3 text-xs text-gray-600">Sisa tagihan: <span class="font-semibold text-gray-900">Rp {{ number_format($remaining,0,',','.') }}</span></p>
+
+            <div class="grid gap-3 md:grid-cols-2">
+                <form action="{{ route('printing.orders.payments.store', $selectedOrder) }}" method="POST" class="space-y-2 rounded-lg border p-3">
+                    @csrf
+                    <p class="text-sm font-semibold text-gray-900">Catat Pelunasan/Pembayaran</p>
+                    <input type="date" name="payment_date" value="{{ now()->toDateString() }}" class="w-full rounded-lg border-gray-300 text-sm" required>
+                    <input type="number" step="0.01" min="0.01" max="{{ $remaining > 0 ? $remaining : 0.01 }}" name="amount" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Nominal" required @disabled($remaining <= 0)>
+                    <input name="payment_method" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Metode bayar (cash/transfer/qris)" required @disabled($remaining <= 0)>
+                    <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan pembayaran" @disabled($remaining <= 0)></textarea>
+                    <button class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-emerald-300" @disabled($remaining <= 0)>Simpan Pembayaran</button>
+                </form>
+
+                <form action="{{ route('printing.orders.mark-debt', $selectedOrder) }}" method="POST" class="space-y-2 rounded-lg border p-3">
+                    @csrf
+                    <p class="text-sm font-semibold text-gray-900">Tandai Hutang / Piutang</p>
+                    <p class="text-xs text-gray-600">Gunakan opsi ini jika order diserahkan namun belum lunas.</p>
+                    <button class="w-full rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-amber-300" @disabled($remaining <= 0)>Tandai sebagai Hutang/Piutang</button>
+                    @if($remaining <= 0)
+                        <p class="text-xs text-emerald-700">Order ini sudah lunas.</p>
+                    @endif
+                </form>
+            </div>
+        </div>
+    @endif
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
