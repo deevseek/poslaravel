@@ -258,8 +258,11 @@
         <p class="mt-4 text-center text-xs font-semibold">SCAN QRCODE UNTUK CEK STATUS PROGRESS PESANAN</p>
     </div>
     <p class="mt-2 text-xs text-gray-500">Preview ini hanya tampilan referensi (main logic tidak diubah).</p>
-    <div class="mt-4 flex justify-start">
+    <div class="mt-4 flex items-center justify-between gap-3">
         <button type="button" data-prev-step="3" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Kembali</button>
+        <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+            {{ $isEdit ? 'Update Pesanan' : 'Simpan Pesanan' }}
+        </button>
     </div>
 </section>
 
