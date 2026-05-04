@@ -171,9 +171,15 @@
                         <button class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Tandai Sudah Diambil</button>
                     </form>
                 @else
-                    <a href="{{ route('printing.production.index') }}" class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
-                        Buka Modul Produksi
-                    </a>
+                    @if($order->delivery_status === 'diambil')
+                        <div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-center text-sm font-semibold text-emerald-700">
+                            Pesanan sudah diambil.
+                        </div>
+                    @else
+                        <a href="{{ route('printing.production.index') }}" class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                            Buka Modul Produksi
+                        </a>
+                    @endif
                 @endif
             </div>
 
