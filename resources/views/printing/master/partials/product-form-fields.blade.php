@@ -84,15 +84,23 @@
             </div>
 
             <div class="rounded-lg border border-gray-200 p-4">
-                <p class="text-center text-sm font-semibold text-gray-700">== Harga Reseller ==</p>
+                <p class="text-center text-sm font-semibold text-gray-700">== Harga Pedagang ==</p>
                 <div class="mt-3 grid grid-cols-2 gap-3">
                     <div class="{{ $calcMode === 'pxl' ? 'hidden' : '' }}" data-reseller-min-qty-wrapper>
                         <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Min Qty</label>
                         <input name="reseller_min_qty" type="number" min="1" value="{{ $oldKey('reseller_min_qty', 1) }}" class="w-full rounded-lg border-gray-300 text-sm">
                     </div>
                     <div class="{{ $calcMode === 'pxl' ? 'col-span-2' : '' }}" data-reseller-price-wrapper>
-                        <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Harga Satuan</label>
+                        <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Harga Default</label>
                         <input name="reseller_price" type="number" step="0.01" min="0" value="{{ $oldKey('reseller_price', 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Pedagang Besar</label>
+                        <input name="reseller_besar_price" type="number" step="0.01" min="0" value="{{ $oldKey('reseller_besar_price', $oldKey('reseller_price', 0)) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Pedagang Kecil</label>
+                        <input name="reseller_kecil_price" type="number" step="0.01" min="0" value="{{ $oldKey('reseller_kecil_price', $oldKey('reseller_price', 0)) }}" class="w-full rounded-lg border-gray-300 text-sm">
                     </div>
                 </div>
             </div>

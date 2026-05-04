@@ -40,7 +40,8 @@
                     <th class="border-b border-gray-200 px-3 py-3 text-left">Keterangan</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-right">HPP</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-right">Harga Umum</th>
-                    <th class="border-b border-gray-200 px-3 py-3 text-right">Harga Reseller</th>
+                    <th class="border-b border-gray-200 px-3 py-3 text-right">Pedagang Besar</th>
+                    <th class="border-b border-gray-200 px-3 py-3 text-right">Pedagang Kecil</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-center">Aksi</th>
                 </tr>
             </thead>
@@ -65,7 +66,11 @@
                         </td>
                         <td class="px-3 py-3 align-top text-right">
                             <p>{{ (int) ($product->reseller_min_qty ?? 1) }}+</p>
-                            <p class="font-semibold text-gray-900">Rp {{ number_format((float) ($product->reseller_price ?? 0), 0, ',', '.') }}</p>
+                            <p class="font-semibold text-gray-900">Rp {{ number_format((float) ($product->reseller_besar_price ?? $product->reseller_price ?? 0), 0, ',', '.') }}</p>
+                        </td>
+                        <td class="px-3 py-3 align-top text-right">
+                            <p>{{ (int) ($product->reseller_min_qty ?? 1) }}+</p>
+                            <p class="font-semibold text-gray-900">Rp {{ number_format((float) ($product->reseller_kecil_price ?? $product->reseller_price ?? 0), 0, ',', '.') }}</p>
                         </td>
                         <td class="px-3 py-3 align-top">
                             <div class="flex items-center justify-center gap-1.5">
@@ -80,7 +85,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-4 py-10 text-center text-sm text-gray-500">Belum ada produk/layanan percetakan.</td>
+                        <td colspan="9" class="px-4 py-10 text-center text-sm text-gray-500">Belum ada produk/layanan percetakan.</td>
                     </tr>
                 @endforelse
             </tbody>

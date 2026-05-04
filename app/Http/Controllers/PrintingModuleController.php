@@ -424,6 +424,8 @@ class PrintingModuleController extends Controller
             'general_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_price' => ['nullable', 'numeric', 'min:0'],
+            'reseller_besar_price' => ['nullable', 'numeric', 'min:0'],
+            'reseller_kecil_price' => ['nullable', 'numeric', 'min:0'],
             'minimum_order' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
             'is_active' => ['nullable', 'boolean'],
@@ -451,6 +453,8 @@ class PrintingModuleController extends Controller
             'general_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_min_qty' => ['nullable', 'integer', 'min:1'],
             'reseller_price' => ['nullable', 'numeric', 'min:0'],
+            'reseller_besar_price' => ['nullable', 'numeric', 'min:0'],
+            'reseller_kecil_price' => ['nullable', 'numeric', 'min:0'],
             'minimum_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);

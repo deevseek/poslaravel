@@ -70,17 +70,23 @@ class OrderPriceEstimator
             return 0;
         }
 
-        $isResellerCategory = in_array($customerCategory, [
-            'pelanggan pedagang besar',
-            'pelanggan pedagang kecil',
-        ], true);
-
         $resellerMinQty = (float) max((int) ($product->reseller_min_qty ?? 1), 1);
-        $resellerPrice = (float) ($product->reseller_price ?? 0);
         $basePrice = (float) ($product->base_price ?? 0);
 
-        if ($isResellerCategory && $resellerPrice > 0 && $qty >= $resellerMinQty) {
-            return $resellerPrice;
+        if ($qty < $resellerMinQty) {
+            return $basePrice;
+        }
+
+        if ($customerCategory === 'pelanggan pedagang besar') {
+            $price = (float) ($product->reseller_besar_price ?? $product->reseller_price ?? 0);
+
+            return $price > 0 ? $price : $basePrice;
+        }
+
+        if ($customerCategory === 'pelanggan pedagang kecil') {
+            $price = (float) ($product->reseller_kecil_price ?? $product->reseller_price ?? 0);
+
+            return $price > 0 ? $price : $basePrice;
         }
 
         return $basePrice;
