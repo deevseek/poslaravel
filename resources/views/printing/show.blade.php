@@ -161,7 +161,7 @@
 
             <div class="rounded-xl border bg-white p-5">
                 <h3 class="font-semibold">Update Alur Order</h3>
-                <p class="mt-1 text-xs text-gray-500">Urutan produksi: Menunggu → Dikerjakan → Selesai.</p>
+                <p class="mt-1 text-xs text-gray-500">Alur kerja: CS input pesanan → Kasir terima DP → Kasir update ke Operator (Dikerjakan) → Operator update Selesai → Kasir hubungi pelanggan untuk pelunasan & pengambilan.</p>
                 <form action="{{ route('printing.orders.status', $order) }}" method="POST" class="mt-3 space-y-2">
                     @csrf
                     @method('PATCH')
@@ -176,7 +176,7 @@
                         <option value="dikirim" @selected($order->delivery_status==='dikirim')>Sudah Dikirim</option>
                     </select>
                     <select name="settlement_action" class="w-full rounded-lg border-gray-300 text-sm">
-                        <option value="hutang">Jika belum dilunasi, jadikan Hutang/Piutang</option>
+                        <option value="hutang">Jika belum dilunasi, tandai Piutang (kasir follow-up pelunasan)</option>
                         <option value="lunasi">Lunasi saat diambil</option>
                     </select>
                     <input name="settlement_method" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Metode pelunasan saat diambil (cash/transfer/qris)">

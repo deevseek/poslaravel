@@ -1123,7 +1123,11 @@ class PrintingModuleController extends Controller
             return back()->with('success', 'Status pesanan diperbarui: barang sudah dikirim dan tercatat di keuangan.');
         }
 
-        return back()->with('success', 'Status produksi order berhasil diperbarui.');
+        $successMessage = $validated['production_status'] === 'selesai'
+            ? 'Status produksi menjadi Selesai. Silakan kasir informasikan pelanggan untuk pelunasan dan pengambilan barang.'
+            : 'Status produksi order berhasil diperbarui.';
+
+        return back()->with('success', $successMessage);
     }
 
     public function storePayment(Request $request, PrintOrder $order): RedirectResponse
@@ -1490,7 +1494,7 @@ class PrintingModuleController extends Controller
         return match ($status) {
             'menunggu' => 'Order masuk ke antrian produksi.',
             'dikerjakan' => 'Order mulai diproses produksi.',
-            'selesai' => 'Produksi order telah selesai.',
+            'selesai' => 'Produksi order telah selesai oleh operator. Kasir siap menginformasikan pelanggan untuk pelunasan/pengambilan.',
             'diambil' => 'Pesanan telah diambil pelanggan.',
             'dikirim' => 'Pesanan telah dikirim ke pelanggan.',
             default => 'Status order diperbarui.',
