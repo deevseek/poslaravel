@@ -202,7 +202,7 @@ class PrintingModuleController extends Controller
             ->get();
 
         $debtOrders = PrintOrder::query()
-            ->with(['customer:id,name,phone', 'items:id,print_order_id,description,product_id', 'items.product:id,name'])
+            ->with(['customer:id,name,phone', 'items:id,print_order_id,notes,product_id', 'items.product:id,name'])
             ->whereBetween('order_date', [$from->toDateString(), $to->toDateString()])
             ->whereNotNull('customer_id')
             ->where('remaining_amount', '>', 0)
