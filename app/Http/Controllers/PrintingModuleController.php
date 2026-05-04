@@ -997,6 +997,27 @@ class PrintingModuleController extends Controller
 
     public function updateStatus(Request $request, PrintOrder $order): RedirectResponse
     {
+        if ($request->input('source') === 'order_show') {
+            if ($order->production_status !== 'selesai' || $order->delivery_status !== 'menunggu_pengambilan') {
+                return back()->withErrors([
+                    'delivery_status' => 'Order hanya bisa diubah ke Diambil saat produksi sudah selesai.',
+                ]);
+            }
+
+            $order->update([
+                'delivery_status' => 'diambil',
+            ]);
+
+            PrintStatusLog::create([
+                'print_order_id' => $order->id,
+                'status' => 'diambil',
+                'notes' => $request->input('notes') ?: $this->defaultStatusLogNote('diambil'),
+                'created_by' => auth()->id(),
+            ]);
+
+            return back()->with('success', 'Status penyerahan order berhasil diperbarui menjadi Diambil.');
+        }
+
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'notes' => ['nullable', 'string'],
