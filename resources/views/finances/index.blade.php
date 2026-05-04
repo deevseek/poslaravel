@@ -324,7 +324,7 @@
                             <p class="text-sm text-gray-600">Biaya Operasional</p>
                             <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($total_expense, 0, ',', '.') }}</p>
                         </div>
-                        @if(! auth()->user()?->hasRole('kasir'))
+                        @if(auth()->user()?->hasRole(['admin', 'owner']))
                             <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                                 <p class="text-sm text-gray-600">Laba Kotor</p>
                                 <p class="text-base font-semibold text-green-700 sm:text-xl">Rp {{ number_format($gross_profit, 0, ',', '.') }}</p>
