@@ -40,6 +40,7 @@
                         <th class="px-4 py-3">Invoice</th>
                         <th class="px-4 py-3">Pelanggan</th>
                         <th class="px-4 py-3">Tanggal Order</th>
+                        <th class="px-4 py-3">Status Produksi</th>
                         <th class="px-4 py-3">Daftar Pesanan</th>
                         <th class="px-4 py-3">Nama File Desain</th>
                         <th class="px-4 py-3">Deadline</th>
@@ -78,6 +79,23 @@
                             </td>
                             <td class="px-4 py-3 text-gray-800">
                                 {{ optional($order->order_date)->format('d/m/Y') ?? '-' }}
+                            </td>
+                            <td class="px-4 py-3 text-gray-800">
+                                @php
+                                    $currentStatus = (string) ($order->production_status ?? 'pending');
+                                    $statusMeta = match ($currentStatus) {
+                                        'pending' => ['class' => 'bg-gray-100 text-gray-700 border-gray-200'],
+                                        'queued' => ['class' => 'bg-indigo-100 text-indigo-700 border-indigo-200'],
+                                        'in_progress' => ['class' => 'bg-blue-100 text-blue-700 border-blue-200'],
+                                        'completed' => ['class' => 'bg-green-100 text-green-700 border-green-200'],
+                                        'delivered' => ['class' => 'bg-emerald-100 text-emerald-700 border-emerald-200'],
+                                        'canceled', 'cancelled' => ['class' => 'bg-red-100 text-red-700 border-red-200'],
+                                        default => ['class' => 'bg-amber-100 text-amber-700 border-amber-200'],
+                                    };
+                                @endphp
+                                <span class="inline-flex rounded-full border px-2 py-1 text-xs font-semibold {{ $statusMeta['class'] }}">
+                                    {{ $statusLabels[$currentStatus] ?? strtoupper(str_replace('_', ' ', $currentStatus)) }}
+                                </span>
                             </td>
                             <td class="px-4 py-3 text-gray-800">
                                 @forelse($order->items as $item)
@@ -139,7 +157,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
+                            <td colspan="10" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
                         </tr>
                     @endforelse
                 </tbody>
