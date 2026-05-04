@@ -105,6 +105,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
     $mainSpecs = $itemSpecs($mainItem);
     $taxAmount = round(max((float) $order->subtotal + (float) $order->shipping_cost + (float) $order->design_cost + (float) $order->extra_cost + (float) $order->revision_cost - (float) $order->discount, 0) * ((float) $order->tax / 100), 2);
+    $lastPaymentMethod = $order->payments->sortByDesc('payment_date')->first()?->payment_method;
 @endphp
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
@@ -281,6 +282,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                             <td style="text-align: left;">SISA:</td>
                             <td class="text-right">Rp {{ number_format((float) $order->remaining_amount, 0, ',', '.') }}</td>
                         </tr>
+                        <tr>
+                            <td style="text-align: left;">METODE PELUNASAN:</td>
+                            <td class="text-right">{{ strtoupper(str_replace('_', ' ', (string) ($lastPaymentMethod ?? ($order->payment_status === 'piutang' ? 'hutang/piutang' : '-')))) }}</td>
+                        </tr>
                     </table>
                 </td>
             </tr>
@@ -371,6 +376,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             @endif
             <tr><td>BAYAR</td><td class="text-right">Rp {{ number_format((float) $order->paid_amount, 0, ',', '.') }}</td></tr>
             <tr><td>SISA</td><td class="text-right">Rp {{ number_format((float) $order->remaining_amount, 0, ',', '.') }}</td></tr>
+            <tr><td>METODE PELUNASAN</td><td class="text-right">{{ strtoupper(str_replace('_', ' ', (string) ($lastPaymentMethod ?? ($order->payment_status === 'piutang' ? 'hutang/piutang' : '-')))) }}</td></tr>
         </table>
 
         <div class="line-dashed" style="margin: 10px 0;"></div>

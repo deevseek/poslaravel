@@ -175,6 +175,11 @@
                         <option value="diambil" @selected($order->delivery_status==='diambil')>Sudah Diambil (Cetak Invoice)</option>
                         <option value="dikirim" @selected($order->delivery_status==='dikirim')>Sudah Dikirim</option>
                     </select>
+                    <select name="settlement_action" class="w-full rounded-lg border-gray-300 text-sm">
+                        <option value="hutang">Jika belum dilunasi, jadikan Hutang/Piutang</option>
+                        <option value="lunasi">Lunasi saat diambil</option>
+                    </select>
+                    <input name="settlement_method" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Metode pelunasan saat diambil (cash/transfer/qris)">
                     <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan perubahan status"></textarea>
                     <button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Simpan Status</button>
                 </form>
