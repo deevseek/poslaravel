@@ -161,26 +161,34 @@
 
             <div class="rounded-xl border bg-white p-5">
                 <h3 class="font-semibold">Update Alur Order</h3>
-                <p class="mt-1 text-xs text-gray-500">Urutan produksi: Menunggu → Dikerjakan → Selesai.</p>
-                <form action="{{ route('printing.orders.status', $order) }}" method="POST" class="mt-3 space-y-2">
-                    @csrf
-                    @method('PATCH')
-                    <select name="production_status" class="w-full rounded-lg border-gray-300 text-sm">
-                        @foreach($nextProductionStatuses as $st)
-                            <option value="{{ $st }}" @selected($order->production_status===$st)>{{ $statusLabels[$st] ?? strtoupper($st) }}</option>
-                        @endforeach
-                    </select>
-                    <textarea name="notes" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan perubahan status"></textarea>
-                    <button class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Simpan Status</button>
-                </form>
+                <p class="mt-1 text-xs text-gray-500">Status produksi ditampilkan di halaman ini. Update status produksi hanya dari modul Produksi. Jika order selesai, Anda bisa tandai sudah diambil dari sini.</p>
+                @if($order->production_status === 'selesai' && $order->delivery_status !== 'diambil')
+                    <form action="{{ route('printing.orders.status', $order) }}" method="POST" class="mt-3 space-y-2">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="source" value="order_show">
+                        <input type="hidden" name="notes" value="Status penyerahan diperbarui dari detail order: Diambil">
+                        <button class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Tandai Sudah Diambil</button>
+                    </form>
+                @else
+                    <a href="{{ route('printing.production.index') }}" class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                        Buka Modul Produksi
+                    </a>
+                @endif
             </div>
 
             <div class="rounded-xl border bg-white p-5">
                 <h3 class="font-semibold">Catatan Pembayaran</h3>
                 <p class="mt-1 text-xs text-gray-500">Pelunasan, hutang/piutang, dan cetak invoice dilakukan melalui menu Catatan Pembayaran.</p>
                 <div class="mt-3 grid gap-2">
-                    <a href="{{ route('printing.payments.index', ['order_id' => $order->id]) }}" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-700 hover:bg-emerald-100">Buka Catatan Pembayaran</a>
-                    <a href="{{ route('printing.invoices.index', ['search' => $order->code ?? $order->order_number]) }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-100">Buka Menu Cetak Invoice</a>
+                    @if($order->delivery_status === 'diambil')
+                        <a href="{{ route('printing.payments.index', ['order_id' => $order->id]) }}" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-semibold text-emerald-700 hover:bg-emerald-100">Buka Catatan Pembayaran</a>
+                        <a href="{{ route('printing.invoices.index', ['search' => $order->code ?? $order->order_number]) }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-100">Buka Menu Cetak Invoice</a>
+                    @else
+                        <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-700">
+                            Tombol pembayaran & invoice akan aktif setelah status penyerahan menjadi Diambil.
+                        </div>
+                    @endif
                 </div>
                 <ul class="mt-3 space-y-1 text-xs text-gray-600">
                     @foreach($order->payments as $payment)
