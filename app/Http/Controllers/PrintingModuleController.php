@@ -26,8 +26,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class PrintingModuleController extends Controller
 {
@@ -198,7 +201,91 @@ class PrintingModuleController extends Controller
             ->limit(10)
             ->get();
 
-        return view('printing.reports', compact('orders', 'topServices', 'from', 'to'));
+        $debtOrders = PrintOrder::query()
+            ->with(['customer:id,name,phone', 'items:id,print_order_id,description,product_id', 'items.product:id,name'])
+            ->whereBetween('order_date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotNull('customer_id')
+            ->where('remaining_amount', '>', 0)
+            ->orderByDesc('order_date')
+            ->get();
+
+        return view('printing.reports', compact('orders', 'topServices', 'debtOrders', 'from', 'to'));
+    }
+
+    public function exportDebtReportCsv(Request $request)
+    {
+        [$from, $to] = $this->resolveReportRange($request);
+        $debtOrders = $this->debtOrdersQuery($from, $to)->get();
+        $filename = 'laporan-hutang-piutang-'.$from->format('Ymd').'-'.$to->format('Ymd').'.csv';
+
+        return Response::streamDownload(function () use ($debtOrders) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Nama Customer', 'No HP', 'Orderan Masih Hutang', 'Nilai Hutang']);
+
+            foreach ($debtOrders as $order) {
+                fputcsv($handle, [
+                    $order->customer?->name ?? '-',
+                    $order->customer?->phone ?? '-',
+                    $order->order_number ?? $order->code ?? ('#'.$order->id),
+                    (float) $order->remaining_amount,
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function exportDebtReportXlsx(Request $request)
+    {
+        [$from, $to] = $this->resolveReportRange($request);
+        $debtOrders = $this->debtOrdersQuery($from, $to)->get();
+        $filename = 'laporan-hutang-piutang-'.$from->format('Ymd').'-'.$to->format('Ymd').'.xlsx';
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Hutang Piutang');
+        $sheet->fromArray(['Nama Customer', 'No HP', 'Orderan Masih Hutang', 'Nilai Hutang'], null, 'A1');
+
+        $row = 2;
+        foreach ($debtOrders as $order) {
+            $sheet->fromArray([
+                $order->customer?->name ?? '-',
+                $order->customer?->phone ?? '-',
+                $order->order_number ?? $order->code ?? ('#'.$order->id),
+                (float) $order->remaining_amount,
+            ], null, 'A'.$row);
+            $row++;
+        }
+
+        $sheet->getStyle('D2:D'.$row)->getNumberFormat()->setFormatCode('#,##0.00');
+
+        $writer = new Xlsx($spreadsheet);
+        ob_start();
+        $writer->save('php://output');
+        $content = ob_get_clean();
+
+        return response($content, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    private function resolveReportRange(Request $request): array
+    {
+        $from = $request->date('from') ?? now()->startOfMonth();
+        $to = $request->date('to') ?? now();
+
+        return [$from, $to];
+    }
+
+    private function debtOrdersQuery($from, $to)
+    {
+        return PrintOrder::query()
+            ->with(['customer:id,name,phone'])
+            ->whereBetween('order_date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotNull('customer_id')
+            ->where('remaining_amount', '>', 0)
+            ->orderByDesc('order_date');
     }
 
     public function products(): View
