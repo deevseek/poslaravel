@@ -104,50 +104,58 @@
         <p class="mt-1 text-xs text-gray-500">Jika pelanggan belum ada, kosongkan pilihan lalu isi data pelanggan baru di bawah.</p>
     </div>
 
-    <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Nama Pelanggan Baru</label>
-        <input
-            type="text"
-            name="new_customer_name"
-            value="{{ old('new_customer_name') }}"
-            class="w-full rounded-lg border-gray-300 text-sm"
-            placeholder="Isi jika pelanggan belum terdaftar"
-        >
-        @error('new_customer_name')
-            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-        @enderror
-    </div>
+    <div class="md:col-span-2 rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4">
+        <p class="text-sm font-semibold text-gray-700">Pelanggan baru</p>
+        <p class="text-xs text-gray-500">Isi jika pelanggan belum ada di daftar.</p>
 
-    <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">No. HP Pelanggan Baru</label>
-        <input
-            type="text"
-            name="new_customer_phone"
-            value="{{ old('new_customer_phone') }}"
-            class="w-full rounded-lg border-gray-300 text-sm"
-            placeholder="Opsional"
-        >
-    </div>
+        <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div>
+                <label class="mb-1 block text-sm font-medium text-gray-700">Nama Pelanggan Baru</label>
+                <input
+                    type="text"
+                    name="new_customer_name"
+                    value="{{ old('new_customer_name') }}"
+                    class="w-full rounded-lg border-gray-300 text-sm"
+                    placeholder="Nama pelanggan"
+                >
+                @error('new_customer_name')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
 
-    <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Email Pelanggan Baru</label>
-        <input
-            type="email"
-            name="new_customer_email"
-            value="{{ old('new_customer_email') }}"
-            class="w-full rounded-lg border-gray-300 text-sm"
-            placeholder="Opsional"
-        >
-    </div>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-gray-700">No. HP Pelanggan Baru</label>
+                <input
+                    type="text"
+                    name="new_customer_phone"
+                    value="{{ old('new_customer_phone') }}"
+                    class="w-full rounded-lg border-gray-300 text-sm"
+                    placeholder="Nomor telepon"
+                >
+            </div>
 
-    <div class="md:col-span-2">
-        <label class="mb-1 block text-sm font-medium text-gray-700">Alamat Pelanggan Baru</label>
-        <textarea
-            name="new_customer_address"
-            rows="2"
-            class="w-full rounded-lg border-gray-300 text-sm"
-            placeholder="Opsional"
-        >{{ old('new_customer_address') }}</textarea>
+            <div>
+                <label class="mb-1 block text-sm font-medium text-gray-700">Email Pelanggan Baru</label>
+                <input
+                    type="email"
+                    name="new_customer_email"
+                    value="{{ old('new_customer_email') }}"
+                    class="w-full rounded-lg border-gray-300 text-sm"
+                    placeholder="Alamat email"
+                >
+            </div>
+
+            <div>
+                <label class="mb-1 block text-sm font-medium text-gray-700">Alamat Pelanggan Baru</label>
+                <input
+                    type="text"
+                    name="new_customer_address"
+                    value="{{ old('new_customer_address') }}"
+                    class="w-full rounded-lg border-gray-300 text-sm"
+                    placeholder="Alamat"
+                >
+            </div>
+        </div>
     </div>
 
     <div>
