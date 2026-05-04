@@ -298,6 +298,7 @@ class PrintingModuleController extends Controller
             'payments' => $payments,
             'orders' => PrintOrder::with('customer')->latest()->limit(100)->get(),
             'selectedOrderId' => $orderId,
+            'selectedOrder' => $orderId ? PrintOrder::with('customer')->find($orderId) : null,
         ]);
     }
 
@@ -1081,6 +1082,22 @@ class PrintingModuleController extends Controller
         });
 
         return back()->with('success', 'Pembayaran order percetakan berhasil dicatat.');
+    }
+
+
+    public function markAsDebt(PrintOrder $order): RedirectResponse
+    {
+        if ((float) $order->remaining_amount <= 0) {
+            return back()->withErrors([
+                'order_id' => 'Order sudah lunas, tidak bisa ditandai sebagai hutang/piutang.',
+            ]);
+        }
+
+        $order->update([
+            'payment_status' => 'piutang',
+        ]);
+
+        return back()->with('success', 'Status pembayaran order ditandai sebagai hutang/piutang.');
     }
 
     public function storeFile(Request $request, PrintOrder $order): RedirectResponse

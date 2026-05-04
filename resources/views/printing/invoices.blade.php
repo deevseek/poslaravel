@@ -2,7 +2,7 @@
     <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Tanda Terima / Invoice Percetakan</h1>
-            <p class="text-sm text-gray-600">Akses cepat untuk preview dan cetak ulang dokumen order.</p>
+            <p class="text-sm text-gray-600">Akses cepat untuk preview/cetak invoice berdasarkan catatan pembayaran order.</p>
         </div>
         <form method="GET" class="w-full sm:w-auto">
             <input name="search" value="{{ $search }}" placeholder="Cari kode order / pelanggan" class="w-full rounded-lg border-gray-300 text-sm sm:w-72">
