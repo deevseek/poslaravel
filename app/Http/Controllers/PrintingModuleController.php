@@ -999,6 +999,8 @@ class PrintingModuleController extends Controller
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
             'delivery_status' => ['nullable', 'in:menunggu_pengambilan,diambil,dikirim'],
+            'settlement_action' => ['nullable', 'in:lunasi,hutang'],
+            'settlement_method' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -1073,40 +1075,49 @@ class PrintingModuleController extends Controller
 
             if (($updates['delivery_status'] ?? null) === 'diambil') {
                 if ((float) $order->remaining_amount > 0) {
-                    $settlementAmount = round((float) $order->remaining_amount, 2);
+                    $settlementAction = $validated['settlement_action'] ?? 'hutang';
 
-                    PrintPayment::create([
-                        'print_order_id' => $order->id,
-                        'payment_date' => now()->toDateString(),
-                        'amount' => $settlementAmount,
-                        'payment_method' => 'pelunasan_saat_diambil',
-                        'notes' => 'Pelunasan otomatis saat status diambil.',
-                        'created_by' => auth()->id(),
-                    ]);
+                    if ($settlementAction === 'lunasi') {
+                        $settlementAmount = round((float) $order->remaining_amount, 2);
 
-                    $paid = (float) $order->dp_amount + (float) $order->payments()->sum('amount');
-                    $remaining = round(max((float) $order->total - $paid, 0), 2);
+                        PrintPayment::create([
+                            'print_order_id' => $order->id,
+                            'payment_date' => now()->toDateString(),
+                            'amount' => $settlementAmount,
+                            'payment_method' => $validated['settlement_method'] ?? 'pelunasan_saat_diambil',
+                            'notes' => 'Pelunasan saat status diambil.',
+                            'created_by' => auth()->id(),
+                        ]);
 
-                    $order->update([
-                        'paid_amount' => $paid,
-                        'remaining_amount' => $remaining,
-                        'payment_status' => $this->resolvePaymentStatus((float) $order->total, $paid),
-                    ]);
+                        $paid = (float) $order->dp_amount + (float) $order->payments()->sum('amount');
+                        $remaining = round(max((float) $order->total - $paid, 0), 2);
 
-                    $this->createFinancePaymentEntry(
-                        $order,
-                        $settlementAmount,
-                        'Pelunasan otomatis saat order diambil ' . $order->code,
-                        true
-                    );
+                        $order->update([
+                            'paid_amount' => $paid,
+                            'remaining_amount' => $remaining,
+                            'payment_status' => $this->resolvePaymentStatus((float) $order->total, $paid),
+                        ]);
 
-                    $this->createDebtSettlementEntry($order);
+                        $this->createFinancePaymentEntry(
+                            $order,
+                            $settlementAmount,
+                            'Pelunasan saat order diambil ' . $order->code,
+                            true
+                        );
+
+                        $this->createDebtSettlementEntry($order);
+                    } else {
+                        $order->update([
+                            'payment_status' => 'piutang',
+                        ]);
+                    }
+
                     $order->refresh();
                 }
 
                 return redirect()
                     ->route('printing.orders.invoice', ['order' => $order, 'auto_print' => 1])
-                    ->with('success', 'Status pesanan menjadi diambil. Pelunasan (jika ada sisa) dihitung otomatis, invoice siap dicetak, dan keuangan sudah ter-update.');
+                    ->with('success', 'Status pesanan menjadi diambil. Invoice siap dicetak, dan sisa pembayaran ditandai sesuai metode pelunasan.');
             }
 
             return back()->with('success', 'Status pesanan diperbarui: barang sudah dikirim dan tercatat di keuangan.');
@@ -1216,6 +1227,7 @@ class PrintingModuleController extends Controller
     {
         $order->load([
             'customer',
+            'payments',
             'items.category',
             'items.product',
             'items.material',
