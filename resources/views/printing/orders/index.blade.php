@@ -41,6 +41,7 @@
                         <th class="px-4 py-3">Pelanggan</th>
                         <th class="px-4 py-3">Tanggal Order</th>
                         <th class="px-4 py-3">Status Produksi</th>
+                        <th class="px-4 py-3">Status Pengambilan</th>
                         <th class="px-4 py-3">Daftar Pesanan</th>
                         <th class="px-4 py-3">Nama File Desain</th>
                         <th class="px-4 py-3">Deadline</th>
@@ -95,6 +96,17 @@
                                 @endphp
                                 <span class="inline-flex rounded-full border px-2 py-1 text-xs font-semibold {{ $statusMeta['class'] }}">
                                     {{ $statusLabels[$currentStatus] ?? strtoupper(str_replace('_', ' ', $currentStatus)) }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-gray-800">
+                                @php
+                                    $deliveryStatus = (string) ($order->delivery_status ?? 'menunggu_pengambilan');
+                                    $deliveryMeta = $deliveryStatus === 'diambil'
+                                        ? ['class' => 'bg-emerald-100 text-emerald-700 border-emerald-200']
+                                        : ['class' => 'bg-gray-100 text-gray-700 border-gray-200'];
+                                @endphp
+                                <span class="inline-flex rounded-full border px-2 py-1 text-xs font-semibold {{ $deliveryMeta['class'] }}">
+                                    {{ $deliveryStatusLabels[$deliveryStatus] ?? strtoupper(str_replace('_', ' ', $deliveryStatus)) }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-gray-800">
@@ -157,7 +169,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
+                            <td colspan="11" class="px-4 py-6 text-center text-gray-500">Belum ada order.</td>
                         </tr>
                     @endforelse
                 </tbody>
