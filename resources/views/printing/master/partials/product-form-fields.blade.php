@@ -119,12 +119,6 @@
             </div>
         </div>
 
-        <div class="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-sm text-gray-600">
-            <p class="font-semibold text-gray-700">Hubungkan Stok</p>
-            <p class="mt-1 italic">[!] Tidak ada stok bahan yang terhubung.</p>
-            <button type="button" class="mt-3 w-full rounded border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700">⊕ Tambah Bahan</button>
-        </div>
-
         <div>
             <label class="mb-1 block text-sm font-semibold text-gray-700">Deskripsi</label>
             <textarea name="description" rows="4" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Catatan tambahan produk/layanan...">{{ $oldKey('description') }}</textarea>
