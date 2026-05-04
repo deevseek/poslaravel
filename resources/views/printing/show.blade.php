@@ -161,8 +161,8 @@
 
             <div class="rounded-xl border bg-white p-5">
                 <h3 class="font-semibold">Update Alur Order</h3>
-                <p class="mt-1 text-xs text-gray-500">Status produksi ditampilkan di halaman ini, tetapi update status produksi hanya dari modul Produksi.</p>
-                @if($order->production_status === 'selesai' && $order->delivery_status === 'menunggu_pengambilan')
+                <p class="mt-1 text-xs text-gray-500">Status produksi ditampilkan di halaman ini. Update status produksi hanya dari modul Produksi. Jika order selesai, Anda bisa tandai sudah diambil dari sini.</p>
+                @if($order->production_status === 'selesai' && $order->delivery_status !== 'diambil')
                     <form action="{{ route('printing.orders.status', $order) }}" method="POST" class="mt-3 space-y-2">
                         @csrf
                         @method('PATCH')
