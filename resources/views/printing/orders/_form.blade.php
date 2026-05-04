@@ -158,16 +158,7 @@
         </div>
     </div>
 
-    <div>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Status Produksi</label>
-        <select name="production_status" class="w-full rounded-lg border-gray-300 text-sm">
-            @foreach($statuses as $status)
-                <option value="{{ $status }}" @selected(old('production_status', $order?->production_status ?? 'menunggu') === $status)>
-                    {{ ucfirst($status) }}
-                </option>
-            @endforeach
-        </select>
-    </div>
+    <input type="hidden" name="production_status" value="{{ old('production_status', $order?->production_status ?? 'menunggu') }}">
 
     <div>
         <label class="mb-1 block text-sm font-medium text-gray-700">Tanggal Order</label>
