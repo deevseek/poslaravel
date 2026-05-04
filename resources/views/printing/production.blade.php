@@ -54,6 +54,7 @@
                                     <form method="POST" action="{{ route('printing.orders.status', $order) }}" class="flex flex-wrap items-center gap-2">
                                         @csrf
                                         @method('PATCH')
+                                        <input type="hidden" name="source" value="production_module">
                                         <select name="production_status" class="rounded-lg border-gray-300 text-xs">
                                             @foreach($statuses as $st)
                                                 <option value="{{ $st }}" @selected($order->production_status === $st)>{{ $statusLabels[$st] ?? strtoupper($st) }}</option>
