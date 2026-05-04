@@ -19,9 +19,5 @@
             'customers' => $customers,
             'statuses' => $statuses,
         ])
-
-        <div class="flex justify-end">
-            <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan Pesanan</button>
-        </div>
     </form>
 </x-app-layout>
