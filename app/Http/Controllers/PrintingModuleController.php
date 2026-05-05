@@ -620,6 +620,8 @@ class PrintingModuleController extends Controller
             $request->merge(['customer_id' => null]);
         }
 
+        abort_unless(auth()->user()?->can('print.production.manage'), 403);
+
         $validated = $request->validate([
             'customer_id' => ['nullable', 'exists:customers,id'],
             'new_customer_name' => ['nullable', 'string', 'max:255'],
@@ -1089,6 +1091,7 @@ class PrintingModuleController extends Controller
     public function updateStatus(Request $request, PrintOrder $order): RedirectResponse
     {
         if ($request->input('source') === 'order_show') {
+            abort_unless(auth()->user()?->can('print.order.view'), 403);
             if ($order->production_status !== 'selesai' || $order->delivery_status !== 'menunggu_pengambilan') {
                 return back()->withErrors([
                     'delivery_status' => 'Order hanya bisa diubah ke Diambil saat produksi sudah selesai.',
@@ -1108,6 +1111,8 @@ class PrintingModuleController extends Controller
 
             return back()->with('success', 'Status penyerahan order berhasil diperbarui menjadi Diambil.');
         }
+
+        abort_unless(auth()->user()?->can('print.production.manage'), 403);
 
         $validated = $request->validate([
             'production_status' => ['required', 'in:' . implode(',', PrintOrder::PRODUCTION_STATUSES)],
