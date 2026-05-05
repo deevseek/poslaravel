@@ -866,6 +866,7 @@ class PrintingModuleController extends Controller
             ]);
 
             $this->syncFinanceOnOrderCreated($order);
+            $this->syncFinanceHppEntries($order);
 
             if ($dp > 0) {
                 $this->createFinancePaymentEntry($order, $dp, 'DP order percetakan ' . $order->code, true);
@@ -1085,6 +1086,8 @@ class PrintingModuleController extends Controller
                     'notes' => $item['notes'] ?? null,
                 ]);
             }
+
+            $this->syncFinanceHppEntries($order);
         });
 
         return redirect()->route('printing.show', $order)->with('success', 'Pesanan percetakan berhasil diperbarui.');
@@ -1377,6 +1380,43 @@ class PrintingModuleController extends Controller
             'note' => $note,
             'recorded_at' => now()->toDateString(),
             'impact_cash' => $impactCash,
+            'source' => 'printing',
+            'created_by' => auth()->id(),
+        ]);
+    }
+
+    protected function syncFinanceHppEntries(PrintOrder $order): void
+    {
+        $order->loadMissing('items.product');
+
+        $hppNominal = (float) $order->items->sum(function (PrintOrderItem $item): float {
+            $hpp = (float) ($item->product?->hpp_value ?? 0);
+
+            return $hpp * (float) ($item->qty ?? 0);
+        });
+
+        Finance::query()
+            ->where('reference_type', 'print_order')
+            ->where('reference_id', $order->id)
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'printing')
+            ->delete();
+
+        if ($hppNominal <= 0) {
+            return;
+        }
+
+        Finance::create([
+            'cash_session_id' => CashSession::active()->latest('opened_at')->value('id'),
+            'reference_type' => 'print_order',
+            'reference_id' => $order->id,
+            'type' => 'expense',
+            'category' => 'HPP',
+            'nominal' => round($hppNominal, 2),
+            'note' => 'HPP Percetakan - ' . $order->code,
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => false,
             'source' => 'printing',
             'created_by' => auth()->id(),
         ]);

@@ -143,6 +143,12 @@ class FinanceController extends Controller
             ->where('source', 'service')
             ->sum('nominal');
 
+        $omsetPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->whereIn('category', ['Penjualan', 'Penjualan Percetakan'])
+            ->where('source', 'printing')
+            ->sum('nominal');
+
         $manualIncome = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
@@ -150,11 +156,11 @@ class FinanceController extends Controller
             ->where(function ($query) {
                 $query->where('category', '!=', 'Penjualan')
                     ->orWhereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing']);
             })
             ->sum('nominal');
 
-        $totalIncome = $omsetPos + $omsetService + $manualIncome;
+        $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -168,13 +174,19 @@ class FinanceController extends Controller
             ->where('source', 'service')
             ->sum('nominal');
 
+        $hppPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'printing')
+            ->sum('nominal');
+
         $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
 
-        $totalHpp = $hppPos + $hppService + $hppWarranty;
+        $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty;
 
         $taxExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -239,12 +251,14 @@ class FinanceController extends Controller
             'cashExpenseTotal' => $cashExpenseTotal,
             'posIncome' => $omsetPos,
             'serviceIncome' => $omsetService,
+            'printingIncome' => $omsetPrinting,
             'omset_pos' => $omsetPos,
             'omset_service' => $omsetService,
             'manual_income' => $manualIncome,
             'total_income' => $totalIncome,
             'posHpp' => $hppPos,
             'serviceHpp' => $hppService,
+            'printingHpp' => $hppPrinting,
             'warrantyHpp' => $hppWarranty,
             'hpp_pos' => $hppPos,
             'hpp_service' => $hppService,
@@ -502,10 +516,10 @@ class FinanceController extends Controller
             ->where(function ($query) {
                 $query->where('category', '!=', 'Penjualan')
                     ->orWhereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing']);
             })
             ->sum('nominal');
-        $totalIncome = $omsetPos + $omsetService + $manualIncome;
+        $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -517,12 +531,18 @@ class FinanceController extends Controller
             ->where('category', 'HPP')
             ->where('source', 'service')
             ->sum('nominal');
+        $hppPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'printing')
+            ->sum('nominal');
+
         $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalHpp = $hppPos + $hppService + $hppWarranty;
+        $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty;
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
