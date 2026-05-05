@@ -33,8 +33,8 @@ class TenantProvisioningService
                 Setting::TENANT_DEFAULT_STATUS,
                 Setting::TENANT_DEFAULT_FEATURES,
             ])->pluck('value', 'key');
-        $featureOverrides = $payload['feature_overrides'] ?? $this->resolveDefaultFeatures($settings);
         $planId = $payload['plan_id'] ?? $this->resolveDefaultPlan($settings);
+        $featureOverrides = $this->resolveFeatureOverrides($payload, $settings, $planId);
         $status = $this->resolveDefaultStatus($settings);
         $subdomain = Str::slug($payload['subdomain']);
         $databaseName = $this->makeDatabaseName($subdomain, $centralConnection);
@@ -183,6 +183,24 @@ class TenantProvisioningService
 
             throw new RuntimeException($message);
         }
+    }
+
+
+    protected function resolveFeatureOverrides(array $payload, $settings, ?int $planId): ?array
+    {
+        if (array_key_exists('feature_overrides', $payload)) {
+            return is_array($payload['feature_overrides']) ? $payload['feature_overrides'] : null;
+        }
+
+        if ($planId) {
+            $planFeatures = SubscriptionPlan::query()->whereKey($planId)->value('features');
+
+            if (is_array($planFeatures)) {
+                return $planFeatures;
+            }
+        }
+
+        return $this->resolveDefaultFeatures($settings);
     }
 
     protected function resolveDefaultStatus($settings): string
