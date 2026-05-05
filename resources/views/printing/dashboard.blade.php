@@ -23,6 +23,17 @@
         $statusCounts = collect($statusLabels)
             ->map(fn ($status) => \App\Models\PrintOrder::query()->where('production_status', $status)->count())
             ->values();
+        $paymentLabels = \App\Models\PrintOrder::PAYMENT_STATUSES;
+        $paymentMap = [
+            'belum_bayar' => 'Belum Bayar',
+            'dp' => 'DP',
+            'lunas' => 'Lunas',
+            'piutang' => 'Piutang',
+        ];
+        $paymentCounts = collect($paymentLabels)
+            ->map(fn ($status) => \App\Models\PrintOrder::query()->where('payment_status', $status)->count())
+            ->values();
+        $totalPaymentOrders = max(1, $paymentCounts->sum());
         $latestOrderDays = collect(range(6, 0))->map(fn ($day) => now()->subDays($day)->translatedFormat('d M'))->values();
         $latestOrderCounts = collect(range(6, 0))->map(
             fn ($day) => $latestOrders->filter(fn ($order) => optional($order->created_at)->isSameDay(now()->subDays($day)))->count()
@@ -67,6 +78,35 @@
                                 <p class="mt-1 text-xl font-bold text-slate-900">{{ $count }}</p>
                             </div>
                         @endforeach
+                    </div>
+
+                    <div class="mt-5 border-t border-slate-100 pt-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <h4 class="text-sm font-semibold text-slate-800">Matriks Pembayaran (Lingkaran)</h4>
+                            <span class="text-xs text-gray-500">Distribusi status bayar</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            @foreach ($paymentLabels as $idx => $payStatus)
+                                @php
+                                    $count = $paymentCounts[$idx];
+                                    $percent = round(($count / $totalPaymentOrders) * 100);
+                                    $ringColor = match ($payStatus) {
+                                        'lunas' => '#10b981',
+                                        'dp' => '#f59e0b',
+                                        'piutang' => '#ef4444',
+                                        default => '#6366f1',
+                                    };
+                                @endphp
+                                <div class="flex flex-col items-center rounded-xl bg-slate-50/70 p-3">
+                                    <div class="relative flex h-20 w-20 items-center justify-center rounded-full border-[6px] border-slate-200 bg-white shadow-sm"
+                                         style="background: conic-gradient({{ $ringColor }} {{ $percent }}%, #e2e8f0 0);">
+                                        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-800">{{ $percent }}%</div>
+                                    </div>
+                                    <p class="mt-2 text-xs text-slate-600">{{ $paymentMap[$payStatus] }}</p>
+                                    <p class="text-sm font-semibold text-slate-900">{{ $count }} order</p>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
             </div>
