@@ -14,16 +14,15 @@
     </x-slot>
 
     @php
-        $statusLabels = ['draft', 'menunggu', 'diproses', 'selesai', 'diambil', 'dibatalkan'];
+        $statusLabels = \App\Models\PrintOrder::PRODUCTION_STATUSES;
         $statusMap = [
-            'draft' => 'Draft',
             'menunggu' => 'Menunggu',
-            'diproses' => 'Diproses',
+            'dikerjakan' => 'Sedang Dikerjakan',
             'selesai' => 'Selesai',
-            'diambil' => 'Diambil',
-            'dibatalkan' => 'Dibatalkan',
         ];
-        $statusCounts = collect($statusLabels)->map(fn ($status) => $ordersDiproses->where('production_status', $status)->count())->values();
+        $statusCounts = collect($statusLabels)
+            ->map(fn ($status) => \App\Models\PrintOrder::query()->where('production_status', $status)->count())
+            ->values();
         $latestOrderDays = collect(range(6, 0))->map(fn ($day) => now()->subDays($day)->translatedFormat('d M'))->values();
         $latestOrderCounts = collect(range(6, 0))->map(
             fn ($day) => $latestOrders->filter(fn ($order) => optional($order->created_at)->isSameDay(now()->subDays($day)))->count()
@@ -55,7 +54,7 @@
                         <h3 class="font-semibold text-slate-900">Matriks Status Produksi</h3>
                         <span class="text-xs text-gray-500">Sebaran order aktif</span>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         @foreach ($statusLabels as $idx => $status)
                             @php
                                 $count = $statusCounts[$idx];
