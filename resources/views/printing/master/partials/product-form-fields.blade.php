@@ -70,7 +70,7 @@
 
         <div class="grid gap-4 md:grid-cols-2">
             <div class="rounded-lg border border-gray-200 p-4">
-                <p class="text-center text-sm font-semibold text-gray-700">== Harga Umum ==</p>
+                <p class="text-center text-sm font-semibold text-gray-700">== Harga Pelanggan Biasa ==</p>
                 <div class="mt-3 grid grid-cols-2 gap-3">
                     <div class="{{ $calcMode === 'pxl' ? 'hidden' : '' }}" data-general-min-qty-wrapper>
                         <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Min Qty</label>

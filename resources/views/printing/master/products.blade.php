@@ -39,7 +39,7 @@
                     <th class="border-b border-gray-200 px-3 py-3 text-left">Nama Produk</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-left">Keterangan</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-right">HPP</th>
-                    <th class="border-b border-gray-200 px-3 py-3 text-right">Harga Umum</th>
+                    <th class="border-b border-gray-200 px-3 py-3 text-right">Harga Pelanggan Biasa</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-right">Pedagang Besar</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-right">Pedagang Kecil</th>
                     <th class="border-b border-gray-200 px-3 py-3 text-center">Aksi</th>
