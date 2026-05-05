@@ -1178,7 +1178,7 @@ class PrintingModuleController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($validated, $order): void {
+        DB::transaction(function () use ($validated, $order, $remainingBeforePayment): void {
             PrintPayment::create([
                 'print_order_id' => $order->id,
                 'payment_date' => $validated['payment_date'],
