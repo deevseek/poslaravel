@@ -69,12 +69,9 @@ class PermissionMiddleware
         $normalized = collect($permissions);
 
         if ($normalized->contains('print.order.create')
-            && $user->hasRole(['customer-support', 'kasir'])
-            && $user->hasPermission('print.order.view')) {
-            $normalized = $normalized->map(
+            && $user->hasRole(['customer-support', 'kasir'])) {
+            $normalized = $normalized->reject(
                 fn (string $permission) => $permission === 'print.order.create'
-                    ? 'print.order.view'
-                    : $permission
             );
         }
 
