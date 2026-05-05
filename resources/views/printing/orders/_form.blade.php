@@ -13,6 +13,9 @@
             'minimum_order' => (float) ($product->minimum_order ?? 0),
             'unit' => $product->unit ?? 'pcs',
             'base_price' => (float) ($product->base_price ?? 0),
+            'reseller_price' => (float) ($product->reseller_price ?? 0),
+            'reseller_besar_price' => (float) ($product->reseller_besar_price ?? 0),
+            'reseller_kecil_price' => (float) ($product->reseller_kecil_price ?? 0),
             'category' => strtolower(trim((string) ($product->category ?? ''))),
         ],
     ]);
@@ -98,7 +101,7 @@
         <select name="customer_id" class="w-full rounded-lg border-gray-300 text-sm">
             <option value="">Umum / Walk-in</option>
             @foreach($customers as $customer)
-                <option value="{{ $customer->id }}" data-phone="{{ $customer->phone ?? '' }}" data-email="{{ $customer->email ?? '' }}" data-address="{{ $customer->address ?? '' }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
+                <option value="{{ $customer->id }}" data-phone="{{ $customer->phone ?? '' }}" data-email="{{ $customer->email ?? '' }}" data-address="{{ $customer->address ?? '' }}" data-category="{{ strtolower(trim((string) ($customer->category ?? ''))) }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $customer->id)>{{ $customer->name }}</option>
             @endforeach
         </select>
         <p class="mt-1 text-xs text-gray-500">Jika pelanggan belum ada, kosongkan pilihan lalu isi data pelanggan baru di bawah.</p>
@@ -308,6 +311,23 @@
         };
 
         const formatIdr = (value) => `Rp ${Math.max(value, 0).toLocaleString('id-ID')}`;
+
+        const resolvePriceByCustomerCategory = (meta) => {
+            if (!meta) return 0;
+
+            const selectedCustomer = customerSelect?.options?.[customerSelect.selectedIndex];
+            const category = normalize(selectedCustomer?.dataset?.category || '');
+
+            if (category === 'pelanggan pedagang besar') {
+                return toNumber(meta.reseller_besar_price || meta.reseller_price || meta.base_price || 0);
+            }
+
+            if (category === 'pelanggan pedagang kecil') {
+                return toNumber(meta.reseller_kecil_price || meta.reseller_price || meta.base_price || 0);
+            }
+
+            return toNumber(meta.base_price || 0);
+        };
         const stepPanels = Array.from(document.querySelectorAll('[data-step-panel]'));
         const stepIndicators = Array.from(document.querySelectorAll('[data-step-indicator]'));
         const setStep = (step) => {
@@ -541,7 +561,7 @@
             }
 
             if (shouldAutoPrice && autoPrice && priceInput && meta) {
-                priceInput.value = Number(meta.base_price || 0);
+                priceInput.value = resolvePriceByCustomerCategory(meta);
             }
 
             if (isPxl) {
@@ -701,6 +721,10 @@
             customerSelect.addEventListener('change', () => {
                 const selected = customerSelect.options[customerSelect.selectedIndex];
                 customerSearch.value = selected?.value ? (selected.textContent ?? '').trim() : '';
+                if (shouldAutoPrice) {
+                    [...container.querySelectorAll('[data-index]')].forEach((card) => syncCardMode(card));
+                    syncPaymentSummary();
+                }
             });
 
             customerNameInput?.addEventListener('input', () => {
