@@ -13,16 +13,61 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
+    @php
+        $statusLabels = ['draft', 'menunggu', 'diproses', 'selesai', 'diambil', 'dibatalkan'];
+        $statusMap = [
+            'draft' => 'Draft',
+            'menunggu' => 'Menunggu',
+            'diproses' => 'Diproses',
+            'selesai' => 'Selesai',
+            'diambil' => 'Diambil',
+            'dibatalkan' => 'Dibatalkan',
+        ];
+        $statusCounts = collect($statusLabels)->map(fn ($status) => $ordersDiproses->where('production_status', $status)->count())->values();
+        $latestOrderDays = collect(range(6, 0))->map(fn ($day) => now()->subDays($day)->translatedFormat('d M'))->values();
+        $latestOrderCounts = collect(range(6, 0))->map(
+            fn ($day) => $latestOrders->filter(fn ($order) => optional($order->created_at)->isSameDay(now()->subDays($day)))->count()
+        )->values();
+    @endphp
+
+    <div class="py-8 bg-gradient-to-br from-slate-50 via-indigo-50/50 to-cyan-50/40">
         <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
             @if (session('success'))<div class="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>@endif
 
             <div class="grid gap-4 md:grid-cols-5">
-                <div class="rounded-xl border bg-white p-4"><p class="text-xs text-gray-500">Order Hari Ini</p><p class="text-2xl font-bold">{{ $summary['order_hari_ini'] }}</p></div>
-                <div class="rounded-xl border bg-white p-4"><p class="text-xs text-gray-500">Order Diproses</p><p class="text-2xl font-bold">{{ $summary['order_diproses'] }}</p></div>
-                <div class="rounded-xl border bg-white p-4"><p class="text-xs text-gray-500">Order Selesai</p><p class="text-2xl font-bold">{{ $summary['order_selesai'] }}</p></div>
-                <div class="rounded-xl border bg-white p-4"><p class="text-xs text-gray-500">Belum Lunas</p><p class="text-2xl font-bold">{{ $summary['order_belum_lunas'] }}</p></div>
-                <div class="rounded-xl border bg-white p-4"><p class="text-xs text-gray-500">Omzet</p><p class="text-2xl font-bold">Rp {{ number_format($summary['omzet'],0,',','.') }}</p></div>
+                <div class="rounded-2xl border border-white/60 bg-white/90 p-4 shadow-sm backdrop-blur"><p class="text-xs text-gray-500">Order Hari Ini</p><p class="mt-1 text-2xl font-bold text-slate-900">{{ $summary['order_hari_ini'] }}</p></div>
+                <div class="rounded-2xl border border-white/60 bg-white/90 p-4 shadow-sm backdrop-blur"><p class="text-xs text-gray-500">Order Diproses</p><p class="mt-1 text-2xl font-bold text-indigo-700">{{ $summary['order_diproses'] }}</p></div>
+                <div class="rounded-2xl border border-white/60 bg-white/90 p-4 shadow-sm backdrop-blur"><p class="text-xs text-gray-500">Order Selesai</p><p class="mt-1 text-2xl font-bold text-emerald-700">{{ $summary['order_selesai'] }}</p></div>
+                <div class="rounded-2xl border border-white/60 bg-white/90 p-4 shadow-sm backdrop-blur"><p class="text-xs text-gray-500">Belum Lunas</p><p class="mt-1 text-2xl font-bold text-amber-700">{{ $summary['order_belum_lunas'] }}</p></div>
+                <div class="rounded-2xl border border-white/60 bg-white/90 p-4 shadow-sm backdrop-blur"><p class="text-xs text-gray-500">Omzet</p><p class="mt-1 text-2xl font-bold text-cyan-700">Rp {{ number_format($summary['omzet'],0,',','.') }}</p></div>
+            </div>
+
+            <div class="grid gap-6 xl:grid-cols-5">
+                <div class="rounded-2xl border bg-white p-5 xl:col-span-3">
+                    <div class="mb-4 flex items-center justify-between">
+                        <h3 class="font-semibold text-slate-900">Grafik Tren Order 7 Hari</h3>
+                        <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">Realtime Insight</span>
+                    </div>
+                    <canvas id="printingTrendChart" height="120"></canvas>
+                </div>
+                <div class="rounded-2xl border bg-white p-5 xl:col-span-2">
+                    <div class="mb-4 flex items-center justify-between">
+                        <h3 class="font-semibold text-slate-900">Matriks Status Produksi</h3>
+                        <span class="text-xs text-gray-500">Sebaran order aktif</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        @foreach ($statusLabels as $idx => $status)
+                            @php
+                                $count = $statusCounts[$idx];
+                                $intensity = min(95, 25 + ($count * 12));
+                            @endphp
+                            <div class="rounded-xl border p-3" style="background: linear-gradient(135deg, hsl(234 89% {{ $intensity }}% / 0.15), hsl(188 94% {{ $intensity }}% / 0.2));">
+                                <p class="text-xs text-gray-600">{{ $statusMap[$status] }}</p>
+                                <p class="mt-1 text-xl font-bold text-slate-900">{{ $count }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
             </div>
 
             <div class="grid gap-6 lg:grid-cols-3">
@@ -64,4 +109,36 @@
             </div>
         </div>
     </div>
+
+    @push('scripts')
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            const trendCtx = document.getElementById('printingTrendChart');
+            if (trendCtx) {
+                new Chart(trendCtx, {
+                    type: 'line',
+                    data: {
+                        labels: @json($latestOrderDays),
+                        datasets: [{
+                            label: 'Order',
+                            data: @json($latestOrderCounts),
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        plugins: {legend: {display: false}},
+                        scales: {
+                            y: {beginAtZero: true, ticks: {precision: 0}, grid: {color: 'rgba(15, 23, 42, 0.08)'}},
+                            x: {grid: {display: false}}
+                        }
+                    }
+                });
+            }
+        </script>
+    @endpush
 </x-app-layout>
