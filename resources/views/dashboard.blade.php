@@ -159,6 +159,16 @@
 
     </div>
 
+
+    @php
+        $operationalMetrics = [
+            ['label' => 'Produk Aktif', 'value' => (int) $productsCount, 'color' => '#4f46e5', 'suffix' => 'produk'],
+            ['label' => 'Layanan Berjalan', 'value' => (int) $activeServicesCount, 'color' => '#0ea5e9', 'suffix' => 'layanan'],
+            ['label' => 'Pelanggan Aktif', 'value' => (int) $customersCount, 'color' => '#f59e0b', 'suffix' => 'pelanggan'],
+        ];
+        $operationalTotal = max(collect($operationalMetrics)->sum('value'), 1);
+    @endphp
+
     {{-- ================= CHART ================= --}}
     <div class="grid gap-4 lg:grid-cols-3">
         <div class="lg:col-span-2 rounded-xl bg-white p-6 shadow border">
@@ -173,21 +183,32 @@
                 Ringkasan Operasional
             </h2>
 
-            <div>
-                <p class="text-xs text-gray-500">Produk Aktif</p>
-                <p class="text-xl font-semibold">{{ $productsCount }}</p>
+            <div class="grid gap-3 sm:grid-cols-3">
+                @foreach($operationalMetrics as $metric)
+                    @php
+                        $percentage = (int) round(($metric['value'] / $operationalTotal) * 100);
+                        $circumference = 2 * pi() * 36;
+                        $offset = $circumference - (($percentage / 100) * $circumference);
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                        <div class="mx-auto h-24 w-24">
+                            <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+                                <circle cx="50" cy="50" r="36" stroke="#e2e8f0" stroke-width="10" fill="none" />
+                                <circle cx="50" cy="50" r="36" stroke="{{ $metric['color'] }}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="{{ $circumference }}" stroke-dashoffset="{{ $offset }}" />
+                            </svg>
+                            <div class="-mt-16 text-center">
+                                <p class="text-sm font-bold text-slate-800">{{ $percentage }}%</p>
+                                <p class="text-[11px] text-slate-500">{{ number_format($metric['value']) }}</p>
+                            </div>
+                        </div>
+                        <p class="mt-1 text-xs font-semibold text-slate-700">{{ $metric['label'] }}</p>
+                    </div>
+                @endforeach
             </div>
 
-            <div>
-                <p class="text-xs text-gray-500">Layanan Berjalan</p>
-                <p class="text-xl font-semibold">{{ $activeServicesCount }}</p>
-            </div>
-
-            <div>
-                <p class="text-xs text-gray-500">Hutang Pembelian</p>
-                <p class="text-xl font-semibold">
-                    {{ $formatCurrency($outstandingPurchases) }}
-                </p>
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <p class="text-xs text-amber-700">Hutang Pembelian</p>
+                <p class="text-xl font-semibold text-amber-900">{{ $formatCurrency($outstandingPurchases) }}</p>
             </div>
         </div>
     </div>
