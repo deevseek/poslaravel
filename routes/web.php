@@ -278,7 +278,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('index');
 
         Route::get('/pesanan', 'orders')
-            ->middleware(['feature:printing', 'can:print.order.view'])
+            ->middleware(['feature:printing', 'permission:print.order.view|print.order.create'])
             ->name('orders.index');
         Route::get('/pesanan/create', 'createOrder')
             ->middleware(['feature:printing', 'can:print.order.create'])
