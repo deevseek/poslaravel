@@ -47,6 +47,8 @@ class PermissionMiddleware
             }
         }
 
+        $permissionList = $this->normalizePermissionAliases($permissionList, $user);
+
         $hasPermission = $requireAny
             ? $user?->hasAnyPermission($permissionList)
             : $user?->hasPermission($permissionList);
@@ -56,5 +58,26 @@ class PermissionMiddleware
         }
 
         return $next($request);
+    }
+
+    private function normalizePermissionAliases(array $permissions, mixed $user): array
+    {
+        if (!$user) {
+            return $permissions;
+        }
+
+        $normalized = collect($permissions);
+
+        if ($normalized->contains('print.order.create')
+            && $user->hasRole(['customer-support', 'kasir'])
+            && $user->hasPermission('print.order.view')) {
+            $normalized = $normalized->map(
+                fn (string $permission) => $permission === 'print.order.create'
+                    ? 'print.order.view'
+                    : $permission
+            );
+        }
+
+        return $normalized->values()->all();
     }
 }
