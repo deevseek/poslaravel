@@ -1198,7 +1198,7 @@ class PrintingModuleController extends Controller
             $this->createFinancePaymentEntry($order, (float) $validated['amount'], 'Pembayaran order percetakan ' . $order->code, true);
 
             if ($remaining <= 0) {
-                $this->createDebtSettlementEntry($order);
+                $this->createDebtSettlementEntry($order, $remainingBeforePayment);
             }
         });
 
@@ -1380,7 +1380,7 @@ class PrintingModuleController extends Controller
         ]);
     }
 
-    protected function createDebtSettlementEntry(PrintOrder $order): void
+    protected function createDebtSettlementEntry(PrintOrder $order, float $remainingBeforePayment): void
     {
         $alreadyClosed = Finance::query()
             ->where('reference_type', 'print_order')
@@ -1399,7 +1399,7 @@ class PrintingModuleController extends Controller
             'reference_id' => $order->id,
             'type' => 'income',
             'category' => 'Hutang',
-            'nominal' => -(float) $order->total,
+            'nominal' => -$remainingBeforePayment,
             'note' => 'Penutupan piutang percetakan - ' . $order->code,
             'recorded_at' => now()->toDateString(),
             'impact_cash' => false,
