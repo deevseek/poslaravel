@@ -47,7 +47,9 @@
                         <h3 class="font-semibold text-slate-900">Grafik Tren Order 7 Hari</h3>
                         <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">Realtime Insight</span>
                     </div>
-                    <canvas id="printingTrendChart" height="120"></canvas>
+                    <div class="h-64">
+                        <canvas id="printingTrendChart" class="h-full w-full"></canvas>
+                    </div>
                 </div>
                 <div class="rounded-2xl border bg-white p-5 xl:col-span-2">
                     <div class="mb-4 flex items-center justify-between">
@@ -109,35 +111,37 @@
         </div>
     </div>
 
-    @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
             const trendCtx = document.getElementById('printingTrendChart');
-            if (trendCtx) {
-                new Chart(trendCtx, {
-                    type: 'line',
-                    data: {
-                        labels: @json($latestOrderDays),
-                        datasets: [{
-                            label: 'Order',
-                            data: @json($latestOrderCounts),
-                            borderColor: '#4f46e5',
-                            backgroundColor: 'rgba(79, 70, 229, 0.12)',
-                            fill: true,
-                            tension: 0.35,
-                            pointRadius: 4,
-                            pointHoverRadius: 6
-                        }]
-                    },
-                    options: {
-                        plugins: {legend: {display: false}},
-                        scales: {
-                            y: {beginAtZero: true, ticks: {precision: 0}, grid: {color: 'rgba(15, 23, 42, 0.08)'}},
-                            x: {grid: {display: false}}
-                        }
+            if (!trendCtx || typeof Chart === 'undefined') return;
+
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: @json($latestOrderDays),
+                    datasets: [{
+                        label: 'Order',
+                        data: @json($latestOrderCounts),
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {legend: {display: false}},
+                    scales: {
+                        y: {beginAtZero: true, ticks: {precision: 0}, grid: {color: 'rgba(15, 23, 42, 0.08)'}},
+                        x: {grid: {display: false}}
                     }
-                });
-            }
-        </script>
-    @endpush
+                }
+            });
+        });
+    </script>
 </x-app-layout>
