@@ -154,10 +154,10 @@ class FinanceController extends Controller
             ->where('type', 'income')
             ->where('impact_cash', true)
             ->where(function ($query) {
-                $query->where('category', '!=', 'Penjualan')
-                    ->orWhereNull('source')
+                $query->whereNull('source')
                     ->orWhereNotIn('source', ['pos', 'service', 'printing']);
             })
+            ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->sum('nominal');
 
         $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
