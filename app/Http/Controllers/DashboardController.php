@@ -7,6 +7,7 @@ use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Service;
+use App\Models\ServiceItem;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use Carbon\CarbonPeriod;
@@ -34,6 +35,21 @@ class DashboardController extends Controller
         $averageTransactionToday = $transactionsToday > 0
             ? $todaySales / $transactionsToday
             : 0;
+
+        $posHppToday = TransactionItem::query()
+            ->whereHas('transaction', function ($query) use ($today) {
+                $query->whereDate('created_at', $today);
+            })
+            ->sum('subtotal_hpp');
+
+        $serviceHppToday = ServiceItem::query()
+            ->whereHas('service', function ($query) use ($today) {
+                $query->whereDate('created_at', $today);
+            })
+            ->selectRaw('COALESCE(SUM(COALESCE(hpp, 0) * quantity), 0) as total_hpp')
+            ->value('total_hpp');
+
+        $totalHppToday = (float) $posHppToday + (float) $serviceHppToday;
 
         $customersCount = Customer::count();
         $productsCount = Product::count();
@@ -99,6 +115,7 @@ class DashboardController extends Controller
             'todaySales' => $todaySales,
             'transactionsToday' => $transactionsToday,
             'averageTransactionToday' => $averageTransactionToday,
+            'totalHppToday' => $totalHppToday,
             'customersCount' => $customersCount,
             'productsCount' => $productsCount,
             'activeServicesCount' => $activeServicesCount,

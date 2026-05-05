@@ -162,11 +162,18 @@
 
     @php
         $operationalMetrics = [
-            ['label' => 'Produk Aktif', 'value' => (int) $productsCount, 'color' => '#4f46e5', 'suffix' => 'produk'],
-            ['label' => 'Layanan Berjalan', 'value' => (int) $activeServicesCount, 'color' => '#0ea5e9', 'suffix' => 'layanan'],
-            ['label' => 'Pelanggan Aktif', 'value' => (int) $customersCount, 'color' => '#f59e0b', 'suffix' => 'pelanggan'],
+            ['label' => 'Produk Aktif', 'value' => (int) $productsCount, 'color' => '#4f46e5'],
+            ['label' => 'Layanan Berjalan', 'value' => (int) $activeServicesCount, 'color' => '#0ea5e9'],
+            ['label' => 'Pelanggan Aktif', 'value' => (int) $customersCount, 'color' => '#f59e0b'],
         ];
         $operationalTotal = max(collect($operationalMetrics)->sum('value'), 1);
+        $omzetToday = (float) $todaySales;
+        $hppToday = (float) ($totalHppToday ?? 0);
+        $omzetHppBase = max($omzetToday, $hppToday, 1);
+        $omzetHppMetrics = [
+            ['label' => 'Omzet Hari Ini', 'value' => $omzetToday, 'color' => '#16a34a'],
+            ['label' => 'HPP Hari Ini', 'value' => $hppToday, 'color' => '#dc2626'],
+        ];
     @endphp
 
     {{-- ================= CHART ================= --}}
@@ -206,9 +213,29 @@
                 @endforeach
             </div>
 
-            <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <p class="text-xs text-amber-700">Hutang Pembelian</p>
-                <p class="text-xl font-semibold text-amber-900">{{ $formatCurrency($outstandingPurchases) }}</p>
+            <div class="grid gap-3 sm:grid-cols-2">
+                @foreach($omzetHppMetrics as $metric)
+                    @php
+                        $percentage = (int) round(($metric['value'] / $omzetHppBase) * 100);
+                        $circumference = 2 * pi() * 28;
+                        $offset = $circumference - (($percentage / 100) * $circumference);
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 bg-white p-3">
+                        <div class="flex items-center gap-3">
+                            <div class="h-16 w-16 shrink-0">
+                                <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90">
+                                    <circle cx="50" cy="50" r="28" stroke="#e2e8f0" stroke-width="10" fill="none" />
+                                    <circle cx="50" cy="50" r="28" stroke="{{ $metric['color'] }}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="{{ $circumference }}" stroke-dashoffset="{{ $offset }}" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">{{ $metric['label'] }}</p>
+                                <p class="text-sm font-bold text-slate-800">{{ $formatCurrency($metric['value']) }}</p>
+                                <p class="text-[11px] font-semibold" style="color: {{ $metric['color'] }}">{{ $percentage }}% basis</p>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </div>
     </div>
