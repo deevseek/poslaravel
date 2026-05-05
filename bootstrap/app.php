@@ -3,6 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 use App\Http\Middleware\CentralDomain;
 use App\Http\Middleware\ApiTokenAuth;
@@ -42,5 +45,34 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (\Throwable $exception, Request $request) {
+            $statusCode = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : null;
+            $isForbidden = $statusCode === 403;
+            $isPrintOrderStore = $request->routeIs('printing.orders.store');
+
+            if (! $isForbidden || ! $isPrintOrderStore) {
+                return null;
+            }
+
+            $user = $request->user();
+            $isTargetRole = $user?->hasRole(['customer-support', 'kasir']) ?? false;
+
+            if (! $isTargetRole) {
+                return null;
+            }
+
+            Log::warning('403 saat simpan pesanan percetakan.', [
+                'user_id' => $user?->id,
+                'user_name' => $user?->name,
+                'roles' => $user?->roles()->pluck('slug')->all(),
+                'permission_checked' => 'print.order.create',
+                'route_name' => $request->route()?->getName(),
+                'method' => $request->method(),
+                'path' => $request->path(),
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
+            return null;
+        });
     })->create();
