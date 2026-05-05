@@ -281,13 +281,13 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:printing', 'permission:print.order.view|print.order.create'])
             ->name('orders.index');
         Route::get('/pesanan/create', 'createOrder')
-            ->middleware(['feature:printing', 'can:print.order.create'])
+            ->middleware(['feature:printing', 'permission:print.order.create'])
             ->name('orders.create');
         Route::post('/pesanan', 'storeOrder')
-            ->middleware(['feature:printing', 'can:print.order.create'])
+            ->middleware(['feature:printing', 'permission:print.order.create'])
             ->name('orders.store');
         Route::post('/pesanan/estimate', 'estimateOrder')
-            ->middleware(['feature:printing', 'can:print.order.create'])
+            ->middleware(['feature:printing', 'permission:print.order.create'])
             ->name('orders.estimate');
         Route::get('/pesanan/{order}', 'show')
             ->middleware(['feature:printing', 'can:print.order.view'])
