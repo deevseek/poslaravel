@@ -620,7 +620,7 @@ class PrintingModuleController extends Controller
             $request->merge(['customer_id' => null]);
         }
 
-        abort_unless(auth()->user()?->can('print.production.manage'), 403);
+        abort_unless(auth()->user()?->can('print.order.create'), 403);
 
         $validated = $request->validate([
             'customer_id' => ['nullable', 'exists:customers,id'],
