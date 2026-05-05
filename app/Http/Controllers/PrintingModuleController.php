@@ -874,9 +874,11 @@ class PrintingModuleController extends Controller
             return $order;
         });
 
-        return redirect()
-            ->route('printing.orders.receipt', ['order' => $order, 'auto_print' => 1])
-            ->with('success', 'Pesanan percetakan berhasil dibuat.');
+        $redirectRoute = auth()->user()?->can('print.order.view')
+            ? redirect()->route('printing.orders.receipt', ['order' => $order, 'auto_print' => 1])
+            : redirect()->route('printing.orders.create');
+
+        return $redirectRoute->with('success', 'Pesanan percetakan berhasil dibuat.');
     }
 
     public function show(PrintOrder $order, WhatsAppService $whatsAppService): View
