@@ -13,7 +13,7 @@
         <div class="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700">Nama</label>
+                    <label class="block text-sm font-semibold text-gray-700">Nama Perusahaan</label>
                     <input type="text" name="name" value="{{ old('name') }}" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" required>
                     @error('name')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -25,6 +25,10 @@
                     @error('email')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700">Nomer Telp/HP</label>
+                    <input type="text" name="phone" value="{{ old('phone') }}" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" required>
                 </div>
             </div>
 
