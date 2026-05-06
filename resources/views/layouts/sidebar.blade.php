@@ -32,14 +32,16 @@
                         <i class="fas fa-list-check text-base"></i>
                         <span>Pricelist Importir</span>
                     </a>
-                    <a href="{{ route('contributor.users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.users.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                        <i class="fas fa-users text-base"></i>
-                        <span>Manajemen User</span>
-                    </a>
-                    <a href="{{ route('contributor.roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.roles.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                        <i class="fas fa-user-shield text-base"></i>
-                        <span>Manajemen Role</span>
-                    </a>
+                    @if(auth()->user()?->hasRole('admin-contributor'))
+                        <a href="{{ route('contributor.users.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.users.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-users text-base"></i>
+                            <span>Manajemen User</span>
+                        </a>
+                        <a href="{{ route('contributor.roles.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.roles.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-user-shield text-base"></i>
+                            <span>Manajemen Role</span>
+                        </a>
+                    @endif
                 </div>
             @else
             {{-- MENU UTAMA --}}
