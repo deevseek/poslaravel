@@ -199,6 +199,7 @@ class ServiceController extends Controller
             'serial_number' => $validated['serial_number'] ?? null,
             'accessories' => $validated['accessories'] ?? null,
             'complaint' => $validated['complaint'],
+            'technician_name' => $validated['technician_name'] ?? null,
             'deposit' => $validated['deposit'] ?? 0,
             'service_fee' => $serviceFee,
             'tax_rate' => $taxRate,
@@ -207,10 +208,6 @@ class ServiceController extends Controller
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
         ];
-
-        if (Schema::connection((new Service())->getConnectionName())->hasColumn((new Service())->getTable(), 'technician_name')) {
-            $servicePayload['technician_name'] = $validated['technician_name'] ?? null;
-        }
 
         $service = Service::create($servicePayload);
 
