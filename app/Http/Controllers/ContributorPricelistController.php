@@ -22,6 +22,7 @@ class ContributorPricelistController extends Controller
         $priceChange = strtoupper(trim((string) request('price_change', '')));
 
         $pricelists = ContributorPricelist::query()
+            ->with('uploader:id,name')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($innerQuery) use ($search) {
                     $innerQuery->where('importer_name', 'like', "%{$search}%")
@@ -80,6 +81,8 @@ class ContributorPricelistController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        $data['uploaded_by_user_id'] = $request->user()?->id;
 
         ContributorPricelist::create($data);
 
@@ -158,6 +161,7 @@ class ContributorPricelistController extends Controller
                     $existing->update([
                         'price' => $newPrice,
                         'unit' => $newPrice > (float) $existing->price ? 'UP' : 'DOWN',
+                        'uploaded_by_user_id' => $request->user()?->id,
                     ]);
 
                     $updated++;
@@ -175,6 +179,7 @@ class ContributorPricelistController extends Controller
                 'unit' => null,
                 'price' => $newPrice,
                 'notes' => $notesValue,
+                'uploaded_by_user_id' => $request->user()?->id,
             ]);
 
             $inserted++;
@@ -205,6 +210,8 @@ class ContributorPricelistController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string'],
         ]);
+
+        $data['uploaded_by_user_id'] = $request->user()?->id;
 
         $pricelist->update($data);
 
