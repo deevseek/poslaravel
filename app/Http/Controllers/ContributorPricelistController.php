@@ -6,7 +6,10 @@ use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\ContributorPricelist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 
 class ContributorPricelistController extends Controller
 {
@@ -22,6 +25,30 @@ class ContributorPricelistController extends Controller
     public function create(): View
     {
         return view('contributor.pricelists.create');
+    }
+
+
+    public function downloadTemplate()
+    {
+        $fileName = 'format-pricelist-contributor.xlsx';
+        $relativePath = 'templates/'.$fileName;
+
+        if (! Storage::disk('local')->exists($relativePath)) {
+            $absolutePath = Storage::disk('local')->path($relativePath);
+            $directory = dirname($absolutePath);
+
+            if (! is_dir($directory)) {
+                mkdir($directory, 0755, true);
+            }
+
+            $writer = new XlsxWriter();
+            $writer->openToFile($absolutePath);
+            $writer->addRow(Row::fromValues(['MERK', 'TYPE', 'DETAIL', 'HARGA']));
+            $writer->addRow(Row::fromValues(['Contoh Merk', 'Contoh Type', 'Contoh detail produk', 100000]));
+            $writer->close();
+        }
+
+        return Storage::disk('local')->download($relativePath, $fileName);
     }
 
     public function store(Request $request): RedirectResponse
