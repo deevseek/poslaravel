@@ -121,6 +121,7 @@ class ServiceController extends BaseApiResourceController
             'service_fee' => ['nullable', 'numeric', 'min:0'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
+            'technician_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $customerId = $validated['customer_id'] ?? null;
@@ -155,6 +156,7 @@ class ServiceController extends BaseApiResourceController
             'warranty_days' => $validated['warranty_days'] ?? 0,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
+            'technician_name' => $validated['technician_name'] ?? null,
         ]);
 
         $service->addLog('Service dibuat');
