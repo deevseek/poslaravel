@@ -263,6 +263,15 @@ class RolesAndPermissionsSeeder extends Seeder
                     'report.view',
                 ])->pluck('id'),
             ],
+            'contributor' => [
+                'name' => 'Contributor',
+                'description' => 'Kontributor dengan akses dasar untuk operasional terbatas',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'report.view',
+                    'leave.request',
+                ])->pluck('id'),
+            ],
             'pengelolaan-tenant' => [
                 'name' => 'Pengelolaan Tenant',
                 'description' => 'Mengelola pengaturan dan data tenant di domain pusat',
@@ -285,6 +294,7 @@ class RolesAndPermissionsSeeder extends Seeder
         if ($this->isCentralConnection()) {
             $ownerRoleId = Role::where('slug', 'owner')->value('id');
             $adminRoleId = Role::where('slug', 'admin')->value('id');
+            $contributorRoleId = Role::where('slug', 'contributor')->value('id');
 
             $adminUser = User::firstOrCreate(
                 ['email' => 'nugraha.deev@gmail.com'],
@@ -304,7 +314,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 ]
             );
 
-            $adminUser->roles()->syncWithoutDetaching([$adminRoleId]);
+            $adminUser->roles()->syncWithoutDetaching(array_filter([$adminRoleId, $contributorRoleId]));
             $ownerUser->roles()->syncWithoutDetaching([$ownerRoleId]);
         }
     }
