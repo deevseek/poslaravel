@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContributorPricelist;
-use App\Models\Employee;
-use App\Models\User;
+use App\Models\CentralEmployee;
+use App\Models\CentralUser;
 use Illuminate\View\View;
 
 class ContributorPricelistShareController extends Controller
@@ -15,7 +15,7 @@ class ContributorPricelistShareController extends Controller
         $search = trim((string) request('search', ''));
         $priceChange = strtoupper(trim((string) request('price_change', '')));
 
-        $users = User::query()
+        $users = CentralUser::query()
             ->select('id', 'name')
             ->whereHas('uploadedPricelists')
             ->withCount('uploadedPricelists')
@@ -39,7 +39,7 @@ class ContributorPricelistShareController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $fallbackPhonesByUploaderName = Employee::query()
+        $fallbackPhonesByUploaderName = CentralEmployee::query()
             ->whereNotNull('phone')
             ->whereIn('name', $pricelists->getCollection()->pluck('uploader.name')->filter()->unique()->values())
             ->pluck('phone', 'name');

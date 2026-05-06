@@ -10,6 +10,8 @@ class ContributorPricelist extends Model
 {
     use HasFactory;
 
+    protected $connection = 'mysql';
+
     protected $fillable = [
         'importer_name',
         'product_name',
@@ -22,6 +24,6 @@ class ContributorPricelist extends Model
 
     public function uploader(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'uploaded_by_user_id');
+        return $this->belongsTo(CentralUser::class, 'uploaded_by_user_id');
     }
 }
