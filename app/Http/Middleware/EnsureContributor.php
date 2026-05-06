@@ -10,8 +10,8 @@ class EnsureContributor
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->hasRole('contributor')) {
-            abort(403, 'Hanya contributor yang dapat mengakses halaman ini.');
+        if (! $request->user() || ! $request->user()->hasRole(['contributor', 'admin-contributor'])) {
+            abort(403, 'Hanya contributor atau admin contributor yang dapat mengakses halaman ini.');
         }
 
         return $next($request);
