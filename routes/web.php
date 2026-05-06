@@ -36,6 +36,7 @@ use App\Http\Controllers\ContributorDashboardController;
 use App\Http\Controllers\ContributorPricelistShareController;
 use App\Http\Controllers\ContributorUserController;
 use App\Http\Controllers\ContributorRoleController;
+use App\Http\Controllers\PricelistGatewayController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -140,6 +141,10 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::put('products/{product}', 'update')->name('products.update')->middleware(['feature:product', 'can:inventory.update']);
         Route::delete('products/{product}', 'destroy')->name('products.destroy')->middleware(['feature:product', 'can:inventory.delete']);
     });
+
+    Route::get('pricelist-gateway', [PricelistGatewayController::class, 'index'])
+        ->middleware(['feature:pos', 'feature:service'])
+        ->name('pricelist-gateway.index');
 
     Route::controller(ServiceController::class)->group(function () {
         Route::get('services', 'index')->name('services.index')->middleware(['feature:service', 'can:service.access']);
