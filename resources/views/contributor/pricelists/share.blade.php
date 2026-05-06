@@ -1,13 +1,13 @@
 <x-app-layout title="Share Pricelist" header="Share Pricelist">
     <div class="space-y-6">
         <div class="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 class="text-base font-semibold text-slate-900">Pilih User Upload</h2>
-            <p class="mt-1 text-sm text-slate-500">Klik nama user untuk melihat semua upload pricelist user tersebut, lalu filter datanya seperti di Pricelist Gateway.</p>
+            <h2 class="text-base font-semibold text-slate-900">Pilih Perusahaan Upload</h2>
+            <p class="mt-1 text-sm text-slate-500">Klik nama perusahaan untuk melihat semua upload pricelist perusahaan tersebut, lalu filter datanya seperti di Pricelist Gateway.</p>
 
             <div class="mt-4 flex flex-wrap gap-2">
                 <a href="{{ route('contributor.pricelists.share', ['search' => $search, 'price_change' => $priceChange]) }}"
                     class="rounded-lg border px-3 py-1.5 text-sm font-semibold {{ $selectedUserId === '' ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
-                    Semua User
+                    Semua Perusahaan
                 </a>
                 @foreach($users as $user)
                     <a href="{{ route('contributor.pricelists.share', ['user_id' => $user->id, 'search' => $search, 'price_change' => $priceChange]) }}"
