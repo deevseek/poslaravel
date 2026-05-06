@@ -12,6 +12,7 @@ use App\Http\Middleware\ApiTokenAuth;
 use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\EnsureContributor;
 use App\Tenancy\Middleware\EnsureSubscriptionActive;
 use App\Tenancy\Middleware\InitializeTenant;
 use App\Tenancy\Middleware\RestrictExpiredSubscriptionAccess;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => InitializeTenant::class,
             'subscription.active' => EnsureSubscriptionActive::class,
             'subscription.restrict' => RestrictExpiredSubscriptionAccess::class,
+            'contributor' => EnsureContributor::class,
         ]);
 
         $middleware->web(prepend: [

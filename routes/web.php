@@ -30,8 +30,19 @@ use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\AppUpdateController;
 use App\Http\Controllers\UpdateHistoryController;
 use App\Http\Controllers\PrintingModuleController;
+use App\Http\Controllers\Auth\ContributorSessionController;
+use App\Http\Controllers\ContributorPricelistController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
+
+Route::middleware('guest')->name('contributor.')->group(function () {
+    Route::get('contributor', [ContributorSessionController::class, 'create'])->name('login');
+    Route::post('contributor', [ContributorSessionController::class, 'store'])->name('login.store');
+});
+
+Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contributor.')->group(function () {
+    Route::resource('pricelists', ContributorPricelistController::class)->except(['show']);
+});
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
     ->middleware('central.domain')
     ->name('tenant-registrations.store');
