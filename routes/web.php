@@ -48,6 +48,7 @@ Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contrib
     Route::get('dashboard', ContributorDashboardController::class)->name('dashboard');
     Route::get('pricelists/template', [ContributorPricelistController::class, 'downloadTemplate'])->name('pricelists.template');
     Route::post('pricelists/import', [ContributorPricelistController::class, 'import'])->name('pricelists.import');
+    Route::delete('pricelists', [ContributorPricelistController::class, 'destroyAll'])->name('pricelists.destroy-all');
     Route::resource('pricelists', ContributorPricelistController::class)->except(['show']);
     Route::get('pricelist-share', [ContributorPricelistShareController::class, 'index'])->name('pricelists.share');
     Route::resource('users', ContributorUserController::class)

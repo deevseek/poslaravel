@@ -13,6 +13,14 @@
                     Upload Pricelist XLSX
                 </button>
             </form>
+
+            <form action="{{ route('contributor.pricelists.destroy-all') }}" method="POST" class="w-fit" onsubmit="return confirm('Hapus semua data pricelist yang sudah Anda upload? Tindakan ini tidak dapat dibatalkan.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
+                    Hapus Semua Data Upload
+                </button>
+            </form>
         </div>
 
         @if(session('success'))

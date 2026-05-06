@@ -223,4 +223,17 @@ class ContributorPricelistController extends Controller
 
         return redirect()->route('contributor.pricelists.index')->with('success', 'Data pricelist berhasil dihapus.');
     }
+
+    public function destroyAll(Request $request): RedirectResponse
+    {
+        $deletedCount = ContributorPricelist::query()
+            ->where('uploaded_by_user_id', $request->user()?->id)
+            ->delete();
+
+        if ($deletedCount === 0) {
+            return redirect()->route('contributor.pricelists.index')->with('success', 'Tidak ada data upload yang perlu dihapus.');
+        }
+
+        return redirect()->route('contributor.pricelists.index')->with('success', "Berhasil menghapus {$deletedCount} data upload pricelist sekaligus.");
+    }
 }
