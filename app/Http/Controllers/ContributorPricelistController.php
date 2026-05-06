@@ -20,9 +20,11 @@ class ContributorPricelistController extends Controller
     {
         $search = trim((string) request('search', ''));
         $priceChange = strtoupper(trim((string) request('price_change', '')));
+        $currentUserId = request()->user()?->id;
 
         $pricelists = ContributorPricelist::query()
             ->with('uploader:id,name')
+            ->when($currentUserId, fn ($query) => $query->where('uploaded_by_user_id', $currentUserId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($innerQuery) use ($search) {
                     $innerQuery->where('importer_name', 'like', "%{$search}%")
