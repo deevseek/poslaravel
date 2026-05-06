@@ -80,6 +80,8 @@ class AppUpdateController extends Controller
         $allowedTags = '<p><br><b><strong><i><em><u><ul><ol><li><img>';
         $cleaned = strip_tags($description, $allowedTags);
 
-        return preg_replace('/<img\b(?![^>]*\bsrc\s*=\s*"data:image\/(?:png|jpeg|jpg|gif|webp);base64,[^"]+")[^>]*>/i', '', $cleaned) ?? '';
+        $withoutInlineImage = preg_replace('/<img\b[^>]*\bsrc\s*=\s*"data:image\/[^"]+"[^>]*>/i', '', $cleaned) ?? '';
+
+        return mb_strcut($withoutInlineImage, 0, 60000, 'UTF-8');
     }
 }
