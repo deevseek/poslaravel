@@ -2,9 +2,9 @@
 <html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>{{ config('app.name', 'POS Dealer') }} - Solusi POS & Servis Multi Tenant</title>
-    <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">F
+    <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +13,9 @@
 
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        html, body { max-width: 100%; overflow-x: hidden; }
     </style>
+
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -22,7 +24,7 @@
     @endif
     
     </head>
-<body class="bg-[#0B1120] text-slate-300 antialiased selection:bg-blue-500/30 selection:text-blue-200">
+<body class="overflow-x-hidden bg-[#0B1120] text-slate-300 antialiased selection:bg-blue-500/30 selection:text-blue-200">
 
     <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <div class="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-blue-600/10 blur-[120px]"></div>
@@ -50,10 +52,10 @@
         </div>
     </header>
 
-    <main class="relative z-10 pt-32 pb-16">
+    <main class="relative z-10 overflow-x-hidden pt-24 pb-12 md:pt-32 md:pb-16">
         
-        <section class="mx-auto max-w-7xl px-6 lg:grid lg:grid-cols-12 lg:gap-16 items-center">
-            <div class="lg:col-span-7 mb-12 lg:mb-0">
+        <section class="mx-auto max-w-7xl overflow-hidden px-4 sm:px-6 lg:grid lg:grid-cols-12 lg:gap-16 items-center">
+            <div class="mb-10 lg:col-span-7 lg:mb-0">
                 <div class="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold text-blue-300 mb-8 backdrop-blur-sm">
                     <span class="relative flex h-2 w-2">
                       <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
@@ -62,13 +64,13 @@
                     Sistem Manajemen Servis #1 di Indonesia
                 </div>
                 
-                <h1 class="text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1] mb-6">
+                <h1 class="text-3xl sm:text-4xl md:text-6xl font-bold text-white tracking-tight leading-[1.15] mb-5 break-words">
                     Kelola Bisnis Lebih Kuat <br>
                     <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-emerald-300">Dan Terdepan Karena
 Kesiapan Akan Bertemu Kesempatan.</span>
                 </h1>
                 
-                <p class="text-lg text-slate-400 mb-8 leading-relaxed max-w-2xl">
+                <p class="text-base sm:text-lg text-slate-400 mb-8 leading-relaxed max-w-2xl">
                     Lupakan nota kertas yang sering hilang. Pantau status servis pelanggan, stok sparepart, dan laporan keuangan dalam satu dashboard profesional. 
                     <strong class="text-slate-200">Langsung aktif dengan nama website bisnis Anda sendiri.</strong>
                 </p>
@@ -95,7 +97,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
 
             <div class="lg:col-span-5 relative">
                 <div class="absolute inset-0 bg-gradient-to-tr from-blue-600/20 to-cyan-400/20 blur-[60px] rounded-full"></div>
-                <div class="relative rounded-2xl border border-white/10 bg-[#131B2E]/90 backdrop-blur shadow-2xl overflow-hidden transform rotate-2 hover:rotate-0 transition duration-500">
+                <div class="relative rounded-2xl border border-white/10 bg-[#131B2E]/90 backdrop-blur shadow-2xl overflow-hidden transition duration-500 md:rotate-2 md:hover:rotate-0">
                     <div class="border-b border-white/5 bg-white/5 px-4 py-3 flex items-center gap-2">
                         <div class="h-3 w-3 rounded-full bg-red-500/20 border border-red-500/30"></div>
                         <div class="h-3 w-3 rounded-full bg-yellow-500/20 border border-yellow-500/30"></div>
@@ -152,7 +154,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         </section>
 
         <section class="py-24 border-y border-white/5 bg-[#0F1629]">
-            <div class="mx-auto max-w-7xl px-6 text-center">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 text-center">
                 <h2 class="text-3xl font-bold text-white mb-4">Masih Pakai Buku Tulis?</h2>
                 <p class="text-slate-400 max-w-2xl mx-auto mb-16">
                     Manajemen manual membuat bisnis rawan boncos. Jangan biarkan profit Anda tergerus karena masalah sepele.
@@ -185,7 +187,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         </section>
 
         <section id="update-aplikasi" class="py-20 border-y border-white/5 bg-[#0B1120]">
-            <div class="mx-auto max-w-7xl px-6">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6">
                 <div class="mb-10 text-center">
                     <h2 class="text-3xl font-bold text-white">Update Aplikasi Terbaru</h2>
                     <p class="mt-3 text-slate-400">Daftar pembaruan yang dirilis di aplikasi kami.</p>
@@ -211,7 +213,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         </section>
 
         <section id="fitur" class="py-24">
-            <div class="mx-auto max-w-7xl px-6">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6">
                 <div class="grid lg:grid-cols-2 gap-16 items-center">
                     <div>
                         <h2 class="text-3xl font-bold text-white mb-6">Website Bisnis Profesional <br>Dalam 5 Menit.</h2>
@@ -269,7 +271,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         </section>
 
         <section id="harga" class="py-24 bg-[#0F1629] border-y border-white/5">
-            <div class="mx-auto max-w-7xl px-6">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6">
                 <div class="text-center mb-16">
                     <h2 class="text-3xl font-bold text-white">Investasi Kecil, Dampak Besar</h2>
                     <p class="mt-4 text-slate-400">Harga transparan, sudah termasuk hosting, domain, dan maintenance.</p>
