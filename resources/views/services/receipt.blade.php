@@ -225,6 +225,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <tr><td>BRG</td><td>:</td><td>{{ strtoupper($service->device) }}</td></tr>
             <tr><td>MODEL</td><td>:</td><td>{{ strtoupper($service->model ?? '-') }}</td></tr>
             <tr><td>RUSAK</td><td>:</td><td>{{ strtoupper($service->complaint) }}</td></tr>
+            <tr><td>TEKNISI</td><td>:</td><td>{{ strtoupper($service->technician_name ?? '-') }}</td></tr>
             <tr><td>DP</td><td>:</td><td>Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td></tr>
         </table>
 
