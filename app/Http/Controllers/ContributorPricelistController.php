@@ -168,6 +168,10 @@ class ContributorPricelistController extends Controller
 
                     $updated++;
                 } else {
+                    $existing->update([
+                        'uploaded_by_user_id' => $request->user()?->id,
+                    ]);
+
                     $unchangedCount++;
                 }
 
