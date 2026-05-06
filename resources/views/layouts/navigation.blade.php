@@ -4,17 +4,19 @@
             <span class="sr-only">Toggle sidebar</span>
             <i class="fas fa-bars"></i>
         </button>
-        <div class="hidden items-center gap-2 text-sm font-semibold app-nav-text lg:flex">
-            <span class="app-nav-chip rounded-full px-2.5 py-1 text-xs font-semibold">POS</span>
-            <span>{{ config('app.name') }}</span>
-        </div>
-        <div class="hidden items-center gap-4 text-sm font-medium app-nav-text md:flex">
-            @if(! auth()->user()?->hasRole(['karyawan', 'teknisi']))
-                <a href="{{ route('dashboard') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'app-nav-chip' : 'app-nav-item' }}">Dashboard</a>
-            @endif
-            <a href="{{ route('customers.index') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('customers.*') ? 'app-nav-chip' : 'app-nav-item' }}">Customers</a>
-            <a href="{{ route('suppliers.index') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('suppliers.*') ? 'app-nav-chip' : 'app-nav-item' }}">Suppliers</a>
-        </div>
+        @if(! auth()->user()?->hasRole('contributor'))
+            <div class="hidden items-center gap-2 text-sm font-semibold app-nav-text lg:flex">
+                <span class="app-nav-chip rounded-full px-2.5 py-1 text-xs font-semibold">POS</span>
+                <span>{{ config('app.name') }}</span>
+            </div>
+            <div class="hidden items-center gap-4 text-sm font-medium app-nav-text md:flex">
+                @if(! auth()->user()?->hasRole(['karyawan', 'teknisi']))
+                    <a href="{{ route('dashboard') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'app-nav-chip' : 'app-nav-item' }}">Dashboard</a>
+                @endif
+                <a href="{{ route('customers.index') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('customers.*') ? 'app-nav-chip' : 'app-nav-item' }}">Customers</a>
+                <a href="{{ route('suppliers.index') }}" class="rounded-full px-3 py-2 transition {{ request()->routeIs('suppliers.*') ? 'app-nav-chip' : 'app-nav-item' }}">Suppliers</a>
+            </div>
+        @endif
     </div>
 
     <div class="flex items-center gap-3">
