@@ -272,6 +272,15 @@ class RolesAndPermissionsSeeder extends Seeder
                     'leave.request',
                 ])->pluck('id'),
             ],
+            'admin-contributor' => [
+                'name' => 'Admin Contributor',
+                'description' => 'Administrator untuk modul contributor termasuk kelola user dan role contributor',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'report.view',
+                    'leave.request',
+                ])->pluck('id'),
+            ],
             'pengelolaan-tenant' => [
                 'name' => 'Pengelolaan Tenant',
                 'description' => 'Mengelola pengaturan dan data tenant di domain pusat',
@@ -295,6 +304,7 @@ class RolesAndPermissionsSeeder extends Seeder
             $ownerRoleId = Role::where('slug', 'owner')->value('id');
             $adminRoleId = Role::where('slug', 'admin')->value('id');
             $contributorRoleId = Role::where('slug', 'contributor')->value('id');
+            $adminContributorRoleId = Role::where('slug', 'admin-contributor')->value('id');
 
             $adminUser = User::firstOrCreate(
                 ['email' => 'nugraha.deev@gmail.com'],
@@ -314,7 +324,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 ]
             );
 
-            $adminUser->roles()->syncWithoutDetaching(array_filter([$adminRoleId, $contributorRoleId]));
+            $adminUser->roles()->syncWithoutDetaching(array_filter([$adminRoleId, $contributorRoleId, $adminContributorRoleId]));
             $ownerUser->roles()->syncWithoutDetaching([$ownerRoleId]);
         }
     }

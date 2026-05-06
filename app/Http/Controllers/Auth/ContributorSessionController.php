@@ -30,13 +30,13 @@ class ContributorSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if (! $request->user()?->hasRole(['contributor', 'admin'])) {
+        if (! $request->user()?->hasRole(['contributor', 'admin-contributor'])) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()->withErrors([
-                'email' => 'Akun ini tidak terdaftar sebagai contributor/admin.',
+                'email' => 'Akun ini tidak terdaftar sebagai contributor/admin contributor.',
             ])->onlyInput('email');
         }
 
