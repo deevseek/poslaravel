@@ -201,7 +201,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                 <span class="text-xs text-slate-400">{{ $update->released_at?->format('d M Y') ?? 'Segera' }}</span>
                             </div>
                             <h3 class="text-lg font-semibold text-white">{{ $update->title }}</h3>
-                            <p class="mt-3 line-clamp-4 overflow-hidden break-words break-all text-sm leading-relaxed text-slate-400">{{ $update->description }}</p>
+                            <p class="mt-3 line-clamp-4 overflow-hidden break-words text-sm leading-relaxed text-slate-400">{{ \Illuminate\Support\Str::of((string) $update->description)->replaceMatches('/<img[^>]*>/i', ' ')->replaceMatches("/data:image\/[^\s\"']+/i", ' ')->stripTags()->squish() }}</p>
                         </article>
                     @empty
                         <div class="col-span-full rounded-2xl border border-white/10 bg-[#131B2E]/80 p-6 text-center text-slate-400">
