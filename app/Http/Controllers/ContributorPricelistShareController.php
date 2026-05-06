@@ -22,7 +22,7 @@ class ContributorPricelistShareController extends Controller
             ->get();
 
         $pricelists = ContributorPricelist::query()
-            ->with('uploader:id,name')
+            ->with('uploader:id,name', 'uploader.employee:id,user_id,phone')
             ->when($selectedUserId, fn ($query) => $query->where('uploaded_by_user_id', $selectedUserId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($innerQuery) use ($search) {
