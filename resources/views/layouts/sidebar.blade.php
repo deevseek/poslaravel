@@ -28,7 +28,7 @@
                         <i class="fas fa-chart-pie text-base"></i>
                         <span>Dashboard Contributor</span>
                     </a>
-                    <a href="{{ route('contributor.pricelists.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.pricelists.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                    <a href="{{ route('contributor.pricelists.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.pricelists.*') && !request()->routeIs('contributor.pricelists.share') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                         <i class="fas fa-list-check text-base"></i>
                         <span>Pricelist Gateway</span>
                     </a>
