@@ -86,8 +86,15 @@ class CustomerController extends Controller
 
         if (!empty($validated['email']) || !empty($validated['phone'])) {
             $duplicateCustomer = Customer::query()
-                ->when(!empty($validated['email']), fn ($query) => $query->orWhere('email', $validated['email']))
-                ->when(!empty($validated['phone']), fn ($query) => $query->orWhere('phone', $validated['phone']))
+                ->where(function ($query) use ($validated): void {
+                    if (!empty($validated['email'])) {
+                        $query->where('email', $validated['email']);
+                    }
+
+                    if (!empty($validated['phone'])) {
+                        $query->orWhere('phone', $validated['phone']);
+                    }
+                })
                 ->first();
         }
 
