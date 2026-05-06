@@ -21,6 +21,26 @@
             </div>
         @endif
 
+        <form action="{{ route('contributor.pricelists.index') }}" method="GET" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
+            <input
+                type="text"
+                name="search"
+                value="{{ $search }}"
+                placeholder="Cari merk, type, SKU, satuan, atau detail..."
+                class="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            >
+            <div class="flex items-center gap-2">
+                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900">
+                    Cari
+                </button>
+                @if($search !== '')
+                    <a href="{{ route('contributor.pricelists.index') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+
         <div class="overflow-x-auto rounded-2xl border border-slate-300">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-900 text-left text-white">

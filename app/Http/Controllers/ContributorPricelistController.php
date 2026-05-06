@@ -17,9 +17,23 @@ class ContributorPricelistController extends Controller
 
     public function index(): View
     {
-        $pricelists = ContributorPricelist::latest()->paginate(15);
+        $search = trim((string) request('search', ''));
 
-        return view('contributor.pricelists.index', compact('pricelists'));
+        $pricelists = ContributorPricelist::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($innerQuery) use ($search) {
+                    $innerQuery->where('importer_name', 'like', "%{$search}%")
+                        ->orWhere('product_name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhere('unit', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('contributor.pricelists.index', compact('pricelists', 'search'));
     }
 
     public function create(): View
