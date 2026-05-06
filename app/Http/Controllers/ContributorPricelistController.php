@@ -101,6 +101,7 @@ class ContributorPricelistController extends Controller
         $updated = 0;
         $upCount = 0;
         $downCount = 0;
+        $unchangedCount = 0;
 
         foreach (array_slice($rows, 1) as $row) {
             $merk = trim((string) ($row[0] ?? ''));
@@ -150,6 +151,8 @@ class ContributorPricelistController extends Controller
                     ]);
 
                     $updated++;
+                } else {
+                    $unchangedCount++;
                 }
 
                 continue;
@@ -173,7 +176,7 @@ class ContributorPricelistController extends Controller
 
         return redirect()->route('contributor.pricelists.index')->with(
             'success',
-            "Import pricelist selesai. {$inserted} baris ditambahkan, {$updated} baris diperbarui (UP: {$upCount}, DOWN: {$downCount})."
+            "Import pricelist selesai. {$inserted} baris ditambahkan, {$updated} baris diperbarui (UP: {$upCount}, DOWN: {$downCount}), {$unchangedCount} baris harga tetap dilewati."
         );
     }
 
