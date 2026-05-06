@@ -6,6 +6,7 @@ use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\ContributorPricelist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use OpenSpout\Common\Entity\Row;
@@ -18,6 +19,7 @@ class ContributorPricelistController extends Controller
     public function index(): View
     {
         $search = trim((string) request('search', ''));
+        $priceChange = strtoupper(trim((string) request('price_change', '')));
 
         $pricelists = ContributorPricelist::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -29,11 +31,14 @@ class ContributorPricelistController extends Controller
                         ->orWhere('notes', 'like', "%{$search}%");
                 });
             })
+            ->when(in_array($priceChange, ['UP', 'DOWN'], true), function ($query) use ($priceChange) {
+                $query->where('unit', $priceChange);
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('contributor.pricelists.index', compact('pricelists', 'search'));
+        return view('contributor.pricelists.index', compact('pricelists', 'search', 'priceChange'));
     }
 
     public function create(): View
@@ -98,6 +103,11 @@ class ContributorPricelistController extends Controller
         }
 
         $inserted = 0;
+        $updated = 0;
+        $upCount = 0;
+        $downCount = 0;
+        $unchangedCount = 0;
+
         foreach (array_slice($rows, 1) as $row) {
             $merk = trim((string) ($row[0] ?? ''));
             $type = trim((string) ($row[1] ?? ''));
@@ -116,23 +126,68 @@ class ContributorPricelistController extends Controller
                 continue;
             }
 
+            $newPrice = (float) $normalized;
+            $notesValue = $detail !== '' ? $detail : null;
+
+            $merkNormalized = mb_strtolower($merk);
+            $typeNormalized = mb_strtolower($type);
+            $notesNormalized = $notesValue !== null ? mb_strtolower($notesValue) : null;
+
+            $existing = ContributorPricelist::query()
+                ->whereRaw('LOWER(TRIM(importer_name)) = ?', [$merkNormalized])
+                ->whereRaw('LOWER(TRIM(product_name)) = ?', [$typeNormalized])
+                ->where(function ($query) use ($notesValue, $notesNormalized) {
+                    if ($notesValue === null) {
+                        $query->whereNull('notes')->orWhereRaw("TRIM(notes) = ''");
+
+                        return;
+                    }
+
+                    $query->whereRaw('LOWER(TRIM(notes)) = ?', [$notesNormalized]);
+                })
+                ->first();
+
+            if ($existing) {
+                if ((float) $existing->price !== $newPrice) {
+                    if ($newPrice > (float) $existing->price) {
+                        $upCount++;
+                    } elseif ($newPrice < (float) $existing->price) {
+                        $downCount++;
+                    }
+
+                    $existing->update([
+                        'price' => $newPrice,
+                        'unit' => $newPrice > (float) $existing->price ? 'UP' : 'DOWN',
+                    ]);
+
+                    $updated++;
+                } else {
+                    $unchangedCount++;
+                }
+
+                continue;
+            }
+
             ContributorPricelist::create([
                 'importer_name' => $merk,
                 'product_name' => $type,
                 'sku' => null,
                 'unit' => null,
-                'price' => (float) $normalized,
-                'notes' => $detail !== '' ? $detail : null,
+                'price' => $newPrice,
+                'notes' => $notesValue,
             ]);
 
             $inserted++;
         }
 
-        if ($inserted === 0) {
-            return back()->withErrors(['xlsx' => 'Tidak ada baris valid yang bisa diimport. Pastikan kolom berisi MERK, TYPE, DETAIL, HARGA.'])->withInput();
+        if ($inserted === 0 && $updated === 0) {
+            return back()->withErrors(['xlsx' => 'Tidak ada baris valid yang bisa diproses. Pastikan kolom berisi MERK, TYPE, DETAIL, HARGA.'])->withInput();
         }
 
-        return redirect()->route('contributor.pricelists.index')->with('success', "Import pricelist berhasil. {$inserted} baris ditambahkan.");
+        return redirect()->route('contributor.pricelists.index')->with(
+            'success',
+            "Import pricelist selesai. {$inserted} baris ditambahkan, {$updated} baris diperbarui (UP: {$upCount}, DOWN: {$downCount}), {$unchangedCount} baris harga tetap dilewati."
+        );
     }
 
     public function edit(ContributorPricelist $pricelist): View
