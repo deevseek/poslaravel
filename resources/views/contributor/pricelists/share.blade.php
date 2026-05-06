@@ -59,7 +59,24 @@
                             <td class="px-4 py-3 font-medium text-slate-900">{{ $item->importer_name }}</td>
                             <td class="px-4 py-3 text-slate-700">{{ $item->product_name }}</td>
                             <td class="px-4 py-3 text-slate-700">{{ $item->notes ?? '-' }}</td>
-                            <td class="px-4 py-3 text-right font-semibold text-slate-900">{{ number_format((float) $item->price, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right font-semibold text-slate-900">
+                                <div class="flex items-center justify-end gap-2">
+                                    <span>{{ number_format((float) $item->price, 0, ',', '.') }}</span>
+                                    @php
+                                        $uploaderPhone = $item->uploader?->employee?->phone;
+                                        $waPhone = $uploaderPhone ? preg_replace('/\D+/', '', $uploaderPhone) : null;
+                                        if ($waPhone && str_starts_with($waPhone, '0')) {
+                                            $waPhone = '62' . substr($waPhone, 1);
+                                        }
+                                        $waMessage = rawurlencode('Halo, saya ingin tanya stok untuk produk ' . ($item->importer_name ?? '-') . ' ' . ($item->product_name ?? '-') . '.');
+                                    @endphp
+                                    @if($waPhone)
+                                        <a href="https://wa.me/{{ $waPhone }}?text={{ $waMessage }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                                            Tanya Stok
+                                        </a>
+                                    @endif
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
