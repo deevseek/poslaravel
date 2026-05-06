@@ -150,23 +150,18 @@ class ContributorPricelistController extends Controller
 
                     $query->whereRaw('LOWER(TRIM(notes)) = ?', [$notesNormalized]);
                 })
+                ->latest('id')
                 ->first();
 
+            $priceChangeUnit = null;
+
             if ($existing) {
-                if ((float) $existing->price !== $newPrice) {
-                    if ($newPrice > (float) $existing->price) {
-                        $upCount++;
-                    } elseif ($newPrice < (float) $existing->price) {
-                        $downCount++;
-                    }
-
-                    $existing->update([
-                        'price' => $newPrice,
-                        'unit' => $newPrice > (float) $existing->price ? 'UP' : 'DOWN',
-                        'uploaded_by_user_id' => $request->user()?->id,
-                    ]);
-
-                    $updated++;
+                if ($newPrice > (float) $existing->price) {
+                    $upCount++;
+                    $priceChangeUnit = 'UP';
+                } elseif ($newPrice < (float) $existing->price) {
+                    $downCount++;
+                    $priceChangeUnit = 'DOWN';
                 } else {
                     $existing->update([
                         'uploaded_by_user_id' => $request->user()?->id,
@@ -174,15 +169,13 @@ class ContributorPricelistController extends Controller
 
                     $unchangedCount++;
                 }
-
-                continue;
             }
 
             ContributorPricelist::create([
                 'importer_name' => $merk,
                 'product_name' => $type,
                 'sku' => null,
-                'unit' => null,
+                'unit' => $priceChangeUnit,
                 'price' => $newPrice,
                 'notes' => $notesValue,
                 'uploaded_by_user_id' => $request->user()?->id,
@@ -191,13 +184,13 @@ class ContributorPricelistController extends Controller
             $inserted++;
         }
 
-        if ($inserted === 0 && $updated === 0) {
+        if ($inserted === 0) {
             return back()->withErrors(['xlsx' => 'Tidak ada baris valid yang bisa diproses. Pastikan kolom berisi MERK, TYPE, DETAIL, HARGA.'])->withInput();
         }
 
         return redirect()->route('contributor.pricelists.index')->with(
             'success',
-            "Import pricelist selesai. {$inserted} baris ditambahkan, {$updated} baris diperbarui (UP: {$upCount}, DOWN: {$downCount}), {$unchangedCount} baris harga tetap dilewati."
+            "Import pricelist selesai. {$inserted} baris ditambahkan (UP: {$upCount}, DOWN: {$downCount}, Tetap: {$unchangedCount})."
         );
     }
 
