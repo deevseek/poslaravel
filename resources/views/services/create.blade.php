@@ -146,6 +146,15 @@
                     @enderror
                 </div>
 
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Teknisi (Opsional)</label>
+                    <input type="text" name="technician_name" value="{{ old('technician_name') }}" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="Nama teknisi yang mengerjakan" />
+                    @error('technician_name')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Masa Garansi Service (hari)</label>
                     <input type="number" name="warranty_days" min="0" value="{{ old('warranty_days', 0) }}" class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" />

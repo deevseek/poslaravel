@@ -38,6 +38,7 @@ class Service extends Model
         'complaint',
         'diagnosis',
         'notes',
+        'technician_name',
         'deposit',
         'service_fee',
         'tax_rate',

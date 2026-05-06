@@ -193,6 +193,11 @@
                             <textarea name="notes" rows="2" placeholder="Catatan untuk kasir/admin..." class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500">{{ old('notes', $service->notes) }}</textarea>
                         </div>
 
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Teknisi (Opsional)</label>
+                            <input type="text" name="technician_name" value="{{ old('technician_name', $service->technician_name) }}" placeholder="Nama teknisi yang mengerjakan" class="w-full rounded-lg border-gray-300 text-sm focus:ring-blue-500 focus:border-blue-500" />
+                        </div>
+
                         <div class="pt-2">
                             <label class="block text-[10px] font-bold text-blue-600 uppercase mb-2">Sparepart Terpasang</label>
                             <div class="overflow-x-auto rounded-lg border border-gray-100">

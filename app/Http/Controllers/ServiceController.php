@@ -144,6 +144,7 @@ class ServiceController extends Controller
             'service_fee' => ['nullable', 'numeric', 'min:0'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
+            'technician_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         // Ensure customer_id is either a valid integer or null
@@ -202,6 +203,7 @@ class ServiceController extends Controller
             'tax_rate' => $taxRate,
             'tax_amount' => $this->calculateInclusiveTaxAmount($serviceFee, $taxRate),
             'warranty_days' => $validated['warranty_days'] ?? 0,
+            'technician_name' => $validated['technician_name'] ?? null,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
         ]);
@@ -261,6 +263,7 @@ class ServiceController extends Controller
             'service_fee' => ['required', 'numeric', 'min:0'],
             'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
+            'technician_name' => ['nullable', 'string', 'max:255'],
             'items' => ['sometimes', 'array'],
             'items.*.price' => ['nullable', 'numeric', 'min:0'],
         ]);
@@ -298,6 +301,12 @@ class ServiceController extends Controller
             $before = number_format((float) ($original['tax_rate'] ?? 0), 2, ',', '.');
             $after = number_format((float) ($service->tax_rate ?? 0), 2, ',', '.');
             $logMessages[] = "PPN service diperbarui: {$before}% → {$after}%";
+        }
+
+        if (array_key_exists('technician_name', $dirty)) {
+            $before = trim((string) ($original['technician_name'] ?? '')) ?: '-';
+            $after = trim((string) ($service->technician_name ?? '')) ?: '-';
+            $logMessages[] = "Teknisi diperbarui: {$before} → {$after}";
         }
 
         if (array_key_exists('warranty_days', $dirty)) {
@@ -1377,6 +1386,7 @@ class ServiceController extends Controller
             'customer_name' => e((string) ($service->customer?->name ?? '-')),
             'service_device' => e((string) ($service->device ?? '-')),
             'service_model' => e((string) ($service->model ?? '-')),
+            'technician_name' => e((string) ($service->technician_name ?? '-')),
             'serial_number' => e((string) ($service->serial_number ?? '-')),
             'complaint' => e((string) ($service->complaint ?? '-')),
             'accessories' => e((string) ($service->accessories ?? '-')),
@@ -1465,6 +1475,7 @@ class ServiceController extends Controller
             'payment_method' => e((string) strtoupper(str_replace('-', ' ', (string) $service->transaction->payment_method))),
             'service_device' => e((string) ($service->device ?? '-')),
             'service_model_serial' => e($serviceModelSerial !== '' ? $serviceModelSerial : '-'),
+            'technician_name' => e((string) ($service->technician_name ?? '-')),
             'items_table' => $itemsTable,
             'diagnosis' => e((string) ($service->diagnosis ?? '-')),
             'notes' => e((string) ($service->notes ?? '-')),
