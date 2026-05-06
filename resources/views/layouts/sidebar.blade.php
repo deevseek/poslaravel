@@ -8,7 +8,7 @@
 
 <aside class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 -translate-x-full transform transition duration-200 ease-in-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
     <div class="flex items-center justify-between border-b border-white/10 px-6 py-5">
-        <a href="{{ auth()->user()?->hasRole('contributor') ? route('contributor.dashboard') : route('dashboard') }}" class="flex items-center gap-3">
+        <a href="{{ request()->routeIs('contributor.*') ? route('contributor.dashboard') : route('dashboard') }}" class="flex items-center gap-3">
             <x-application-logo class="h-10 w-10 rounded-full bg-white p-1" />
             <div>
                 <p class="text-sm font-semibold uppercase app-nav-text">{{ $storeName }}</p>
@@ -22,7 +22,7 @@
 
     <div class="h-full overflow-y-auto px-4 py-6 pb-20">
         <nav class="space-y-6">
-            @if(auth()->user()?->hasRole('contributor'))
+            @if(request()->routeIs('contributor.*'))
                 <div class="space-y-1">
                     <a href="{{ route('contributor.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('contributor.dashboard') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                         <i class="fas fa-chart-pie text-base"></i>
