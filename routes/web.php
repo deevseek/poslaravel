@@ -46,8 +46,12 @@ Route::middleware('guest')->name('contributor.')->group(function () {
 Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contributor.')->group(function () {
     Route::get('dashboard', ContributorDashboardController::class)->name('dashboard');
     Route::resource('pricelists', ContributorPricelistController::class)->except(['show']);
-    Route::resource('users', ContributorUserController::class)->except(['show']);
-    Route::resource('roles', ContributorRoleController::class)->except(['show']);
+    Route::resource('users', ContributorUserController::class)
+        ->except(['show'])
+        ->middleware('role:admin-contributor');
+    Route::resource('roles', ContributorRoleController::class)
+        ->except(['show'])
+        ->middleware('role:admin-contributor');
 });
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
     ->middleware('central.domain')
