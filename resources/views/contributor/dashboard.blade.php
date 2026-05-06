@@ -2,7 +2,7 @@
     <div class="space-y-5">
         <p class="text-sm text-slate-500">Modul khusus contributor untuk memantau dan mengelola data pricelist importir.</p>
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div class="rounded-2xl border border-slate-200 bg-white p-5">
                 <p class="text-sm text-slate-500">Total Pricelist</p>
                 <p class="mt-1 text-2xl font-bold text-slate-900">{{ number_format($totalPricelists, 0, ',', '.') }}</p>
@@ -11,6 +11,16 @@
                 <p class="text-sm text-blue-700">Modul Contributor</p>
                 <p class="mt-1 text-lg font-semibold text-blue-900">Kelola Pricelist Importir</p>
             </a>
+        
+            <a href="{{ route('contributor.users.index') }}" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 transition hover:bg-emerald-100">
+                <p class="text-sm text-emerald-700">Modul User</p>
+                <p class="mt-1 text-lg font-semibold text-emerald-900">Kelola User</p>
+            </a>
+            <a href="{{ route('contributor.roles.index') }}" class="rounded-2xl border border-indigo-200 bg-indigo-50 p-5 transition hover:bg-indigo-100">
+                <p class="text-sm text-indigo-700">Modul Role</p>
+                <p class="mt-1 text-lg font-semibold text-indigo-900">Kelola Role</p>
+            </a>
+
         </div>
 
         <div class="rounded-2xl border border-slate-200 overflow-x-auto">
