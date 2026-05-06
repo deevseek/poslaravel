@@ -18,6 +18,7 @@ class ContributorPricelistController extends Controller
     public function index(): View
     {
         $search = trim((string) request('search', ''));
+        $priceChange = strtoupper(trim((string) request('price_change', '')));
 
         $pricelists = ContributorPricelist::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -29,11 +30,14 @@ class ContributorPricelistController extends Controller
                         ->orWhere('notes', 'like', "%{$search}%");
                 });
             })
+            ->when(in_array($priceChange, ['UP', 'DOWN'], true), function ($query) use ($priceChange) {
+                $query->where('unit', $priceChange);
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('contributor.pricelists.index', compact('pricelists', 'search'));
+        return view('contributor.pricelists.index', compact('pricelists', 'search', 'priceChange'));
     }
 
     public function create(): View
@@ -148,6 +152,7 @@ class ContributorPricelistController extends Controller
 
                     $existing->update([
                         'price' => $newPrice,
+                        'unit' => $newPrice > (float) $existing->price ? 'UP' : 'DOWN',
                     ]);
 
                     $updated++;

@@ -29,11 +29,16 @@
                 placeholder="Cari merk, type, SKU, satuan, atau detail..."
                 class="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
             >
+            <select name="price_change" class="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 sm:w-52">
+                <option value="">Semua perubahan harga</option>
+                <option value="UP" {{ $priceChange === 'UP' ? 'selected' : '' }}>Harga Naik (UP)</option>
+                <option value="DOWN" {{ $priceChange === 'DOWN' ? 'selected' : '' }}>Harga Turun (DOWN)</option>
+            </select>
             <div class="flex items-center gap-2">
                 <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900">
                     Cari
                 </button>
-                @if($search !== '')
+                @if($search !== '' || $priceChange !== '')
                     <a href="{{ route('contributor.pricelists.index') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                         Reset
                     </a>
@@ -49,6 +54,7 @@
                         <th class="px-4 py-3 font-semibold">TYPE</th>
                         <th class="px-4 py-3 font-semibold">DETAIL</th>
                         <th class="px-4 py-3 font-semibold text-right">HARGA</th>
+                        <th class="px-4 py-3 font-semibold">STATUS</th>
                         <th class="px-4 py-3 font-semibold">AKSI</th>
                     </tr>
                 </thead>
@@ -59,6 +65,15 @@
                             <td class="px-4 py-3 text-slate-900">{{ $item->product_name }}</td>
                             <td class="px-4 py-3 text-slate-900">{{ $item->notes ?: '-' }}</td>
                             <td class="px-4 py-3 text-right font-semibold text-slate-900">{{ number_format($item->price,0,',','.') }}</td>
+                            <td class="px-4 py-3 text-slate-900">
+                                @if($item->unit === 'UP')
+                                    <span class="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">UP</span>
+                                @elseif($item->unit === 'DOWN')
+                                    <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-700">DOWN</span>
+                                @else
+                                    <span class="text-xs text-slate-500">-</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2">
                                     <a href="{{ route('contributor.pricelists.edit', $item) }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
@@ -72,7 +87,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-600">Belum ada data pricelist.</td>
+                            <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-600">Belum ada data pricelist.</td>
                         </tr>
                     @endforelse
                 </tbody>
