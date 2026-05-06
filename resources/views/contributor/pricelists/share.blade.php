@@ -2,15 +2,15 @@
     <div class="space-y-6">
         <div class="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 class="text-base font-semibold text-slate-900">Pilih User Upload</h2>
-            <p class="mt-1 text-sm text-slate-500">Klik nama user untuk melihat daftar pricelist yang pernah di-upload user tersebut.</p>
+            <p class="mt-1 text-sm text-slate-500">Klik nama user untuk melihat semua upload pricelist user tersebut, lalu filter datanya seperti di Pricelist Gateway.</p>
 
             <div class="mt-4 flex flex-wrap gap-2">
-                <a href="{{ route('contributor.pricelists.share') }}"
+                <a href="{{ route('contributor.pricelists.share', ['search' => $search, 'price_change' => $priceChange]) }}"
                     class="rounded-lg border px-3 py-1.5 text-sm font-semibold {{ $selectedUserId === '' ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
                     Semua User
                 </a>
                 @foreach($users as $user)
-                    <a href="{{ route('contributor.pricelists.share', ['user_id' => $user->id]) }}"
+                    <a href="{{ route('contributor.pricelists.share', ['user_id' => $user->id, 'search' => $search, 'price_change' => $priceChange]) }}"
                         class="rounded-lg border px-3 py-1.5 text-sm font-semibold {{ $selectedUserId === (string) $user->id ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-700 hover:bg-slate-50' }}">
                         {{ $user->name }}
                         <span class="ml-1 text-xs text-slate-500">({{ $user->uploaded_pricelists_count }})</span>
@@ -18,6 +18,26 @@
                 @endforeach
             </div>
         </div>
+
+        <form action="{{ route('contributor.pricelists.share') }}" method="GET" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
+            @if($selectedUserId !== '')
+                <input type="hidden" name="user_id" value="{{ $selectedUserId }}">
+            @endif
+
+            <input type="text" name="search" value="{{ $search }}" placeholder="Cari merk/type/sku/detail"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 sm:max-w-sm">
+
+            <select name="price_change" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 sm:w-48">
+                <option value="">Semua Perubahan Harga</option>
+                <option value="UP" @selected($priceChange === 'UP')>UP</option>
+                <option value="DOWN" @selected($priceChange === 'DOWN')>DOWN</option>
+            </select>
+
+            <div class="flex gap-2">
+                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Filter</button>
+                <a href="{{ route('contributor.pricelists.share', $selectedUserId !== '' ? ['user_id' => $selectedUserId] : []) }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Reset</a>
+            </div>
+        </form>
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
@@ -43,7 +63,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-600">Belum ada data untuk filter user ini.</td>
+                            <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-600">Belum ada data untuk filter saat ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
