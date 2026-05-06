@@ -33,6 +33,7 @@ use App\Http\Controllers\PrintingModuleController;
 use App\Http\Controllers\Auth\ContributorSessionController;
 use App\Http\Controllers\ContributorPricelistController;
 use App\Http\Controllers\ContributorDashboardController;
+use App\Http\Controllers\ContributorPricelistShareController;
 use App\Http\Controllers\ContributorUserController;
 use App\Http\Controllers\ContributorRoleController;
 
@@ -48,6 +49,7 @@ Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contrib
     Route::get('pricelists/template', [ContributorPricelistController::class, 'downloadTemplate'])->name('pricelists.template');
     Route::post('pricelists/import', [ContributorPricelistController::class, 'import'])->name('pricelists.import');
     Route::resource('pricelists', ContributorPricelistController::class)->except(['show']);
+    Route::get('pricelist-share', [ContributorPricelistShareController::class, 'index'])->name('pricelists.share');
     Route::resource('users', ContributorUserController::class)
         ->except(['show'])
         ->middleware('role:admin-contributor');

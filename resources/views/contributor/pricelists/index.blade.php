@@ -1,7 +1,7 @@
 <x-app-layout title="Pricelist Gateway" header="Pricelist Gateway">
     <div class="space-y-5">
         <div class="flex flex-col gap-3">
-            <p class="text-sm text-slate-500">Semua upload contributor terkumpul di Pricelist Gateway. Gunakan format XLSX: MERK | TYPE | DETAIL | HARGA.</p>
+            <p class="text-sm text-slate-500">Upload dan kelola pricelist di Gateway. Gunakan format XLSX: MERK | TYPE | DETAIL | HARGA.</p>
             <a href="{{ route('contributor.pricelists.template') }}" class="inline-flex w-fit items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
                 Download Format XLSX
             </a>
