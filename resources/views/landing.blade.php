@@ -37,7 +37,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-white tracking-tight leading-none">{{ config('app.name', 'ProfesionalServis') }}</h1>
+                    <h1 class="text-lg font-bold text-white tracking-tight leading-none">{{ config('app.name', 'Profesional Servis') }}</h1>
                     <p class="text-[10px] uppercase tracking-widest text-blue-400 font-semibold">POS & Service System</p>
                 </div>
             </div>
