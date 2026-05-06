@@ -26,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -191,7 +192,7 @@ class ServiceController extends Controller
         $serviceFee = (float) ($validated['service_fee'] ?? 0);
         $taxRate = (float) ($validated['tax_rate'] ?? 0);
 
-        $service = Service::create([
+        $servicePayload = [
             'customer_id' => $customerId,
             'device' => $validated['device'],
             'model' => $validated['model'] ?? null,
@@ -203,10 +204,15 @@ class ServiceController extends Controller
             'tax_rate' => $taxRate,
             'tax_amount' => $this->calculateInclusiveTaxAmount($serviceFee, $taxRate),
             'warranty_days' => $validated['warranty_days'] ?? 0,
-            'technician_name' => $validated['technician_name'] ?? null,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
-        ]);
+        ];
+
+        if (Schema::connection((new Service())->getConnectionName())->hasColumn((new Service())->getTable(), 'technician_name')) {
+            $servicePayload['technician_name'] = $validated['technician_name'] ?? null;
+        }
+
+        $service = Service::create($servicePayload);
 
         $service->addLog('Service dibuat');
 
@@ -270,6 +276,10 @@ class ServiceController extends Controller
 
         $itemsPayload = $validated['items'] ?? [];
         unset($validated['items']);
+
+        if (! Schema::connection($service->getConnectionName())->hasColumn($service->getTable(), 'technician_name')) {
+            unset($validated['technician_name']);
+        }
 
         $service->fill($validated);
         $dirty = $service->getDirty();
