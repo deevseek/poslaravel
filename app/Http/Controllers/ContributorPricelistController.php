@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\ContributorPricelist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -9,6 +10,8 @@ use Illuminate\View\View;
 
 class ContributorPricelistController extends Controller
 {
+    use CsvXlsxImportTrait;
+
     public function index(): View
     {
         $pricelists = ContributorPricelist::latest()->paginate(15);
@@ -35,6 +38,60 @@ class ContributorPricelistController extends Controller
         ContributorPricelist::create($data);
 
         return redirect()->route('contributor.pricelists.index')->with('success', 'Data pricelist berhasil ditambahkan.');
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'xlsx' => ['required', 'file', 'mimes:xlsx'],
+        ]);
+
+        try {
+            $rows = $this->readSpreadsheetFile($validated['xlsx']);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['xlsx' => $e->getMessage()])->withInput();
+        }
+
+        if (count($rows) < 2) {
+            return back()->withErrors(['xlsx' => 'File kosong atau tidak memiliki data.'])->withInput();
+        }
+
+        $inserted = 0;
+        foreach (array_slice($rows, 1) as $row) {
+            $merk = trim((string) ($row[0] ?? ''));
+            $type = trim((string) ($row[1] ?? ''));
+            $detail = trim((string) ($row[2] ?? ''));
+            $hargaRaw = trim((string) ($row[3] ?? ''));
+
+            if ($merk === '' && $type === '' && $detail === '' && $hargaRaw === '') {
+                continue;
+            }
+
+            $normalized = preg_replace('/[^\d,\.]/', '', $hargaRaw) ?? '';
+            $normalized = str_replace('.', '', $normalized);
+            $normalized = str_replace(',', '.', $normalized);
+
+            if ($merk === '' || $type === '' || $normalized === '' || ! is_numeric($normalized)) {
+                continue;
+            }
+
+            ContributorPricelist::create([
+                'importer_name' => $merk,
+                'product_name' => $type,
+                'sku' => null,
+                'unit' => null,
+                'price' => (float) $normalized,
+                'notes' => $detail !== '' ? $detail : null,
+            ]);
+
+            $inserted++;
+        }
+
+        if ($inserted === 0) {
+            return back()->withErrors(['xlsx' => 'Tidak ada baris valid yang bisa diimport. Pastikan kolom berisi MERK, TYPE, DETAIL, HARGA.'])->withInput();
+        }
+
+        return redirect()->route('contributor.pricelists.index')->with('success', "Import pricelist berhasil. {$inserted} baris ditambahkan.");
     }
 
     public function edit(ContributorPricelist $pricelist): View
