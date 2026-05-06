@@ -208,7 +208,8 @@ class ServiceController extends Controller
             'received_at' => now(),
         ];
 
-        if (Schema::connection((new Service())->getConnectionName())->hasColumn((new Service())->getTable(), 'technician_name')) {
+        // Add technician_name only if column exists in database
+        if (Schema::hasColumn('services', 'technician_name')) {
             $servicePayload['technician_name'] = $validated['technician_name'] ?? null;
         }
 
