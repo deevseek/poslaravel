@@ -32,6 +32,7 @@ use App\Http\Controllers\UpdateHistoryController;
 use App\Http\Controllers\PrintingModuleController;
 use App\Http\Controllers\Auth\ContributorSessionController;
 use App\Http\Controllers\ContributorPricelistController;
+use App\Http\Controllers\ContributorDashboardController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -41,6 +42,7 @@ Route::middleware('guest')->name('contributor.')->group(function () {
 });
 
 Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contributor.')->group(function () {
+    Route::get('dashboard', ContributorDashboardController::class)->name('dashboard');
     Route::resource('pricelists', ContributorPricelistController::class)->except(['show']);
 });
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])

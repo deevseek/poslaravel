@@ -40,6 +40,6 @@ class ContributorSessionController extends Controller
             ])->onlyInput('email');
         }
 
-        return redirect()->intended(route('contributor.pricelists.index'));
+        return redirect()->intended(route('contributor.dashboard'));
     }
 }
