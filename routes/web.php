@@ -45,6 +45,7 @@ Route::middleware('guest')->name('contributor.')->group(function () {
 
 Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contributor.')->group(function () {
     Route::get('dashboard', ContributorDashboardController::class)->name('dashboard');
+    Route::get('pricelists/template', [ContributorPricelistController::class, 'downloadTemplate'])->name('pricelists.template');
     Route::post('pricelists/import', [ContributorPricelistController::class, 'import'])->name('pricelists.import');
     Route::resource('pricelists', ContributorPricelistController::class)->except(['show']);
     Route::resource('users', ContributorUserController::class)
