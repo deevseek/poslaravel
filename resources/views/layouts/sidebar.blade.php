@@ -72,6 +72,13 @@
                 @endfeature
 
 
+                @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('pos') && app(\App\Support\SubscriptionFeatureService::class)->hasFeature('service') && !app(\App\Support\SubscriptionFeatureService::class)->hasFeature('printing'))
+                    <a href="{{ route('pricelist-gateway.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('pricelist-gateway.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                        <i class="fas fa-list-check text-base"></i>
+                        <span>Pricelist Gateway</span>
+                    </a>
+                @endif
+
                 @feature('service')
                     @permission('service.access')
                         <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('services.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
