@@ -17,6 +17,7 @@ use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\ServiceItem;
+use App\Models\User;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
 use App\Services\ServiceWhatsAppNotification;
@@ -121,6 +122,9 @@ class ServiceController extends BaseApiResourceController
             'service_fee' => ['nullable', 'numeric', 'min:0'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
+            'technician_name' => ['nullable', 'string', 'max:255'],
+            'technician' => ['nullable', 'string', 'max:255'],
+            'technician_id' => ['nullable', 'exists:users,id'],
         ]);
 
         $customerId = $validated['customer_id'] ?? null;
@@ -140,6 +144,11 @@ class ServiceController extends BaseApiResourceController
 
         $serviceFee = (float) ($validated['service_fee'] ?? 0);
         $taxRate = (float) ($validated['tax_rate'] ?? 0);
+        $technicianName = trim((string) ($validated['technician_name'] ?? $validated['technician'] ?? ''));
+
+        if ($technicianName === '' && ! empty($validated['technician_id'])) {
+            $technicianName = (string) (User::query()->whereKey($validated['technician_id'])->value('name') ?? '');
+        }
 
         $service = Service::create([
             'customer_id' => $customerId ?? $customer->id,
@@ -155,6 +164,7 @@ class ServiceController extends BaseApiResourceController
             'warranty_days' => $validated['warranty_days'] ?? 0,
             'status' => Service::STATUS_MENUNGGU,
             'received_at' => now(),
+            'technician_name' => $technicianName !== '' ? $technicianName : null,
         ]);
 
         $service->addLog('Service dibuat');
