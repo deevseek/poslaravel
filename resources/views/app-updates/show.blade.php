@@ -12,7 +12,9 @@
             <p><span class="font-semibold">Tanggal Rilis:</span> {{ $appUpdate->released_at?->format('d M Y') ?? '-' }}</p>
         </div>
 
-        <div class="mt-6 whitespace-pre-line rounded-lg bg-gray-50 p-4 text-sm text-gray-800">{{ $appUpdate->description }}</div>
+        <div class="prose prose-sm mt-6 max-w-none rounded-lg bg-gray-50 p-4 text-gray-800">
+            {!! $appUpdate->description !!}
+        </div>
 
         <div class="mt-6 flex items-center gap-3">
             <a href="{{ route('app-updates.edit', $appUpdate) }}" class="rounded-lg border border-blue-200 px-4 py-2 text-sm font-semibold text-blue-700">Edit</a>
