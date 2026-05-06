@@ -63,7 +63,8 @@
                                 <div class="flex items-center justify-end gap-2">
                                     <span>{{ number_format((float) $item->price, 0, ',', '.') }}</span>
                                     @php
-                                        $uploaderPhone = $item->uploader?->employee?->phone;
+                                        $uploaderPhone = $item->uploader?->employee?->phone
+                                            ?? data_get($fallbackPhonesByUploaderName ?? [], $item->uploader?->name);
                                         $waPhone = $uploaderPhone ? preg_replace('/\D+/', '', $uploaderPhone) : null;
                                         if ($waPhone && str_starts_with($waPhone, '0')) {
                                             $waPhone = '62' . substr($waPhone, 1);

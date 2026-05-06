@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContributorPricelist;
+use App\Models\Employee;
 use App\Models\User;
 use Illuminate\View\View;
 
@@ -38,12 +39,18 @@ class ContributorPricelistShareController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $fallbackPhonesByUploaderName = Employee::query()
+            ->whereNotNull('phone')
+            ->whereIn('name', $pricelists->getCollection()->pluck('uploader.name')->filter()->unique()->values())
+            ->pluck('phone', 'name');
+
         return view('contributor.pricelists.share', [
             'users' => $users,
             'pricelists' => $pricelists,
             'selectedUserId' => (string) $selectedUserId,
             'search' => $search,
             'priceChange' => $priceChange,
+            'fallbackPhonesByUploaderName' => $fallbackPhonesByUploaderName,
         ]);
     }
 }
