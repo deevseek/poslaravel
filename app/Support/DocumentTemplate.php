@@ -112,6 +112,7 @@ HTML;
 
   <div style="margin-top:8px;">Perangkat: {{service_device}}</div>
   <div>Model/Seri: {{service_model_serial}}</div>
+  <div>Teknisi: {{technician_name}}</div>
   <div style="margin-top:8px;">Garansi: {{warranty_text}}</div>
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
@@ -143,6 +144,7 @@ HTML;
   <table style="width:100%;border-collapse:collapse;" border="1" cellpadding="6">
     <tr><td style="border:1px solid #111;">Barang</td><td style="border:1px solid #111;">{{service_device}}</td></tr>
     <tr><td style="border:1px solid #111;">Model</td><td style="border:1px solid #111;">{{service_model}}</td></tr>
+    <tr><td style="border:1px solid #111;">Teknisi</td><td style="border:1px solid #111;">{{technician_name}}</td></tr>
     <tr><td style="border:1px solid #111;">SN</td><td style="border:1px solid #111;">{{serial_number}}</td></tr>
     <tr><td style="border:1px solid #111;">Keluhan</td><td style="border:1px solid #111;">{{complaint}}</td></tr>
     <tr><td style="border:1px solid #111;">Aksesoris</td><td style="border:1px solid #111;">{{accessories}}</td></tr>

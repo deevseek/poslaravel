@@ -182,6 +182,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <table style="width: 100%; border: 1px solid #000; padding: 8px;">
                         <tr><td style="font-size: 9pt;">PERANGKAT: {{ strtoupper($service->device ?? '-') }}</td></tr>
                         <tr><td style="font-size: 9pt;">MODEL/SERI: {{ strtoupper($modelSerial !== '' ? $modelSerial : '-') }}</td></tr>
+                        <tr><td style="font-size: 9pt;">TEKNISI: {{ strtoupper($service->technician_name ?? '-') }}</td></tr>
                         <tr><td style="font-size: 9pt;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</td></tr>
                         @if($warrantyEnd)
                             <tr><td style="font-size: 9pt;">S/D: {{ $warrantyEnd }}</td></tr>

@@ -16,6 +16,7 @@ return new class extends Migration
             $table->text('complaint');
             $table->text('diagnosis')->nullable();
             $table->text('notes')->nullable();
+            $table->string('technician_name')->nullable();
             $table->decimal('service_fee', 12, 2)->default(0);
             $table->string('status')->default('menunggu');
             $table->timestamps();

@@ -150,6 +150,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <tr><td width="90px">Barang</td><td>: {{ strtoupper($service->device) }}</td></tr>
                         <tr><td>Model/Seri</td><td>: {{ strtoupper($service->model ?? '-') }}</td></tr>
                         <tr><td>S/N</td><td>: {{ strtoupper($service->serial_number ?? '-') }}</td></tr>
+                        <tr><td>Teknisi</td><td>: {{ strtoupper($service->technician_name ?? '-') }}</td></tr>
                         <tr><td>Kelengkapan</td><td>: {{ $service->accessories ?? '-' }}</td></tr>
                         <tr><td>Kerusakan</td><td>: <span>{{ strtoupper($service->complaint) }}</span></td></tr>
                         <tr><td>Uang Muka</td><td>: Rp {{ number_format($service->deposit ?? 0,0,',','.') }}</td></tr>
