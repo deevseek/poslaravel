@@ -82,11 +82,14 @@ class CustomerController extends Controller
             'address' => ['nullable', 'string'],
         ]);
 
-        $duplicateCustomer = Customer::query()
-            ->where('name', $validated['name'])
-            ->when(!empty($validated['email']), fn ($query) => $query->orWhere('email', $validated['email']))
-            ->when(!empty($validated['phone']), fn ($query) => $query->orWhere('phone', $validated['phone']))
-            ->first();
+        $duplicateCustomer = null;
+
+        if (!empty($validated['email']) || !empty($validated['phone'])) {
+            $duplicateCustomer = Customer::query()
+                ->when(!empty($validated['email']), fn ($query) => $query->orWhere('email', $validated['email']))
+                ->when(!empty($validated['phone']), fn ($query) => $query->orWhere('phone', $validated['phone']))
+                ->first();
+        }
 
         if ($duplicateCustomer) {
             return redirect()
