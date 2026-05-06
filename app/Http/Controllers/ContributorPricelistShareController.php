@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ContributorPricelist;
+use App\Models\User;
+use Illuminate\View\View;
+
+class ContributorPricelistShareController extends Controller
+{
+    public function index(): View
+    {
+        $selectedUserId = request('user_id');
+        $search = trim((string) request('search', ''));
+        $priceChange = strtoupper(trim((string) request('price_change', '')));
+
+        $users = User::query()
+            ->select('id', 'name')
+            ->whereHas('uploadedPricelists')
+            ->withCount('uploadedPricelists')
+            ->orderBy('name')
+            ->get();
+
+        $pricelists = ContributorPricelist::query()
+            ->with('uploader:id,name')
+            ->when($selectedUserId, fn ($query) => $query->where('uploaded_by_user_id', $selectedUserId))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($innerQuery) use ($search) {
+                    $innerQuery->where('importer_name', 'like', "%{$search}%")
+                        ->orWhere('product_name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhere('unit', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            })
+            ->when(in_array($priceChange, ['UP', 'DOWN'], true), fn ($query) => $query->where('unit', $priceChange))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('contributor.pricelists.share', [
+            'users' => $users,
+            'pricelists' => $pricelists,
+            'selectedUserId' => (string) $selectedUserId,
+            'search' => $search,
+            'priceChange' => $priceChange,
+        ]);
+    }
+}

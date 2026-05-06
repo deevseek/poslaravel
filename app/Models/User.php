@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\ContributorPricelist;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 class User extends Authenticatable
@@ -94,4 +97,9 @@ class User extends Authenticatable
 
         return collect($permissions)->every(fn (string $permission) => $userPermissions->contains($permission));
     }
+    public function uploadedPricelists(): HasMany
+    {
+        return $this->hasMany(ContributorPricelist::class, "uploaded_by_user_id");
+    }
+
 }
