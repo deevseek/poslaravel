@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 
         <title>{{ config('app.name', 'Dealer Management') }}</title>
         <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
@@ -26,6 +26,7 @@
                         linear-gradient(135deg, #0b1120 0%, #0f172a 40%, #111827 100%);
                     color: #f8fafc;
                     min-height: 100vh;
+                    min-height: 100dvh;
                     padding: 32px 24px 56px;
                     display: flex;
                     justify-content: center;
@@ -317,12 +318,74 @@
 
                 @media (max-width: 640px) {
                     .landing-shell {
-                        padding: 24px 16px 32px;
+                        padding: 16px;
+                        min-height: 100dvh;
+                    }
+
+                    .landing-page {
+                        gap: 28px;
                     }
 
                     .landing-top {
                         flex-direction: column;
                         align-items: flex-start;
+                        gap: 14px;
+                    }
+
+                    .landing-brand-mark {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 12px;
+                    }
+
+                    .landing-pill {
+                        width: 100%;
+                        justify-content: center;
+                        font-size: 0.8rem;
+                    }
+
+                    .landing-nav {
+                        width: 100%;
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                    }
+
+                    .landing-action {
+                        text-align: center;
+                        width: 100%;
+                        padding: 10px 12px;
+                    }
+
+                    .landing-hero {
+                        gap: 24px;
+                    }
+
+                    .landing-title {
+                        font-size: clamp(1.8rem, 8vw, 2.4rem);
+                        line-height: 1.2;
+                    }
+
+                    .landing-muted {
+                        font-size: 0.95rem;
+                        line-height: 1.6;
+                    }
+
+                    .landing-actions {
+                        margin: 20px 0 24px;
+                        flex-direction: column;
+                    }
+
+                    .landing-cta,
+                    .landing-secondary {
+                        width: 100%;
+                        text-align: center;
+                    }
+
+                    .landing-hero-visual,
+                    .landing-highlight,
+                    .landing-cta-panel {
+                        padding: 20px;
+                        border-radius: 20px;
                     }
                 }
             </style>
