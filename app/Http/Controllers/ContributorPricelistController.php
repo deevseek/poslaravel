@@ -98,6 +98,11 @@ class ContributorPricelistController extends Controller
         }
 
         $inserted = 0;
+        $updated = 0;
+        $upCount = 0;
+        $downCount = 0;
+        $unchangedCount = 0;
+
         foreach (array_slice($rows, 1) as $row) {
             $merk = trim((string) ($row[0] ?? ''));
             $type = trim((string) ($row[1] ?? ''));
@@ -116,23 +121,63 @@ class ContributorPricelistController extends Controller
                 continue;
             }
 
+            $newPrice = (float) $normalized;
+            $notesValue = $detail !== '' ? $detail : null;
+
+            $existing = ContributorPricelist::query()
+                ->where('importer_name', $merk)
+                ->where('product_name', $type)
+                ->where(function ($query) use ($notesValue) {
+                    if ($notesValue === null) {
+                        $query->whereNull('notes')->orWhere('notes', '');
+
+                        return;
+                    }
+
+                    $query->where('notes', $notesValue);
+                })
+                ->first();
+
+            if ($existing) {
+                if ((float) $existing->price !== $newPrice) {
+                    if ($newPrice > (float) $existing->price) {
+                        $upCount++;
+                    } elseif ($newPrice < (float) $existing->price) {
+                        $downCount++;
+                    }
+
+                    $existing->update([
+                        'price' => $newPrice,
+                    ]);
+
+                    $updated++;
+                } else {
+                    $unchangedCount++;
+                }
+
+                continue;
+            }
+
             ContributorPricelist::create([
                 'importer_name' => $merk,
                 'product_name' => $type,
                 'sku' => null,
                 'unit' => null,
-                'price' => (float) $normalized,
-                'notes' => $detail !== '' ? $detail : null,
+                'price' => $newPrice,
+                'notes' => $notesValue,
             ]);
 
             $inserted++;
         }
 
-        if ($inserted === 0) {
-            return back()->withErrors(['xlsx' => 'Tidak ada baris valid yang bisa diimport. Pastikan kolom berisi MERK, TYPE, DETAIL, HARGA.'])->withInput();
+        if ($inserted === 0 && $updated === 0) {
+            return back()->withErrors(['xlsx' => 'Tidak ada baris valid yang bisa diproses. Pastikan kolom berisi MERK, TYPE, DETAIL, HARGA.'])->withInput();
         }
 
-        return redirect()->route('contributor.pricelists.index')->with('success', "Import pricelist berhasil. {$inserted} baris ditambahkan.");
+        return redirect()->route('contributor.pricelists.index')->with(
+            'success',
+            "Import pricelist selesai. {$inserted} baris ditambahkan, {$updated} baris diperbarui (UP: {$upCount}, DOWN: {$downCount}), {$unchangedCount} baris harga tetap dilewati."
+        );
     }
 
     public function edit(ContributorPricelist $pricelist): View
