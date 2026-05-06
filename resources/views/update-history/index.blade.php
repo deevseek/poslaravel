@@ -18,7 +18,7 @@
                 </div>
 
                 <div class="prose prose-sm mt-4 max-w-none text-gray-700">
-                    {!! nl2br(e($update->description)) !!}
+                    {!! $update->description !!}
                 </div>
             </article>
         @empty

@@ -70,7 +70,16 @@ class AppUpdateController extends Controller
         ]);
 
         $validated['is_published'] = $request->boolean('is_published');
+        $validated['description'] = $this->sanitizeDescription($validated['description']);
 
         return $validated;
+    }
+
+    private function sanitizeDescription(string $description): string
+    {
+        $allowedTags = '<p><br><b><strong><i><em><u><ul><ol><li><img>';
+        $cleaned = strip_tags($description, $allowedTags);
+
+        return preg_replace('/<img\b(?![^>]*\bsrc\s*=\s*"data:image\/(?:png|jpeg|jpg|gif|webp);base64,[^"]+")[^>]*>/i', '', $cleaned) ?? '';
     }
 }
