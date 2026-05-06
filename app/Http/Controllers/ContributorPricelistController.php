@@ -6,6 +6,7 @@ use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\ContributorPricelist;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use OpenSpout\Common\Entity\Row;
@@ -128,17 +129,21 @@ class ContributorPricelistController extends Controller
             $newPrice = (float) $normalized;
             $notesValue = $detail !== '' ? $detail : null;
 
+            $merkNormalized = mb_strtolower($merk);
+            $typeNormalized = mb_strtolower($type);
+            $notesNormalized = $notesValue !== null ? mb_strtolower($notesValue) : null;
+
             $existing = ContributorPricelist::query()
-                ->where('importer_name', $merk)
-                ->where('product_name', $type)
-                ->where(function ($query) use ($notesValue) {
+                ->whereRaw('LOWER(TRIM(importer_name)) = ?', [$merkNormalized])
+                ->whereRaw('LOWER(TRIM(product_name)) = ?', [$typeNormalized])
+                ->where(function ($query) use ($notesValue, $notesNormalized) {
                     if ($notesValue === null) {
-                        $query->whereNull('notes')->orWhere('notes', '');
+                        $query->whereNull('notes')->orWhereRaw("TRIM(notes) = ''");
 
                         return;
                     }
 
-                    $query->where('notes', $notesValue);
+                    $query->whereRaw('LOWER(TRIM(notes)) = ?', [$notesNormalized]);
                 })
                 ->first();
 
