@@ -1,7 +1,7 @@
-<x-app-layout title="Pricelist Produk Importir" header="Pricelist Produk Importir">
+<x-app-layout title="Pricelist Gateway" header="Pricelist Gateway">
     <div class="space-y-5">
         <div class="flex flex-col gap-3">
-            <p class="text-sm text-slate-500">Isi data pricelist dengan upload file XLSX menggunakan format: MERK | TYPE | DETAIL | HARGA.</p>
+            <p class="text-sm text-slate-500">Semua upload contributor terkumpul di Pricelist Gateway. Gunakan format XLSX: MERK | TYPE | DETAIL | HARGA.</p>
             <a href="{{ route('contributor.pricelists.template') }}" class="inline-flex w-fit items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
                 Download Format XLSX
             </a>
@@ -55,6 +55,7 @@
                         <th class="px-4 py-3 font-semibold">DETAIL</th>
                         <th class="px-4 py-3 font-semibold text-right">HARGA</th>
                         <th class="px-4 py-3 font-semibold">STATUS</th>
+                        <th class="px-4 py-3 font-semibold">UPLOADER TERAKHIR</th>
                         <th class="px-4 py-3 font-semibold">AKSI</th>
                     </tr>
                 </thead>
@@ -74,6 +75,7 @@
                                     <span class="text-xs text-slate-500">-</span>
                                 @endif
                             </td>
+                            <td class="px-4 py-3 text-slate-900">{{ $item->uploader?->name ?? '-' }}</td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-2">
                                     <a href="{{ route('contributor.pricelists.edit', $item) }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
@@ -87,7 +89,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-600">Belum ada data pricelist.</td>
+                            <td colspan="7" class="px-4 py-8 text-center text-sm text-slate-600">Belum ada data pricelist.</td>
                         </tr>
                     @endforelse
                 </tbody>
