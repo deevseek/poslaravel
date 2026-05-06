@@ -590,24 +590,22 @@ class PrintingModuleController extends Controller
 
     private function findDuplicateNewCustomer(array $validated): ?Customer
     {
+        if (empty($validated['new_customer_email']) && empty($validated['new_customer_phone'])) {
+            return null;
+        }
+
         return Customer::query()
             ->where(function ($query) use ($validated) {
-                $query->whereRaw('1 = 0');
-
-                if (! empty($validated['new_customer_name'])) {
-                    $query->orWhere('name', $validated['new_customer_name']);
-                }
-
-                if (! empty($validated['new_customer_address'])) {
-                    $query->orWhere('address', $validated['new_customer_address']);
-                }
-
                 if (! empty($validated['new_customer_email'])) {
-                    $query->orWhere('email', $validated['new_customer_email']);
+                    $query->where('email', $validated['new_customer_email']);
                 }
 
                 if (! empty($validated['new_customer_phone'])) {
-                    $query->orWhere('phone', $validated['new_customer_phone']);
+                    if (! empty($validated['new_customer_email'])) {
+                        $query->orWhere('phone', $validated['new_customer_phone']);
+                    } else {
+                        $query->where('phone', $validated['new_customer_phone']);
+                    }
                 }
             })
             ->first();

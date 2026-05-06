@@ -152,12 +152,25 @@ class ServiceController extends Controller
         if (!empty($validated['customer_id'])) {
             $customerId = (int) $validated['customer_id'];
         } elseif (!empty($validated['customer_name'])) {
-            $duplicateCustomer = Customer::query()
-                ->where('name', $validated['customer_name'])
-                ->when(!empty($validated['customer_phone']), fn ($query) => $query->orWhere('phone', $validated['customer_phone']))
-                ->when(!empty($validated['customer_email']), fn ($query) => $query->orWhere('email', $validated['customer_email']))
-                ->when(!empty($validated['customer_address']), fn ($query) => $query->orWhere('address', $validated['customer_address']))
-                ->first();
+            $duplicateCustomer = null;
+
+            if (!empty($validated['customer_email']) || !empty($validated['customer_phone'])) {
+                $duplicateCustomer = Customer::query()
+                    ->where(function ($query) use ($validated): void {
+                        if (!empty($validated['customer_email'])) {
+                            $query->where('email', $validated['customer_email']);
+                        }
+
+                        if (!empty($validated['customer_phone'])) {
+                            if (!empty($validated['customer_email'])) {
+                                $query->orWhere('phone', $validated['customer_phone']);
+                            } else {
+                                $query->where('phone', $validated['customer_phone']);
+                            }
+                        }
+                    })
+                    ->first();
+            }
 
             if ($duplicateCustomer) {
                 return back()

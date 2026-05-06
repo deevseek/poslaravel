@@ -194,12 +194,25 @@ class PosController extends Controller
         if (!empty($validated['customer_id'])) {
             $customerId = (int) $validated['customer_id'];
         } elseif (!empty($validated['new_customer_name'])) {
-            $duplicateCustomer = Customer::query()
-                ->where('name', $validated['new_customer_name'])
-                ->when(!empty($validated['new_customer_phone']), fn ($query) => $query->orWhere('phone', $validated['new_customer_phone']))
-                ->when(!empty($validated['new_customer_email']), fn ($query) => $query->orWhere('email', $validated['new_customer_email']))
-                ->when(!empty($validated['new_customer_address']), fn ($query) => $query->orWhere('address', $validated['new_customer_address']))
-                ->first();
+            $duplicateCustomer = null;
+
+            if (!empty($validated['new_customer_email']) || !empty($validated['new_customer_phone'])) {
+                $duplicateCustomer = Customer::query()
+                    ->where(function ($query) use ($validated): void {
+                        if (!empty($validated['new_customer_email'])) {
+                            $query->where('email', $validated['new_customer_email']);
+                        }
+
+                        if (!empty($validated['new_customer_phone'])) {
+                            if (!empty($validated['new_customer_email'])) {
+                                $query->orWhere('phone', $validated['new_customer_phone']);
+                            } else {
+                                $query->where('phone', $validated['new_customer_phone']);
+                            }
+                        }
+                    })
+                    ->first();
+            }
 
             if ($duplicateCustomer) {
                 return back()
