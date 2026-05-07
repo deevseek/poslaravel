@@ -19,6 +19,30 @@
             </div>
         </div>
 
+        @if($selectedUser)
+            <div class="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+                <h3 class="text-sm font-semibold text-blue-900">Informasi Perusahaan</h3>
+                <div class="mt-3 grid gap-3 text-sm text-blue-900 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <p class="text-xs uppercase tracking-wide text-blue-700">Nama Perusahaan</p>
+                        <p class="font-semibold">{{ $selectedUser->name }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-wide text-blue-700">Email</p>
+                        <p class="font-semibold">{{ $selectedUser->email ?: '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-wide text-blue-700">No. Telepon</p>
+                        <p class="font-semibold">{{ $selectedUser->employee?->phone ?: '-' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-wide text-blue-700">Total Upload Pricelist</p>
+                        <p class="font-semibold">{{ number_format((int) $selectedUser->uploaded_pricelists_count, 0, ',', '.') }}</p>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <form action="{{ route('pricelist-gateway.index') }}" method="GET" class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
             @if($selectedUserId !== '')
                 <input type="hidden" name="user_id" value="{{ $selectedUserId }}">
