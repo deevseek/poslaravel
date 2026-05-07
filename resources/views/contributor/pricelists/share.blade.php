@@ -1,7 +1,7 @@
 <x-app-layout title="Share Pricelist" header="Share Pricelist">
     <div class="space-y-6">
         <div class="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 class="text-base font-semibold text-slate-900">Pilih Perusahaan Upload</h2>
+            <h2 class="text-base font-semibold text-slate-900">Pilih Perusahaan</h2>
             <p class="mt-1 text-sm text-slate-500">Klik nama perusahaan untuk melihat semua upload pricelist perusahaan tersebut, lalu filter datanya seperti di Pricelist Gateway.</p>
 
             <div class="mt-4 flex flex-wrap gap-2">
@@ -63,8 +63,12 @@
                                 <div class="flex items-center justify-end gap-2">
                                     <span>{{ number_format((float) $item->price, 0, ',', '.') }}</span>
                                     @php
+                                        // Debug: Check data
+                                        $uploaderId = $item->uploaded_by_user_id;
+                                        $uploaderName = $item->uploader?->name;
                                         $uploaderPhone = $item->uploader?->employee?->phone
-                                            ?? data_get($fallbackPhonesByUploaderId ?? [], $item->uploader?->id);
+                                            ?? data_get($fallbackPhonesByUploaderId ?? [], $uploaderId)
+                                            ?? data_get($phonesByName ?? [], $uploaderName);
                                         $waPhone = $uploaderPhone ? preg_replace('/\D+/', '', $uploaderPhone) : null;
                                         if ($waPhone && str_starts_with($waPhone, '0')) {
                                             $waPhone = '62' . substr($waPhone, 1);
