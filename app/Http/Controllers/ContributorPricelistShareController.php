@@ -23,7 +23,10 @@ class ContributorPricelistShareController extends Controller
             ->get();
 
         $pricelists = ContributorPricelist::query()
-            ->with('uploader:id,name', 'uploader.employee:id,user_id,phone')
+            ->with([
+                'uploader:id,name',
+                'uploader.employee:id,user_id,phone'
+            ])
             ->when($selectedUserId, fn ($query) => $query->where('uploaded_by_user_id', $selectedUserId))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($innerQuery) use ($search) {
@@ -39,12 +42,21 @@ class ContributorPricelistShareController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        // Build fallback phone mapping by user_id
-        $uploaderIds = $pricelists->getCollection()->pluck('uploader.id')->filter()->unique()->values();
+        // Build comprehensive phone mapping
+        $uploaderIds = $pricelists->getCollection()->pluck('uploaded_by_user_id')->filter()->unique()->values();
+        $uploaderNames = $pricelists->getCollection()->pluck('uploader.name')->filter()->unique()->values();
+        
+        // First, get phones by user_id
         $fallbackPhonesByUploaderId = CentralEmployee::query()
             ->whereNotNull('phone')
             ->whereIn('user_id', $uploaderIds)
             ->pluck('phone', 'user_id');
+        
+        // Second, get phones by name as additional fallback
+        $phonesByName = CentralEmployee::query()
+            ->whereNotNull('phone')
+            ->whereIn('name', $uploaderNames)
+            ->pluck('phone', 'name');
 
         return view('contributor.pricelists.share', [
             'users' => $users,
@@ -53,6 +65,7 @@ class ContributorPricelistShareController extends Controller
             'search' => $search,
             'priceChange' => $priceChange,
             'fallbackPhonesByUploaderId' => $fallbackPhonesByUploaderId,
+            'phonesByName' => $phonesByName,
         ]);
     }
 }
