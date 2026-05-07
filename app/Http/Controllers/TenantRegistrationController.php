@@ -43,7 +43,15 @@ class TenantRegistrationController extends Controller
             ->take(6)
             ->get();
 
-        return view('landing', compact('plans', 'appUpdates'));
+        $subscribedTenants = Tenant::query()
+            ->where('status', 'active')
+            ->whereHas('registration', fn ($query) => $query->whereNotNull('address')->where('address', '!=', ''))
+            ->with(['registration:id,tenant_id,address', 'plan:id,name'])
+            ->latest()
+            ->take(60)
+            ->get(['id', 'name', 'subdomain']);
+
+        return view('landing', compact('plans', 'appUpdates', 'subscribedTenants'));
     }
 
     public function store(Request $request, MidtransPaymentService $midtrans): RedirectResponse
