@@ -39,10 +39,12 @@ class ContributorPricelistShareController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $fallbackPhonesByUploaderName = CentralEmployee::query()
+        // Build fallback phone mapping by user_id
+        $uploaderIds = $pricelists->getCollection()->pluck('uploader.id')->filter()->unique()->values();
+        $fallbackPhonesByUploaderId = CentralEmployee::query()
             ->whereNotNull('phone')
-            ->whereIn('name', $pricelists->getCollection()->pluck('uploader.name')->filter()->unique()->values())
-            ->pluck('phone', 'name');
+            ->whereIn('user_id', $uploaderIds)
+            ->pluck('phone', 'user_id');
 
         return view('contributor.pricelists.share', [
             'users' => $users,
@@ -50,7 +52,7 @@ class ContributorPricelistShareController extends Controller
             'selectedUserId' => (string) $selectedUserId,
             'search' => $search,
             'priceChange' => $priceChange,
-            'fallbackPhonesByUploaderName' => $fallbackPhonesByUploaderName,
+            'fallbackPhonesByUploaderId' => $fallbackPhonesByUploaderId,
         ]);
     }
 }
