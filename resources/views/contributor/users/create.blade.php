@@ -27,7 +27,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700">Nomer Telp/HP</label>
+                    <label class="block text-sm font-semibold text-gray-700">Nomer Telp/WA</label>
                     <input type="text" name="phone" value="{{ old('phone') }}" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" required>
                 </div>
             </div>

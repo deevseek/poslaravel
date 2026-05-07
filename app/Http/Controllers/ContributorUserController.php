@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Employee;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,7 @@ class ContributorUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['required', 'string', 'max:50'],
             'roles' => ['required', 'array'],
             'roles.*' => ['exists:roles,id'],
         ]);
@@ -49,13 +51,23 @@ class ContributorUserController extends Controller
 
         $user->roles()->sync($data['roles'] ?? []);
 
+        Employee::updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'is_active' => true,
+            ]
+        );
+
         return redirect()->route('contributor.users.index')->with('success', 'User berhasil dibuat.');
     }
 
     public function edit(User $user): View
     {
         abort_unless($user->hasRole('contributor'), 404);
-        $user->load('roles');
+        $user->load(['roles', 'employee']);
         $roles = Role::where('slug', 'contributor')->orderBy('name')->get();
 
         return view('contributor.users.edit', compact('user', 'roles'));
@@ -67,6 +79,7 @@ class ContributorUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'phone' => ['required', 'string', 'max:50'],
             'roles' => ['required', 'array'],
             'roles.*' => ['exists:roles,id'],
         ]);
@@ -85,6 +98,16 @@ class ContributorUserController extends Controller
 
         $user->save();
         $user->roles()->sync($data['roles'] ?? []);
+
+        Employee::updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'is_active' => true,
+            ]
+        );
 
         return redirect()->route('contributor.users.index')->with('success', 'User berhasil diperbarui.');
     }
