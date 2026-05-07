@@ -143,7 +143,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     });
 
     Route::get('pricelist-gateway', [PricelistGatewayController::class, 'index'])
-        ->middleware(['feature:pos', 'feature:service'])
+        ->middleware(['feature:pos', 'feature:service', 'role:admin,owner,marketing,kasir'])
         ->name('pricelist-gateway.index');
 
     Route::controller(ServiceController::class)->group(function () {
