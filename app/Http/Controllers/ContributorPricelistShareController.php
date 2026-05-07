@@ -17,9 +17,9 @@ class ContributorPricelistShareController extends Controller
         $priceChange = strtoupper(trim((string) request('price_change', '')));
 
         $users = CentralUser::query()
-            ->select('id', 'name')
+            ->select('id', 'name', 'email')
             ->whereHas('uploadedPricelists')
-            ->withCount('uploadedPricelists')
+            ->with(['employee:id,user_id,phone'])->withCount('uploadedPricelists')
             ->orderBy('name')
             ->get();
 
@@ -59,6 +59,9 @@ class ContributorPricelistShareController extends Controller
             ->whereIn('name', $uploaderNames)
             ->pluck('phone', 'name');
 
+
+        $selectedUser = $users->firstWhere('id', (int) $selectedUserId);
+
         $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
         $storePhone = Setting::getValue(Setting::STORE_PHONE);
 
@@ -68,6 +71,7 @@ class ContributorPricelistShareController extends Controller
             'selectedUserId' => (string) $selectedUserId,
             'search' => $search,
             'priceChange' => $priceChange,
+            'selectedUser' => $selectedUser,
             'fallbackPhonesByUploaderId' => $fallbackPhonesByUploaderId,
             'phonesByName' => $phonesByName,
             'storeName' => $storeName,
