@@ -11,9 +11,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         html, body { max-width: 100%; overflow-x: hidden; }
+        .leaflet-container { background: #0B1120; }
     </style>
 
 
@@ -211,6 +214,111 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                 </div>
             </div>
         </section>
+
+
+
+        <section id="pelanggan-berlangganan" class="py-24 border-y border-white/5 bg-[#0F1629]">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6">
+                <div class="mb-10 text-center">
+                    <p class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300/80">Jaringan Pelanggan Kami</p>
+                    <h2 class="mt-3 text-3xl font-bold text-white">Dealer Berlangganan di Seluruh Indonesia</h2>
+                    <p class="mx-auto mt-3 max-w-2xl text-slate-400">Berikut persebaran dealer aktif berdasarkan alamat yang mereka input saat pendaftaran. Lokasi ditandai otomatis di peta Indonesia.</p>
+                </div>
+
+                <div class="grid gap-8 lg:grid-cols-3">
+                    <div class="rounded-2xl border border-white/10 bg-[#131B2E]/80 p-6 lg:col-span-2">
+                        <div class="mb-4 flex items-center justify-between gap-4">
+                            <h3 class="text-base font-semibold text-white">Peta Sebaran Dealer</h3>
+                            <span class="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-200">
+                                {{ $subscribedTenants->count() }} Dealer Aktif
+                            </span>
+                        </div>
+                        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0B1120] p-4">
+                            <div id="dealer-map" class="h-[340px] w-full rounded-xl"></div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/10 bg-[#131B2E]/80 p-6">
+                        <h3 class="text-base font-semibold text-white">Highlight Dealer</h3>
+                        <div class="mt-4 space-y-3 max-h-[340px] overflow-y-auto pr-2">
+                            @forelse ($subscribedTenants->take(12) as $tenant)
+                                <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                                    <p class="text-sm font-semibold text-white">{{ $tenant->name }}</p>
+                                    <p class="mt-1 text-xs text-slate-400">{{ $tenant->registration?->address }}</p>
+                                </div>
+                            @empty
+                                <p class="text-sm text-slate-400">Data dealer berlangganan belum tersedia.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', async () => {
+                const dealers = @json($subscribedTenants->map(fn ($tenant) => [
+                    'name' => $tenant->name,
+                    'address' => $tenant->registration?->address,
+                ])->values());
+
+                const map = L.map('dealer-map', {
+                    zoomControl: true,
+                    scrollWheelZoom: false,
+                }).setView([-2.5, 118], 4);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors',
+                }).addTo(map);
+
+                const cache = new Map();
+
+                const geocode = async (address) => {
+                    if (!address) return null;
+                    if (cache.has(address)) return cache.get(address);
+
+                    try {
+                        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(address)}`;
+                        const response = await fetch(url, { headers: { 'Accept-Language': 'id' } });
+                        if (!response.ok) return null;
+                        const data = await response.json();
+                        const item = data?.[0] ?? null;
+                        cache.set(address, item);
+                        return item;
+                    } catch (_) {
+                        return null;
+                    }
+                };
+
+                const bounds = [];
+
+                for (const dealer of dealers) {
+                    const result = await geocode(dealer.address);
+                    if (!result) continue;
+
+                    const lat = parseFloat(result.lat);
+                    const lon = parseFloat(result.lon);
+                    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+
+                    const marker = L.circleMarker([lat, lon], {
+                        radius: 6,
+                        color: '#22D3EE',
+                        fillColor: '#22D3EE',
+                        fillOpacity: 0.45,
+                        weight: 1,
+                    }).addTo(map);
+
+                    marker.bindPopup(`<strong>${dealer.name}</strong><br>${dealer.address ?? '-'}`);
+                    bounds.push([lat, lon]);
+                    await new Promise(resolve => setTimeout(resolve, 250));
+                }
+
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [24, 24], maxZoom: 6 });
+                }
+            });
+        </script>
 
         <section id="fitur" class="py-24">
             <div class="mx-auto max-w-7xl px-4 sm:px-6">
