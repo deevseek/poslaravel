@@ -273,22 +273,64 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                 }).addTo(map);
 
                 const cache = new Map();
+                const cityFallback = {
+                    jakarta: [-6.2088, 106.8456],
+                    bandung: [-6.9175, 107.6191],
+                    semarang: [-6.9667, 110.4167],
+                    surabaya: [-7.2575, 112.7521],
+                    yogyakarta: [-7.7956, 110.3695],
+                    solo: [-7.5666, 110.8166],
+                    medan: [3.5952, 98.6722],
+                    palembang: [-2.9761, 104.7754],
+                    pekanbaru: [0.5071, 101.4478],
+                    padang: [-0.9471, 100.4172],
+                    denpasar: [-8.6705, 115.2126],
+                    makassar: [-5.1477, 119.4327],
+                    banjarmasin: [-3.3186, 114.5944],
+                    pontianak: [-0.0263, 109.3425],
+                    balikpapan: [-1.2654, 116.8312],
+                    samarinda: [-0.5022, 117.1537],
+                    manado: [1.4748, 124.8421],
+                    jayapura: [-2.5916, 140.669],
+                };
 
                 const geocode = async (address) => {
                     if (!address) return null;
                     if (cache.has(address)) return cache.get(address);
 
+                    const query = `${address}, Indonesia`;
+
                     try {
-                        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(address)}`;
-                        const response = await fetch(url, { headers: { 'Accept-Language': 'id' } });
-                        if (!response.ok) return null;
-                        const data = await response.json();
-                        const item = data?.[0] ?? null;
-                        cache.set(address, item);
-                        return item;
+                        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&addressdetails=1&q=${encodeURIComponent(query)}`;
+                        const response = await fetch(url, {
+                            headers: {
+                                'Accept-Language': 'id',
+                                'Referer': window.location.origin,
+                            },
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            const item = data?.[0] ?? null;
+                            if (item) {
+                                cache.set(address, item);
+                                return item;
+                            }
+                        }
                     } catch (_) {
-                        return null;
+                        // fallback below
                     }
+
+                    const normalized = address.toLowerCase();
+                    for (const [city, coord] of Object.entries(cityFallback)) {
+                        if (normalized.includes(city)) {
+                            const fallback = { lat: coord[0], lon: coord[1], isFallback: true };
+                            cache.set(address, fallback);
+                            return fallback;
+                        }
+                    }
+
+                    return null;
                 };
 
                 const bounds = [];
@@ -302,16 +344,17 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
 
                     const marker = L.circleMarker([lat, lon], {
-                        radius: 6,
-                        color: '#22D3EE',
-                        fillColor: '#22D3EE',
-                        fillOpacity: 0.45,
-                        weight: 1,
+                        radius: result.isFallback ? 5 : 7,
+                        color: result.isFallback ? '#F59E0B' : '#22D3EE',
+                        fillColor: result.isFallback ? '#F59E0B' : '#22D3EE',
+                        fillOpacity: 0.75,
+                        weight: 2,
                     }).addTo(map);
 
-                    marker.bindPopup(`<strong>${dealer.name}</strong><br>${dealer.address ?? '-'}`);
+                    const sourceNote = result.isFallback ? '<br><small>Lokasi estimasi kota</small>' : '';
+                    marker.bindPopup(`<strong>${dealer.name}</strong><br>${dealer.address ?? '-'}${sourceNote}`);
                     bounds.push([lat, lon]);
-                    await new Promise(resolve => setTimeout(resolve, 250));
+                    await new Promise(resolve => setTimeout(resolve, 300));
                 }
 
                 if (bounds.length > 0) {
