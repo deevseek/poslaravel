@@ -73,7 +73,7 @@
                                         if ($waPhone && str_starts_with($waPhone, '0')) {
                                             $waPhone = '62' . substr($waPhone, 1);
                                         }
-                                        $waMessage = rawurlencode('Halo, saya ingin tanya stok untuk produk ' . ($item->importer_name ?? '-') . ' ' . ($item->product_name ?? '-') . '.');
+                                        $waMessage = rawurlencode("Yth. Bapak/Ibu,\n\nDengan hormat,\n\nPerkenalkan kami dari " . ($storeName ?? config('app.name')) . (($storePhone ?? '') ? " (WA: " . $storePhone . ")" : '') . ".\n\nKami ingin menanyakan ketersediaan stok untuk produk berikut:\n\nNama Produk : " . ($item->product_name ?? '-') . "\nBrand/Supplier : " . ($item->importer_name ?? '-') . "\n\nMohon informasi terkait:\n1. Stok tersedia saat ini\n2. Harga terbaru\n3. Estimasi pengiriman (jika ada)\n\nTerima kasih atas perhatian Bapak/Ibu.\n\nHormat kami,\n" . ($storeName ?? config('app.name')));
                                     @endphp
                                     @if($waPhone)
                                         <a href="https://wa.me/{{ $waPhone }}?text={{ $waMessage }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">

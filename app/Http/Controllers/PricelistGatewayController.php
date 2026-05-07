@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ContributorPricelist;
 use App\Models\CentralEmployee;
 use App\Models\CentralUser;
+use App\Models\Setting;
 use App\Support\SubscriptionFeatureService;
 use Illuminate\View\View;
 
@@ -65,6 +66,9 @@ class PricelistGatewayController extends Controller
             ->whereIn('name', $uploaderNames)
             ->pluck('phone', 'name');
 
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storePhone = Setting::getValue(Setting::STORE_PHONE);
+
         return view('pricelist-gateway.index', [
             'users' => $users,
             'pricelists' => $pricelists,
@@ -73,6 +77,8 @@ class PricelistGatewayController extends Controller
             'priceChange' => $priceChange,
             'fallbackPhonesByUploaderId' => $fallbackPhonesByUploaderId,
             'phonesByName' => $phonesByName,
+            'storeName' => $storeName,
+            'storePhone' => $storePhone,
         ]);
     }
 }
