@@ -57,7 +57,7 @@ class TenantRegistrationController extends Controller
         return view('landing', compact('plans', 'appUpdates', 'subscribedTenants'));
     }
 
-    public function store(Request $request, MidtransPaymentService $midtrans): RedirectResponse
+    public function store(Request $request, MidtransPaymentService $midtrans, TenantRegistrationActivationService $activationService): RedirectResponse
     {
         $result = $this->registerAndCreateTransaction($request, $midtrans);
 
@@ -69,6 +69,14 @@ class TenantRegistrationController extends Controller
 
         Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
 
+        if ($registration->payment_amount <= 0) {
+            if (! $this->activateVoucherRegistration($registration, $activationService)) {
+                return back()->withErrors(['general' => 'Pendaftaran berhasil, tetapi aktivasi tenant gagal. Silakan hubungi admin.']);
+            }
+
+            return back()->with('success', 'Voucher berhasil digunakan. Tenant langsung aktif tanpa pembayaran Midtrans.');
+        }
+
         if ($registration->midtrans_redirect_url) {
             return redirect()->away($registration->midtrans_redirect_url);
         }
@@ -76,7 +84,7 @@ class TenantRegistrationController extends Controller
         return back()->with('success', 'Pendaftaran diterima. Lanjutkan pembayaran agar tenant aktif otomatis setelah status Midtrans terverifikasi.');
     }
 
-    public function storeSnap(Request $request, MidtransPaymentService $midtrans): JsonResponse
+    public function storeSnap(Request $request, MidtransPaymentService $midtrans, TenantRegistrationActivationService $activationService): JsonResponse
     {
         $result = $this->registerAndCreateTransaction($request, $midtrans);
 
@@ -89,6 +97,21 @@ class TenantRegistrationController extends Controller
         $registration = $result;
 
         Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
+
+        if ($registration->payment_amount <= 0) {
+            if (! $this->activateVoucherRegistration($registration, $activationService)) {
+                return response()->json(['message' => 'Pendaftaran berhasil, tetapi aktivasi tenant gagal. Silakan hubungi admin.'], 422);
+            }
+
+            return response()->json([
+                'message' => 'Voucher berhasil digunakan. Tenant langsung aktif tanpa pembayaran Midtrans.',
+                'registration_id' => $registration->id,
+                'gross_amount' => 0,
+                'status' => $registration->fresh()->status,
+                'is_free_voucher' => true,
+                'finish_url' => route('tenant-registrations.payment-finish', ['registration_id' => $registration->id]),
+            ], 201);
+        }
 
         return response()->json([
             'message' => 'Pendaftaran berhasil dibuat. Lanjutkan pembayaran Midtrans.',
@@ -108,10 +131,11 @@ class TenantRegistrationController extends Controller
         }
 
         $orderId = $request->string('order_id')->toString();
+        $registrationId = $request->integer('registration_id');
 
         $registration = filled($orderId)
             ? TenantRegistration::with('plan')->where('midtrans_order_id', $orderId)->first()
-            : null;
+            : (filled($registrationId) ? TenantRegistration::with('plan')->find($registrationId) : null);
 
         return view('tenants.registrations.payment-finish', [
             'registration' => $registration,
@@ -165,6 +189,23 @@ class TenantRegistrationController extends Controller
         $tenantRegistration->delete();
 
         return back()->with('success', 'Pendaftaran ditolak dan dihapus permanen.');
+    }
+
+    protected function activateVoucherRegistration(TenantRegistration $registration, TenantRegistrationActivationService $activationService): bool
+    {
+        if ($registration->status === 'active') {
+            return true;
+        }
+
+        if (! in_array($registration->status, ['pending_payment', 'paid'], true)) {
+            return false;
+        }
+
+        if (Tenant::where('subdomain', $registration->subdomain)->exists()) {
+            return false;
+        }
+
+        return $activationService->activate($registration);
     }
 
     protected function registerAndCreateTransaction(Request $request, MidtransPaymentService $midtrans): TenantRegistration|RedirectResponse

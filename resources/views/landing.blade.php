@@ -666,6 +666,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         const totalPriceDisplay = document.getElementById('total_price_display');
         const totalPriceOriginalDisplay = document.getElementById('total_price_original_display');
         const registrationForm = document.getElementById('tenant-registration-form');
+        const voucherCodeInput = document.getElementById('voucher_code');
         const submitButton = document.getElementById('tenant-registration-submit');
         const submitLabel = document.getElementById('tenant-registration-submit-label');
         const generalErrorBox = document.getElementById('registration-general-error');
@@ -673,6 +674,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         if (planSelect && totalPriceDisplay) {
             const updateTotalPrice = () => {
                 const selected = planSelect.options[planSelect.selectedIndex];
+                const hasVoucherCode = Boolean(voucherCodeInput?.value?.trim());
                 const price = Number(selected?.dataset?.price || 0);
                 const originalPrice = Number(selected?.dataset?.originalPrice || 0);
                 const discountPercentage = Number(selected?.dataset?.discountPercentage || 0);
@@ -682,6 +684,20 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     if (totalPriceOriginalDisplay) {
                         totalPriceOriginalDisplay.textContent = '';
                     }
+                    return;
+                }
+
+                if (hasVoucherCode) {
+                    totalPriceDisplay.value = new Intl.NumberFormat('id-ID', {
+                        style: 'currency',
+                        currency: 'IDR',
+                        maximumFractionDigits: 0,
+                    }).format(0);
+
+                    if (totalPriceOriginalDisplay) {
+                        totalPriceOriginalDisplay.textContent = 'Voucher terisi: total akan dihitung Rp 0 setelah voucher valid.';
+                    }
+
                     return;
                 }
 
@@ -730,6 +746,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             }
 
             planSelect.addEventListener('change', updateTotalPrice);
+            voucherCodeInput?.addEventListener('input', updateTotalPrice);
             updateTotalPrice();
         }
 
@@ -811,12 +828,17 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         return;
                     }
 
+                    if (data?.is_free_voucher && data?.finish_url) {
+                        window.location.href = data.finish_url;
+                        return;
+                    }
+
                     if (data?.redirect_url) {
                         window.location.href = data.redirect_url;
                         return;
                     }
 
-                    throw new Error('Transaksi Midtrans berhasil dibuat tetapi URL pembayaran tidak tersedia.');
+                    throw new Error('Transaksi tidak memiliki tujuan lanjutan. Silakan hubungi admin.');
                 } catch (error) {
                     showGeneralError(error?.message || 'Terjadi kendala saat memproses pendaftaran. Silakan coba lagi.');
                     setSubmittingState(false);
