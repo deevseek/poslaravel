@@ -481,6 +481,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
         Route::resource('subscription-plans', SubscriptionPlanController::class)
             ->except(['show']);
+        Route::get('vouchers/suggestions', [VoucherController::class, 'suggestions'])
+            ->name('vouchers.suggestions');
         Route::resource('vouchers', VoucherController::class)
             ->except(['show']);
         Route::patch('subscription-plans/{subscriptionPlan}/toggle-landing-visibility', [SubscriptionPlanController::class, 'toggleLandingVisibility'])
