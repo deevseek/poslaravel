@@ -15,6 +15,10 @@ class RequireFeature
 
     public function handle(Request $request, Closure $next, string ...$features): Response
     {
+        if ($request->routeIs('settings.*')) {
+            return $next($request);
+        }
+
         foreach ($features as $feature) {
             if (! $this->featureService->hasFeature($feature)) {
                 // Tolak akses jika fitur paket tidak tersedia.
