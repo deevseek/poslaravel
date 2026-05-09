@@ -353,6 +353,10 @@
                                     <i class="fas fa-box text-base"></i>
                                     <span>Manajemen Paket</span>
                                 </a>
+                                <a href="{{ route('vouchers.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('vouchers.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-ticket-alt text-base"></i>
+                                    <span>Management Voucher</span>
+                                </a>
                                 <a href="{{ route('app-updates.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('app-updates.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-cloud-upload-alt text-base"></i>
                                     <span>Update Aplikasi</span>

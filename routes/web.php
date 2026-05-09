@@ -19,6 +19,7 @@ use App\Http\Controllers\WarrantyClaimController;
 use App\Http\Controllers\WarrantyController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SubscriptionPlanController;
+use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\TenantController;
 use App\Http\Controllers\TenantSettingController;
 use App\Http\Controllers\TenantRegistrationController;
@@ -479,6 +480,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('tenant-registrations.reject');
 
         Route::resource('subscription-plans', SubscriptionPlanController::class)
+            ->except(['show']);
+        Route::resource('vouchers', VoucherController::class)
             ->except(['show']);
         Route::patch('subscription-plans/{subscriptionPlan}/toggle-landing-visibility', [SubscriptionPlanController::class, 'toggleLandingVisibility'])
             ->name('subscription-plans.toggle-landing-visibility');
