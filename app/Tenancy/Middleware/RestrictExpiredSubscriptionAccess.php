@@ -32,7 +32,8 @@ class RestrictExpiredSubscriptionAccess
 
     private function isAllowedRoute(Request $request): bool
     {
-        return $request->routeIs('settings.*') || $request->routeIs('logout');
+        return $request->routeIs('settings.*')
+            || $request->routeIs('logout');
     }
 
     private function redirectToSettings(Request $request): RedirectResponse
