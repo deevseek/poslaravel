@@ -57,6 +57,37 @@ class TenantRegistrationController extends Controller
         return view('landing', compact('plans', 'appUpdates', 'subscribedTenants'));
     }
 
+    public function checkVoucher(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'kode_voucher' => ['required', 'string', 'max:100'],
+            'paket_id' => ['required', 'exists:subscription_plans,id'],
+        ]);
+
+        $plan = SubscriptionPlan::findOrFail($validated['paket_id']);
+        $normalPrice = (int) round((float) $plan->discounted_price);
+        $voucher = Voucher::query()->where('kode_voucher', trim((string) $validated['kode_voucher']))->first();
+
+        if (! $voucher || ! $voucher->is_active || ($voucher->tanggal_mulai && now()->lt($voucher->tanggal_mulai)) || ($voucher->tanggal_berakhir && now()->gt($voucher->tanggal_berakhir)) || $voucher->jumlah_terpakai >= $voucher->kuota_penggunaan || ($voucher->paket_id && (int) $voucher->paket_id !== (int) $plan->id)) {
+            return response()->json([
+                'status' => 'error',
+                'valid' => false,
+                'message' => 'Voucher tidak valid atau tidak dapat digunakan.',
+                'total_harga' => $normalPrice,
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'valid' => true,
+            'message' => 'Voucher berhasil digunakan. Total pembayaran menjadi Rp 0.',
+            'voucher_id' => $voucher->id,
+            'kode_voucher' => $voucher->kode_voucher,
+            'durasi_gratis_bulan' => (int) $voucher->durasi_gratis_bulan,
+            'total_harga' => 0,
+        ]);
+    }
+
     public function store(Request $request, MidtransPaymentService $midtrans, TenantRegistrationActivationService $activationService): RedirectResponse
     {
         $result = $this->registerAndCreateTransaction($request, $midtrans);
