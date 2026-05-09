@@ -7,6 +7,8 @@ use App\Tenancy\Models\AppUpdate;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Models\Voucher;
+use App\Tenancy\Models\VoucherUsage;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Services\TenantRegistrationActivationService;
 use App\Tenancy\Support\TenantManager;
@@ -14,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -176,6 +179,7 @@ class TenantRegistrationController extends Controller
             'address' => ['nullable', 'string', 'max:2000'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'agreement' => ['required', 'accepted'],
+            'voucher_code' => ['nullable', 'string', 'max:100'],
         ]);
 
         $subdomain = Str::slug($validated['subdomain']);
@@ -187,8 +191,26 @@ class TenantRegistrationController extends Controller
         }
 
         $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
+        $voucher = null;
+        $freeMonths = 0;
+        $isFreeByVoucher = false;
 
-        if (! $midtrans->isEnabled()) {
+        if (filled($validated['voucher_code'] ?? null)) {
+            $voucher = Voucher::query()->where('kode_voucher', trim((string) $validated['voucher_code']))->first();
+
+            if (! $voucher || ! $voucher->is_active || ($voucher->tanggal_mulai && now()->lt($voucher->tanggal_mulai)) || ($voucher->tanggal_berakhir && now()->gt($voucher->tanggal_berakhir)) || $voucher->jumlah_terpakai >= $voucher->kuota_penggunaan || ($voucher->paket_id && (int) $voucher->paket_id !== (int) $plan->id)) {
+                return back()->withInput()->withErrors(['voucher_code' => 'Voucher tidak valid atau tidak dapat digunakan.']);
+            }
+
+            if (TenantRegistration::where('email', $validated['email'])->where('voucher_id', $voucher->id)->exists()) {
+                return back()->withInput()->withErrors(['voucher_code' => 'Voucher ini sudah pernah digunakan untuk tenant ini.']);
+            }
+
+            $freeMonths = (int) $voucher->durasi_gratis_bulan;
+            $isFreeByVoucher = true;
+        }
+
+        if (! $isFreeByVoucher && ! $midtrans->isEnabled()) {
             return back()
                 ->withInput()
                 ->withErrors(['general' => 'Pembayaran Midtrans belum tersedia. Silakan hubungi admin.']);
@@ -205,14 +227,42 @@ class TenantRegistrationController extends Controller
             'status' => 'pending_payment',
             'payment_method' => 'midtrans',
             'payment_reference' => null,
-            'payment_amount' => $plan->discounted_price,
+            'payment_amount' => $isFreeByVoucher ? 0 : $plan->discounted_price,
             'payment_proof_path' => null,
             'password_encrypted' => Crypt::encryptString($validated['password']),
+            'voucher_id' => $voucher?->id,
+            'voucher_code' => $voucher?->kode_voucher,
+            'voucher_free_months' => $freeMonths,
         ]);
+
+        if ($isFreeByVoucher) {
+            DB::transaction(function () use ($registration, $voucher, $freeMonths, $plan) {
+                $registration->update([
+                    'status' => 'paid',
+                    'payment_method' => 'voucher',
+                    'payment_reference' => 'voucher:'.$voucher->kode_voucher,
+                    'midtrans_transaction_status' => 'free',
+                    'midtrans_paid_at' => now(),
+                ]);
+
+                VoucherUsage::create([
+                    'voucher_id' => $voucher->id,
+                    'tenant_registration_id' => $registration->id,
+                    'paket_id' => $plan->id,
+                    'tanggal_digunakan' => now(),
+                    'durasi_gratis_bulan' => $freeMonths,
+                    'nominal_diskon' => $plan->discounted_price,
+                    'status_pembayaran' => 'voucher',
+                ]);
+
+                $voucher->increment('jumlah_terpakai');
+            });
+
+            return $registration->fresh();
+        }
 
         try {
             $transaction = $midtrans->createTransaction($registration->load('plan'));
-
             $registration->update([
                 'midtrans_order_id' => $transaction['order_id'],
                 'midtrans_snap_token' => $transaction['token'],
@@ -220,13 +270,7 @@ class TenantRegistrationController extends Controller
                 'payment_payload' => $transaction['payload'] ?? null,
                 'midtrans_transaction_status' => 'pending',
             ]);
-        } catch (Throwable $e) {
-            report($e);
-
-            return back()
-                ->withInput()
-                ->withErrors(['general' => 'Gagal membuat transaksi Midtrans. Silakan coba lagi.']);
-        }
+        } catch (Throwable $e) { report($e); return back()->withInput()->withErrors(['general' => 'Gagal membuat transaksi Midtrans. Silakan coba lagi.']); }
 
         return $registration->fresh();
     }

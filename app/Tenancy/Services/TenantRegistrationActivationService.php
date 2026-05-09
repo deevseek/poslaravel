@@ -5,6 +5,7 @@ namespace App\Tenancy\Services;
 use App\Mail\TenantRegistrationApproved;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Models\VoucherUsage;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
@@ -53,6 +54,21 @@ class TenantRegistrationActivationService
             report($e);
 
             return false;
+        }
+
+
+        $startDate = now();
+        $endDate = $startDate->copy()->addMonths(max(1, (int) ($registration->voucher_free_months ?? 1)));
+        $tenant->subscriptions()->create([
+            'plan_id' => $registration->plan_id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'status' => 'active',
+            'auto_renew' => false,
+        ]);
+
+        if ($registration->voucher_id) {
+            VoucherUsage::where('tenant_registration_id', $registration->id)->update(['tenant_id' => $tenant->id]);
         }
 
         $registration->update([
