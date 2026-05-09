@@ -74,7 +74,7 @@ class TenantRegistrationController extends Controller
                 return back()->withErrors(['general' => 'Pendaftaran berhasil, tetapi aktivasi tenant gagal. Silakan hubungi admin.']);
             }
 
-            return back()->with('success', 'Voucher berhasil digunakan. Tenant langsung aktif tanpa pembayaran Midtrans.');
+            return back()->with('success', 'Voucher berhasil digunakan. Tenant aktif.');
         }
 
         if ($registration->midtrans_redirect_url) {
@@ -104,7 +104,7 @@ class TenantRegistrationController extends Controller
             }
 
             return response()->json([
-                'message' => 'Voucher berhasil digunakan. Tenant langsung aktif tanpa pembayaran Midtrans.',
+                'message' => 'Voucher berhasil digunakan. Tenant aktif.',
                 'registration_id' => $registration->id,
                 'gross_amount' => 0,
                 'status' => $registration->fresh()->status,
