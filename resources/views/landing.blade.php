@@ -606,7 +606,12 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Kode Voucher (Opsional)</label>
-                                    <input id="voucher_code" name="voucher_code" type="text" value="{{ old('voucher_code') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" placeholder="Contoh: FREE3BULAN">
+                                    <div class="flex gap-2">
+                                        <input id="voucher_code" name="voucher_code" type="text" value="{{ old('voucher_code') }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" placeholder="Contoh: FREE3BULAN">
+                                        <button id="check-voucher-button" type="button" class="rounded-xl border border-blue-400/40 bg-blue-500/20 px-4 py-3 text-xs font-semibold text-blue-100 hover:bg-blue-500/30">Cek Voucher</button>
+                                    </div>
+                                    <input type="hidden" id="voucher_valid" name="voucher_valid" value="0">
+                                    <p id="voucher-message" class="mt-2 text-xs text-slate-400"></p>
                                     @error('voucher_code')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
@@ -670,11 +675,14 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         const submitButton = document.getElementById('tenant-registration-submit');
         const submitLabel = document.getElementById('tenant-registration-submit-label');
         const generalErrorBox = document.getElementById('registration-general-error');
+        const checkVoucherButton = document.getElementById('check-voucher-button');
+        const voucherMessage = document.getElementById('voucher-message');
+        const voucherValidInput = document.getElementById('voucher_valid');
+        let voucherState = { valid: false };
 
         if (planSelect && totalPriceDisplay) {
             const updateTotalPrice = () => {
                 const selected = planSelect.options[planSelect.selectedIndex];
-                const hasVoucherCode = Boolean(voucherCodeInput?.value?.trim());
                 const price = Number(selected?.dataset?.price || 0);
                 const originalPrice = Number(selected?.dataset?.originalPrice || 0);
                 const discountPercentage = Number(selected?.dataset?.discountPercentage || 0);
@@ -687,7 +695,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     return;
                 }
 
-                if (hasVoucherCode) {
+                if (voucherState.valid) {
                     totalPriceDisplay.value = new Intl.NumberFormat('id-ID', {
                         style: 'currency',
                         currency: 'IDR',
@@ -695,7 +703,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     }).format(0);
 
                     if (totalPriceOriginalDisplay) {
-                        totalPriceOriginalDisplay.textContent = 'Voucher terisi: total akan dihitung Rp 0 setelah voucher valid.';
+                        totalPriceOriginalDisplay.textContent = 'Voucher valid, total pembayaran menjadi Rp 0.';
                     }
 
                     return;
@@ -718,6 +726,16 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         totalPriceOriginalDisplay.textContent = '';
                     }
                 }
+            };
+
+            const resetVoucherState = () => {
+                voucherState = { valid: false };
+                if (voucherValidInput) voucherValidInput.value = '0';
+                if (voucherMessage) {
+                    voucherMessage.textContent = '';
+                    voucherMessage.className = 'mt-2 text-xs text-slate-400';
+                }
+                updateTotalPrice();
             };
 
             const selectPlan = (planId) => {
@@ -745,8 +763,73 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                 selectPlan(planFromQuery);
             }
 
-            planSelect.addEventListener('change', updateTotalPrice);
-            voucherCodeInput?.addEventListener('input', updateTotalPrice);
+            planSelect.addEventListener('change', resetVoucherState);
+            voucherCodeInput?.addEventListener('input', resetVoucherState);
+
+            checkVoucherButton?.addEventListener('click', async () => {
+                const kodeVoucher = voucherCodeInput?.value?.trim();
+                const paketId = planSelect?.value;
+
+                if (!paketId) {
+                    resetVoucherState();
+                    if (voucherMessage) {
+                        voucherMessage.textContent = 'Pilih paket terlebih dahulu.';
+                        voucherMessage.className = 'mt-2 text-xs text-red-400';
+                    }
+                    return;
+                }
+
+                if (!kodeVoucher) {
+                    resetVoucherState();
+                    if (voucherMessage) {
+                        voucherMessage.textContent = 'Masukkan kode voucher terlebih dahulu.';
+                        voucherMessage.className = 'mt-2 text-xs text-red-400';
+                    }
+                    return;
+                }
+
+                checkVoucherButton.disabled = true;
+                checkVoucherButton.textContent = 'Mengecek...';
+
+                try {
+                    const formData = new FormData();
+                    formData.append('kode_voucher', kodeVoucher);
+                    formData.append('paket_id', paketId);
+                    formData.append('_token', "{{ csrf_token() }}");
+
+                    const response = await fetch("{{ route('tenant-registrations.check-voucher') }}", {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        body: formData,
+                    });
+
+                    const data = await response.json();
+                    if (data?.valid) {
+                        voucherState = { valid: true, data };
+                        if (voucherValidInput) voucherValidInput.value = '1';
+                        if (voucherMessage) {
+                            voucherMessage.textContent = data.message || 'Voucher berhasil digunakan. Total pembayaran menjadi Rp 0.';
+                            voucherMessage.className = 'mt-2 text-xs text-green-400';
+                        }
+                    } else {
+                        resetVoucherState();
+                        if (voucherMessage) {
+                            voucherMessage.textContent = data?.message || 'Voucher tidak valid atau tidak dapat digunakan.';
+                            voucherMessage.className = 'mt-2 text-xs text-red-400';
+                        }
+                    }
+                } catch (_) {
+                    resetVoucherState();
+                    if (voucherMessage) {
+                        voucherMessage.textContent = 'Gagal mengecek voucher. Silakan coba lagi.';
+                        voucherMessage.className = 'mt-2 text-xs text-red-400';
+                    }
+                } finally {
+                    checkVoucherButton.disabled = false;
+                    checkVoucherButton.textContent = 'Cek Voucher';
+                    updateTotalPrice();
+                }
+            });
             updateTotalPrice();
         }
 

@@ -63,6 +63,9 @@ Route::middleware(['auth', 'contributor'])->prefix('contributor')->name('contrib
 Route::post('tenant-registrations', [TenantRegistrationController::class, 'store'])
     ->middleware('central.domain')
     ->name('tenant-registrations.store');
+Route::post('check-voucher', [TenantRegistrationController::class, 'checkVoucher'])
+    ->middleware('central.domain')
+    ->name('tenant-registrations.check-voucher');
 Route::get('tenant-registrations/payment-finish', [TenantRegistrationController::class, 'paymentFinish'])
     ->middleware('central.domain')
     ->name('tenant-registrations.payment-finish');
