@@ -3,6 +3,8 @@
 namespace App\Tenancy\Middleware;
 
 use App\Tenancy\Support\TenantManager;
+use App\Tenancy\Models\Subscription;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +19,11 @@ class RestrictExpiredSubscriptionAccess
     {
         $tenant = $this->tenantManager->current() ?? $this->tenantManager->resolve($request);
 
-        if (! $tenant || $this->tenantManager->isSubscriptionActive()) {
+        if (! $tenant) {
+            return $next($request);
+        }
+
+        if (! $this->shouldRestrict($tenant->id, (string) ($tenant->registration?->payment_method ?? null))) {
             return $next($request);
         }
 
@@ -28,6 +34,30 @@ class RestrictExpiredSubscriptionAccess
         }
 
         return $this->redirectToSettings($request);
+    }
+
+
+    private function shouldRestrict(int $tenantId, ?string $registrationPaymentMethod): bool
+    {
+        if ($registrationPaymentMethod !== 'voucher') {
+            return ! $this->tenantManager->isSubscriptionActive();
+        }
+
+        /** @var Subscription|null $subscription */
+        $subscription = Subscription::query()
+            ->where('tenant_id', $tenantId)
+            ->latest('end_date')
+            ->first();
+
+        if (! $subscription) {
+            return true;
+        }
+
+        if ($subscription->status === 'suspended' || $subscription->status === 'expired') {
+            return true;
+        }
+
+        return $subscription->end_date !== null && Carbon::now()->gt($subscription->end_date);
     }
 
     private function isAllowedRoute(Request $request): bool
