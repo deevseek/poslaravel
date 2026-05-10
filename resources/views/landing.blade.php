@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <title>{{ config('app.name', 'POS Dealer') }} - Solusi POS & Servis Multi Tenant</title>
+    <title>{{ config('app.name', 'POS Dealer') }} - Solusi Managemen Penjualan dan Servis Multi Tenant</title>
     <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
@@ -16,7 +16,19 @@
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         html, body { max-width: 100%; overflow-x: hidden; }
-        .leaflet-container { background: #0B1120; }
+        .leaflet-container { 
+            background: #0B1120 !important;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        #dealer-map {
+            display: flex !important;
+        }
+        .leaflet-tile-pane {
+            z-index: 2 !important;
+        }
+        .leaflet-marker-pane {
+            z-index: 3 !important;
+        }
     </style>
 
 
@@ -234,7 +246,17 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             </span>
                         </div>
                         <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0B1120] p-4">
-                            <div id="dealer-map" class="h-[340px] w-full rounded-xl"></div>
+                            <div id="dealer-map" class="h-[340px] w-full rounded-xl bg-gradient-to-br from-[#1a2847] to-[#0B1120] flex items-center justify-center">
+                                <div class="text-center text-slate-400">
+                                    <div class="inline-flex items-center justify-center mb-3">
+                                        <svg class="animate-spin h-8 w-8 text-cyan-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                    </div>
+                                    <p class="text-xs">Memuat peta...</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -270,40 +292,81 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     'address' => $tenant->registration?->address,
                 ])->values());
 
+                console.log('🗺️ Dealer Map - Total dealers:', dealers.length);
+
                 const map = L.map('dealer-map', {
                     zoomControl: true,
                     scrollWheelZoom: false,
                 }).setView([-2.5, 118], 4);
 
                 const tileLayers = [
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '&copy; OpenStreetMap contributors',
-                        maxZoom: 19,
-                    }),
                     L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                         attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
                         maxZoom: 19,
                     }),
-                    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
-                        attribution: '&copy; OpenStreetMap contributors, HOT',
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 19,
+                    }),
+                    L.tileLayer('https://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
                         maxZoom: 19,
                     }),
                 ];
 
                 let activeTileIndex = 0;
-                let activeTile = tileLayers[activeTileIndex];
+                let activeTile = null;
+                let tileLoadTimeout = null;
 
-                const switchTileLayer = () => {
-                    if (activeTileIndex >= tileLayers.length - 1) return;
-                    map.removeLayer(activeTile);
-                    activeTileIndex += 1;
+                const loadTileLayer = (index) => {
+                    if (index >= tileLayers.length) {
+                        console.warn('⚠️ Semua tile provider gagal, menggunakan fallback warna');
+                        mapContainer.style.background = '#1a2847';
+                        return false;
+                    }
+
+                    if (activeTile) {
+                        try {
+                            map.removeLayer(activeTile);
+                        } catch (e) {
+                            console.warn('Gagal remove layer:', e.message);
+                        }
+                    }
+
+                    activeTileIndex = index;
                     activeTile = tileLayers[activeTileIndex];
-                    activeTile.on('tileerror', switchTileLayer);
+                    
+                    console.log(`📍 Mencoba tile provider ${activeTileIndex + 1}/${tileLayers.length}`);
+
+                    let tileLoaded = false;
+                    const handleTileLoad = () => {
+                        tileLoaded = true;
+                        clearTimeout(tileLoadTimeout);
+                        console.log(`✅ Tile provider ${activeTileIndex + 1} loaded successfully`);
+                    };
+
+                    const handleTileError = () => {
+                        console.warn(`❌ Tile provider ${activeTileIndex + 1} failed, switching...`);
+                        clearTimeout(tileLoadTimeout);
+                        loadTileLayer(activeTileIndex + 1);
+                    };
+
+                    activeTile.on('load', handleTileLoad);
+                    activeTile.on('tileerror', handleTileError);
                     activeTile.addTo(map);
+
+                    // Timeout fallback - jika tiles tidak loading dalam 3 detik, coba provider berikutnya
+                    tileLoadTimeout = setTimeout(() => {
+                        if (!tileLoaded) {
+                            console.warn(`⏱️ Tile provider ${activeTileIndex + 1} timeout, switching...`);
+                            handleTileError();
+                        }
+                    }, 3000);
+
+                    return true;
                 };
 
-                activeTile.on('tileerror', switchTileLayer);
-                activeTile.addTo(map);
+                loadTileLayer(0);
 
                 const reflowMap = () => map.invalidateSize({ pan: false, animate: false });
                 setTimeout(reflowMap, 100);
@@ -404,6 +467,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                 };
 
                 const bounds = [];
+                let markerCount = 0;
 
                 for (const dealer of dealers) {
                     const result = await geocode(dealer.address);
@@ -428,10 +492,23 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     const safeAddress = String(dealer.address || '-');
                     marker.bindPopup(`<strong>${safeName}</strong><br>${safeAddress}${sourceNote}`);
                     bounds.push([lat, lon]);
+                    markerCount++;
+
+                    // Hapus loading indicator setelah marker pertama ditambahkan
+                    if (markerCount === 1) {
+                        mapContainer.innerHTML = '';
+                        console.log('✅ Marker ditambahkan, loading indicator dihapus');
+                    }
                 }
+
+                console.log(`📍 Total markers added: ${markerCount}`);
 
                 if (bounds.length > 0) {
                     map.fitBounds(bounds, { padding: [24, 24], maxZoom: 6 });
+                    console.log('✅ Map fitted to bounds');
+                } else {
+                    console.warn('⚠️ Tidak ada bounds untuk dealer');
+                    mapContainer.innerHTML = '<div class="flex h-full items-center justify-center text-sm text-slate-400">Tidak ada data dealer yang dapat ditampilkan.</div>';
                 }
             });
         </script>
