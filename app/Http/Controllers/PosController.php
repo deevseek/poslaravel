@@ -104,18 +104,18 @@ class PosController extends Controller
 
         $scanCode = trim($validated['scan_code']);
 
-        $product = null;
+        $productQuery = Product::query()->where('sku', $scanCode);
 
         if (Schema::hasColumn('products', 'barcode')) {
-            $product = Product::query()
-                ->where('barcode', $scanCode)
-                ->first();
+            $productQuery->orWhere('barcode', $scanCode);
         }
 
-        if (! $product) {
-            $product = Product::query()
-                ->where('sku', $scanCode)
-                ->first();
+        $product = $productQuery->first();
+
+        if (! $product && preg_match('/^\d{8}$/', $scanCode)) {
+            $product = Product::query()->get()->first(function (Product $candidate) use ($scanCode) {
+                return $this->generateEan8FromProduct($candidate) === $scanCode;
+            });
         }
 
         if (! $product) {
@@ -769,6 +769,27 @@ class PosController extends Controller
         return back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
     }
 
+
+    private function generateEan8FromProduct(Product $product): string
+    {
+        $skuDigits = preg_replace('/\D+/', '', (string) ($product->sku ?? ''));
+        $baseSevenDigits = str_pad(substr($skuDigits ?: (string) $product->id, 0, 7), 7, '0', STR_PAD_LEFT);
+
+        return $baseSevenDigits.$this->calculateEan8CheckDigit($baseSevenDigits);
+    }
+
+    private function calculateEan8CheckDigit(string $sevenDigits): int
+    {
+        $digits = str_split($sevenDigits);
+        $sum = 0;
+
+        foreach ($digits as $index => $digit) {
+            $weight = $index % 2 === 0 ? 3 : 1;
+            $sum += ((int) $digit) * $weight;
+        }
+
+        return (10 - ($sum % 10)) % 10;
+    }
     protected function cartItems(): array
     {
         $cart = session('cart', []);
