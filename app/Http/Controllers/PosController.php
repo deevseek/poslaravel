@@ -112,11 +112,6 @@ class PosController extends Controller
 
         $product = $productQuery->first();
 
-        if (! $product && preg_match('/^\d{8}$/', $scanCode)) {
-            $product = Product::query()->get()->first(function (Product $candidate) use ($scanCode) {
-                return $this->generateEan8FromProduct($candidate) === $scanCode;
-            });
-        }
 
         if (! $product) {
             return back()->withErrors([
@@ -767,108 +762,5 @@ class PosController extends Controller
         session(['cart' => $cart]);
 
         return back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
-    }
-
-
-    private function generateEan8FromProduct(Product $product): string
-    {
-        $skuDigits = preg_replace('/\D+/', '', (string) ($product->sku ?? ''));
-        $baseSevenDigits = str_pad(substr($skuDigits ?: (string) $product->id, 0, 7), 7, '0', STR_PAD_LEFT);
-
-        return $baseSevenDigits.$this->calculateEan8CheckDigit($baseSevenDigits);
-    }
-
-    private function calculateEan8CheckDigit(string $sevenDigits): int
-    {
-        $digits = str_split($sevenDigits);
-        $sum = 0;
-
-        foreach ($digits as $index => $digit) {
-            $weight = $index % 2 === 0 ? 3 : 1;
-            $sum += ((int) $digit) * $weight;
-        }
-
-        return (10 - ($sum % 10)) % 10;
-    }
-    protected function cartItems(): array
-    {
-        $cart = session('cart', []);
-
-        if (empty($cart)) {
-            return [[], 0];
-        }
-
-        $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
-        $items = [];
-        $subtotal = 0;
-
-        foreach ($cart as $productId => $cartItem) {
-            $product = $products->get($productId);
-
-            if (! $product) {
-                continue;
-            }
-
-            $quantity = is_array($cartItem)
-                ? (int) ($cartItem['quantity'] ?? 0)
-                : (int) $cartItem;
-            $price = is_array($cartItem)
-                ? (float) ($cartItem['price'] ?? $product->price)
-                : (float) $product->price;
-            $lineTotal = $price * $quantity;
-
-            $items[] = [
-                'product' => $product,
-                'quantity' => $quantity,
-                'price' => $price,
-                'subtotal' => $lineTotal,
-            ];
-
-            $subtotal += $lineTotal;
-        }
-
-        return [$items, $subtotal];
-    }
-
-    protected function generateInvoiceNumber(): string
-    {
-        $date = now()->format('Ymd');
-        $serviceTransactionIds = Service::select('transaction_id')->whereNotNull('transaction_id');
-        $count = Transaction::whereDate('transactions.created_at', now()->toDateString())
-            ->whereNotIn('transactions.id', $serviceTransactionIds)
-            ->count() + 1;
-
-        $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'INV');
-        $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
-
-        return $prefix . '-' . $date . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
-    }
-
-    protected function createProductWarranty(Transaction $transaction, Product $product, int $quantity): void
-    {
-        if (($product->warranty_days ?? 0) <= 0) {
-            return;
-        }
-
-        Warranty::create([
-            'type' => Warranty::TYPE_PRODUCT,
-            'reference_id' => $transaction->id,
-            'customer_id' => $transaction->customer_id,
-            'start_date' => now()->toDateString(),
-            'end_date' => now()->addDays($product->warranty_days)->toDateString(),
-            'description' => 'Garansi produk ' . $product->name . ' (Qty: ' . $quantity . ')',
-            'status' => Warranty::STATUS_ACTIVE,
-        ]);
-    }
-
-    protected function storeProfile(): array
-    {
-        return [
-            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
-            'address' => Setting::getValue(Setting::STORE_ADDRESS),
-            'phone' => Setting::getValue(Setting::STORE_PHONE),
-            'hours' => Setting::getValue(Setting::STORE_HOURS),
-            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
-        ];
     }
 }
