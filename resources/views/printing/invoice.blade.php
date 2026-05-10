@@ -432,11 +432,6 @@ function switchFormat(format) {
 document.addEventListener('DOMContentLoaded', () => {
     const savedFormat = window.localStorage?.getItem('printing_order_invoice_format');
     switchFormat(ALLOWED_FORMATS.includes(savedFormat) ? savedFormat : 'standard');
-
-    const shouldAutoPrint = @json((bool) request()->boolean('auto_print'));
-    if (shouldAutoPrint) {
-        setTimeout(() => window.print(), 350);
-    }
 });
 </script>
 
