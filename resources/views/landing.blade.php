@@ -275,24 +275,39 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     scrollWheelZoom: false,
                 }).setView([-2.5, 118], 4);
 
-                const primaryTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors',
-                    maxZoom: 19,
-                });
-                const fallbackTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-                    maxZoom: 19,
-                });
+                const tileLayers = [
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 19,
+                    }),
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+                        maxZoom: 19,
+                    }),
+                    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors, HOT',
+                        maxZoom: 19,
+                    }),
+                ];
 
-                primaryTile.on('tileerror', () => {
-                    if (!map.hasLayer(fallbackTile)) {
-                        map.removeLayer(primaryTile);
-                        fallbackTile.addTo(map);
-                    }
-                });
+                let activeTileIndex = 0;
+                let activeTile = tileLayers[activeTileIndex];
 
-                primaryTile.addTo(map);
-                setTimeout(() => map.invalidateSize(), 100);
+                const switchTileLayer = () => {
+                    if (activeTileIndex >= tileLayers.length - 1) return;
+                    map.removeLayer(activeTile);
+                    activeTileIndex += 1;
+                    activeTile = tileLayers[activeTileIndex];
+                    activeTile.on('tileerror', switchTileLayer);
+                    activeTile.addTo(map);
+                };
+
+                activeTile.on('tileerror', switchTileLayer);
+                activeTile.addTo(map);
+
+                const reflowMap = () => map.invalidateSize({ pan: false, animate: false });
+                setTimeout(reflowMap, 100);
+                window.addEventListener('load', reflowMap, { once: true });
 
                 const cache = new Map();
                 const cityFallback = {
@@ -409,7 +424,9 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     const sourceNote = result.isApproximate
                         ? '<br><small>Lokasi estimasi area Indonesia</small>'
                         : (result.isFallback ? '<br><small>Lokasi estimasi kota/provinsi</small>' : '');
-                    marker.bindPopup(`<strong>${dealer.name}</strong><br>${dealer.address ?? '-'}${sourceNote}`);
+                    const safeName = String(dealer.name || 'Dealer');
+                    const safeAddress = String(dealer.address || '-');
+                    marker.bindPopup(`<strong>${safeName}</strong><br>${safeAddress}${sourceNote}`);
                     bounds.push([lat, lon]);
                 }
 
