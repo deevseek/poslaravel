@@ -692,6 +692,49 @@ class PosController extends Controller
     }
 
 
+
+    private function cartItems(): array
+    {
+        $cart = session('cart', []);
+
+        if (empty($cart)) {
+            return [[], 0.0];
+        }
+
+        $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
+        $items = [];
+        $subtotal = 0.0;
+
+        foreach ($cart as $productId => $cartItem) {
+            $product = $products->get($productId);
+
+            if (! $product) {
+                continue;
+            }
+
+            $quantity = is_array($cartItem)
+                ? (int) ($cartItem['quantity'] ?? 1)
+                : (int) $cartItem;
+            $quantity = max($quantity, 1);
+
+            $price = is_array($cartItem) && array_key_exists('price', $cartItem)
+                ? (float) $cartItem['price']
+                : (float) $product->price;
+
+            $lineSubtotal = $price * $quantity;
+            $subtotal += $lineSubtotal;
+
+            $items[] = [
+                'product' => $product,
+                'quantity' => $quantity,
+                'price' => $price,
+                'subtotal' => $lineSubtotal,
+            ];
+        }
+
+        return [$items, round($subtotal, 2)];
+    }
+
     protected function defaultTaxRate(): float
     {
         return max(0, min(100, (float) (Setting::getNumericValue(Setting::POS_DEFAULT_PPN_RATE) ?? 0)));
