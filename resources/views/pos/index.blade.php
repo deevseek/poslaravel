@@ -36,7 +36,17 @@
                 <div class="relative flex-1">
                     <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="barcode-scan-input" autocomplete="off" />
                 </div>
+                <button type="button" id="mobile-scan-barcode-btn" class="inline-flex items-center rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700 lg:hidden">
+                    Scan Barcode
+                </button>
             </form>
+
+            <div id="mobile-scan-barcode-panel" class="hidden rounded-2xl border border-blue-100 bg-white p-3 shadow-sm lg:hidden">
+                <p class="text-xs font-medium text-slate-700">Arahkan kamera ke barcode produk.</p>
+                <video id="mobile-scan-video" class="mt-2 hidden w-full rounded-xl bg-black" playsinline muted></video>
+                <p id="mobile-scan-message" class="mt-2 text-xs text-slate-500"></p>
+                <button type="button" id="mobile-scan-stop-btn" class="mt-3 hidden rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700">Tutup Kamera</button>
+            </div>
 
             <form method="GET" action="{{ route('pos.index') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="product-search-form">
                 <div class="relative flex-1">
@@ -393,6 +403,115 @@
             updatePaidAmount();
 
             const scanCustomerInput = document.querySelector('#scan-customer-id');
+            const barcodeScanForm = document.querySelector('#barcode-scan-form');
+            const barcodeScanInput = document.querySelector('#barcode-scan-input');
+            const mobileScanButton = document.querySelector('#mobile-scan-barcode-btn');
+            const mobileScanPanel = document.querySelector('#mobile-scan-barcode-panel');
+            const mobileScanVideo = document.querySelector('#mobile-scan-video');
+            const mobileScanMessage = document.querySelector('#mobile-scan-message');
+            const mobileScanStopButton = document.querySelector('#mobile-scan-stop-btn');
+
+            let mobileScanStream = null;
+            let mobileScanIntervalId = null;
+
+            const stopMobileScanner = () => {
+                if (mobileScanIntervalId) {
+                    window.clearInterval(mobileScanIntervalId);
+                    mobileScanIntervalId = null;
+                }
+
+                if (mobileScanStream) {
+                    mobileScanStream.getTracks().forEach((track) => track.stop());
+                    mobileScanStream = null;
+                }
+
+                if (mobileScanVideo) {
+                    mobileScanVideo.pause();
+                    mobileScanVideo.srcObject = null;
+                    mobileScanVideo.classList.add('hidden');
+                }
+
+                if (mobileScanStopButton) {
+                    mobileScanStopButton.classList.add('hidden');
+                }
+            };
+
+            const showMobileScanMessage = (message, isError = false) => {
+                if (!mobileScanMessage) return;
+                mobileScanMessage.textContent = message;
+                mobileScanMessage.classList.toggle('text-red-600', isError);
+                mobileScanMessage.classList.toggle('text-slate-500', !isError);
+            };
+
+            const submitBarcodeValue = (codeValue) => {
+                if (!barcodeScanForm || !barcodeScanInput) return;
+                barcodeScanInput.value = codeValue;
+                stopMobileScanner();
+                barcodeScanForm.submit();
+            };
+
+            const startMobileScanner = async () => {
+                if (!mobileScanPanel || !mobileScanVideo) return;
+
+                mobileScanPanel.classList.remove('hidden');
+
+                if (!navigator.mediaDevices?.getUserMedia || typeof window.BarcodeDetector === 'undefined') {
+                    showMobileScanMessage('Perangkat/browser ini tidak mendukung kamera atau pemindai barcode.', true);
+                    return;
+                }
+
+                try {
+                    const barcodeDetector = new window.BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code'] });
+
+                    mobileScanStream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: { ideal: 'environment' },
+                        },
+                        audio: false,
+                    });
+
+                    mobileScanVideo.srcObject = mobileScanStream;
+                    mobileScanVideo.classList.remove('hidden');
+                    await mobileScanVideo.play();
+
+                    mobileScanStopButton?.classList.remove('hidden');
+                    showMobileScanMessage('Memindai barcode...');
+
+                    mobileScanIntervalId = window.setInterval(async () => {
+                        if (!mobileScanVideo.videoWidth || !mobileScanVideo.videoHeight) {
+                            return;
+                        }
+
+                        try {
+                            const detectedBarcodes = await barcodeDetector.detect(mobileScanVideo);
+                            const firstBarcode = detectedBarcodes[0]?.rawValue?.trim();
+
+                            if (firstBarcode) {
+                                showMobileScanMessage('Barcode terdeteksi. Menambahkan produk...');
+                                submitBarcodeValue(firstBarcode);
+                            }
+                        } catch (scanError) {
+                            showMobileScanMessage('Gagal membaca barcode. Coba arahkan ulang kamera.', true);
+                        }
+                    }, 500);
+                } catch (error) {
+                    stopMobileScanner();
+                    showMobileScanMessage('Tidak dapat membuka kamera. Pastikan izin kamera diberikan.', true);
+                }
+            };
+
+            mobileScanButton?.addEventListener('click', () => {
+                startMobileScanner();
+            });
+
+            mobileScanStopButton?.addEventListener('click', () => {
+                stopMobileScanner();
+                showMobileScanMessage('Pemindai ditutup.');
+            });
+
+            window.addEventListener('beforeunload', () => {
+                stopMobileScanner();
+            });
 
 const customerSearchInput = checkoutForm.querySelector('#customer_search');
             const customerSelect = checkoutForm.querySelector('#customer_id');
