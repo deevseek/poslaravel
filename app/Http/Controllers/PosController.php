@@ -104,13 +104,19 @@ class PosController extends Controller
 
         $scanCode = trim($validated['scan_code']);
 
-        $productQuery = Product::query()->where('sku', $scanCode);
+        $product = null;
 
         if (Schema::hasColumn('products', 'barcode')) {
-            $productQuery->orWhere('barcode', $scanCode);
+            $product = Product::query()
+                ->where('barcode', $scanCode)
+                ->first();
         }
 
-        $product = $productQuery->first();
+        if (! $product) {
+            $product = Product::query()
+                ->where('sku', $scanCode)
+                ->first();
+        }
 
         if (! $product) {
             return back()->withErrors([
