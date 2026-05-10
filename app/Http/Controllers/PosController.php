@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\CashAccount;
 use App\Models\CashSession;
-use App\Models\Customer;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Service;
-use App\Models\Setting;
 use App\Models\StockMovement;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
@@ -18,7 +18,6 @@ use App\Support\DocumentTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class PosController extends Controller
@@ -90,34 +89,29 @@ class PosController extends Controller
         ]);
 
         $product = Product::findOrFail($validated['product_id']);
+        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($validated['customer_id'] ?? null));
+        $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
 
-        return $this->addProductToCart($product, (int) $validated['quantity'], $validated['customer_id'] ?? null);
-    }
+        $cart = session('cart', []);
+        $existingItem = $cart[$product->id] ?? null;
+        $currentQuantity = is_array($existingItem)
+            ? (int) ($existingItem['quantity'] ?? 0)
+            : (int) $existingItem;
+        $newQuantity = $currentQuantity + $validated['quantity'];
 
-    public function addByBarcodeOrSku(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'scan_code' => 'required|string',
-            'customer_id' => 'nullable|exists:customers,id',
-        ]);
-
-        $scanCode = trim($validated['scan_code']);
-
-        $productQuery = Product::query()->where('sku', $scanCode);
-
-        if (Schema::hasColumn('products', 'barcode')) {
-            $productQuery->orWhere('barcode', $scanCode);
-        }
-
-        $product = $productQuery->first();
-
-        if (! $product) {
+        if ($newQuantity > $product->stock) {
             return back()->withErrors([
-                'scan_code' => 'Produk tidak ditemukan',
+                'quantity' => 'Stok produk tidak mencukupi.',
             ]);
         }
 
-        return $this->addProductToCart($product, 1, $validated['customer_id'] ?? null);
+        $cart[$product->id] = [
+            'quantity' => $newQuantity,
+            'price' => $resolvedPrice,
+        ];
+        session(['cart' => $cart]);
+
+        return back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
     }
 
     public function updateCart(Request $request, Product $product)
@@ -194,22 +188,23 @@ class PosController extends Controller
         $total = $taxSummary['grand_total'];
         $paidAmount = $validated['paid_amount'];
 
+        // Ensure customer_id is either a valid integer or null
         $customerId = null;
-
-        if (! empty($validated['customer_id'])) {
+        
+        if (!empty($validated['customer_id'])) {
             $customerId = (int) $validated['customer_id'];
-        } elseif (! empty($validated['new_customer_name'])) {
+        } elseif (!empty($validated['new_customer_name'])) {
             $duplicateCustomer = null;
 
-            if (! empty($validated['new_customer_email']) || ! empty($validated['new_customer_phone'])) {
+            if (!empty($validated['new_customer_email']) || !empty($validated['new_customer_phone'])) {
                 $duplicateCustomer = Customer::query()
                     ->where(function ($query) use ($validated): void {
-                        if (! empty($validated['new_customer_email'])) {
+                        if (!empty($validated['new_customer_email'])) {
                             $query->where('email', $validated['new_customer_email']);
                         }
 
-                        if (! empty($validated['new_customer_phone'])) {
-                            if (! empty($validated['new_customer_email'])) {
+                        if (!empty($validated['new_customer_phone'])) {
+                            if (!empty($validated['new_customer_email'])) {
                                 $query->orWhere('phone', $validated['new_customer_phone']);
                             } else {
                                 $query->where('phone', $validated['new_customer_phone']);
@@ -222,7 +217,7 @@ class PosController extends Controller
             if ($duplicateCustomer) {
                 return back()
                     ->withInput()
-                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database dengan atas nama '.$duplicateCustomer->name.' nomer telp '.($duplicateCustomer->phone ?? '-'));
+                    ->with('duplicate_customer_alert', 'data pelanggan ini sudah ada di database dengan atas nama ' . $duplicateCustomer->name . ' nomer telp ' . ($duplicateCustomer->phone ?? '-'));
             }
 
             $customer = Customer::create([
@@ -309,7 +304,7 @@ class PosController extends Controller
                         'type' => 'expense',
                         'category' => 'PPN Keluaran',
                         'nominal' => $taxAmount,
-                        'note' => 'PPN POS - '.$transaction->invoice_number,
+                        'note' => 'PPN POS - ' . $transaction->invoice_number,
                         'recorded_at' => $transaction->created_at->toDateString(),
                         'impact_cash' => false,
                         'source' => 'pos',
@@ -380,6 +375,7 @@ class PosController extends Controller
         return redirect()->route('pos.receipt', $transaction)->with('success', 'Transaksi berhasil disimpan.');
     }
 
+
     public function settleDebt(Request $request, Transaction $transaction): RedirectResponse
     {
         $validated = $request->validate([
@@ -421,7 +417,7 @@ class PosController extends Controller
                 'type' => 'income',
                 'category' => 'Penjualan',
                 'nominal' => $amount,
-                'note' => 'Pelunasan Hutang POS - '.$transaction->invoice_number,
+                'note' => 'Pelunasan Hutang POS - ' . $transaction->invoice_number,
                 'recorded_at' => now()->toDateString(),
                 'impact_cash' => true,
                 'source' => 'pos',
@@ -435,7 +431,7 @@ class PosController extends Controller
                 'type' => 'income',
                 'category' => 'Hutang',
                 'nominal' => -$amount,
-                'note' => 'Pengurang Piutang POS - '.$transaction->invoice_number,
+                'note' => 'Pengurang Piutang POS - ' . $transaction->invoice_number,
                 'recorded_at' => now()->toDateString(),
                 'impact_cash' => false,
                 'source' => 'pos',
@@ -462,7 +458,7 @@ class PosController extends Controller
 
         $remainingAfter = (float) ($result['remaining_after'] ?? 0);
         $message = $remainingAfter >= 0.01
-            ? 'Pembayaran hutang berhasil dicatat. Sisa hutang: Rp '.number_format($remainingAfter, 0, ',', '.')
+            ? 'Pembayaran hutang berhasil dicatat. Sisa hutang: Rp ' . number_format($remainingAfter, 0, ',', '.')
             : 'Hutang transaksi berhasil dilunasi.';
 
         return back()->with('success', $message);
@@ -483,7 +479,7 @@ class PosController extends Controller
         $itemsTable = $transaction->items->map(function ($item) {
             $name = strtoupper((string) ($item->product?->name ?? 'Item'));
 
-            return '<tr><td>'.e((string) $item->quantity).'</td><td>'.e($name).'</td><td style="text-align:right;">'.e(number_format((float) $item->total, 0, ',', '.')).'</td></tr>';
+            return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
         })->implode('');
 
         $customTemplate = $this->resolveCustomTemplate(
@@ -518,7 +514,7 @@ class PosController extends Controller
         ]);
 
         return view('documents.print-template', [
-            'title' => 'Invoice '.$transaction->invoice_number,
+            'title' => 'Invoice ' . $transaction->invoice_number,
             'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
@@ -527,18 +523,18 @@ class PosController extends Controller
     public function getProductPrices(Request $request)
     {
         $customerId = $request->integer('customer_id');
-
-        if (! $customerId) {
+        
+        if (!$customerId) {
             return response()->json(['prices' => []]);
         }
 
         $customer = Customer::find($customerId);
-        if (! $customer) {
+        if (!$customer) {
             return response()->json(['prices' => []]);
         }
 
         $priceTier = $this->resolvePriceTierForCustomer($customer);
-
+        
         $products = Product::all();
         $prices = [];
 
@@ -566,7 +562,7 @@ class PosController extends Controller
 
         if ($customerId) {
             $customer = Customer::find($customerId);
-            if (! $customer) {
+            if (!$customer) {
                 return response()->json(['error' => 'Customer not found'], 404);
             }
 
@@ -687,6 +683,7 @@ class PosController extends Controller
         return back()->with('success', 'Transaksi berhasil dihapus.');
     }
 
+
     protected function defaultTaxRate(): float
     {
         return max(0, min(100, (float) (Setting::getNumericValue(Setting::POS_DEFAULT_PPN_RATE) ?? 0)));
@@ -694,7 +691,7 @@ class PosController extends Controller
 
     protected function resolvePriceTierForCustomer(?Customer $customer): string
     {
-        if (! $customer) {
+        if (!$customer) {
             return self::PRICE_TIER_REGULAR;
         }
 
@@ -781,7 +778,7 @@ class PosController extends Controller
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'INV');
         $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
 
-        return $prefix.'-'.$date.'-'.str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
+        return $prefix . '-' . $date . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
     }
 
     protected function createProductWarranty(Transaction $transaction, Product $product, int $quantity): void
@@ -796,7 +793,7 @@ class PosController extends Controller
             'customer_id' => $transaction->customer_id,
             'start_date' => now()->toDateString(),
             'end_date' => now()->addDays($product->warranty_days)->toDateString(),
-            'description' => 'Garansi produk '.$product->name.' (Qty: '.$quantity.')',
+            'description' => 'Garansi produk ' . $product->name . ' (Qty: ' . $quantity . ')',
             'status' => Warranty::STATUS_ACTIVE,
         ]);
     }
@@ -810,32 +807,5 @@ class PosController extends Controller
             'hours' => Setting::getValue(Setting::STORE_HOURS),
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
-    }
-
-    private function addProductToCart(Product $product, int $quantity, ?int $customerId = null): RedirectResponse
-    {
-        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($customerId));
-        $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
-
-        $cart = session('cart', []);
-        $existingItem = $cart[$product->id] ?? null;
-        $currentQuantity = is_array($existingItem)
-            ? (int) ($existingItem['quantity'] ?? 0)
-            : (int) $existingItem;
-        $newQuantity = $currentQuantity + $quantity;
-
-        if ($newQuantity > $product->stock) {
-            return back()->withErrors([
-                'quantity' => 'Stok produk tidak mencukupi.',
-            ]);
-        }
-
-        $cart[$product->id] = [
-            'quantity' => $newQuantity,
-            'price' => $resolvedPrice,
-        ];
-        session(['cart' => $cart]);
-
-        return back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
     }
 }
