@@ -379,9 +379,9 @@
                 paidAmountInput.value = grandTotal.toFixed(2);
             };
 
-            discountInput?.addEventListener('input', updatePaidAmount);
-            taxRateInput?.addEventListener('input', updatePaidAmount);
-            paymentMethodSelect?.addEventListener('change', updatePaidAmount);
+            discountInput?.addEventListener('input', () => updatePaidAmount());
+            taxRateInput?.addEventListener('input', () => updatePaidAmount());
+            paymentMethodSelect?.addEventListener('change', () => updatePaidAmount());
             updatePaidAmount();
 
             const customerSearchInput = checkoutForm.querySelector('#customer_search');
