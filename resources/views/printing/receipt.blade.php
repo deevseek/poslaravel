@@ -45,6 +45,12 @@
 .print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.layout-table td, table.layout-table th,
+.print-container, .print-container * {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+}
 table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-word; }
 .text-center { text-align: center; }
 .text-right { text-align: right; }
@@ -105,7 +111,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     <div class="format-content standard-view">
         <table class="layout-table">
             <tr>
-                <td width="65%">
+                <td width="62%">
                     <div style="display: flex; align-items: flex-start;">
                         @if($store['logo'])
                             <div style="flex-shrink: 0; margin-right: 15px;">
@@ -121,9 +127,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         </div>
                     </div>
                 </td>
-                <td width="35%" class="text-right">
+                <td width="38%" class="text-right">
                     <div style="font-size: 14pt; margin-bottom: 2px;">TANDA TERIMA PESANAN</div>
-                    <table style="width: 100%; font-size: 9pt;">
+                    <table style="width: 100%; font-size: 8.5pt;">
                         <tr><td class="text-right">No:</td><td class="text-right">{{ $order->code ?? $order->order_number }}</td></tr>
                         <tr><td class="text-right">Tgl:</td><td class="text-right">{{ $orderDate->format('d/m/Y') }}</td></tr>
                     </table>
@@ -135,7 +141,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
-                <td width="55%" style="border-right: 2pt dashed #000; padding-right: 10px;">
+                <td width="52%" style="border-right: 2pt dashed #000; padding-right: 10px;">
                     <div style="font-size: 10pt; margin-bottom: 3px;">[ DATA PESANAN PERCETAKAN ]</div>
                     <table style="width: 100%; font-size: 10pt;">
                         <tr><td width="90px">Pelanggan</td><td>: {{ strtoupper(data_get($order, 'customer.name', 'UMUM')) }}</td></tr>
@@ -146,11 +152,11 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <tr><td>Sisa Bayar</td><td>: Rp {{ number_format($order->remaining_amount ?? 0, 0, ',', '.') }}</td></tr>
                     </table>
                 </td>
-                <td width="45%" style="padding-left: 10px;">
+                <td width="48%" style="padding-left: 10px;">
                     <div style="font-size: 10pt; margin-bottom: 4px;">Ringkasan Item:</div>
                     @foreach($items as $index => $item)
                         @php($specText = $itemSpecs($item))
-                        <div style="font-size: 8.5pt; margin-bottom: 4px;">
+                        <div style="font-size: 8pt; margin-bottom: 4px;">
                             {{ $index + 1 }}. {{ strtoupper($item->order_name ?: data_get($item, 'product.name', 'ITEM')) }} ({{ $formatQty($item->qty) }})
                             @if($specText) <div>↳ {{ strtoupper($specText) }}</div> @endif
                         </div>
