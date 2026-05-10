@@ -449,6 +449,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::controller(PosController::class)->group(function () {
         Route::get('pos', 'index')->name('pos.index')->middleware(['feature:pos', 'can:pos.access']);
         Route::post('pos/cart', 'addToCart')->name('pos.cart.add')->middleware(['feature:pos', 'can:pos.create']);
+        Route::post('pos/cart/scan', 'addByBarcodeOrSku')->name('pos.cart.scan')->middleware(['feature:pos', 'can:pos.create']);
         Route::patch('pos/cart/{product}', 'updateCart')->name('pos.cart.update')->middleware(['feature:pos', 'can:pos.create']);
         Route::delete('pos/cart/{product}', 'removeFromCart')->name('pos.cart.remove')->middleware(['feature:pos', 'can:pos.create']);
         Route::post('pos/checkout', 'checkout')->name('pos.checkout')->middleware(['feature:pos', 'can:pos.create']);
