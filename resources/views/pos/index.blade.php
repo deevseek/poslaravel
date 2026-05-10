@@ -30,6 +30,14 @@
 
     <div class="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-3">
         <div class="space-y-4 lg:col-span-2 lg:space-y-6">
+            <form method="POST" action="{{ route('pos.cart.scan') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="barcode-scan-form">
+                @csrf
+                <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id') }}" />
+                <div class="relative flex-1">
+                    <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="barcode-scan-input" autocomplete="off" />
+                </div>
+            </form>
+
             <form method="GET" action="{{ route('pos.index') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="product-search-form">
                 <div class="relative flex-1">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="product-search-input" autocomplete="off" />
@@ -384,7 +392,9 @@
             paymentMethodSelect?.addEventListener('change', () => updatePaidAmount());
             updatePaidAmount();
 
-            const customerSearchInput = checkoutForm.querySelector('#customer_search');
+            const scanCustomerInput = document.querySelector('#scan-customer-id');
+
+const customerSearchInput = checkoutForm.querySelector('#customer_search');
             const customerSelect = checkoutForm.querySelector('#customer_id');
             const newCustomerNameInput = checkoutForm.querySelector('#new_customer_name');
             const newCustomerPhoneInput = checkoutForm.querySelector('#new_customer_phone');
@@ -453,6 +463,10 @@
                 const posCartUrl = '{{ url('pos/cart') }}';
 
                 const updateAddFormCustomerId = (customerId) => {
+                    if (scanCustomerInput) {
+                        scanCustomerInput.value = customerId || '';
+                    }
+
                     document.querySelectorAll('.pos-customer-id-input').forEach((input) => {
                         input.value = customerId || '';
                     });
