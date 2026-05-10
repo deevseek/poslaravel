@@ -30,6 +30,15 @@
 
     <div class="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-3">
         <div class="space-y-4 lg:col-span-2 lg:space-y-6">
+            <form method="POST" action="{{ route('pos.cart.scan') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="product-scan-form">
+                @csrf
+                <div class="relative flex-1">
+                    <input type="text" name="scan_code" value="{{ old('scan_code') }}" placeholder="Scan barcode / ketik SKU lalu Enter" class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="product-scan-input" autocomplete="off" />
+                    <input type="hidden" name="customer_id" id="scan-customer-id" value="" />
+                </div>
+                <button type="submit" class="rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700">Tambah</button>
+            </form>
+
             <form method="GET" action="{{ route('pos.index') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="product-search-form">
                 <div class="relative flex-1">
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="product-search-input" autocomplete="off" />
@@ -313,6 +322,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const productSearchForm = document.querySelector('#product-search-form');
             const productSearchInput = document.querySelector('#product-search-input');
+            const scanCustomerInput = document.querySelector('#scan-customer-id');
 
             if (productSearchForm && productSearchInput) {
                 let searchTimeout;
@@ -441,6 +451,10 @@
                     document.querySelectorAll('.pos-customer-id-input').forEach((input) => {
                         input.value = customerId || '';
                     });
+
+                    if (scanCustomerInput) {
+                        scanCustomerInput.value = customerId || '';
+                    }
                 };
 
                 const updateCartUi = (data) => {
