@@ -18,6 +18,7 @@ use App\Support\DocumentTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class PosController extends Controller
@@ -98,6 +99,58 @@ class PosController extends Controller
             ? (int) ($existingItem['quantity'] ?? 0)
             : (int) $existingItem;
         $newQuantity = $currentQuantity + $validated['quantity'];
+
+        if ($newQuantity > $product->stock) {
+            return back()->withErrors([
+                'quantity' => 'Stok produk tidak mencukupi.',
+            ]);
+        }
+
+        $cart[$product->id] = [
+            'quantity' => $newQuantity,
+            'price' => $resolvedPrice,
+        ];
+        session(['cart' => $cart]);
+
+        return back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
+    }
+
+    public function addByBarcodeOrSku(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:255'],
+            'customer_id' => 'nullable|exists:customers,id',
+        ]);
+
+        $code = trim($validated['code']);
+
+        $product = Product::query()
+            ->where(function ($query) use ($code): void {
+                if (Schema::hasColumn('products', 'barcode')) {
+                    $query->where('barcode', $code)->orWhere('sku', $code);
+
+                    return;
+                }
+
+                $query->where('sku', $code);
+            })
+            ->first();
+
+        if (! $product) {
+            return back()->withErrors([
+                'scan' => 'Produk tidak ditemukan',
+            ]);
+        }
+
+        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($validated['customer_id'] ?? null));
+        $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
+
+        $cart = session('cart', []);
+        $existingItem = $cart[$product->id] ?? null;
+        $currentQuantity = is_array($existingItem)
+            ? (int) ($existingItem['quantity'] ?? 0)
+            : (int) $existingItem;
+        $newQuantity = $currentQuantity + 1;
 
         if ($newQuantity > $product->stock) {
             return back()->withErrors([
