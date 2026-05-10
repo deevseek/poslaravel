@@ -146,8 +146,8 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $product->sku ?: 'PROD-' . $product->id;
-        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=' . urlencode($barcodeValue);
+        $barcodeValue = $this->generateEan8FromProduct($product);
+        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=ean8&scale=2&includetext&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
         return view('products.show', compact('product', 'barcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));
@@ -537,5 +537,26 @@ class ProductController extends Controller
                 'note' => "Import CSV: {$product->name} ({$sign}{$quantity} unit)",
             ]);
         });
+    }
+
+    private function generateEan8FromProduct(Product $product): string
+    {
+        $skuDigits = preg_replace('/\D+/', '', (string) ($product->sku ?? ''));
+        $baseSevenDigits = str_pad(substr($skuDigits ?: (string) $product->id, 0, 7), 7, '0', STR_PAD_LEFT);
+
+        return $baseSevenDigits . $this->calculateEan8CheckDigit($baseSevenDigits);
+    }
+
+    private function calculateEan8CheckDigit(string $sevenDigits): int
+    {
+        $digits = str_split($sevenDigits);
+        $sum = 0;
+
+        foreach ($digits as $index => $digit) {
+            $weight = $index % 2 === 0 ? 3 : 1;
+            $sum += ((int) $digit) * $weight;
+        }
+
+        return (10 - ($sum % 10)) % 10;
     }
 }
