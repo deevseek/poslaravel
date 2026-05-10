@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -241,7 +241,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     <div class="rounded-2xl border border-white/10 bg-[#131B2E]/80 p-6">
                         <h3 class="text-base font-semibold text-white">Highlight Dealer</h3>
                         <div class="mt-4 space-y-3 max-h-[340px] overflow-y-auto pr-2">
-                            @forelse ($subscribedTenants->take(12) as $tenant)
+                            @forelse ($subscribedTenants->take(15) as $tenant)
                                 <div class="rounded-xl border border-white/10 bg-white/5 p-3">
                                     <p class="text-sm font-semibold text-white">{{ $tenant->name }}</p>
                                     <p class="mt-1 text-xs text-slate-400">{{ $tenant->registration?->address }}</p>
@@ -255,9 +255,16 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             </div>
         </section>
 
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', async () => {
+                const mapContainer = document.getElementById('dealer-map');
+                if (!mapContainer || typeof window.L === 'undefined') {
+                    if (mapContainer) {
+                        mapContainer.innerHTML = '<div class="flex h-full items-center justify-center text-sm text-slate-400">Peta gagal dimuat. Silakan refresh halaman.</div>';
+                    }
+                    return;
+                }
                 const dealers = @json($subscribedTenants->map(fn ($tenant) => [
                     'name' => $tenant->name,
                     'address' => $tenant->registration?->address,
@@ -268,9 +275,24 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     scrollWheelZoom: false,
                 }).setView([-2.5, 118], 4);
 
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                const primaryTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '&copy; OpenStreetMap contributors',
-                }).addTo(map);
+                    maxZoom: 19,
+                });
+                const fallbackTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+                    maxZoom: 19,
+                });
+
+                primaryTile.on('tileerror', () => {
+                    if (!map.hasLayer(fallbackTile)) {
+                        map.removeLayer(primaryTile);
+                        fallbackTile.addTo(map);
+                    }
+                });
+
+                primaryTile.addTo(map);
+                setTimeout(() => map.invalidateSize(), 100);
 
                 const cache = new Map();
                 const cityFallback = {
@@ -294,34 +316,57 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     jayapura: [-2.5916, 140.669],
                 };
 
-                const geocode = async (address) => {
-                    if (!address) return null;
-                    if (cache.has(address)) return cache.get(address);
+                const provinceFallback = {
+                    aceh: [5.55, 95.317],
+                    sumatera utara: [3.5952, 98.6722],
+                    sumatera barat: [-0.9471, 100.4172],
+                    riau: [0.5071, 101.4478],
+                    jambi: [-1.6101, 103.6131],
+                    sumatera selatan: [-2.9761, 104.7754],
+                    lampung: [-5.4292, 105.261],
+                    banten: [-6.12, 106.15],
+                    jakarta: [-6.2088, 106.8456],
+                    jawa barat: [-6.9039, 107.6186],
+                    jawa tengah: [-6.9667, 110.4167],
+                    diy: [-7.7956, 110.3695],
+                    yogyakarta: [-7.7956, 110.3695],
+                    jawa timur: [-7.2575, 112.7521],
+                    bali: [-8.6705, 115.2126],
+                    nusa tenggara barat: [-8.5833, 116.1167],
+                    nusa tenggara timur: [-10.1772, 123.607],
+                    kalimantan barat: [-0.0263, 109.3425],
+                    kalimantan tengah: [-2.21, 113.92],
+                    kalimantan selatan: [-3.3186, 114.5944],
+                    kalimantan timur: [-0.5022, 117.1537],
+                    sulawesi selatan: [-5.1477, 119.4327],
+                    sulawesi utara: [1.4748, 124.8421],
+                    papua: [-2.5916, 140.669],
+                };
 
-                    const query = `${address}, Indonesia`;
-
-                    try {
-                        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&addressdetails=1&q=${encodeURIComponent(query)}`;
-                        const response = await fetch(url, {
-                            headers: {
-                                'Accept-Language': 'id',
-                                'Referer': window.location.origin,
-                            },
-                        });
-
-                        if (response.ok) {
-                            const data = await response.json();
-                            const item = data?.[0] ?? null;
-                            if (item) {
-                                cache.set(address, item);
-                                return item;
-                            }
-                        }
-                    } catch (_) {
-                        // fallback below
+                const hashAddressToCoordinate = (address) => {
+                    const normalized = (address || 'indonesia').toLowerCase();
+                    let hash = 0;
+                    for (let i = 0; i < normalized.length; i += 1) {
+                        hash = ((hash << 5) - hash) + normalized.charCodeAt(i);
+                        hash |= 0;
                     }
 
+                    const seedA = Math.abs(hash % 10000) / 10000;
+                    const seedB = Math.abs((hash * 31) % 10000) / 10000;
+
+                    // Indonesia approx bounds: lat -10.8 .. 5.8, lon 95 .. 141
+                    const lat = -10.8 + (16.6 * seedA);
+                    const lon = 95 + (46 * seedB);
+
+                    return { lat, lon, isFallback: true, isApproximate: true };
+                };
+
+                const geocode = async (address) => {
+                    if (!address) return hashAddressToCoordinate('indonesia');
+                    if (cache.has(address)) return cache.get(address);
+
                     const normalized = address.toLowerCase();
+
                     for (const [city, coord] of Object.entries(cityFallback)) {
                         if (normalized.includes(city)) {
                             const fallback = { lat: coord[0], lon: coord[1], isFallback: true };
@@ -330,7 +375,17 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         }
                     }
 
-                    return null;
+                    for (const [province, coord] of Object.entries(provinceFallback)) {
+                        if (normalized.includes(province)) {
+                            const fallback = { lat: coord[0], lon: coord[1], isFallback: true };
+                            cache.set(address, fallback);
+                            return fallback;
+                        }
+                    }
+
+                    const approximate = hashAddressToCoordinate(address);
+                    cache.set(address, approximate);
+                    return approximate;
                 };
 
                 const bounds = [];
@@ -351,10 +406,11 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                         weight: 2,
                     }).addTo(map);
 
-                    const sourceNote = result.isFallback ? '<br><small>Lokasi estimasi kota</small>' : '';
+                    const sourceNote = result.isApproximate
+                        ? '<br><small>Lokasi estimasi area Indonesia</small>'
+                        : (result.isFallback ? '<br><small>Lokasi estimasi kota/provinsi</small>' : '');
                     marker.bindPopup(`<strong>${dealer.name}</strong><br>${dealer.address ?? '-'}${sourceNote}`);
                     bounds.push([lat, lon]);
-                    await new Promise(resolve => setTimeout(resolve, 300));
                 }
 
                 if (bounds.length > 0) {
