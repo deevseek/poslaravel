@@ -112,11 +112,6 @@ class PosController extends Controller
 
         $product = $productQuery->first();
 
-        if (! $product && preg_match('/^\d{8}$/', $scanCode)) {
-            $product = Product::query()->get()->first(function (Product $candidate) use ($scanCode) {
-                return $this->generateEan8FromProduct($candidate) === $scanCode;
-            });
-        }
 
         if (! $product) {
             return back()->withErrors([
