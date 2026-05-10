@@ -874,7 +874,7 @@ class PrintingModuleController extends Controller
         });
 
         $redirectRoute = auth()->user()?->can('print.order.view')
-            ? redirect()->route('printing.orders.receipt', ['order' => $order, 'auto_print' => 1])
+            ? redirect()->route('printing.orders.receipt', ['order' => $order])
             : redirect()->route('printing.orders.create');
 
         return $redirectRoute->with('success', 'Pesanan percetakan berhasil dibuat.');

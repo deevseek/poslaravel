@@ -243,11 +243,6 @@ function switchFormat(format) {
 document.addEventListener('DOMContentLoaded', () => {
     const savedFormat = localStorage.getItem('printing_order_receipt_format') || 'standard';
     switchFormat(savedFormat);
-
-    const shouldAutoPrint = {{ request()->boolean('auto_print') ? 'true' : 'false' }};
-    if (shouldAutoPrint) {
-        setTimeout(() => window.print(), 500);
-    }
 });
 </script>
 
