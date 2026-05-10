@@ -339,16 +339,31 @@
             const taxBasePreview = checkoutForm.querySelector('#tax_base_preview');
             const taxAmountPreview = checkoutForm.querySelector('#tax_amount_preview');
             const grandTotalPreview = checkoutForm.querySelector('#grand_total_preview');
-            let subtotal = Number(checkoutForm.dataset.subtotal || 0);
+            const parseNumber = (value) => {
+                if (typeof value === 'number') {
+                    return Number.isFinite(value) ? value : 0;
+                }
+
+                const normalized = String(value ?? '')
+                    .replace(/\s+/g, '')
+                    .replace(',', '.')
+                    .replace(/[^0-9.-]/g, '');
+                const parsed = Number(normalized);
+
+                return Number.isFinite(parsed) ? parsed : 0;
+            };
+
+            let subtotal = parseNumber(checkoutForm.dataset.subtotal || 0);
 
             const formatCurrency = (value) => `Rp ${new Intl.NumberFormat('id-ID').format(Math.round(value || 0))}`;
 
             const updatePaidAmount = (currentSubtotal = subtotal) => {
                 if (!discountInput || !paidAmountInput) return;
-                const discountValue = Number(discountInput.value || 0);
-                const normalizedDiscount = Math.min(Math.max(discountValue, 0), currentSubtotal);
-                const taxRate = Math.min(Math.max(Number(taxRateInput?.value || 0), 0), 100);
-                const taxBase = Math.max(currentSubtotal - normalizedDiscount, 0);
+                const safeSubtotal = Math.max(parseNumber(currentSubtotal), 0);
+                const discountValue = parseNumber(discountInput.value || 0);
+                const normalizedDiscount = Math.min(Math.max(discountValue, 0), safeSubtotal);
+                const taxRate = Math.min(Math.max(parseNumber(taxRateInput?.value || 0), 0), 100);
+                const taxBase = Math.max(safeSubtotal - normalizedDiscount, 0);
                 const taxAmount = Math.max(taxBase * (taxRate / 100), 0);
                 const grandTotal = taxBase + taxAmount;
 
@@ -364,9 +379,9 @@
                 paidAmountInput.value = grandTotal.toFixed(2);
             };
 
-            discountInput?.addEventListener('input', updatePaidAmount);
-            taxRateInput?.addEventListener('input', updatePaidAmount);
-            paymentMethodSelect?.addEventListener('change', updatePaidAmount);
+            discountInput?.addEventListener('input', () => updatePaidAmount());
+            taxRateInput?.addEventListener('input', () => updatePaidAmount());
+            paymentMethodSelect?.addEventListener('change', () => updatePaidAmount());
             updatePaidAmount();
 
             const customerSearchInput = checkoutForm.querySelector('#customer_search');
@@ -489,7 +504,7 @@
 
                     cartCount.textContent = `${data.cartItems.length} Item`;
                     subtotalElement.textContent = `Rp ${formatCurrency(data.subtotal)}`;
-                    subtotal = Number(data.subtotal || 0);
+                    subtotal = parseNumber(data.subtotal || 0);
                     checkoutForm.dataset.subtotal = subtotal;
                     updatePaidAmount(subtotal);
                 };
