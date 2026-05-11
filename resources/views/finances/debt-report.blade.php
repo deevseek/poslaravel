@@ -74,6 +74,7 @@
                             <th class="px-4 py-3 text-right">Nominal</th>
                             <th class="px-4 py-3">Kontak</th>
                             <th class="px-4 py-3">Lama Berhutang</th>
+                            <th class="px-4 py-3 text-center">Penagihan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -91,6 +92,30 @@
                                 <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) $entry->nominal, 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $entry->party_phone ?: '-' }}</td>
                                 <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)?->locale('id')->diffForHumans(now(), true) }} yang lalu</td>
+                                <td class="px-4 py-3 text-center">
+                                    @php
+                                        $cleanPhone = preg_replace('/\D+/', '', (string) ($entry->party_phone ?? ''));
+                                        if (str_starts_with($cleanPhone, '0')) {
+                                            $cleanPhone = '62'.substr($cleanPhone, 1);
+                                        } elseif ($cleanPhone !== '' && !str_starts_with($cleanPhone, '62')) {
+                                            $cleanPhone = '62'.$cleanPhone;
+                                        }
+
+                                        $canCollectDebt = $module !== 'Hutang Piutang Pembelian'
+                                            && $entry->debt_direction === 'in'
+                                            && $cleanPhone !== '';
+
+                                        $collectionMessage = rawurlencode('Halo '.($entry->party_name ?: 'Bapak/Ibu').', kami mengingatkan tagihan dengan nomor referensi '.$referenceNumber.' sebesar Rp '.number_format((float) $entry->nominal, 0, ',', '.').'. Mohon konfirmasi pembayarannya. Terima kasih.');
+                                    @endphp
+
+                                    @if ($canCollectDebt)
+                                        <a href="https://wa.me/{{ $cleanPhone }}?text={{ $collectionMessage }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100">
+                                            Tagih
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-gray-400">-</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
