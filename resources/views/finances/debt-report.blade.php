@@ -22,36 +22,74 @@
             </div>
         </div>
 
-        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <table class="min-w-full divide-y divide-gray-200 text-sm">
-                <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    <tr>
-                        <th class="px-4 py-3">Tanggal</th>
-                        <th class="px-4 py-3">Arah</th>
-                        <th class="px-4 py-3">Catatan</th>
-                        <th class="px-4 py-3 text-right">Nominal</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @forelse ($entries as $entry)
+        @php
+            $groupedEntries = $entries->getCollection()->groupBy('module_label');
+            $moduleOrder = [
+                'Hutang Piutang Service',
+                'Hutang Piutang',
+                'Hutang Piutang Pembelian',
+                'Hutang Piutang POS',
+                'Hutang Piutang Percetakan',
+            ];
+        @endphp
+
+        @foreach ($moduleOrder as $module)
+            @continue(!isset($groupedEntries[$module]))
+            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div class="border-b border-gray-100 bg-gray-50 px-4 py-3">
+                    <h2 class="text-sm font-semibold text-gray-800">{{ $module }}</h2>
+                </div>
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                         <tr>
-                            <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)->format('d/m/Y H:i') }}</td>
-                            <td class="px-4 py-3">
-                                <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $entry->debt_direction === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
-                                    {{ $entry->debt_direction === 'in' ? 'Piutang' : 'Hutang' }}
-                                </span>
-                            </td>
-                            <td class="px-4 py-3 text-gray-600">{{ $entry->note ?: '-' }}</td>
-                            <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) $entry->nominal, 0, ',', '.') }}</td>
+                            <th class="px-4 py-3">Tanggal</th>
+                            <th class="px-4 py-3">Arah</th>
+                            <th class="px-4 py-3">Nama</th>
+                            <th class="px-4 py-3 text-right">Nominal Hutang</th>
+                            <th class="px-4 py-3">Nomor WA</th>
+                            <th class="px-4 py-3">Aksi</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="px-4 py-8 text-center text-gray-500">Tidak ada data hutang/piutang pada periode ini.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($groupedEntries[$module] as $entry)
+                            @php
+                                $phoneRaw = (string) ($entry->party_phone ?? '');
+                                $phoneDigits = preg_replace('/\D+/', '', $phoneRaw);
+                                if (str_starts_with($phoneDigits, '0')) {
+                                    $phoneDigits = '62' . substr($phoneDigits, 1);
+                                }
+                                $waMessage = rawurlencode('Halo ' . ($entry->party_name ?: 'Bapak/Ibu') . ', kami ingin mengingatkan terkait ' . strtolower($entry->debt_direction === 'in' ? 'piutang' : 'hutang') . ' sebesar Rp ' . number_format((float) $entry->nominal, 0, ',', '.') . '.');
+                                $waLink = $phoneDigits ? 'https://wa.me/' . $phoneDigits . '?text=' . $waMessage : null;
+                            @endphp
+                            <tr>
+                                <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)->format('d/m/Y H:i') }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $entry->debt_direction === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
+                                        {{ $entry->debt_direction === 'in' ? 'Piutang' : 'Hutang' }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-gray-700">{{ $entry->party_name ?: '-' }}</td>
+                                <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) $entry->nominal, 0, ',', '.') }}</td>
+                                <td class="px-4 py-3 text-gray-600">{{ $entry->party_phone ?: '-' }}</td>
+                                <td class="px-4 py-3">
+                                    @if ($waLink)
+                                        <a href="{{ $waLink }}" target="_blank" rel="noopener" class="inline-flex items-center rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">
+                                            Tagih via WA
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-gray-400">WA tidak tersedia</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endforeach
+
+        @if ($entries->count() === 0)
+            <div class="rounded-2xl border border-gray-200 bg-white px-4 py-8 text-center text-gray-500">Tidak ada data hutang/piutang pada periode ini.</div>
+        @endif
 
         {{ $entries->links() }}
     </div>
