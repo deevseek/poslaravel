@@ -6,6 +6,10 @@ use App\Models\CashSession;
 use App\Models\CashAccount;
 use App\Models\Finance;
 use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\PrintOrder;
+use App\Models\Service;
+use App\Models\Transaction;
 use App\Models\Setting;
 use App\Services\FinancialReportService;
 use Carbon\Carbon;
@@ -45,6 +49,52 @@ class FinanceController extends Controller
             ->whereBetween('recorded_at', [$start, $end])
             ->orderByDesc('recorded_at')
             ->paginate(20);
+
+        $entries->getCollection()->transform(function (Finance $entry) {
+            $referenceType = class_basename((string) $entry->reference_type);
+            $name = '-';
+            $phone = null;
+            $module = 'Hutang Piutang';
+
+            if ($referenceType === 'Service') {
+                $service = Service::with('customer')->find($entry->reference_id);
+                $name = $service?->customer?->name ?? '-';
+                $phone = $service?->customer?->phone;
+                $module = 'Hutang Piutang Service';
+            } elseif ($referenceType === 'Transaction') {
+                $transaction = Transaction::with('customer')->find($entry->reference_id);
+                $name = $transaction?->customer?->name ?? '-';
+                $phone = $transaction?->customer?->phone;
+                $module = 'Hutang Piutang POS';
+            } elseif ($referenceType === 'Purchase') {
+                $purchase = Purchase::with('supplier')->find($entry->reference_id);
+                $name = $purchase?->supplier?->name ?? '-';
+                $phone = $purchase?->supplier?->phone;
+                $module = 'Hutang Piutang Pembelian';
+            } elseif ($referenceType === 'PrintOrder') {
+                $order = PrintOrder::with('customer')->find($entry->reference_id);
+                $name = $order?->customer?->name ?? '-';
+                $phone = $order?->customer?->phone;
+                $module = 'Hutang Piutang Percetakan';
+            }
+
+            if ($module === 'Hutang Piutang') {
+                $source = strtolower((string) $entry->source);
+                if ($source === 'service') {
+                    $module = 'Hutang Piutang Service';
+                } elseif ($source === 'pos') {
+                    $module = 'Hutang Piutang POS';
+                } elseif ($source === 'printing') {
+                    $module = 'Hutang Piutang Percetakan';
+                }
+            }
+
+            $entry->module_label = $module;
+            $entry->party_name = $name;
+            $entry->party_phone = $phone;
+
+            return $entry;
+        });
 
         $customerDebt = (float) Finance::query()
             ->where('category', 'Hutang')
