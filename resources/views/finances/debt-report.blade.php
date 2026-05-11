@@ -46,8 +46,9 @@
                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                         <tr>
                             <th class="px-4 py-3">Tanggal</th>
-                            <th class="px-4 py-3">Arah</th>
+                            <th class="px-4 py-3">Jenis Transaksi</th>
                             <th class="px-4 py-3">Nama</th>
+                            <th class="px-4 py-3">Nomor Invoice</th>
                             <th class="px-4 py-3 text-right">Nominal</th>
                             <th class="px-4 py-3">Nomor WhatsApp</th>
                             <th class="px-4 py-3">Aksi</th>
@@ -62,6 +63,7 @@
                                     $phoneDigits = '62' . substr($phoneDigits, 1);
                                 }
                                 $debtType = strtolower($entry->debt_direction === 'in' ? 'piutang' : 'utang');
+                                $transactionTypeLabel = $entry->debt_direction === 'in' ? 'Piutang Pelanggan' : 'Utang Pemasok';
                                 $debtSubject = $entry->debt_subject ?? 'transaksi';
                                 $referenceNumber = $entry->reference_number ?? '-';
                                 $nominal = number_format((float) $entry->nominal, 0, ',', '.');
@@ -78,10 +80,11 @@
                                 <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)->format('d/m/Y H:i') }}</td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $entry->debt_direction === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
-                                        {{ $entry->debt_direction === 'in' ? 'Piutang' : 'Utang' }}
+                                        {{ $transactionTypeLabel }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-gray-700">{{ $entry->party_name ?: '-' }}</td>
+                                <td class="px-4 py-3 text-gray-700">{{ $referenceNumber }}</td>
                                 <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) $entry->nominal, 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $entry->party_phone ?: '-' }}</td>
                                 <td class="px-4 py-3">
