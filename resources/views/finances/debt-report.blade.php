@@ -5,18 +5,30 @@
                 <h1 class="text-2xl font-semibold text-gray-900">{{ ($settledOnly ?? false) ? 'Laporan Utang Piutang Lunas' : 'Laporan Utang Piutang' }}</h1>
                 <p class="text-sm text-gray-600">{{ ($settledOnly ?? false) ? 'Daftar utang/piutang yang sudah dilunasi, dikelompokkan per unit.' : 'Ringkasan posisi utang pemasok dan piutang pelanggan per periode.' }}</p>
             </div>
-            <form method="GET" class="flex flex-wrap items-center gap-2">
-                <select name="period" class="rounded-lg border-gray-300 text-sm">
-                    <option value="day" @selected(($filters['period'] ?? 'month') === 'day')>Hari</option>
-                    <option value="week" @selected(($filters['period'] ?? 'month') === 'week')>Minggu</option>
-                    <option value="month" @selected(($filters['period'] ?? 'month') === 'month')>Bulan</option>
-                    <option value="year" @selected(($filters['period'] ?? 'month') === 'year')>Tahun</option>
-                </select>
-                <input type="date" name="day" value="{{ $filters['day'] ?? now()->toDateString() }}" class="rounded-lg border-gray-300 text-sm">
-                <input type="week" name="week" value="{{ $filters['week'] ?? now()->format('Y-\WW') }}" class="rounded-lg border-gray-300 text-sm">
-                <input type="month" name="month" value="{{ $month }}" class="rounded-lg border-gray-300 text-sm">
-                <input type="number" name="year" min="2000" max="2100" value="{{ $filters['year'] ?? now()->format('Y') }}" class="w-24 rounded-lg border-gray-300 text-sm">
-                <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Filter</button>
+            <form method="GET" class="w-full rounded-2xl border border-gray-200 bg-white p-3 shadow-sm md:w-auto md:min-w-[44rem]">
+                <div class="grid gap-3 md:grid-cols-[10rem,minmax(0,1fr),auto] md:items-end">
+                    <div>
+                        <label for="period" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Periode</label>
+                        <select id="period" name="period" data-period-selector class="w-full rounded-lg border-gray-300 text-sm">
+                            <option value="day" @selected(($filters['period'] ?? 'month') === 'day')>Harian</option>
+                            <option value="week" @selected(($filters['period'] ?? 'month') === 'week')>Mingguan</option>
+                            <option value="month" @selected(($filters['period'] ?? 'month') === 'month')>Bulanan</option>
+                            <option value="year" @selected(($filters['period'] ?? 'month') === 'year')>Tahunan</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Tanggal Filter</label>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-period-inputs>
+                            <input type="date" name="day" data-period-input="day" value="{{ $filters['day'] ?? now()->toDateString() }}" class="w-full rounded-lg border-gray-300 text-sm">
+                            <input type="week" name="week" data-period-input="week" value="{{ $filters['week'] ?? now()->format('Y-\WW') }}" class="w-full rounded-lg border-gray-300 text-sm">
+                            <input type="month" name="month" data-period-input="month" value="{{ $month }}" class="w-full rounded-lg border-gray-300 text-sm">
+                            <input type="number" name="year" data-period-input="year" min="2000" max="2100" value="{{ $filters['year'] ?? now()->format('Y') }}" class="w-full rounded-lg border-gray-300 text-sm" placeholder="Contoh: 2026">
+                        </div>
+                    </div>
+
+                    <button class="h-10 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700">Terapkan</button>
+                </div>
             </form>
         </div>
 
@@ -143,6 +155,23 @@
         {{ $entries->links() }}
     </div>
     <script>
+        
+        const periodSelector = document.querySelector('[data-period-selector]');
+        const periodInputs = document.querySelectorAll('[data-period-input]');
+
+        const syncPeriodInput = () => {
+            const activePeriod = periodSelector?.value || 'month';
+
+            periodInputs.forEach((input) => {
+                const isActive = input.dataset.periodInput === activePeriod;
+                input.classList.toggle('hidden', !isActive);
+                input.toggleAttribute('disabled', !isActive);
+            });
+        };
+
+        periodSelector?.addEventListener('change', syncPeriodInput);
+        syncPeriodInput();
+
         document.querySelectorAll('[data-module-table]').forEach((table) => {
             const moduleKey = table.dataset.moduleTable;
             const searchInput = document.querySelector(`[data-search-table="${moduleKey}"]`);
