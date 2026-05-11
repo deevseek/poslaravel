@@ -61,7 +61,15 @@
                                 if (str_starts_with($phoneDigits, '0')) {
                                     $phoneDigits = '62' . substr($phoneDigits, 1);
                                 }
-                                $waMessage = rawurlencode('Halo ' . ($entry->party_name ?: 'Bapak/Ibu') . ', kami ingin mengingatkan terkait ' . strtolower($entry->debt_direction === 'in' ? 'piutang' : 'hutang') . ' sebesar Rp ' . number_format((float) $entry->nominal, 0, ',', '.') . '.');
+                                $debtType = strtolower($entry->debt_direction === 'in' ? 'piutang' : 'hutang');
+                                $debtSubject = $entry->debt_subject ?? 'transaksi';
+                                $referenceNumber = $entry->reference_number ?? '-';
+                                $nominal = number_format((float) $entry->nominal, 0, ',', '.');
+                                $waMessage = rawurlencode(
+                                    'Halo ' . ($entry->party_name ?: 'Bapak/Ibu') . ", kami ingin mengingatkan terkait {$debtType} untuk {$debtSubject}.\n" .
+                                    'Nomor invoice/ref: ' . $referenceNumber . "\n" .
+                                    'Nominal: Rp ' . $nominal . '.'
+                                );
                                 $waLink = $phoneDigits ? 'https://wa.me/' . $phoneDigits . '?text=' . $waMessage : null;
                             @endphp
                             <tr>
