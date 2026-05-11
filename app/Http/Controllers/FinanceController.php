@@ -58,20 +58,35 @@ class FinanceController extends Controller
             $selectedModule = 'all';
         }
 
-        $entries = Finance::query()
+        $entriesQuery = Finance::query()
             ->where('category', 'Hutang')
-            ->whereBetween('recorded_at', [$start, $end])
-            ->when($settledOnly, function ($query) {
-                $query->where(function ($builder) {
-                    $builder->where('note', 'like', 'Pelunasan%')
-                        ->orWhere('note', 'like', 'pelunasan%');
-                });
-            }, function ($query) {
-                $query->where(function ($builder) {
-                    $builder->where('note', 'not like', 'Pelunasan%')
-                        ->where('note', 'not like', 'pelunasan%');
-                });
-            })
+            ->whereBetween('recorded_at', [$start, $end]);
+
+        if ($settledOnly) {
+            $entriesQuery->where(function ($builder) {
+                $builder->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%'])
+                    ->orWhere('nominal', '<', 0);
+            });
+        } else {
+            $openDebtKeys = Finance::query()
+                ->where('category', 'Hutang')
+                ->whereBetween('recorded_at', [$start, $end])
+                ->groupBy('reference_type', 'reference_id', 'debt_direction')
+                ->havingRaw('SUM(nominal) > 0')
+                ->selectRaw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, '')) as debt_key")
+                ->pluck('debt_key')
+                ->all();
+
+            if (count($openDebtKeys) === 0) {
+                $entriesQuery->whereRaw('1 = 0');
+            } else {
+                $entriesQuery
+                    ->where('nominal', '>', 0)
+                    ->whereIn(DB::raw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, ''))"), $openDebtKeys);
+            }
+        }
+
+        $entries = (clone $entriesQuery)
             ->orderByDesc('recorded_at')
             ->paginate(20)
             ->withQueryString();
@@ -151,16 +166,12 @@ class FinanceController extends Controller
             return $collection->where('module_label', $moduleMap[$selectedModule])->values();
         }));
 
-        $customerDebt = (float) Finance::query()
-            ->where('category', 'Hutang')
+        $customerDebt = (float) (clone $entriesQuery)
             ->where('debt_direction', 'in')
-            ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
-        $supplierDebt = (float) Finance::query()
-            ->where('category', 'Hutang')
+        $supplierDebt = (float) (clone $entriesQuery)
             ->where('debt_direction', 'out')
-            ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
         return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap', 'filters', 'settledOnly'));
