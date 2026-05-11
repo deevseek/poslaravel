@@ -69,27 +69,37 @@ class FinanceController extends Controller
             $name = '-';
             $phone = null;
             $module = 'Hutang Piutang';
+            $debtSubject = 'transaksi';
+            $referenceNumber = '-';
 
             if (in_array($referenceType, ['service', 'app\\models\\service'], true)) {
                 $service = Service::with('customer')->find($entry->reference_id);
                 $name = $service?->customer?->name ?? '-';
                 $phone = $service?->customer?->phone;
                 $module = 'Hutang Piutang Service';
+                $debtSubject = 'servis';
+                $referenceNumber = $service?->service_number ?? $service?->invoice_number ?? '-';
             } elseif (in_array($referenceType, ['pos', 'transaction', 'app\\models\\transaction'], true)) {
                 $transaction = Transaction::with('customer')->find($entry->reference_id);
                 $name = $transaction?->customer?->name ?? '-';
                 $phone = $transaction?->customer?->phone;
                 $module = 'Hutang Piutang POS';
+                $debtSubject = 'belanja POS';
+                $referenceNumber = $transaction?->invoice_number ?? '-';
             } elseif (in_array($referenceType, ['purchase', 'app\\models\\purchase'], true)) {
                 $purchase = Purchase::with('supplier')->find($entry->reference_id);
                 $name = $purchase?->supplier?->name ?? '-';
                 $phone = $purchase?->supplier?->phone;
                 $module = 'Hutang Piutang Pembelian';
+                $debtSubject = 'pembelian';
+                $referenceNumber = $purchase?->invoice_number ?? '-';
             } elseif (in_array($referenceType, ['print_order', 'printorder', 'app\\models\\printorder'], true)) {
                 $order = PrintOrder::with('customer')->find($entry->reference_id);
                 $name = $order?->customer?->name ?? '-';
                 $phone = $order?->customer?->phone;
                 $module = 'Hutang Piutang Percetakan';
+                $debtSubject = 'order percetakan';
+                $referenceNumber = $order?->code ?? '-';
             }
 
             if ($module === 'Hutang Piutang') {
@@ -106,6 +116,8 @@ class FinanceController extends Controller
             $entry->module_label = $module;
             $entry->party_name = $name;
             $entry->party_phone = $phone;
+            $entry->debt_subject = $debtSubject;
+            $entry->reference_number = $referenceNumber;
 
             return $entry;
         });
