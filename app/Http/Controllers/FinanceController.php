@@ -44,34 +44,48 @@ class FinanceController extends Controller
 
         $end = (clone $start)->endOfMonth();
 
+        $selectedModule = (string) $request->input('module', 'all');
+        $moduleMap = [
+            'service' => 'Hutang Piutang Service',
+            'general' => 'Hutang Piutang',
+            'purchase' => 'Hutang Piutang Pembelian',
+            'pos' => 'Hutang Piutang POS',
+            'printing' => 'Hutang Piutang Percetakan',
+        ];
+
+        if (! array_key_exists($selectedModule, $moduleMap) && $selectedModule !== 'all') {
+            $selectedModule = 'all';
+        }
+
         $entries = Finance::query()
             ->where('category', 'Hutang')
             ->whereBetween('recorded_at', [$start, $end])
             ->orderByDesc('recorded_at')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
         $entries->getCollection()->transform(function (Finance $entry) {
-            $referenceType = class_basename((string) $entry->reference_type);
+            $referenceType = strtolower(trim((string) $entry->reference_type));
             $name = '-';
             $phone = null;
             $module = 'Hutang Piutang';
 
-            if ($referenceType === 'Service') {
+            if (in_array($referenceType, ['service', 'app\\models\\service'], true)) {
                 $service = Service::with('customer')->find($entry->reference_id);
                 $name = $service?->customer?->name ?? '-';
                 $phone = $service?->customer?->phone;
                 $module = 'Hutang Piutang Service';
-            } elseif ($referenceType === 'Transaction') {
+            } elseif (in_array($referenceType, ['pos', 'transaction', 'app\\models\\transaction'], true)) {
                 $transaction = Transaction::with('customer')->find($entry->reference_id);
                 $name = $transaction?->customer?->name ?? '-';
                 $phone = $transaction?->customer?->phone;
                 $module = 'Hutang Piutang POS';
-            } elseif ($referenceType === 'Purchase') {
+            } elseif (in_array($referenceType, ['purchase', 'app\\models\\purchase'], true)) {
                 $purchase = Purchase::with('supplier')->find($entry->reference_id);
                 $name = $purchase?->supplier?->name ?? '-';
                 $phone = $purchase?->supplier?->phone;
                 $module = 'Hutang Piutang Pembelian';
-            } elseif ($referenceType === 'PrintOrder') {
+            } elseif (in_array($referenceType, ['print_order', 'printorder', 'app\\models\\printorder'], true)) {
                 $order = PrintOrder::with('customer')->find($entry->reference_id);
                 $name = $order?->customer?->name ?? '-';
                 $phone = $order?->customer?->phone;
@@ -96,6 +110,10 @@ class FinanceController extends Controller
             return $entry;
         });
 
+        $entries->setCollection($entries->getCollection()->when($selectedModule !== 'all', function ($collection) use ($moduleMap, $selectedModule) {
+            return $collection->where('module_label', $moduleMap[$selectedModule])->values();
+        }));
+
         $customerDebt = (float) Finance::query()
             ->where('category', 'Hutang')
             ->where('debt_direction', 'in')
@@ -108,7 +126,7 @@ class FinanceController extends Controller
             ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
-        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt'));
+        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap'));
     }
 
     public function index(Request $request): View
