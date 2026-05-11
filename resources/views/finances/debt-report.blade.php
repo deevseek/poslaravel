@@ -27,21 +27,27 @@
 
 
 
+        @php
+            $reportRoute = ($settledOnly ?? false) ? 'finances.debt-report.settled' : 'finances.debt-report';
+            $customerTotalLabel = ($settledOnly ?? false) ? 'Total Pelunasan Piutang Pelanggan' : 'Total Piutang Pelanggan';
+            $supplierTotalLabel = ($settledOnly ?? false) ? 'Total Pelunasan Utang Pemasok' : 'Total Utang Pemasok';
+        @endphp
+
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('finances.debt-report', array_merge($filters, ['module' => 'all'])) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === 'all' ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Semua Unit</a>
+            <a href="{{ route($reportRoute, array_merge($filters, ['module' => 'all'])) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === 'all' ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Semua Unit</a>
             @foreach ($moduleMap as $moduleKey => $moduleLabel)
-                <a href="{{ route('finances.debt-report', array_merge($filters, ['module' => $moduleKey])) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === $moduleKey ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">{{ $moduleLabel }}</a>
+                <a href="{{ route($reportRoute, array_merge($filters, ['module' => $moduleKey])) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === $moduleKey ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">{{ $moduleLabel }}</a>
             @endforeach
         </div>
 
         <div class="grid gap-4 md:grid-cols-2">
             <div class="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Total Piutang Pelanggan</p>
-                <p class="mt-2 text-2xl font-bold text-emerald-900">Rp {{ number_format($customerDebt, 0, ',', '.') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">{{ $customerTotalLabel }}</p>
+                <p class="mt-2 text-2xl font-bold text-emerald-900">Rp {{ number_format((float) (($settledOnly ?? false) ? abs($customerDebt) : $customerDebt), 0, ',', '.') }}</p>
             </div>
             <div class="rounded-2xl border border-rose-100 bg-rose-50 p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-rose-700">Total Utang Pemasok</p>
-                <p class="mt-2 text-2xl font-bold text-rose-900">Rp {{ number_format($supplierDebt, 0, ',', '.') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-rose-700">{{ $supplierTotalLabel }}</p>
+                <p class="mt-2 text-2xl font-bold text-rose-900">Rp {{ number_format((float) (($settledOnly ?? false) ? abs($supplierDebt) : $supplierDebt), 0, ',', '.') }}</p>
             </div>
         </div>
 
@@ -94,7 +100,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-gray-700">{{ $entry->party_name ?: '-' }}</td>
                                 <td class="px-4 py-3 text-gray-700">{{ $referenceNumber }}</td>
-                                <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) $entry->nominal, 0, ',', '.') }}</td>
+                                <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) (($settledOnly ?? false) ? abs((float) $entry->nominal) : (float) $entry->nominal), 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $entry->party_phone ?: '-' }}</td>
                                 <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)?->locale('id')->diffForHumans(now(), true) }} yang lalu</td>
                                 <td class="px-4 py-3 text-center">
@@ -110,7 +116,7 @@
                                             && $entry->debt_direction === 'in'
                                             && $cleanPhone !== '';
 
-                                        $collectionMessage = rawurlencode('Halo '.($entry->party_name ?: 'Bapak/Ibu').', kami mengingatkan tagihan dengan nomor referensi '.$referenceNumber.' sebesar Rp '.number_format((float) $entry->nominal, 0, ',', '.').'. Mohon konfirmasi pembayarannya. Terima kasih.');
+                                        $collectionMessage = rawurlencode('Halo '.($entry->party_name ?: 'Bapak/Ibu').', kami mengingatkan tagihan dengan nomor referensi '.$referenceNumber.' sebesar Rp '.number_format((float) (($settledOnly ?? false) ? abs((float) $entry->nominal) : (float) $entry->nominal), 0, ',', '.').'. Mohon konfirmasi pembayarannya. Terima kasih.');
                                     @endphp
 
                                     @if ($canCollectDebt)
