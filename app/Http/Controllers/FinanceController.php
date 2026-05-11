@@ -60,16 +60,31 @@ class FinanceController extends Controller
 
         $entriesQuery = Finance::query()
             ->where('category', 'Hutang')
-            ->whereBetween('recorded_at', [$start, $end])
-            ->when($settledOnly, function ($query) {
-                $query->where(function ($builder) {
-                    $builder->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%'])
-                        ->orWhere('nominal', '<', 0);
-                });
-            }, function ($query) {
-                $query->where('nominal', '>', 0)
-                    ->whereRaw('LOWER(COALESCE(note, "")) not like ?', ['%pelunasan%']);
+            ->whereBetween('recorded_at', [$start, $end]);
+
+        if ($settledOnly) {
+            $entriesQuery->where(function ($builder) {
+                $builder->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%'])
+                    ->orWhere('nominal', '<', 0);
             });
+        } else {
+            $openDebtKeys = Finance::query()
+                ->where('category', 'Hutang')
+                ->whereBetween('recorded_at', [$start, $end])
+                ->groupBy('reference_type', 'reference_id', 'debt_direction')
+                ->havingRaw('SUM(nominal) > 0')
+                ->selectRaw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, '')) as debt_key")
+                ->pluck('debt_key')
+                ->all();
+
+            if (count($openDebtKeys) === 0) {
+                $entriesQuery->whereRaw('1 = 0');
+            } else {
+                $entriesQuery
+                    ->where('nominal', '>', 0)
+                    ->whereIn(DB::raw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, ''))"), $openDebtKeys);
+            }
+        }
 
         $entries = (clone $entriesQuery)
             ->orderByDesc('recorded_at')
