@@ -58,20 +58,20 @@ class FinanceController extends Controller
             $selectedModule = 'all';
         }
 
-        $entries = Finance::query()
+        $entriesQuery = Finance::query()
             ->where('category', 'Hutang')
             ->whereBetween('recorded_at', [$start, $end])
             ->when($settledOnly, function ($query) {
                 $query->where(function ($builder) {
-                    $builder->where('note', 'like', 'Pelunasan%')
-                        ->orWhere('note', 'like', 'pelunasan%');
+                    $builder->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%'])
+                        ->orWhere('nominal', '<', 0);
                 });
             }, function ($query) {
-                $query->where(function ($builder) {
-                    $builder->where('note', 'not like', 'Pelunasan%')
-                        ->where('note', 'not like', 'pelunasan%');
-                });
-            })
+                $query->where('nominal', '>', 0)
+                    ->whereRaw('LOWER(COALESCE(note, "")) not like ?', ['%pelunasan%']);
+            });
+
+        $entries = (clone $entriesQuery)
             ->orderByDesc('recorded_at')
             ->paginate(20)
             ->withQueryString();
@@ -151,16 +151,12 @@ class FinanceController extends Controller
             return $collection->where('module_label', $moduleMap[$selectedModule])->values();
         }));
 
-        $customerDebt = (float) Finance::query()
-            ->where('category', 'Hutang')
+        $customerDebt = (float) (clone $entriesQuery)
             ->where('debt_direction', 'in')
-            ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
-        $supplierDebt = (float) Finance::query()
-            ->where('category', 'Hutang')
+        $supplierDebt = (float) (clone $entriesQuery)
             ->where('debt_direction', 'out')
-            ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
         return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap', 'filters', 'settledOnly'));
