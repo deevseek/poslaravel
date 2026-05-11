@@ -27,6 +27,40 @@ class FinanceController extends Controller
     private const HPP_CATEGORIES = ['HPP', 'HPP Garansi'];
     private const NON_OPERATIONAL_EXPENSE_CATEGORIES = ['PPN Keluaran'];
 
+    public function debtReport(Request $request): View
+    {
+        $month = $request->input('month', now()->format('Y-m'));
+
+        try {
+            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+        } catch (\Exception $e) {
+            $start = now()->startOfMonth();
+            $month = $start->format('Y-m');
+        }
+
+        $end = (clone $start)->endOfMonth();
+
+        $entries = Finance::query()
+            ->where('category', 'Hutang')
+            ->whereBetween('recorded_at', [$start, $end])
+            ->orderByDesc('recorded_at')
+            ->paginate(20);
+
+        $customerDebt = (float) Finance::query()
+            ->where('category', 'Hutang')
+            ->where('debt_direction', 'in')
+            ->whereBetween('recorded_at', [$start, $end])
+            ->sum('nominal');
+
+        $supplierDebt = (float) Finance::query()
+            ->where('category', 'Hutang')
+            ->where('debt_direction', 'out')
+            ->whereBetween('recorded_at', [$start, $end])
+            ->sum('nominal');
+
+        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt'));
+    }
+
     public function index(Request $request): View
     {
         $month = $request->input('month', now()->format('Y-m'));
