@@ -12,6 +12,7 @@ use App\Models\Service;
 use App\Models\Transaction;
 use App\Models\Setting;
 use App\Services\FinancialReportService;
+use App\Support\SubscriptionFeatureService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,12 +48,7 @@ class FinanceController extends Controller
         $month = $filters['month'];
 
         $selectedModule = (string) $request->input('module', 'all');
-        $moduleMap = [
-            'service' => 'Hutang Piutang Service',
-            'purchase' => 'Hutang Piutang Pembelian',
-            'pos' => 'Hutang Piutang POS',
-            'printing' => 'Hutang Piutang Percetakan',
-        ];
+        $moduleMap = $this->debtReportModuleMap();
 
         if (! array_key_exists($selectedModule, $moduleMap) && $selectedModule !== 'all') {
             $selectedModule = 'all';
@@ -162,9 +158,13 @@ class FinanceController extends Controller
             return $entry;
         });
 
-        $entries->setCollection($entries->getCollection()->when($selectedModule !== 'all', function ($collection) use ($moduleMap, $selectedModule) {
-            return $collection->where('module_label', $moduleMap[$selectedModule])->values();
-        }));
+        $allowedModules = array_values($moduleMap);
+        $entries->setCollection($entries->getCollection()
+            ->whereIn('module_label', $allowedModules)
+            ->when($selectedModule !== 'all', function ($collection) use ($moduleMap, $selectedModule) {
+                return $collection->where('module_label', $moduleMap[$selectedModule]);
+            })
+            ->values());
 
         $customerDebt = (float) (clone $entriesQuery)
             ->where('debt_direction', 'in')
@@ -232,7 +232,7 @@ class FinanceController extends Controller
         [$start, $end, $filters] = $this->resolveDebtReportPeriod($request);
         $month = $filters['month'];
         $selectedModule = (string) $request->input('module', 'all');
-        $moduleMap = ['service' => 'Hutang Piutang Service', 'purchase' => 'Hutang Piutang Pembelian', 'pos' => 'Hutang Piutang POS', 'printing' => 'Hutang Piutang Percetakan'];
+        $moduleMap = $this->debtReportModuleMap();
 
         $entries = Finance::query()->where('category', 'Hutang')->whereBetween('recorded_at', [$start, $end])->orderByDesc('recorded_at')->get();
         $entries->transform(function (Finance $entry) {
@@ -245,10 +245,34 @@ class FinanceController extends Controller
             $entry->module_label = $module; $entry->party_name = $name; $entry->party_phone = $phone; $entry->debt_subject = $debtSubject; $entry->reference_number = $referenceNumber;
             return $entry;
         });
+        $entries = $entries->whereIn('module_label', array_values($moduleMap))->values();
+
         if (array_key_exists($selectedModule, $moduleMap)) {
             $entries = $entries->where('module_label', $moduleMap[$selectedModule])->values();
         }
         return [$entries, $month, $selectedModule, $moduleMap];
+    }
+
+
+    private function debtReportModuleMap(): array
+    {
+        /** @var SubscriptionFeatureService $featureService */
+        $featureService = app(SubscriptionFeatureService::class);
+
+        $moduleMap = [
+            'purchase' => 'Hutang Piutang Pembelian',
+            'pos' => 'Hutang Piutang POS',
+        ];
+
+        if ($featureService->hasFeature('service')) {
+            $moduleMap = ['service' => 'Hutang Piutang Service'] + $moduleMap;
+        }
+
+        if ($featureService->hasFeature('printing')) {
+            $moduleMap['printing'] = 'Hutang Piutang Percetakan';
+        }
+
+        return $moduleMap;
     }
 
     private function resolveDebtReportPeriod(Request $request): array
