@@ -63,9 +63,22 @@ class FinanceController extends Controller
             ->whereBetween('recorded_at', [$start, $end]);
 
         if ($settledOnly) {
-            $entriesQuery->where(function ($builder) {
+            $settledDebtKeys = Finance::query()
+                ->where('category', 'Hutang')
+                ->whereBetween('recorded_at', [$start, $end])
+                ->groupBy('reference_type', 'reference_id', 'debt_direction')
+                ->havingRaw('SUM(nominal) <= 0')
+                ->selectRaw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, '')) as debt_key")
+                ->pluck('debt_key')
+                ->all();
+
+            $entriesQuery->where(function ($builder) use ($settledDebtKeys) {
                 $builder->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%'])
                     ->orWhere('nominal', '<', 0);
+
+                if (count($settledDebtKeys) > 0) {
+                    $builder->orWhereIn(DB::raw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, ''))"), $settledDebtKeys);
+                }
             });
         } else {
             $openDebtKeys = Finance::query()
