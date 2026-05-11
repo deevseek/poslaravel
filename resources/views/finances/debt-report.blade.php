@@ -40,9 +40,22 @@
             @continue(!isset($groupedEntries[$module]))
             <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                 <div class="border-b border-gray-100 bg-gray-50 px-4 py-3">
-                    <h2 class="text-sm font-semibold text-gray-800">{{ $module }}</h2>
+                    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <h2 class="text-sm font-semibold text-gray-800">{{ $module }}</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @php $moduleKey = array_search($module, $moduleMap, true); @endphp
+                            <input type="text" placeholder="Cari nama/invoice..." data-search-table="{{ $moduleKey }}" class="rounded-lg border-gray-300 text-xs">
+                            <select data-filter-type="{{ $moduleKey }}" class="rounded-lg border-gray-300 text-xs">
+                                <option value="">Semua Jenis</option>
+                                <option value="in">Piutang Pelanggan</option>
+                                <option value="out">Utang Pemasok</option>
+                            </select>
+                            <a href="{{ route('finances.debt-report.export.csv', ['month' => $month, 'module' => $moduleKey]) }}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download CSV</a>
+                            <a href="{{ route('finances.debt-report.export.xlsx', ['month' => $month, 'module' => $moduleKey]) }}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download XLSX</a>
+                        </div>
+                    </div>
                 </div>
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <table class="min-w-full divide-y divide-gray-200 text-sm" data-module-table="{{ $moduleKey }}">
                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                         <tr>
                             <th class="px-4 py-3">Tanggal</th>
@@ -50,33 +63,14 @@
                             <th class="px-4 py-3">Nama</th>
                             <th class="px-4 py-3">Nomor Invoice</th>
                             <th class="px-4 py-3 text-right">Nominal</th>
-                            <th class="px-4 py-3">Nomor WhatsApp</th>
-                            <th class="px-4 py-3">Aksi</th>
+                            <th class="px-4 py-3">Kontak</th>
+                            <th class="px-4 py-3">Lama Berhutang</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach ($groupedEntries[$module] as $entry)
-                            @php
-                                $phoneRaw = (string) ($entry->party_phone ?? '');
-                                $phoneDigits = preg_replace('/\D+/', '', $phoneRaw);
-                                if (str_starts_with($phoneDigits, '0')) {
-                                    $phoneDigits = '62' . substr($phoneDigits, 1);
-                                }
-                                $debtType = strtolower($entry->debt_direction === 'in' ? 'piutang' : 'utang');
-                                $transactionTypeLabel = $entry->debt_direction === 'in' ? 'Piutang Pelanggan' : 'Utang Pemasok';
-                                $debtSubject = $entry->debt_subject ?? 'transaksi';
-                                $referenceNumber = $entry->reference_number ?? '-';
-                                $nominal = number_format((float) $entry->nominal, 0, ',', '.');
-                                $waMessage = rawurlencode(
-                                    'Yth. ' . ($entry->party_name ?: 'Bapak/Ibu') . ",\n" .
-                                    'Berikut kami sampaikan pengingat terkait ' . $debtType . ' untuk ' . $debtSubject . ".\n" .
-                                    'Nomor referensi: ' . $referenceNumber . "\n" .
-                                    'Nominal: Rp ' . $nominal . ".\n\n" .
-                                    'Terima kasih atas perhatian Anda.'
-                                );
-                                $waLink = $phoneDigits ? 'https://wa.me/' . $phoneDigits . '?text=' . $waMessage : null;
-                            @endphp
-                            <tr>
+                            @php $referenceNumber = $entry->reference_number ?? '-'; $transactionTypeLabel = $entry->debt_direction === 'in' ? 'Piutang Pelanggan' : 'Utang Pemasok'; @endphp
+                            <tr data-row-type="{{ $entry->debt_direction }}" data-row-search="{{ strtolower(($entry->party_name ?? '').' '.$referenceNumber) }}">
                                 <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)->format('d/m/Y H:i') }}</td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $entry->debt_direction === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
@@ -87,15 +81,7 @@
                                 <td class="px-4 py-3 text-gray-700">{{ $referenceNumber }}</td>
                                 <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) $entry->nominal, 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $entry->party_phone ?: '-' }}</td>
-                                <td class="px-4 py-3">
-                                    @if ($waLink)
-                                        <a href="{{ $waLink }}" target="_blank" rel="noopener" class="inline-flex items-center rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700">
-                                            Kirim Pengingat WA
-                                        </a>
-                                    @else
-                                        <span class="text-xs text-gray-400">Nomor WhatsApp tidak tersedia</span>
-                                    @endif
-                                </td>
+                                <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)?->diffForHumans(now(), true) }} lalu</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -109,4 +95,23 @@
 
         {{ $entries->links() }}
     </div>
+    <script>
+        document.querySelectorAll('[data-module-table]').forEach((table) => {
+            const moduleKey = table.dataset.moduleTable;
+            const searchInput = document.querySelector(`[data-search-table="${moduleKey}"]`);
+            const typeFilter = document.querySelector(`[data-filter-type="${moduleKey}"]`);
+            const rows = Array.from(table.querySelectorAll('tbody tr'));
+            const applyFilter = () => {
+                const query = (searchInput?.value || '').toLowerCase().trim();
+                const type = typeFilter?.value || '';
+                rows.forEach((row) => {
+                    const hitSearch = !query || row.dataset.rowSearch.includes(query);
+                    const hitType = !type || row.dataset.rowType === type;
+                    row.style.display = hitSearch && hitType ? '' : 'none';
+                });
+            };
+            searchInput?.addEventListener('input', applyFilter);
+            typeFilter?.addEventListener('change', applyFilter);
+        });
+    </script>
 </x-app-layout>

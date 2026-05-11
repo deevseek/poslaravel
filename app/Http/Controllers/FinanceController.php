@@ -141,6 +141,86 @@ class FinanceController extends Controller
         return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap'));
     }
 
+    public function exportDebtReportCsv(Request $request)
+    {
+        [$entries, $month, $selectedModule, $moduleMap] = $this->buildDebtReportEntries($request);
+        $filename = 'laporan-hutang-piutang-'.str_replace('-', '', $month).'-'.$selectedModule.'.csv';
+
+        $callback = function () use ($entries) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Tanggal', 'Unit', 'Jenis', 'Nama', 'No. Referensi', 'Nominal', 'Lama Berhutang']);
+            foreach ($entries as $entry) {
+                fputcsv($handle, [
+                    optional($entry->recorded_at)->format('d/m/Y H:i'),
+                    $entry->module_label,
+                    $entry->debt_direction === 'in' ? 'Piutang Pelanggan' : 'Utang Pemasok',
+                    $entry->party_name ?: '-',
+                    $entry->reference_number ?: '-',
+                    (float) $entry->nominal,
+                    $entry->recorded_at ? $entry->recorded_at->diffForHumans(now(), true).' lalu' : '-',
+                ]);
+            }
+            fclose($handle);
+        };
+
+        return response()->streamDownload($callback, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    public function exportDebtReportXlsx(Request $request)
+    {
+        [$entries, $month, $selectedModule] = $this->buildDebtReportEntries($request);
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray(['Tanggal', 'Unit', 'Jenis', 'Nama', 'No. Referensi', 'Nominal', 'Lama Berhutang'], null, 'A1');
+        $row = 2;
+        foreach ($entries as $entry) {
+            $sheet->fromArray([
+                optional($entry->recorded_at)->format('d/m/Y H:i'),
+                $entry->module_label,
+                $entry->debt_direction === 'in' ? 'Piutang Pelanggan' : 'Utang Pemasok',
+                $entry->party_name ?: '-',
+                $entry->reference_number ?: '-',
+                (float) $entry->nominal,
+                $entry->recorded_at ? $entry->recorded_at->diffForHumans(now(), true).' lalu' : '-',
+            ], null, 'A'.$row++);
+        }
+        $writer = new Xlsx($spreadsheet);
+        $filename = 'laporan-hutang-piutang-'.str_replace('-', '', $month).'-'.$selectedModule.'.xlsx';
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    private function buildDebtReportEntries(Request $request): array
+    {
+        $month = $request->input('month', now()->format('Y-m'));
+        try {
+            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+        } catch (\Exception $e) {
+            $start = now()->startOfMonth();
+            $month = $start->format('Y-m');
+        }
+        $end = (clone $start)->endOfMonth();
+        $selectedModule = (string) $request->input('module', 'all');
+        $moduleMap = ['service' => 'Hutang Piutang Service', 'general' => 'Hutang Piutang', 'purchase' => 'Hutang Piutang Pembelian', 'pos' => 'Hutang Piutang POS', 'printing' => 'Hutang Piutang Percetakan'];
+
+        $entries = Finance::query()->where('category', 'Hutang')->whereBetween('recorded_at', [$start, $end])->orderByDesc('recorded_at')->get();
+        $entries->transform(function (Finance $entry) {
+            $referenceType = strtolower(trim((string) $entry->reference_type));
+            $name = '-'; $phone = null; $module = 'Hutang Piutang'; $debtSubject = 'transaksi'; $referenceNumber = '-';
+            if (in_array($referenceType, ['service', 'app\\models\\service'], true)) { $service = Service::with('customer')->find($entry->reference_id); $name = $service?->customer?->name ?? '-'; $phone = $service?->customer?->phone; $module = 'Hutang Piutang Service'; $debtSubject = 'servis'; $referenceNumber = $service?->service_number ?? $service?->invoice_number ?? '-'; }
+            elseif (in_array($referenceType, ['pos', 'transaction', 'app\\models\\transaction'], true)) { $transaction = Transaction::with('customer')->find($entry->reference_id); $name = $transaction?->customer?->name ?? '-'; $phone = $transaction?->customer?->phone; $module = 'Hutang Piutang POS'; $debtSubject = 'belanja POS'; $referenceNumber = $transaction?->invoice_number ?? '-'; }
+            elseif (in_array($referenceType, ['purchase', 'app\\models\\purchase'], true)) { $purchase = Purchase::with('supplier')->find($entry->reference_id); $name = $purchase?->supplier?->name ?? '-'; $phone = $purchase?->supplier?->phone; $module = 'Hutang Piutang Pembelian'; $debtSubject = 'pembelian'; $referenceNumber = $purchase?->invoice_number ?? '-'; }
+            elseif (in_array($referenceType, ['print_order', 'printorder', 'app\\models\\printorder'], true)) { $order = PrintOrder::with('customer')->find($entry->reference_id); $name = $order?->customer?->name ?? '-'; $phone = $order?->customer?->phone; $module = 'Hutang Piutang Percetakan'; $debtSubject = 'order percetakan'; $referenceNumber = $order?->code ?? '-'; }
+            $entry->module_label = $module; $entry->party_name = $name; $entry->party_phone = $phone; $entry->debt_subject = $debtSubject; $entry->reference_number = $referenceNumber;
+            return $entry;
+        });
+        if (array_key_exists($selectedModule, $moduleMap)) {
+            $entries = $entries->where('module_label', $moduleMap[$selectedModule])->values();
+        }
+        return [$entries, $month, $selectedModule, $moduleMap];
+    }
+
     public function index(Request $request): View
     {
         $month = $request->input('month', now()->format('Y-m'));
