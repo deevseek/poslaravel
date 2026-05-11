@@ -11,6 +11,15 @@
             </form>
         </div>
 
+
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('finances.debt-report', ['month' => $month]) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === 'all' ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Semua Modul</a>
+            @foreach ($moduleMap as $moduleKey => $moduleLabel)
+                <a href="{{ route('finances.debt-report', ['month' => $month, 'module' => $moduleKey]) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === $moduleKey ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">{{ $moduleLabel }}</a>
+            @endforeach
+        </div>
+
         <div class="grid gap-4 md:grid-cols-2">
             <div class="rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Total Piutang Customer</p>
@@ -24,13 +33,7 @@
 
         @php
             $groupedEntries = $entries->getCollection()->groupBy('module_label');
-            $moduleOrder = [
-                'Hutang Piutang Service',
-                'Hutang Piutang',
-                'Hutang Piutang Pembelian',
-                'Hutang Piutang POS',
-                'Hutang Piutang Percetakan',
-            ];
+            $moduleOrder = array_values($moduleMap);
         @endphp
 
         @foreach ($moduleOrder as $module)
