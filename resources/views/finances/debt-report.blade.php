@@ -78,14 +78,14 @@
                 <table class="min-w-full divide-y divide-gray-200 text-sm" data-module-table="{{ $moduleKey }}">
                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                         <tr>
-                            <th class="px-4 py-3">Tanggal</th>
-                            <th class="px-4 py-3">Jenis Transaksi</th>
+                            <th class="px-4 py-3">{{ ($settledOnly ?? false) ? 'Tanggal Pelunasan' : 'Tanggal' }}</th>
+                            <th class="px-4 py-3">{{ ($settledOnly ?? false) ? 'Jenis Pelunasan' : 'Jenis Transaksi' }}</th>
                             <th class="px-4 py-3">Nama</th>
                             <th class="px-4 py-3">Nomor Invoice</th>
-                            <th class="px-4 py-3 text-right">Nominal</th>
+                            <th class="px-4 py-3 text-right">{{ ($settledOnly ?? false) ? 'Nominal Pelunasan' : 'Nominal' }}</th>
                             <th class="px-4 py-3">Kontak</th>
-                            <th class="px-4 py-3">Lama Berhutang</th>
-                            <th class="px-4 py-3 text-center">Penagihan</th>
+                            <th class="px-4 py-3">{{ ($settledOnly ?? false) ? 'Waktu Pelunasan' : 'Lama Berhutang' }}</th>
+                            <th class="px-4 py-3 text-center">{{ ($settledOnly ?? false) ? 'Status' : 'Penagihan' }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -95,7 +95,7 @@
                                 <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)->format('d/m/Y H:i') }}</td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $entry->debt_direction === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
-                                        {{ $transactionTypeLabel }}
+                                        {{ ($settledOnly ?? false) ? 'Pelunasan '.$transactionTypeLabel : $transactionTypeLabel }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-gray-700">{{ $entry->party_name ?: '-' }}</td>
@@ -119,7 +119,9 @@
                                         $collectionMessage = rawurlencode('Halo '.($entry->party_name ?: 'Bapak/Ibu').', kami mengingatkan tagihan dengan nomor referensi '.$referenceNumber.' sebesar Rp '.number_format((float) (($settledOnly ?? false) ? abs((float) $entry->nominal) : (float) $entry->nominal), 0, ',', '.').'. Mohon konfirmasi pembayarannya. Terima kasih.');
                                     @endphp
 
-                                    @if ($canCollectDebt)
+                                    @if (($settledOnly ?? false))
+                                        <span class="text-xs font-semibold text-emerald-700">Lunas</span>
+                                    @elseif ($canCollectDebt)
                                         <a href="https://wa.me/{{ $cleanPhone }}?text={{ $collectionMessage }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100">
                                             Tagih
                                         </a>
