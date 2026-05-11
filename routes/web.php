@@ -204,6 +204,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::controller(FinanceController::class)->group(function () {
         Route::get('finances', 'index')->name('finances.index')->middleware(['feature:finance', 'can:finance.view']);
+        Route::get('finances/laporan-hutang-piutang', 'debtReport')->name('finances.debt-report')->middleware(['feature:debt_receivable_report', 'can:finance.debt_report']);
         Route::post('finances/income', 'storeIncome')->name('finances.income.store')->middleware(['feature:finance', 'can:finance.create_income']);
         Route::post('finances/expense', 'storeExpense')->name('finances.expense.store')->middleware(['feature:finance', 'can:finance.create_expense']);
         Route::post('finances/cash/open', 'openCash')->name('finances.cash.open')->middleware(['feature:finance', 'can:finance.create_income']);
