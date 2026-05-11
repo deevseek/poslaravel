@@ -33,21 +33,12 @@ class FinanceController extends Controller
 
     public function debtReport(Request $request): View
     {
-        $month = $request->input('month', now()->format('Y-m'));
-
-        try {
-            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
-        } catch (\Exception $e) {
-            $start = now()->startOfMonth();
-            $month = $start->format('Y-m');
-        }
-
-        $end = (clone $start)->endOfMonth();
+        [$start, $end, $filters] = $this->resolveDebtReportPeriod($request);
+        $month = $filters['month'];
 
         $selectedModule = (string) $request->input('module', 'all');
         $moduleMap = [
             'service' => 'Hutang Piutang Service',
-            'general' => 'Hutang Piutang',
             'purchase' => 'Hutang Piutang Pembelian',
             'pos' => 'Hutang Piutang POS',
             'printing' => 'Hutang Piutang Percetakan',
@@ -138,7 +129,7 @@ class FinanceController extends Controller
             ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
-        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap'));
+        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap', 'filters'));
     }
 
     public function exportDebtReportCsv(Request $request)
@@ -193,16 +184,10 @@ class FinanceController extends Controller
 
     private function buildDebtReportEntries(Request $request): array
     {
-        $month = $request->input('month', now()->format('Y-m'));
-        try {
-            $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
-        } catch (\Exception $e) {
-            $start = now()->startOfMonth();
-            $month = $start->format('Y-m');
-        }
-        $end = (clone $start)->endOfMonth();
+        [$start, $end, $filters] = $this->resolveDebtReportPeriod($request);
+        $month = $filters['month'];
         $selectedModule = (string) $request->input('module', 'all');
-        $moduleMap = ['service' => 'Hutang Piutang Service', 'general' => 'Hutang Piutang', 'purchase' => 'Hutang Piutang Pembelian', 'pos' => 'Hutang Piutang POS', 'printing' => 'Hutang Piutang Percetakan'];
+        $moduleMap = ['service' => 'Hutang Piutang Service', 'purchase' => 'Hutang Piutang Pembelian', 'pos' => 'Hutang Piutang POS', 'printing' => 'Hutang Piutang Percetakan'];
 
         $entries = Finance::query()->where('category', 'Hutang')->whereBetween('recorded_at', [$start, $end])->orderByDesc('recorded_at')->get();
         $entries->transform(function (Finance $entry) {
@@ -219,6 +204,47 @@ class FinanceController extends Controller
             $entries = $entries->where('module_label', $moduleMap[$selectedModule])->values();
         }
         return [$entries, $month, $selectedModule, $moduleMap];
+    }
+
+    private function resolveDebtReportPeriod(Request $request): array
+    {
+        $period = (string) $request->input('period', 'month');
+        $day = (string) $request->input('day', now()->toDateString());
+        $week = (string) $request->input('week', now()->format('Y-\WW'));
+        $month = (string) $request->input('month', now()->format('Y-m'));
+        $year = (string) $request->input('year', now()->format('Y'));
+
+        if (! in_array($period, ['day', 'week', 'month', 'year'], true)) {
+            $period = 'month';
+        }
+
+        try {
+            if ($period === 'day') {
+                $start = Carbon::createFromFormat('Y-m-d', $day)->startOfDay();
+                $end = (clone $start)->endOfDay();
+            } elseif ($period === 'week') {
+                $start = Carbon::createFromFormat('Y-\WW', $week)->startOfWeek(Carbon::MONDAY)->startOfDay();
+                $end = (clone $start)->endOfWeek(Carbon::SUNDAY)->endOfDay();
+            } elseif ($period === 'year') {
+                $start = Carbon::createFromFormat('Y', $year)->startOfYear()->startOfDay();
+                $end = (clone $start)->endOfYear()->endOfDay();
+            } else {
+                $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->startOfDay();
+                $end = (clone $start)->endOfMonth()->endOfDay();
+            }
+        } catch (\Exception $e) {
+            $period = 'month';
+            $start = now()->startOfMonth()->startOfDay();
+            $end = (clone $start)->endOfMonth()->endOfDay();
+        }
+
+        return [$start, $end, [
+            'period' => $period,
+            'day' => $day,
+            'week' => $week,
+            'month' => $month,
+            'year' => $year,
+        ]];
     }
 
     public function index(Request $request): View

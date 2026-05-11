@@ -5,8 +5,17 @@
                 <h1 class="text-2xl font-semibold text-gray-900">Laporan Utang Piutang</h1>
                 <p class="text-sm text-gray-600">Ringkasan posisi utang pemasok dan piutang pelanggan per periode.</p>
             </div>
-            <form method="GET" class="flex items-center gap-2">
+            <form method="GET" class="flex flex-wrap items-center gap-2">
+                <select name="period" class="rounded-lg border-gray-300 text-sm">
+                    <option value="day" @selected(($filters['period'] ?? 'month') === 'day')>Hari</option>
+                    <option value="week" @selected(($filters['period'] ?? 'month') === 'week')>Minggu</option>
+                    <option value="month" @selected(($filters['period'] ?? 'month') === 'month')>Bulan</option>
+                    <option value="year" @selected(($filters['period'] ?? 'month') === 'year')>Tahun</option>
+                </select>
+                <input type="date" name="day" value="{{ $filters['day'] ?? now()->toDateString() }}" class="rounded-lg border-gray-300 text-sm">
+                <input type="week" name="week" value="{{ $filters['week'] ?? now()->format('Y-\WW') }}" class="rounded-lg border-gray-300 text-sm">
                 <input type="month" name="month" value="{{ $month }}" class="rounded-lg border-gray-300 text-sm">
+                <input type="number" name="year" min="2000" max="2100" value="{{ $filters['year'] ?? now()->format('Y') }}" class="w-24 rounded-lg border-gray-300 text-sm">
                 <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Filter</button>
             </form>
         </div>
@@ -14,9 +23,9 @@
 
 
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('finances.debt-report', ['month' => $month]) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === 'all' ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Semua Unit</a>
+            <a href="{{ route('finances.debt-report', array_merge($filters, ['module' => 'all'])) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === 'all' ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Semua Unit</a>
             @foreach ($moduleMap as $moduleKey => $moduleLabel)
-                <a href="{{ route('finances.debt-report', ['month' => $month, 'module' => $moduleKey]) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === $moduleKey ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">{{ $moduleLabel }}</a>
+                <a href="{{ route('finances.debt-report', array_merge($filters, ['module' => $moduleKey])) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ $selectedModule === $moduleKey ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">{{ $moduleLabel }}</a>
             @endforeach
         </div>
 
@@ -50,8 +59,8 @@
                                 <option value="in">Piutang Pelanggan</option>
                                 <option value="out">Utang Pemasok</option>
                             </select>
-                            <a href="{{ route('finances.debt-report.export.csv', ['month' => $month, 'module' => $moduleKey]) }}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download CSV</a>
-                            <a href="{{ route('finances.debt-report.export.xlsx', ['month' => $month, 'module' => $moduleKey]) }}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download XLSX</a>
+                            <a href="{{ route('finances.debt-report.export.csv', array_merge($filters, ['module' => $moduleKey])) }}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download CSV</a>
+                            <a href="{{ route('finances.debt-report.export.xlsx', array_merge($filters, ['module' => $moduleKey])) }}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download XLSX</a>
                         </div>
                     </div>
                 </div>
