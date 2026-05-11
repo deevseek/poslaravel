@@ -62,9 +62,13 @@ class FinanceController extends Controller
             ->where('category', 'Hutang')
             ->whereBetween('recorded_at', [$start, $end])
             ->when($settledOnly, function ($query) {
-                $query->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%']);
+                $query->where(function ($builder) {
+                    $builder->whereRaw('LOWER(COALESCE(note, "")) like ?', ['%pelunasan%'])
+                        ->orWhere('nominal', '<', 0);
+                });
             }, function ($query) {
-                $query->whereRaw('LOWER(COALESCE(note, "")) not like ?', ['%pelunasan%']);
+                $query->where('nominal', '>', 0)
+                    ->whereRaw('LOWER(COALESCE(note, "")) not like ?', ['%pelunasan%']);
             });
 
         $entries = (clone $entriesQuery)
