@@ -139,7 +139,7 @@
 
                 @feature('finance')
                     @permission('finance.view')
-                        <a href="{{ route('finances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                        <a href="{{ route('finances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                             <i class="fas fa-coins text-base"></i>
                             <span>Keuangan</span>
                         </a>
