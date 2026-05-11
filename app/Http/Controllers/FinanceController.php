@@ -66,6 +66,11 @@ class FinanceController extends Controller
                     $builder->where('note', 'like', 'Pelunasan%')
                         ->orWhere('note', 'like', 'pelunasan%');
                 });
+            }, function ($query) {
+                $query->where(function ($builder) {
+                    $builder->where('note', 'not like', 'Pelunasan%')
+                        ->where('note', 'not like', 'pelunasan%');
+                });
             })
             ->orderByDesc('recorded_at')
             ->paginate(20)
@@ -116,6 +121,19 @@ class FinanceController extends Controller
                 } elseif ($source === 'pos') {
                     $module = 'Hutang Piutang POS';
                 } elseif ($source === 'printing') {
+                    $module = 'Hutang Piutang Percetakan';
+                }
+            }
+
+            if ($module === 'Hutang Piutang') {
+                $note = strtolower((string) $entry->note);
+                if (str_contains($note, 'service')) {
+                    $module = 'Hutang Piutang Service';
+                } elseif (str_contains($note, 'pos')) {
+                    $module = 'Hutang Piutang POS';
+                } elseif (str_contains($note, 'pembelian') || str_contains($note, 'supplier')) {
+                    $module = 'Hutang Piutang Pembelian';
+                } elseif (str_contains($note, 'percetakan') || str_contains($note, 'printing')) {
                     $module = 'Hutang Piutang Percetakan';
                 }
             }
