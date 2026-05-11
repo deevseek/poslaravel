@@ -33,6 +33,16 @@ class FinanceController extends Controller
 
     public function debtReport(Request $request): View
     {
+        return $this->renderDebtReport($request, false);
+    }
+
+    public function settledDebtReport(Request $request): View
+    {
+        return $this->renderDebtReport($request, true);
+    }
+
+    private function renderDebtReport(Request $request, bool $settledOnly): View
+    {
         [$start, $end, $filters] = $this->resolveDebtReportPeriod($request);
         $month = $filters['month'];
 
@@ -51,6 +61,12 @@ class FinanceController extends Controller
         $entries = Finance::query()
             ->where('category', 'Hutang')
             ->whereBetween('recorded_at', [$start, $end])
+            ->when($settledOnly, function ($query) {
+                $query->where(function ($builder) {
+                    $builder->where('note', 'like', 'Pelunasan%')
+                        ->orWhere('note', 'like', 'pelunasan%');
+                });
+            })
             ->orderByDesc('recorded_at')
             ->paginate(20)
             ->withQueryString();
@@ -129,7 +145,7 @@ class FinanceController extends Controller
             ->whereBetween('recorded_at', [$start, $end])
             ->sum('nominal');
 
-        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap', 'filters'));
+        return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap', 'filters', 'settledOnly'));
     }
 
     public function exportDebtReportCsv(Request $request)

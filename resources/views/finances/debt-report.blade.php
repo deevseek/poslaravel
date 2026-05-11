@@ -2,8 +2,8 @@
     <div class="space-y-6">
         <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-                <h1 class="text-2xl font-semibold text-gray-900">Laporan Utang Piutang</h1>
-                <p class="text-sm text-gray-600">Ringkasan posisi utang pemasok dan piutang pelanggan per periode.</p>
+                <h1 class="text-2xl font-semibold text-gray-900">{{ ($settledOnly ?? false) ? 'Laporan Utang Piutang Lunas' : 'Laporan Utang Piutang' }}</h1>
+                <p class="text-sm text-gray-600">{{ ($settledOnly ?? false) ? 'Daftar utang/piutang yang sudah dilunasi, dikelompokkan per unit.' : 'Ringkasan posisi utang pemasok dan piutang pelanggan per periode.' }}</p>
             </div>
             <form method="GET" class="flex flex-wrap items-center gap-2">
                 <select name="period" class="rounded-lg border-gray-300 text-sm">
@@ -18,6 +18,11 @@
                 <input type="number" name="year" min="2000" max="2100" value="{{ $filters['year'] ?? now()->format('Y') }}" class="w-24 rounded-lg border-gray-300 text-sm">
                 <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Filter</button>
             </form>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('finances.debt-report', $filters) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ !($settledOnly ?? false) ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Belum/Semua Hutang Piutang</a>
+            <a href="{{ route('finances.debt-report.settled', $filters) }}" class="rounded-lg px-3 py-2 text-sm font-semibold {{ ($settledOnly ?? false) ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">Hutang Piutang Sudah Lunas</a>
         </div>
 
 
