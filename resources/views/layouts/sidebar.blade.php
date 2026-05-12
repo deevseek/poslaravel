@@ -167,39 +167,32 @@
                 $canAccessPrinting = auth()->user()->can('printing.access');
             @endphp
 
-            @if(
-                ($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave))
-                || ($hasPrintingFeature && $canAccessPrinting)
-                || ($hasPayrollFeature && $canManagePayroll)
-            )
+            @if($hasPrintingFeature && $canAccessPrinting)
                 <div class="space-y-2">
-                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">HRD</p>
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Percetakan</p>
                     <div class="space-y-1">
-                        @if($hasPrintingFeature && $canAccessPrinting)
-                            @php
-                                $canViewPrintingDashboard = auth()->user()->can('print.dashboard.view');
-                                $canViewPrintingOrders = auth()->user()->can('print.order.view');
-                                $canManagePrintingMaster = auth()->user()->can('print.master.manage');
-                                $canManagePrintingProduction = auth()->user()->can('print.production.manage');
-                                $canManagePrintingPayments = auth()->user()->can('print.payment.manage');
-                                $canViewPrintingReports = auth()->user()->can('print.report.view');
-                            @endphp
-                            <div class="space-y-2">
-                                <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Percetakan</p>
-                                <div class="space-y-1">
-                                    @if($canViewPrintingDashboard)
-                                        <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                            <i class="fas fa-tachometer-alt text-base"></i>
-                                            <span>Dashboard</span>
-                                        </a>
-                                    @endif
-                                    @if($canViewPrintingOrders)
-                                        <a href="{{ route('printing.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.orders.*') || request()->routeIs('printing.show') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                            <i class="fas fa-shopping-bag text-base"></i>
-                                            <span>Pesanan</span>
-                                        </a>
-                                    @endif
-                                    @if($canManagePrintingMaster)
+                        @php
+                            $canViewPrintingDashboard = auth()->user()->can('print.dashboard.view');
+                            $canViewPrintingOrders = auth()->user()->can('print.order.view');
+                            $canManagePrintingMaster = auth()->user()->can('print.master.manage');
+                            $canManagePrintingProduction = auth()->user()->can('print.production.manage');
+                            $canManagePrintingPayments = auth()->user()->can('print.payment.manage');
+                            $canViewPrintingReports = auth()->user()->can('print.report.view');
+                        @endphp
+
+                        @if($canViewPrintingDashboard)
+                            <a href="{{ route('printing.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.index') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <i class="fas fa-tachometer-alt text-base"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        @endif
+                        @if($canViewPrintingOrders)
+                            <a href="{{ route('printing.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.orders.*') || request()->routeIs('printing.show') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <i class="fas fa-shopping-bag text-base"></i>
+                                <span>Pesanan</span>
+                            </a>
+                        @endif
+                        @if($canManagePrintingMaster)
                                         <a href="{{ route('printing.master.products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.master.products.index') || request()->routeIs('printing.products.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                             <i class="fas fa-box-open text-base"></i>
                                             <span>Produk / Layanan</span>
@@ -216,14 +209,14 @@
                                             <i class="fas fa-magic text-base"></i>
                                             <span>Finishing</span>
                                         </a>
-                                    @endif
-                                    @if($canManagePrintingProduction)
+                        @endif
+                        @if($canManagePrintingProduction)
                                         <a href="{{ route('printing.production.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.production.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                             <i class="fas fa-industry text-base"></i>
                                             <span>Produksi</span>
                                         </a>
-                                    @endif
-                                    @if($canManagePrintingPayments)
+                        @endif
+                        @if($canManagePrintingPayments)
                                         <a href="{{ route('printing.payments.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.payments.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                             <i class="fas fa-wallet text-base"></i>
                                             <span>Pembayaran</span>
@@ -232,18 +225,24 @@
                                             <i class="fas fa-file-invoice text-base"></i>
                                             <span>Nota / Invoice</span>
                                         </a>
-                                    @endif
-                                    @if($canViewPrintingReports)
+                        @endif
+                        @if($canViewPrintingReports)
                                         <a href="{{ route('printing.reports') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.reports') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                             <i class="fas fa-chart-bar text-base"></i>
                                             <span>Laporan</span>
                                         </a>
-                                    @endif
-                                </div>
-                            </div>
                         @endif
+                    </div>
+                </div>
+            @endif
 
-
+            @if(
+                ($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave))
+                || ($hasPayrollFeature && $canManagePayroll)
+            )
+                <div class="space-y-2">
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">HRD</p>
+                    <div class="space-y-1">
                         @if($hasHrdFeature)
                             @if($canManageHrd)
                                 <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
