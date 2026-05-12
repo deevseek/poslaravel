@@ -123,7 +123,7 @@ class PosController extends Controller
         ]);
 
         $code = trim($validated['code']);
-        $normalizedCode = strtoupper(trim($code, '*'));
+        $normalizedCode = $this->normalizeCode39Value($code);
 
         $product = Product::query()
             ->where(function ($query) use ($code, $normalizedCode): void {
@@ -140,6 +140,15 @@ class PosController extends Controller
                     ->orWhere('sku', $normalizedCode);
             })
             ->first();
+
+        if (! $product) {
+            $product = Product::query()
+                ->whereNotNull('sku')
+                ->get(['id', 'sku'])
+                ->first(function (Product $item) use ($normalizedCode): bool {
+                    return $this->normalizeCode39Value((string) $item->sku) === $normalizedCode;
+                });
+        }
 
         if (! $product) {
             return back()->withErrors([
@@ -866,4 +875,12 @@ class PosController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
     }
+    private function normalizeCode39Value(string $value): string
+    {
+        $normalized = strtoupper(trim($value));
+        $normalized = trim($normalized, '*');
+
+        return preg_replace('/[^0-9A-Z .\-\/$+%]/', '-', $normalized) ?? '';
+    }
+
 }

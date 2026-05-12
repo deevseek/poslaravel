@@ -89,7 +89,7 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $product->sku ?: 'PROD-' . $product->id;
+        $barcodeValue = $this->buildCode39Value($product->sku ?: 'PROD-' . $product->id);
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
@@ -229,4 +229,13 @@ class ProductController extends Controller
 
         return $validated;
     }
+    private function buildCode39Value(string $value): string
+    {
+        $normalized = strtoupper(trim($value));
+        $normalized = preg_replace('/[^0-9A-Z .\-\/$+%]/', '-', $normalized) ?? '';
+        $normalized = trim($normalized);
+
+        return $normalized !== '' ? $normalized : 'PROD';
+    }
+
 }
