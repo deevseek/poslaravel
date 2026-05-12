@@ -18,6 +18,7 @@ use App\Support\DocumentTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -129,25 +130,35 @@ class PosController extends Controller
             ->unique()
             ->values();
 
+        $searchableColumns = collect(['barcode', 'sku', 'code', 'product_code'])
+            ->filter(fn (string $column): bool => Schema::hasColumn('products', $column))
+            ->values();
+
         $product = Product::query()
-            ->where(function ($query) use ($lookupCodes): void {
-                if (Schema::hasColumn('products', 'barcode')) {
-                    $query->whereIn('barcode', $lookupCodes)
-                        ->orWhereIn('sku', $lookupCodes);
+            ->when($searchableColumns->isNotEmpty(), function ($query) use ($searchableColumns, $lookupCodes): void {
+                $query->where(function ($nestedQuery) use ($searchableColumns, $lookupCodes): void {
+                    foreach ($searchableColumns as $index => $column) {
+                        if ($index === 0) {
+                            $nestedQuery->whereIn($column, $lookupCodes);
+                            continue;
+                        }
 
-                    return;
-                }
-
+                        $nestedQuery->orWhereIn($column, $lookupCodes);
+                    }
+                });
+            }, function ($query) use ($lookupCodes): void {
                 $query->whereIn('sku', $lookupCodes);
             })
             ->first();
 
         if (! $product) {
             $product = Product::query()
-                ->whereNotNull('sku')
                 ->get(['id', 'sku'])
                 ->first(function (Product $item) use ($normalizedCode): bool {
-                    return $this->normalizeCode39Value((string) $item->sku) === $normalizedCode;
+                    $skuCode = $this->normalizeCode39Value((string) ($item->sku ?? ''));
+                    $fallbackProdCode = 'PROD-' . $item->id;
+
+                    return in_array($normalizedCode, [$skuCode, $fallbackProdCode], true);
                 });
         }
 
@@ -156,6 +167,26 @@ class PosController extends Controller
         }
 
         if (! $product) {
+            $sampleProducts = Product::query()
+                ->limit(5)
+                ->get(['id', 'sku'])
+                ->map(fn (Product $item): array => [
+                    'id' => $item->id,
+                    'sku' => $item->sku,
+                    'normalized_sku' => $this->normalizeCode39Value((string) ($item->sku ?? '')),
+                    'fallback_prod_code' => 'PROD-' . $item->id,
+                ])
+                ->all();
+
+            Log::warning('POS barcode scan product not found', [
+                'raw_code' => $code,
+                'normalized_code' => $normalizedCode,
+                'lookup_codes' => $lookupCodes->all(),
+                'searchable_columns' => $searchableColumns->all(),
+                'customer_id' => $validated['customer_id'] ?? null,
+                'sample_products' => $sampleProducts,
+            ]);
+
             return back()->withErrors([
                 'scan' => 'Produk tidak ditemukan',
             ]);
