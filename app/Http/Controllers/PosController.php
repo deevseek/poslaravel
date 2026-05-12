@@ -150,6 +150,10 @@ class PosController extends Controller
                 });
         }
 
+        if (! $product && preg_match('/^PROD-(\d+)$/', $normalizedCode, $matches) === 1) {
+            $product = Product::find((int) $matches[1]);
+        }
+
         if (! $product) {
             return back()->withErrors([
                 'scan' => 'Produk tidak ditemukan',
