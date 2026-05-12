@@ -211,10 +211,8 @@ class ProductController extends Controller
 
         $validated = $this->applyPricingRules($validated);
 
-        if (empty($validated['sku']) || ! preg_match('/^[0-9]{13}$/', (string) $validated['sku'])) {
-            $validated['sku'] = Product::appendEan13CheckDigit(
-                str_pad((string) $product->id, 12, '0', STR_PAD_LEFT)
-            );
+        if (empty($validated['sku'])) {
+            $validated['sku'] = $product->sku ?: Product::generateSku($product->category);
         }
 
         $product->update($validated);

@@ -201,14 +201,8 @@ class ProductController extends Controller
 
         $payload = $this->applyPricingRulesForUpdate($product, $validated);
 
-        if (
-            ! array_key_exists('sku', $payload)
-            || empty($payload['sku'])
-            || ! preg_match('/^[0-9]{13}$/', (string) $payload['sku'])
-        ) {
-            $payload['sku'] = Product::appendEan13CheckDigit(
-                str_pad((string) $product->id, 12, '0', STR_PAD_LEFT)
-            );
+        if (array_key_exists('sku', $payload) && empty($payload['sku'])) {
+            $payload['sku'] = $product->sku ?: Product::generateSku($product->category);
         }
 
         $product->update($payload);
