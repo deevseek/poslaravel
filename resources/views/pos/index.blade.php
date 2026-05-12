@@ -415,6 +415,14 @@
             let mobileScanIntervalId = null;
             let barcodeScanSubmitTimeout = null;
 
+            const isLikelyCompleteScanCode = (codeValue) => {
+                if (codeValue.length < 8) {
+                    return false;
+                }
+
+                return /\d/.test(codeValue);
+            };
+
             const queueBarcodeAutoSubmit = () => {
                 if (!barcodeScanInput || !barcodeScanForm) return;
 
@@ -422,13 +430,13 @@
                 barcodeScanSubmitTimeout = window.setTimeout(() => {
                     const codeValue = barcodeScanInput.value.trim();
 
-                    if (codeValue.length < 3) {
+                    if (!isLikelyCompleteScanCode(codeValue)) {
                         return;
                     }
 
                     barcodeScanInput.value = codeValue;
                     barcodeScanForm.requestSubmit();
-                }, 120);
+                }, 250);
             };
 
             const stopMobileScanner = () => {
@@ -495,7 +503,7 @@
                 }
 
                 try {
-                    const barcodeDetector = new window.BarcodeDetector({ formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code'] });
+                    const barcodeDetector = new window.BarcodeDetector({ formats: ['code_128'] });
 
                     mobileScanStream = await navigator.mediaDevices.getUserMedia({
                         video: {

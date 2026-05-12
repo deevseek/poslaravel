@@ -127,8 +127,13 @@ class PosController extends Controller
         $normalizedCode = $this->normalizeCode39Value($code);
         $lookupCodes = collect([$code, $normalizedCode])
             ->filter(fn (?string $value): bool => filled($value))
-            ->unique()
             ->values();
+
+        if (preg_match('/^([A-Z]{3}-\d{4}-)(\d{3})$/', $normalizedCode, $matches) === 1) {
+            $lookupCodes->push($matches[1] . str_pad($matches[2], 4, '0', STR_PAD_LEFT));
+        }
+
+        $lookupCodes = $lookupCodes->unique()->values();
 
         $searchableColumns = collect(['barcode', 'sku', 'code', 'product_code'])
             ->filter(fn (string $column): bool => Schema::hasColumn('products', $column))
