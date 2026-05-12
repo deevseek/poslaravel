@@ -319,6 +319,16 @@ class RolesAndPermissionsSeeder extends Seeder
             $role->permissions()->sync($roleData['permissions']);
         }
 
+        $debtReportPermissionId = $permissions->get('finance.debt_report')?->id;
+
+        if ($debtReportPermissionId) {
+            Role::whereIn('slug', ['owner', 'admin', 'kasir', 'customer-support', 'keuangan'])
+                ->get()
+                ->each(function (Role $role) use ($debtReportPermissionId) {
+                    $role->permissions()->syncWithoutDetaching([$debtReportPermissionId]);
+                });
+        }
+
         if ($this->isCentralConnection()) {
             $ownerRoleId = Role::where('slug', 'owner')->value('id');
             $adminRoleId = Role::where('slug', 'admin')->value('id');
