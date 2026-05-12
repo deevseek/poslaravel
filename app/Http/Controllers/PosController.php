@@ -18,6 +18,7 @@ use App\Support\DocumentTemplate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -158,6 +159,26 @@ class PosController extends Controller
         }
 
         if (! $product) {
+            $sampleProducts = Product::query()
+                ->limit(5)
+                ->get(['id', 'sku'])
+                ->map(fn (Product $item): array => [
+                    'id' => $item->id,
+                    'sku' => $item->sku,
+                    'normalized_sku' => $this->normalizeCode39Value((string) ($item->sku ?? '')),
+                    'fallback_prod_code' => 'PROD-' . $item->id,
+                ])
+                ->all();
+
+            Log::warning('POS barcode scan product not found', [
+                'raw_code' => $code,
+                'normalized_code' => $normalizedCode,
+                'lookup_codes' => $lookupCodes->all(),
+                'has_barcode_column' => Schema::hasColumn('products', 'barcode'),
+                'customer_id' => $validated['customer_id'] ?? null,
+                'sample_products' => $sampleProducts,
+            ]);
+
             return back()->withErrors([
                 'scan' => 'Produk tidak ditemukan',
             ]);
