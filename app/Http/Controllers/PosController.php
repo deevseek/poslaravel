@@ -144,10 +144,12 @@ class PosController extends Controller
 
         if (! $product) {
             $product = Product::query()
-                ->whereNotNull('sku')
                 ->get(['id', 'sku'])
                 ->first(function (Product $item) use ($normalizedCode): bool {
-                    return $this->normalizeCode39Value((string) $item->sku) === $normalizedCode;
+                    $skuCode = $this->normalizeCode39Value((string) ($item->sku ?? ''));
+                    $fallbackProdCode = 'PROD-' . $item->id;
+
+                    return in_array($normalizedCode, [$skuCode, $fallbackProdCode], true);
                 });
         }
 
