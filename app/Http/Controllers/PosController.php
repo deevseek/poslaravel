@@ -130,15 +130,23 @@ class PosController extends Controller
             ->unique()
             ->values();
 
+        $searchableColumns = collect(['barcode', 'sku', 'code', 'product_code'])
+            ->filter(fn (string $column): bool => Schema::hasColumn('products', $column))
+            ->values();
+
         $product = Product::query()
-            ->where(function ($query) use ($lookupCodes): void {
-                if (Schema::hasColumn('products', 'barcode')) {
-                    $query->whereIn('barcode', $lookupCodes)
-                        ->orWhereIn('sku', $lookupCodes);
+            ->when($searchableColumns->isNotEmpty(), function ($query) use ($searchableColumns, $lookupCodes): void {
+                $query->where(function ($nestedQuery) use ($searchableColumns, $lookupCodes): void {
+                    foreach ($searchableColumns as $index => $column) {
+                        if ($index === 0) {
+                            $nestedQuery->whereIn($column, $lookupCodes);
+                            continue;
+                        }
 
-                    return;
-                }
-
+                        $nestedQuery->orWhereIn($column, $lookupCodes);
+                    }
+                });
+            }, function ($query) use ($lookupCodes): void {
                 $query->whereIn('sku', $lookupCodes);
             })
             ->first();
@@ -174,7 +182,7 @@ class PosController extends Controller
                 'raw_code' => $code,
                 'normalized_code' => $normalizedCode,
                 'lookup_codes' => $lookupCodes->all(),
-                'has_barcode_column' => Schema::hasColumn('products', 'barcode'),
+                'searchable_columns' => $searchableColumns->all(),
                 'customer_id' => $validated['customer_id'] ?? null,
                 'sample_products' => $sampleProducts,
             ]);
