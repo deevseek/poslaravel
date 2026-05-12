@@ -24,6 +24,17 @@
                 margin: 0;
                 padding: 0;
             }
+            .barcode-image {
+                image-rendering: pixelated;
+                image-rendering: crisp-edges;
+            }
+        }
+
+        .barcode-image {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            max-width: 100%;
+            height: auto;
         }
     </style>
 
@@ -223,8 +234,8 @@
 
                 <div class="mt-5 grid gap-4 md:grid-cols-2">
                     <div class="rounded-lg border border-gray-100 px-4 py-4 text-center">
-                        <p class="text-sm font-medium text-gray-700">Barcode (Code 39)</p>
-                        <img class="mx-auto mt-3 h-20 w-auto" src="{{ $barcodeUrl }}" alt="Barcode {{ $barcodeValue }}" loading="lazy">
+                        <p class="text-sm font-medium text-gray-700">Barcode (Code 128)</p>
+                        <img class="barcode-image mx-auto mt-3" src="{{ $barcodeUrl }}" alt="Barcode {{ $barcodeValue }}" loading="lazy">
                         <p class="mt-2 text-xs text-gray-500">{{ $barcodeValue }}</p>
                     </div>
                     <div class="rounded-lg border border-gray-100 px-4 py-4 text-center">
