@@ -147,7 +147,7 @@ class ProductController extends Controller
             ->sum('quantity');
 
         $barcodeValue = $product->sku ?: 'PROD-' . $product->id;
-        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code128&scale=2&includetext&text=' . urlencode($barcodeValue);
+        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
         return view('products.show', compact('product', 'barcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));
