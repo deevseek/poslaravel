@@ -161,7 +161,28 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['sometimes', 'exists:categories,id'],
             'name' => ['sometimes', 'string', 'max:255'],
-            'sku' => ['sometimes', 'nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku,' . $product->id],
+            'sku' => [
+                'sometimes',
+                'nullable',
+                'unique:products,sku,' . $product->id,
+                function (string $attribute, mixed $value, \Closure $fail) use ($product): void {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+
+                    $sku = (string) $value;
+                    $isCurrentLegacySku = $sku === (string) $product->sku
+                        && ! preg_match('/^[0-9]{13}$/', (string) $product->sku);
+
+                    if ($isCurrentLegacySku) {
+                        return;
+                    }
+
+                    if (! preg_match('/^[0-9]{13}$/', $sku)) {
+                        $fail('The sku field format is invalid.');
+                    }
+                },
+            ],
             'cost_price' => [
                 'sometimes',
                 'nullable',
@@ -179,6 +200,16 @@ class ProductController extends Controller
         ]);
 
         $payload = $this->applyPricingRulesForUpdate($product, $validated);
+
+        if (
+            ! array_key_exists('sku', $payload)
+            || empty($payload['sku'])
+            || ! preg_match('/^[0-9]{13}$/', (string) $payload['sku'])
+        ) {
+            $payload['sku'] = Product::appendEan13CheckDigit(
+                str_pad((string) $product->id, 12, '0', STR_PAD_LEFT)
+            );
+        }
 
         $product->update($payload);
 
