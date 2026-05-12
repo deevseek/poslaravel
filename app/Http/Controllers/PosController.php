@@ -124,20 +124,21 @@ class PosController extends Controller
 
         $code = trim($validated['code']);
         $normalizedCode = $this->normalizeCode39Value($code);
+        $lookupCodes = collect([$code, $normalizedCode])
+            ->filter(fn (?string $value): bool => filled($value))
+            ->unique()
+            ->values();
 
         $product = Product::query()
-            ->where(function ($query) use ($code, $normalizedCode): void {
+            ->where(function ($query) use ($lookupCodes): void {
                 if (Schema::hasColumn('products', 'barcode')) {
-                    $query->where('barcode', $code)
-                        ->orWhere('sku', $code)
-                        ->orWhere('barcode', $normalizedCode)
-                        ->orWhere('sku', $normalizedCode);
+                    $query->whereIn('barcode', $lookupCodes)
+                        ->orWhereIn('sku', $lookupCodes);
 
                     return;
                 }
 
-                $query->where('sku', $code)
-                    ->orWhere('sku', $normalizedCode);
+                $query->whereIn('sku', $lookupCodes);
             })
             ->first();
 
@@ -879,6 +880,7 @@ class PosController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
     }
+
     private function normalizeCode39Value(string $value): string
     {
         $normalized = strtoupper(trim($value));
