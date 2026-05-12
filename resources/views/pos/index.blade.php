@@ -413,6 +413,23 @@
 
             let mobileScanStream = null;
             let mobileScanIntervalId = null;
+            let barcodeScanSubmitTimeout = null;
+
+            const queueBarcodeAutoSubmit = () => {
+                if (!barcodeScanInput || !barcodeScanForm) return;
+
+                window.clearTimeout(barcodeScanSubmitTimeout);
+                barcodeScanSubmitTimeout = window.setTimeout(() => {
+                    const codeValue = barcodeScanInput.value.trim();
+
+                    if (codeValue.length < 3) {
+                        return;
+                    }
+
+                    barcodeScanInput.value = codeValue;
+                    barcodeScanForm.requestSubmit();
+                }, 120);
+            };
 
             const stopMobileScanner = () => {
                 if (mobileScanIntervalId) {
@@ -447,8 +464,25 @@
                 if (!barcodeScanForm || !barcodeScanInput) return;
                 barcodeScanInput.value = codeValue;
                 stopMobileScanner();
-                barcodeScanForm.submit();
+                barcodeScanForm.requestSubmit();
             };
+
+            if (barcodeScanInput) {
+                barcodeScanInput.focus();
+                barcodeScanInput.select();
+
+                barcodeScanInput.addEventListener('input', () => {
+                    queueBarcodeAutoSubmit();
+                });
+
+                barcodeScanInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        window.clearTimeout(barcodeScanSubmitTimeout);
+                        barcodeScanForm?.requestSubmit();
+                    }
+                });
+            }
 
             const startMobileScanner = async () => {
                 if (!mobileScanPanel || !mobileScanVideo) return;
