@@ -89,8 +89,9 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $this->buildCode39Value($product->sku ?: 'PROD-' . $product->id);
-        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=code39&scale=2&includetext&text=' . urlencode($barcodeValue);
+        $barcodeValue = $product->sku ?: Product::appendEan13CheckDigit(str_pad((string) $product->id, 12, '0', STR_PAD_LEFT));
+        $barcodeType = preg_match('/^[0-9]{13}$/', (string) $barcodeValue) ? 'ean13' : 'code39';
+        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=2&includetext&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
         return response()->json([
@@ -110,7 +111,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'max:255', 'unique:products,sku'],
+            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku'],
             'cost_price' => [
                 'nullable',
                 'numeric',
@@ -160,7 +161,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['sometimes', 'exists:categories,id'],
             'name' => ['sometimes', 'string', 'max:255'],
-            'sku' => ['sometimes', 'nullable', 'string', 'max:255', 'unique:products,sku,' . $product->id],
+            'sku' => ['sometimes', 'nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku,' . $product->id],
             'cost_price' => [
                 'sometimes',
                 'nullable',
@@ -228,14 +229,6 @@ class ProductController extends Controller
         }
 
         return $validated;
-    }
-    private function buildCode39Value(string $value): string
-    {
-        $normalized = strtoupper(trim($value));
-        $normalized = preg_replace('/[^0-9A-Z .\-\/$+%]/', '-', $normalized) ?? '';
-        $normalized = trim($normalized);
-
-        return $normalized !== '' ? $normalized : 'PROD';
     }
 
 }

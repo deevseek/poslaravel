@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -85,22 +84,28 @@ class Product extends Model
         return round($costPrice + ($costPrice * $marginPercentage / 100), 2);
     }
 
-    public static function generateSku(Category $category): string
+    public static function generateSku(?Category $category = null): string
     {
-        $prefix = str_pad(Str::upper(Str::substr($category->name, 0, 3)), 3, 'X');
-        $datePart = now()->format('ym');
-        $basePattern = "$prefix-$datePart-";
+        $nextId = ((int) static::max('id')) + 1;
+        $base = str_pad((string) $nextId, 12, '0', STR_PAD_LEFT);
 
-        $latestSku = static::where('sku', 'like', "$basePattern%")
-            ->orderByDesc('sku')
-            ->value('sku');
+        return static::appendEan13CheckDigit($base);
+    }
 
-        $nextSequence = 1;
+    public static function appendEan13CheckDigit(string $baseTwelveDigits): string
+    {
+        $digits = preg_replace('/\D/', '', $baseTwelveDigits) ?? '';
+        $digits = str_pad(substr($digits, -12), 12, '0', STR_PAD_LEFT);
 
-        if ($latestSku) {
-            $nextSequence = ((int) substr($latestSku, -4)) + 1;
+        $sum = 0;
+
+        foreach (str_split($digits) as $index => $digit) {
+            $weight = (($index + 1) % 2 === 0) ? 3 : 1;
+            $sum += ((int) $digit) * $weight;
         }
 
-        return sprintf('%s%04d', $basePattern, $nextSequence);
+        $checkDigit = (10 - ($sum % 10)) % 10;
+
+        return $digits . $checkDigit;
     }
 }
