@@ -175,47 +175,6 @@
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">HRD</p>
                     <div class="space-y-1">
-                        @if($hasHrdFeature)
-                            @if($canManageHrd)
-                                <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-chart-line text-base"></i>
-                                    <span>Ringkasan HRD</span>
-                                </a>
-                                <a href="{{ route('employees.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employees.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-id-badge text-base"></i>
-                                    <span>Karyawan</span>
-                                </a>
-                            @endif
-                            
-                            @if($canViewAttendance)
-                                <a href="{{ route('attendances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('attendances.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-eye text-base"></i>
-                                    <span>Absensi</span>
-                                </a>
-                            @endif
-
-                            @if($hasPayrollFeature && $canManagePayroll)
-                                <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-file-invoice-dollar text-base"></i>
-                                    <span>Payroll</span>
-                                </a>
-                            @endif
-
-                            @if($canRequestLeave || $canApproveLeave)
-                                <a href="{{ route('leave-requests.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('leave-requests.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-file-signature text-base"></i>
-                                    <span>Pengajuan Ijin</span>
-                                </a>
-                            @endif
-
-                            @if($canManageHrd)
-                                <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-user-clock text-base"></i>
-                                    <span>Pengaturan HRD</span>
-                                </a>
-                            @endif
-                        @endif
-
                         @if($hasPrintingFeature && $canAccessPrinting)
                             @php
                                 $canViewPrintingDashboard = auth()->user()->can('print.dashboard.view');
@@ -282,6 +241,48 @@
                                     @endif
                                 </div>
                             </div>
+                        @endif
+
+
+                        @if($hasHrdFeature)
+                            @if($canManageHrd)
+                                <a href="{{ route('hrd.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-chart-line text-base"></i>
+                                    <span>Ringkasan HRD</span>
+                                </a>
+                                <a href="{{ route('employees.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employees.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-id-badge text-base"></i>
+                                    <span>Karyawan</span>
+                                </a>
+                            @endif
+                            
+                            @if($canViewAttendance)
+                                <a href="{{ route('attendances.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('attendances.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-eye text-base"></i>
+                                    <span>Absensi</span>
+                                </a>
+                            @endif
+
+                            @if($hasPayrollFeature && $canManagePayroll)
+                                <a href="{{ route('payrolls.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('payrolls.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-file-invoice-dollar text-base"></i>
+                                    <span>Payroll</span>
+                                </a>
+                            @endif
+
+                            @if($canRequestLeave || $canApproveLeave)
+                                <a href="{{ route('leave-requests.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('leave-requests.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-file-signature text-base"></i>
+                                    <span>Pengajuan Ijin</span>
+                                </a>
+                            @endif
+
+                            @if($canManageHrd)
+                                <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-user-clock text-base"></i>
+                                    <span>Pengaturan HRD</span>
+                                </a>
+                            @endif
                         @endif
 
                         @if(! $hasHrdFeature && $hasPayrollFeature && $canManagePayroll)
