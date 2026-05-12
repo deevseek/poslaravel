@@ -150,6 +150,23 @@ class RolesAndPermissionsSeeder extends Seeder
                 'description' => 'Customer support modul percetakan dengan akses setara kasir',
                 'permissions' => $kasirPermissions,
             ],
+
+            'keuangan' => [
+                'name' => 'Keuangan',
+                'description' => 'Fokus pada pencatatan keuangan dan laporan hutang piutang',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'finance.view',
+                    'finance.create_income',
+                    'finance.create_expense',
+                    'finance.close_cash',
+                    'finance.report',
+                    'finance.debt_report',
+                    'report.view',
+                    'report.export',
+                    'settings.view',
+                ])->pluck('id'),
+            ],
             'teknisi' => [
                 'name' => 'Teknisi',
                 'description' => 'Menangani layanan service dan garansi',
@@ -300,6 +317,16 @@ class RolesAndPermissionsSeeder extends Seeder
             );
 
             $role->permissions()->sync($roleData['permissions']);
+        }
+
+        $debtReportPermissionId = $permissions->get('finance.debt_report')?->id;
+
+        if ($debtReportPermissionId) {
+            Role::whereIn('slug', ['owner', 'admin', 'kasir', 'customer-support', 'keuangan'])
+                ->get()
+                ->each(function (Role $role) use ($debtReportPermissionId) {
+                    $role->permissions()->syncWithoutDetaching([$debtReportPermissionId]);
+                });
         }
 
         if ($this->isCentralConnection()) {
