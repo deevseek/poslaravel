@@ -90,7 +90,7 @@ class ProductController extends Controller
             ->sum('quantity');
 
         $barcodeValue = $product->sku ?: Product::appendEan13CheckDigit(str_pad((string) $product->id, 12, '0', STR_PAD_LEFT));
-        $barcodeType = 'code39';
+        $barcodeType = 'code128';
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=2&includetext&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
