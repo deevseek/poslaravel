@@ -160,7 +160,27 @@ class ProductController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku,' . $product->id],
+            'sku' => [
+                'nullable',
+                'unique:products,sku,' . $product->id,
+                function (string $attribute, mixed $value, \Closure $fail) use ($product): void {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+
+                    $sku = (string) $value;
+                    $isCurrentLegacySku = $sku === (string) $product->sku
+                        && ! preg_match('/^[0-9]{13}$/', (string) $product->sku);
+
+                    if ($isCurrentLegacySku) {
+                        return;
+                    }
+
+                    if (! preg_match('/^[0-9]{13}$/', $sku)) {
+                        $fail('SKU harus berupa 13 digit angka (EAN-13).');
+                    }
+                },
+            ],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'pricing_mode' => ['required', Rule::in([
@@ -191,9 +211,10 @@ class ProductController extends Controller
 
         $validated = $this->applyPricingRules($validated);
 
-        if (empty($validated['sku'])) {
-            $category = Category::findOrFail($validated['category_id']);
-            $validated['sku'] = Product::generateSku($category);
+        if (empty($validated['sku']) || ! preg_match('/^[0-9]{13}$/', (string) $validated['sku'])) {
+            $validated['sku'] = Product::appendEan13CheckDigit(
+                str_pad((string) $product->id, 12, '0', STR_PAD_LEFT)
+            );
         }
 
         $product->update($validated);
