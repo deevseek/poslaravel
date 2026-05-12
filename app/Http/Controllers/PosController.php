@@ -123,16 +123,21 @@ class PosController extends Controller
         ]);
 
         $code = trim($validated['code']);
+        $normalizedCode = strtoupper(trim($code, '*'));
 
         $product = Product::query()
-            ->where(function ($query) use ($code): void {
+            ->where(function ($query) use ($code, $normalizedCode): void {
                 if (Schema::hasColumn('products', 'barcode')) {
-                    $query->where('barcode', $code)->orWhere('sku', $code);
+                    $query->where('barcode', $code)
+                        ->orWhere('sku', $code)
+                        ->orWhere('barcode', $normalizedCode)
+                        ->orWhere('sku', $normalizedCode);
 
                     return;
                 }
 
-                $query->where('sku', $code);
+                $query->where('sku', $code)
+                    ->orWhere('sku', $normalizedCode);
             })
             ->first();
 
