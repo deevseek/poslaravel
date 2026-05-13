@@ -193,7 +193,7 @@ class FinanceController extends Controller
                     $entry->party_name ?: '-',
                     $entry->reference_number ?: '-',
                     (float) $entry->nominal,
-                    $entry->recorded_at ? $entry->recorded_at->diffForHumans(now(), true).' lalu' : '-',
+                    $entry->recorded_at ? $this->formatDebtAgeInDays($entry->recorded_at) : '-',
                 ]);
             }
             fclose($handle);
@@ -217,7 +217,7 @@ class FinanceController extends Controller
                 $entry->party_name ?: '-',
                 $entry->reference_number ?: '-',
                 (float) $entry->nominal,
-                $entry->recorded_at ? $entry->recorded_at->diffForHumans(now(), true).' lalu' : '-',
+                $entry->recorded_at ? $this->formatDebtAgeInDays($entry->recorded_at) : '-',
             ], null, 'A'.$row++);
         }
         $writer = new Xlsx($spreadsheet);
@@ -226,6 +226,12 @@ class FinanceController extends Controller
             $writer->save('php://output');
         }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
+
+    private function formatDebtAgeInDays(\Carbon\CarbonInterface $recordedAt): string
+    {
+        return $recordedAt->diffInDays(now()).' hari';
+    }
+
 
     private function buildDebtReportEntries(Request $request): array
     {

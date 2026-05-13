@@ -114,7 +114,7 @@
                                 <td class="px-4 py-3 text-gray-700">{{ $referenceNumber }}</td>
                                 <td class="px-4 py-3 text-right font-semibold text-gray-900">Rp {{ number_format((float) (($settledOnly ?? false) ? abs((float) $entry->nominal) : (float) $entry->nominal), 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $entry->party_phone ?: '-' }}</td>
-                                <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)?->locale('id')->diffForHumans(now(), true) }} yang lalu</td>
+                                <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)?->diffInDays(now()) }} hari</td>
                                 <td class="px-4 py-3 text-center">
                                     @php
                                         $cleanPhone = preg_replace('/\D+/', '', (string) ($entry->party_phone ?? ''));
