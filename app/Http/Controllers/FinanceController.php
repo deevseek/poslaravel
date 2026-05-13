@@ -229,7 +229,7 @@ class FinanceController extends Controller
 
     private function formatDebtAgeInDays(\Carbon\CarbonInterface $recordedAt): string
     {
-        return $recordedAt->diffInDays(now()).' hari';
+        return $recordedAt->copy()->startOfDay()->diffInDays(now()->startOfDay()).' hari';
     }
 
 
