@@ -117,7 +117,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         ], fn ($value) => filled($value))));
         $depositAmount = max((float) ($service->deposit ?? 0), 0);
         $remainingAfterDeposit = max((float) $transaction->total - $depositAmount, 0);
-        $currentPaymentAmount = max((float) $transaction->paid_amount - $depositAmount, 0);
+        $currentPaymentAmount = max((float) $transaction->paid_amount, 0);
     @endphp
 
     <div class="format-content standard-view">
