@@ -241,9 +241,37 @@
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Photo Book</p>
                     <div class="space-y-1">
-                        <a href="{{ route('photobook.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-book text-base"></i>
+                        <a href="{{ route('photobook.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.dashboard') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-tachometer-alt text-base"></i>
                             <span>Dashboard</span>
+                        </a>
+                        <a href="{{ route('photobook.products.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.products.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-box-open text-base"></i>
+                            <span>Produk</span>
+                        </a>
+                        <a href="{{ route('photobook.orders.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.orders.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-shopping-bag text-base"></i>
+                            <span>Pesanan</span>
+                        </a>
+                        <a href="{{ route('photobook.design.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.design.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-pencil-ruler text-base"></i>
+                            <span>Revisi Desain</span>
+                        </a>
+                        <a href="{{ route('photobook.production.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.production.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-industry text-base"></i>
+                            <span>Produksi</span>
+                        </a>
+                        <a href="{{ route('photobook.shipping.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.shipping.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-truck text-base"></i>
+                            <span>Pengiriman</span>
+                        </a>
+                        <a href="{{ route('photobook.reports.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.reports.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-chart-bar text-base"></i>
+                            <span>Laporan</span>
+                        </a>
+                        <a href="{{ route('photobook.settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-cog text-base"></i>
+                            <span>Pengaturan</span>
                         </a>
                     </div>
                 </div>
