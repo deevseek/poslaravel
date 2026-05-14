@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\HrdSettingController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\PhotobookController;
+use App\Http\Controllers\Api\AdminPhotobookController;
 use App\Http\Controllers\Api\PrintOrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\PurchaseController;
@@ -105,4 +107,30 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('warranty-claims', WarrantyClaimController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
         });
     });
+});
+
+
+Route::prefix('photobook')->controller(PhotobookController::class)->group(function (): void {
+    Route::get('products', 'products');
+    Route::get('products/{id}', 'showProduct');
+    Route::post('calculate-price', 'calculatePrice');
+    Route::post('orders', 'storeOrder');
+    Route::post('orders/{order}/upload-files', 'uploadFiles');
+    Route::get('orders/check', 'checkOrder');
+    Route::get('orders/{order_number}', 'showOrder');
+    Route::post('orders/{order_number}/approve-design', 'approveDesign');
+    Route::post('orders/{order_number}/request-revision', 'requestRevision');
+    Route::get('orders/{order_number}/histories', 'histories');
+});
+
+Route::prefix('admin/photobook')->middleware(['api.token'])->controller(AdminPhotobookController::class)->group(function (): void {
+    Route::get('dashboard', 'dashboard');
+    Route::get('orders', 'orders');
+    Route::get('orders/{id}', 'show');
+    Route::put('orders/{id}/payment-status', 'updatePaymentStatus');
+    Route::put('orders/{id}/production-status', 'updateProductionStatus');
+    Route::post('orders/{id}/upload-design', 'uploadDesign');
+    Route::post('orders/{id}/shipping', 'shipping');
+    Route::post('orders/{id}/send-whatsapp', 'sendWhatsapp');
+    Route::get('reports', 'reports');
 });

@@ -498,6 +498,19 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
 
+
+    Route::prefix('percetakan/photo-book')->name('photobook.')->controller(\App\Http\Controllers\PhotobookAdminController::class)->middleware(['feature:printing'])->group(function () {
+        Route::get('/', 'dashboard')->name('dashboard');
+        Route::get('/products', 'products')->name('products.index');
+        Route::get('/orders', 'orders')->name('orders.index');
+        Route::get('/orders/{id}', 'show')->name('orders.show');
+        Route::get('/design-revisions', 'design')->name('design.index');
+        Route::get('/production', 'production')->name('production.index');
+        Route::get('/shipping', 'shipping')->name('shipping.index');
+        Route::get('/reports', 'reports')->name('reports.index');
+        Route::get('/settings', 'settings')->name('settings.index');
+    });
+
         Route::get('tenant-settings', [TenantSettingController::class, 'index'])
             ->name('tenant-settings.index');
         Route::post('tenant-settings', [TenantSettingController::class, 'update'])

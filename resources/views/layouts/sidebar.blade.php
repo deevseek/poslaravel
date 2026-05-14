@@ -226,6 +226,11 @@
                                             <span>Nota / Invoice</span>
                                         </a>
                         @endif
+
+                        <a href="{{ route('photobook.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-book text-base"></i>
+                            <span>Photo Book</span>
+                        </a>
                         @if($canViewPrintingReports)
                                         <a href="{{ route('printing.reports') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.reports') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                             <i class="fas fa-chart-bar text-base"></i>

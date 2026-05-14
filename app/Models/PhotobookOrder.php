@@ -1,0 +1,7 @@
+<?php
+namespace App\Models;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+class PhotobookOrder extends Model {use HasFactory; protected $fillable=['order_number','customer_id','customer_name','customer_phone','customer_email','customer_address','product_id','size','pages','cover_type','paper_type','quantity','base_price','additional_page_total','shipping_cost','discount','total_price','payment_status','production_status','order_status','delivery_method','notes','admin_notes','estimated_finish_date','finished_at']; protected $casts=['estimated_finish_date'=>'date','finished_at'=>'datetime'];
+public static function nextOrderNumber(): string {$date=Carbon::now()->format('Ymd');$last=static::whereDate('created_at',Carbon::today())->latest('id')->first();$n=$last?((int)substr($last->order_number,-4)+1):1;return 'PB-'.$date.'-'.str_pad((string)$n,4,'0',STR_PAD_LEFT);} public function product(){return $this->belongsTo(PhotobookProduct::class,'product_id');} public function customer(){return $this->belongsTo(Customer::class);} public function files(){return $this->hasMany(PhotobookOrderFile::class);} public function designReviews(){return $this->hasMany(PhotobookDesignReview::class);} public function statusHistories(){return $this->hasMany(PhotobookStatusHistory::class);} public function shipping(){return $this->hasOne(PhotobookShipping::class);} public function finances(){return $this->hasMany(PhotobookFinance::class,'photobook_order_id');} }
