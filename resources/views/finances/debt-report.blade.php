@@ -104,7 +104,7 @@
                         @foreach ($groupedEntries[$module] as $entry)
                             @php $referenceNumber = $entry->reference_number ?? '-'; $transactionTypeLabel = $entry->debt_direction === 'in' ? 'Piutang Pelanggan' : 'Utang Pemasok'; @endphp
                             <tr data-row-type="{{ $entry->debt_direction }}" data-row-search="{{ strtolower(($entry->party_name ?? '').' '.$referenceNumber) }}">
-                                <td class="px-4 py-3 text-gray-700">{{ optional($entry->recorded_at)->format('d/m/Y H:i') }}</td>
+                                <td class="px-4 py-3 text-gray-700">{{ optional($entry->display_recorded_at ?? $entry->recorded_at)->format('d/m/Y H:i') }}</td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $entry->debt_direction === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' }}">
                                         {{ ($settledOnly ?? false) ? 'Pelunasan '.$transactionTypeLabel : $transactionTypeLabel }}
