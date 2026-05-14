@@ -94,6 +94,7 @@ class FinanceController extends Controller
             $module = 'Hutang Piutang';
             $debtSubject = 'transaksi';
             $referenceNumber = '-';
+            $actualRecordedAt = $entry->recorded_at;
 
             if (in_array($referenceType, ['service', 'app\\models\\service'], true)) {
                 $service = Service::with('customer')->find($entry->reference_id);
@@ -102,6 +103,7 @@ class FinanceController extends Controller
                 $module = 'Hutang Piutang Service';
                 $debtSubject = 'servis';
                 $referenceNumber = $service?->service_number ?? $service?->invoice_number ?? '-';
+                $actualRecordedAt = $service?->created_at ?? $actualRecordedAt;
             } elseif (in_array($referenceType, ['pos', 'transaction', 'app\\models\\transaction'], true)) {
                 $transaction = Transaction::with('customer')->find($entry->reference_id);
                 $name = $transaction?->customer?->name ?? '-';
@@ -109,6 +111,7 @@ class FinanceController extends Controller
                 $module = 'Hutang Piutang POS';
                 $debtSubject = 'belanja POS';
                 $referenceNumber = $transaction?->invoice_number ?? '-';
+                $actualRecordedAt = $transaction?->created_at ?? $actualRecordedAt;
             } elseif (in_array($referenceType, ['purchase', 'app\\models\\purchase'], true)) {
                 $purchase = Purchase::with('supplier')->find($entry->reference_id);
                 $name = $purchase?->supplier?->name ?? '-';
@@ -123,6 +126,7 @@ class FinanceController extends Controller
                 $module = 'Hutang Piutang Percetakan';
                 $debtSubject = 'order percetakan';
                 $referenceNumber = $order?->code ?? '-';
+                $actualRecordedAt = $order?->created_at ?? $actualRecordedAt;
             }
 
             if ($module === 'Hutang Piutang') {
@@ -154,6 +158,10 @@ class FinanceController extends Controller
             $entry->party_phone = $phone;
             $entry->debt_subject = $debtSubject;
             $entry->reference_number = $referenceNumber;
+            $entry->display_recorded_at = $entry->recorded_at
+                && $entry->recorded_at->format('H:i:s') === '00:00:00'
+                ? $actualRecordedAt
+                : $entry->recorded_at;
 
             return $entry;
         });
