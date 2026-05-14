@@ -19,6 +19,7 @@ return [
         ['value' => 'roles', 'label' => 'Roles & Permissions'],
         ['value' => 'settings', 'label' => 'Pengaturan'],
         ['value' => 'printing', 'label' => 'Percetakan Terintegrasi'],
+        ['value' => 'photobook', 'label' => 'Photo Book'],
         ['value' => 'tenants', 'label' => 'Tenant'],
     ],
     'subscription_feature_permissions' => [
@@ -52,6 +53,7 @@ return [
             'print.finance.view',
             'print.finance.manage',
         ],
+        'photobook' => ['printing.access', 'print.dashboard.view'],
         'tenants' => ['tenant.manage'],
     ],
 ];
