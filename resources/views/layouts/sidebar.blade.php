@@ -226,13 +226,6 @@
                                             <span>Nota / Invoice</span>
                                         </a>
                         @endif
-
-                        @feature('photobook')
-                            <a href="{{ route('photobook.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                <i class="fas fa-book text-base"></i>
-                                <span>Photo Book</span>
-                            </a>
-                        @endfeature
                         @if($canViewPrintingReports)
                                         <a href="{{ route('printing.reports') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('printing.reports') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                             <i class="fas fa-chart-bar text-base"></i>
@@ -242,6 +235,19 @@
                     </div>
                 </div>
             @endif
+
+
+            @feature('photobook')
+                <div class="space-y-2">
+                    <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">Photo Book</p>
+                    <div class="space-y-1">
+                        <a href="{{ route('photobook.dashboard') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('photobook.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-book text-base"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </div>
+                </div>
+            @endfeature
 
             @if(
                 ($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave))

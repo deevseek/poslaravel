@@ -499,7 +499,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
 
 
-    Route::prefix('percetakan/photo-book')->name('photobook.')->controller(\App\Http\Controllers\PhotobookAdminController::class)->middleware(['feature:photobook'])->group(function () {
+    Route::prefix('photo-book')->name('photobook.')->controller(\App\Http\Controllers\PhotobookAdminController::class)->middleware(['feature:photobook'])->group(function () {
         Route::get('/', 'dashboard')->name('dashboard');
         Route::get('/products', 'products')->name('products.index');
         Route::get('/orders', 'orders')->name('orders.index');
