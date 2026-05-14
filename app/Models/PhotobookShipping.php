@@ -1,0 +1,2 @@
+<?php
+namespace App\Models; use Illuminate\Database\Eloquent\Model; class PhotobookShipping extends Model {protected $table='photobook_shipping'; protected $fillable=['photobook_order_id','courier','service','tracking_number','shipping_cost','shipping_address','shipped_at','delivered_at']; protected $casts=['shipped_at'=>'datetime','delivered_at'=>'datetime']; public function order(){return $this->belongsTo(PhotobookOrder::class,'photobook_order_id');}}
