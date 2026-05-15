@@ -1,1 +1,0 @@
-<?php namespace App\Filament\Designer\Resources\ContributorDesignResource\Pages; use App\Filament\Designer\Resources\ContributorDesignResource; use Filament\Resources\Pages\CreateRecord; class CreateContributorDesign extends CreateRecord{protected static string $resource=ContributorDesignResource::class;}
