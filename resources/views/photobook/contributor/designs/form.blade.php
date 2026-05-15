@@ -1,47 +1,116 @@
 @extends('layouts.desainer')
 @section('page-title', $design->id ? 'Edit Desain' : 'Upload Desain')
-@section('page-subtitle','Lengkapi informasi desain dalam 4 langkah agar cepat direview admin.')
 @section('content')
-<div class="max-w-7xl mx-auto grid lg:grid-cols-3 gap-5">
-    <div class="mb-4"><h1 class="text-2xl font-bold">{{ $design->id ? 'Edit Desain' : 'Upload Desain Baru' }}</h1><p class="text-slate-500 text-sm">Lengkapi data desain secara detail untuk mempermudah proses review.</p></div>
-    <form method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-5 lg:col-span-2">@csrf @if($design->id) @method('PUT') @endif
+<div class="min-h-screen bg-[#F3F6FA] -m-4 p-4 md:p-6">
+  <div class="max-w-[1200px] mx-auto space-y-4">
+    @include('designer.components.page-header')
+    @include('designer.components.step-progress', ['steps' => ['Informasi Desain', 'Spesifikasi Album', 'Upload File', 'Komisi & Submit'], 'currentStep' => 1])
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
-            <h3 class="font-semibold">Informasi Desain</h3>
-            <div class="grid md:grid-cols-2 gap-3">
-                <input class="rounded-xl border-slate-200" name="title" placeholder="Judul desain" value="{{ old('title',$design->title) }}" required>
-                <input class="rounded-xl border-slate-200" name="theme" placeholder="Tema" value="{{ old('theme',$design->theme) }}" required>
-                <input class="rounded-xl border-slate-200" name="category" placeholder="Kategori" value="{{ old('category',$design->category) }}" required>
-                <input class="rounded-xl border-slate-200" name="size" placeholder="Ukuran" value="{{ old('size',$design->size) }}" required>
-                <input type="number" min="1" class="rounded-xl border-slate-200" name="total_pages" placeholder="Jumlah halaman" value="{{ old('total_pages',$design->total_pages) }}" required>
-                <input class="rounded-xl border-slate-200" name="cover_type" placeholder="Jenis cover" value="{{ old('cover_type',$design->cover_type) }}">
-                <input class="rounded-xl border-slate-200" name="paper_type" placeholder="Jenis kertas" value="{{ old('paper_type',$design->paper_type) }}">
-            </div>
-            <textarea class="rounded-xl border-slate-200 w-full" rows="4" name="description" placeholder="Catatan / deskripsi desain">{{ old('description',$design->description) }}</textarea>
-        </section>
+    <div class="grid lg:grid-cols-[1.8fr_1fr] gap-5 items-start">
+      <form id="designForm" method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-4">@csrf @if($design->id) @method('PUT') @endif
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
-            <h3 class="font-semibold">Upload File</h3>
-            <div class="grid md:grid-cols-3 gap-3 text-sm">
-                <label class="rounded-xl border-2 border-dashed border-slate-300 p-4 bg-slate-50">Thumbnail <input type="file" name="thumbnail" class="mt-2 block w-full text-xs"><p class="text-xs text-slate-500 mt-1">JPG/PNG/WEBP max 4MB</p></label>
-                <label class="rounded-xl border-2 border-dashed border-slate-300 p-4 bg-slate-50">File Preview <input type="file" name="preview_file" class="mt-2 block w-full text-xs"><p class="text-xs text-slate-500 mt-1">PDF/JPG/PNG/ZIP max 20MB</p></label>
-                <label class="rounded-xl border-2 border-dashed border-slate-300 p-4 bg-slate-50">File Source <input type="file" name="source_file" class="mt-2 block w-full text-xs"><p class="text-xs text-slate-500 mt-1">PSD/AI/CDR/PDF/ZIP max 50MB</p></label>
-            </div>
-        </section>
+        @component('designer.components.form-section', ['title' => '1. Informasi Desain'])
+          <div class="grid md:grid-cols-2 gap-4">
+            <div><label class="block text-sm font-medium mb-1">Judul desain <span class="text-red-500">*</span></label><input data-sync="title" class="w-full rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600" name="title" placeholder="Contoh: Album Wedding Elegant Gold" value="{{ old('title',$design->title) }}">@error('title')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror</div>
+            <div><label class="block text-sm font-medium mb-1">Kategori <span class="text-red-500">*</span></label><input data-sync="category" class="w-full rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600" name="category" placeholder="Pilih kategori" value="{{ old('category',$design->category) }}">@error('category')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror</div>
+            <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Tema <span class="text-red-500">*</span></label><input data-sync="theme" class="w-full rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600" name="theme" placeholder="Contoh: Minimalis, Luxury, Vintage" value="{{ old('theme',$design->theme) }}">@error('theme')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror</div>
+            <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Deskripsi desain</label><textarea class="w-full rounded-xl border-slate-200 focus:border-blue-600 focus:ring-blue-600" rows="4" name="description" placeholder="Jelaskan konsep desain, warna, dan gaya album.">{{ old('description',$design->description) }}</textarea></div>
+          </div>
+        @endcomponent
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 class="font-semibold mb-3">Komisi / Harga</h3>
-            <div class="grid md:grid-cols-3 gap-3">
-                <input type="number" min="0" step="0.01" class="rounded-xl border-slate-200" name="price" placeholder="Harga desain" value="{{ old('price',$design->price) }}">
-                <select name="commission_type" class="rounded-xl border-slate-200"><option value="">Tipe komisi</option><option value="fixed" @selected(old('commission_type',$design->commission_type)==='fixed')>Fixed</option><option value="percentage" @selected(old('commission_type',$design->commission_type)==='percentage')>Percentage</option></select>
-                <input type="number" min="0" step="0.01" class="rounded-xl border-slate-200" name="commission_value" placeholder="Nilai komisi" value="{{ old('commission_value',$design->commission_value) }}">
-            </div>
-        </section>
+        @component('designer.components.form-section', ['title' => '2. Spesifikasi Album', 'helper' => 'Pastikan spesifikasi sesuai dengan template desain yang Anda upload.'])
+          <div class="grid md:grid-cols-2 gap-4">
+            <div><label class="block text-sm font-medium mb-1">Ukuran album <span class="text-red-500">*</span></label><input data-sync="size" class="w-full rounded-xl border-slate-200" name="size" placeholder="Contoh: 20x30 cm" value="{{ old('size',$design->size) }}"></div>
+            <div><label class="block text-sm font-medium mb-1">Jumlah halaman <span class="text-red-500">*</span></label><input data-sync="total_pages" type="number" min="1" class="w-full rounded-xl border-slate-200" name="total_pages" placeholder="Contoh: 24" value="{{ old('total_pages',$design->total_pages) }}"></div>
+            <div><label class="block text-sm font-medium mb-1">Jenis cover</label><input class="w-full rounded-xl border-slate-200" name="cover_type" placeholder="Contoh: Hard Cover" value="{{ old('cover_type',$design->cover_type) }}"></div>
+            <div><label class="block text-sm font-medium mb-1">Jenis kertas</label><input class="w-full rounded-xl border-slate-200" name="paper_type" placeholder="Contoh: Luster" value="{{ old('paper_type',$design->paper_type) }}"></div>
+          </div>
+        @endcomponent
 
-        <div class="flex flex-wrap gap-3">
-            <button class="rounded-xl bg-slate-800 text-white px-5 py-2.5">Simpan Draft</button>
-            <button name="submit_review" value="1" class="rounded-xl bg-blue-600 text-white px-5 py-2.5">Simpan & Submit Review</button>
+        @component('designer.components.form-section', ['title' => '3. Upload File'])
+          <div class="grid md:grid-cols-3 gap-3">
+            @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail','description'=>'Preview utama desain untuk etalase.','formats'=>'JPG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
+            @include('designer.components.upload-dropzone',['name'=>'preview_file','title'=>'File Preview','description'=>'File yang digunakan admin untuk review.','formats'=>'PDF, JPG, PNG, ZIP','maxMb'=>20,'accept'=>'.pdf,.jpg,.jpeg,.png,.zip'])
+            @include('designer.components.upload-dropzone',['name'=>'source_file','title'=>'File Source','description'=>'File master desain resolusi asli.','formats'=>'PSD, AI, CDR, PDF, ZIP','maxMb'=>50,'accept'=>'.psd,.ai,.cdr,.pdf,.zip'])
+          </div>
+        @endcomponent
+
+        @component('designer.components.form-section', ['title' => '4. Komisi / Harga'])
+          @include('designer.components.alert', ['type' => 'warning', 'message' => 'Komisi akan dihitung ketika desain Anda digunakan pada order Photo Book yang sudah dibayar.'])
+          <div class="grid md:grid-cols-3 gap-4 mt-3">
+            <div><label class="block text-sm font-medium mb-1">Harga desain</label><input type="number" min="0" step="0.01" class="w-full rounded-xl border-slate-200" name="price" placeholder="Contoh: 250000" value="{{ old('price',$design->price) }}"></div>
+            <div><label class="block text-sm font-medium mb-1">Tipe komisi</label><select id="commissionType" name="commission_type" class="w-full rounded-xl border-slate-200"><option value="">Pilih tipe komisi</option><option value="fixed" @selected(old('commission_type',$design->commission_type)==='fixed')>Fixed</option><option value="percentage" @selected(old('commission_type',$design->commission_type)==='percentage')>Percentage</option></select></div>
+            <div><label id="commissionLabel" class="block text-sm font-medium mb-1">Nilai komisi</label><input type="number" min="0" step="0.01" class="w-full rounded-xl border-slate-200" name="commission_value" placeholder="Masukkan nilai" value="{{ old('commission_value',$design->commission_value) }}"></div>
+          </div>
+        @endcomponent
+
+        <div id="fileAlert" class="hidden">@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi thumbnail, file preview, dan file source sebelum submit review.'])</div>
+        <div class="sticky bottom-3 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 justify-end">
+          <a href="{{ route('desainer.designs.index') }}" class="rounded-xl border border-slate-300 text-slate-600 px-4 py-2">Batal</a>
+          <button type="submit" class="rounded-xl bg-[#0F172A] text-white px-4 py-2">Simpan Draft</button>
+          <button type="button" id="submitReviewBtn" class="rounded-xl bg-[#2563EB] text-white px-4 py-2 font-semibold">Simpan & Submit Review</button>
+          <input type="hidden" name="submit_review" id="submitReviewInput" value="0">
         </div>
-    </form><aside class="card p-5 h-fit"><h3 class="font-semibold mb-3">Ringkasan Draft</h3><div class="space-y-2 text-sm"><p><b>Judul:</b> {{ old('title',$design->title) ?: '-' }}</p><p><b>Kategori:</b> {{ old('category',$design->category) ?: '-' }}</p><p><b>Tema:</b> {{ old('theme',$design->theme) ?: '-' }}</p><p><b>Jumlah halaman:</b> {{ old('total_pages',$design->total_pages) ?: '-' }}</p><p><b>Status:</b> <span class="badge badge-draft">Draft</span></p></div><div class="mt-4 text-xs text-slate-500">Tips: gunakan thumbnail menarik dan pastikan file source tidak corrupt.</div></aside>
+      </form>
+
+      @include('designer.components.draft-summary')
+    </div>
+  </div>
 </div>
+
+<div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+    <h4 class="text-lg font-semibold">Kirim desain ini untuk direview admin?</h4>
+    <p class="text-sm text-slate-600 mt-2">Desain tidak bisa langsung approved sebelum admin meninjau konten dan file Anda.</p>
+    <div class="mt-4 flex justify-end gap-2">
+      <button type="button" id="closeModal" class="px-3 py-2 rounded-xl border">Batal</button>
+      <button type="button" id="confirmSubmit" class="px-3 py-2 rounded-xl bg-blue-600 text-white">Ya, Submit Review</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const form = document.getElementById('designForm');
+  const summaryFields = ['title','category','theme','size','total_pages'];
+  const checks = [
+    ['Informasi desain lengkap', () => form.title.value && form.category.value && form.theme.value],
+    ['Spesifikasi album lengkap', () => form.size.value && form.total_pages.value],
+    ['Thumbnail sudah dipilih', () => form.thumbnail.files.length > 0],
+    ['File preview sudah dipilih', () => form.preview_file.files.length > 0],
+    ['File source sudah dipilih', () => form.source_file.files.length > 0],
+    ['Komisi/harga sudah diisi', () => form.price.value && form.commission_type.value && form.commission_value.value],
+  ];
+  function updateSummary(){
+    summaryFields.forEach(k=>{ const el=form.querySelector(`[name="${k}"]`); const target=document.querySelector(`[data-summary="${k}"]`); if(el&&target) target.textContent=el.value||'-'; });
+    const ul=document.getElementById('completionList'); ul.innerHTML='';
+    checks.forEach(([label,fn])=>{ const ok=!!fn(); ul.innerHTML += `<li class="${ok?'text-emerald-600':'text-slate-400'}">${ok?'✔':'○'} ${label}</li>`; });
+  }
+  form.querySelectorAll('input,textarea,select').forEach(el=>el.addEventListener('input', updateSummary)); updateSummary();
+
+  document.querySelectorAll('[data-upload-input]').forEach(input=>input.addEventListener('change',()=>{
+    const card=input.closest('[data-upload-card]'); const nameEl=card.querySelector('[data-file-name]'); const okEl=card.querySelector('[data-file-success]'); const errEl=card.querySelector('[data-file-error]');
+    okEl.classList.add('hidden'); errEl.classList.add('hidden');
+    if(!input.files.length) return;
+    const file=input.files[0], maxBytes=(+input.dataset.maxMb)*1024*1024;
+    if(file.size>maxBytes){ errEl.textContent=`Ukuran file melebihi ${input.dataset.maxMb}MB`; errEl.classList.remove('hidden'); input.value=''; nameEl.textContent='Belum ada file dipilih.'; return; }
+    nameEl.textContent=file.name; okEl.classList.remove('hidden');
+    if(input.dataset.previewTarget && file.type.startsWith('image/')){ const img=document.getElementById(input.dataset.previewTarget); img.src=URL.createObjectURL(file); img.classList.remove('hidden'); }
+    updateSummary();
+  }));
+
+  const modal=document.getElementById('confirmModal');
+  document.getElementById('submitReviewBtn').onclick=()=>{ modal.classList.remove('hidden'); modal.classList.add('flex'); };
+  document.getElementById('closeModal').onclick=()=>{ modal.classList.add('hidden'); modal.classList.remove('flex'); };
+  document.getElementById('confirmSubmit').onclick=()=>{
+    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && form.thumbnail.files.length && form.preview_file.files.length && form.source_file.files.length)){
+      document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
+    }
+    document.getElementById('submitReviewInput').value='1'; form.submit();
+  };
+  const commissionType=document.getElementById('commissionType'), commissionLabel=document.getElementById('commissionLabel');
+  function updateCommissionLabel(){ commissionLabel.textContent = commissionType.value==='percentage' ? 'Nilai komisi (%)' : 'Nilai komisi (Rp)'; }
+  commissionType.addEventListener('change', updateCommissionLabel); updateCommissionLabel();
+});
+</script>
 @endsection
