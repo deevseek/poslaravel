@@ -536,7 +536,7 @@ Route::prefix('desainer')->name('desainer.')->group(function (): void {
         Route::post('login', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'login'])->name('login.post');
     });
 
-    Route::middleware('auth:photobook_contributor')->group(function (): void {
+    Route::middleware('designer.portal')->group(function (): void {
         Route::post('logout', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'logout'])->name('logout');
         Route::get('dashboard', [\App\Http\Controllers\PhotobookContributorDashboardController::class, 'index'])->name('dashboard');
         Route::get('designs', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'index'])->name('designs.index');
@@ -546,7 +546,7 @@ Route::prefix('desainer')->name('desainer.')->group(function (): void {
         Route::put('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'update'])->name('designs.update');
         Route::delete('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'destroy'])->name('designs.destroy');
 
-        Route::middleware('designer.role:admin_desainer')->group(function (): void {
+        Route::middleware('designer.admin.access')->group(function (): void {
             Route::get('contributors', [\App\Http\Controllers\ContributorManagementController::class, 'index'])->name('contributors.index');
             Route::get('contributors/create', [\App\Http\Controllers\ContributorManagementController::class, 'create'])->name('contributors.create');
             Route::post('contributors', [\App\Http\Controllers\ContributorManagementController::class, 'store'])->name('contributors.store');
