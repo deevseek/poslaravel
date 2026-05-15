@@ -1,1 +1,0 @@
-<?php namespace App\Filament\Designer\Resources\ContributorResource\Pages; use App\Filament\Designer\Resources\ContributorResource; use Filament\Resources\Pages\EditRecord; class EditContributor extends EditRecord{protected static string $resource=ContributorResource::class;}
