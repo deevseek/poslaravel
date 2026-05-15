@@ -16,6 +16,7 @@ class PhotobookContributorSeeder extends Seeder
                 'name' => 'Admin Desainer',
                 'phone' => '081234567890',
                 'password' => Hash::make('Desainer@123'),
+                'role' => 'admin_desainer',
                 'status' => 'active',
                 'bio' => 'Akun admin portal desainer photo book.',
                 'last_login_at' => null,
