@@ -536,7 +536,7 @@ Route::prefix('desainer')->name('desainer.')->group(function (): void {
         Route::post('login', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'login'])->name('login.post');
     });
 
-    Route::middleware('auth:photobook_contributor')->group(function (): void {
+    Route::middleware('designer.portal')->group(function (): void {
         Route::post('logout', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'logout'])->name('logout');
         Route::get('dashboard', [\App\Http\Controllers\PhotobookContributorDashboardController::class, 'index'])->name('dashboard');
         Route::get('designs', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'index'])->name('designs.index');
@@ -545,6 +545,19 @@ Route::prefix('desainer')->name('desainer.')->group(function (): void {
         Route::get('designs/{id}/edit', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'edit'])->name('designs.edit');
         Route::put('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'update'])->name('designs.update');
         Route::delete('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'destroy'])->name('designs.destroy');
+
+        Route::middleware('designer.admin.access')->group(function (): void {
+            Route::get('contributors', [\App\Http\Controllers\ContributorManagementController::class, 'index'])->name('contributors.index');
+            Route::get('contributors/create', [\App\Http\Controllers\ContributorManagementController::class, 'create'])->name('contributors.create');
+            Route::post('contributors', [\App\Http\Controllers\ContributorManagementController::class, 'store'])->name('contributors.store');
+            Route::get('contributors/{id}', [\App\Http\Controllers\ContributorManagementController::class, 'show'])->name('contributors.show');
+            Route::get('contributors/{id}/edit', [\App\Http\Controllers\ContributorManagementController::class, 'edit'])->name('contributors.edit');
+            Route::put('contributors/{id}', [\App\Http\Controllers\ContributorManagementController::class, 'update'])->name('contributors.update');
+            Route::post('contributors/{id}/toggle-status', [\App\Http\Controllers\ContributorManagementController::class, 'toggleStatus'])->name('contributors.toggle-status');
+            Route::post('contributors/{id}/reset-password', [\App\Http\Controllers\ContributorManagementController::class, 'resetPassword'])->name('contributors.reset-password');
+            Route::delete('contributors/{id}', [\App\Http\Controllers\ContributorManagementController::class, 'destroy'])->name('contributors.destroy');
+            Route::get('roles', [\App\Http\Controllers\DesignerRoleController::class, 'index'])->name('roles.index');
+        });
     });
 });
 

@@ -13,6 +13,9 @@ use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\EnsureContributor;
+use App\Http\Middleware\DesignerRoleMiddleware;
+use App\Http\Middleware\DesignerPortalAuthMiddleware;
+use App\Http\Middleware\DesignerAdminAccessMiddleware;
 use App\Tenancy\Middleware\EnsureSubscriptionActive;
 use App\Tenancy\Middleware\InitializeTenant;
 use App\Tenancy\Middleware\RestrictExpiredSubscriptionAccess;
@@ -36,6 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'subscription.active' => EnsureSubscriptionActive::class,
             'subscription.restrict' => RestrictExpiredSubscriptionAccess::class,
             'contributor' => EnsureContributor::class,
+            'designer.role' => DesignerRoleMiddleware::class,
+            'designer.portal' => DesignerPortalAuthMiddleware::class,
+            'designer.admin.access' => DesignerAdminAccessMiddleware::class,
         ]);
 
         $middleware->web(prepend: [
