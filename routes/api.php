@@ -114,6 +114,8 @@ Route::prefix('photobook')->controller(PhotobookController::class)->group(functi
     Route::get('products', 'products');
     Route::get('products/{id}', 'showProduct');
     Route::post('calculate-price', 'calculatePrice');
+    Route::get('designs', 'designs');
+    Route::get('designs/{id}', 'showDesign');
     Route::post('orders', 'storeOrder');
     Route::post('orders/{order}/upload-files', 'uploadFiles');
     Route::get('orders/check', 'checkOrder');
