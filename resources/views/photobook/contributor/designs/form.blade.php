@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.desainer')
 @section('content')
 <div class="p-6"><form method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}">@csrf @if($design->id) @method('PUT') @endif
 <input class="border p-2 w-full mb-2" name="title" placeholder="Judul" value="{{ old('title',$design->title) }}"><input class="border p-2 w-full mb-2" name="category" placeholder="Kategori" value="{{ old('category',$design->category) }}"><input class="border p-2 w-full mb-2" name="theme" placeholder="Tema" value="{{ old('theme',$design->theme) }}"><input class="border p-2 w-full mb-2" name="size" placeholder="Ukuran" value="{{ old('size',$design->size) }}"><input class="border p-2 w-full mb-2" name="total_pages" placeholder="Total Halaman" value="{{ old('total_pages',$design->total_pages) }}"><input type="file" name="thumbnail" class="mb-2"><input type="file" name="preview_file" class="mb-2"><input type="file" name="source_file" class="mb-2"><button name="submit_review" value="1" class="bg-green-600 text-white px-3 py-2">Simpan & Submit</button></form></div>
