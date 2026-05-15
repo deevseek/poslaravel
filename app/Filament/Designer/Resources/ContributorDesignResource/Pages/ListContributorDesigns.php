@@ -1,0 +1,1 @@
+<?php namespace App\Filament\Designer\Resources\ContributorDesignResource\Pages; use App\Filament\Designer\Resources\ContributorDesignResource; use Filament\Resources\Pages\ListRecords; class ListContributorDesigns extends ListRecords{protected static string $resource=ContributorDesignResource::class;}
