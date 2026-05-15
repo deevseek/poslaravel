@@ -40,6 +40,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'photobook_contributor' => [
+            'driver' => 'session',
+            'provider' => 'photobook_contributors',
+        ],
     ],
 
     /*
@@ -63,6 +67,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
+        ],
+        'photobook_contributors' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\PhotobookContributor::class,
         ],
 
         // 'users' => [
