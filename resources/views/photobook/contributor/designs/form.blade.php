@@ -1,9 +1,10 @@
 @extends('layouts.desainer')
 @section('page-title', $design->id ? 'Edit Desain' : 'Upload Desain')
+@section('page-subtitle','Lengkapi informasi desain dalam 4 langkah agar cepat direview admin.')
 @section('content')
-<div class="max-w-5xl mx-auto">
+<div class="max-w-7xl mx-auto grid lg:grid-cols-3 gap-5">
     <div class="mb-4"><h1 class="text-2xl font-bold">{{ $design->id ? 'Edit Desain' : 'Upload Desain Baru' }}</h1><p class="text-slate-500 text-sm">Lengkapi data desain secara detail untuk mempermudah proses review.</p></div>
-    <form method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-5">@csrf @if($design->id) @method('PUT') @endif
+    <form method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-5 lg:col-span-2">@csrf @if($design->id) @method('PUT') @endif
 
         <section class="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-sm">
             <h3 class="font-semibold">Informasi Desain</h3>
@@ -41,6 +42,6 @@
             <button class="rounded-xl bg-slate-800 text-white px-5 py-2.5">Simpan Draft</button>
             <button name="submit_review" value="1" class="rounded-xl bg-blue-600 text-white px-5 py-2.5">Simpan & Submit Review</button>
         </div>
-    </form>
+    </form><aside class="card p-5 h-fit"><h3 class="font-semibold mb-3">Ringkasan Draft</h3><div class="space-y-2 text-sm"><p><b>Judul:</b> {{ old('title',$design->title) ?: '-' }}</p><p><b>Kategori:</b> {{ old('category',$design->category) ?: '-' }}</p><p><b>Tema:</b> {{ old('theme',$design->theme) ?: '-' }}</p><p><b>Jumlah halaman:</b> {{ old('total_pages',$design->total_pages) ?: '-' }}</p><p><b>Status:</b> <span class="badge badge-draft">Draft</span></p></div><div class="mt-4 text-xs text-slate-500">Tips: gunakan thumbnail menarik dan pastikan file source tidak corrupt.</div></aside>
 </div>
 @endsection

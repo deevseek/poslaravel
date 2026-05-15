@@ -1,7 +1,74 @@
-<!DOCTYPE html><html lang="{{ str_replace('_', '-', app()->getLocale()) }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ $title ?? 'Portal Desainer' }}</title>@vite(['resources/css/app.css','resources/js/app.js'])</head>
-<body class="min-h-screen bg-slate-100 text-slate-800">@php($user=auth('photobook_contributor')->user())
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title ?? 'Portal Desainer' }}</title>
+    @vite(['resources/css/app.css','resources/js/app.js'])
+</head>
+<body class="designer-body">
+@php($user=auth('photobook_contributor')->user())
 @php($centralUser=auth()->user())
 @php($isCentralSuper=$centralUser && method_exists($centralUser,'hasRole') && $centralUser->hasRole(['owner','admin']))
-@php($menus=($isCentralSuper || $user?->isAdminDesainer())?[['Dashboard','desainer.dashboard'],['Semua Desain','desainer.designs.index'],['Upload Desain','desainer.designs.create'],['Contributor','desainer.contributors.index'],['Role Desainer','desainer.roles.index'],['Komisi','desainer.dashboard'],['Kategori Desain','desainer.dashboard'],['Profil','desainer.dashboard']]:[['Dashboard','desainer.dashboard'],['Desain Saya','desainer.designs.index'],['Upload Desain','desainer.designs.create'],['Komisi Saya','desainer.dashboard'],['Profil','desainer.dashboard']])
-<div class="min-h-screen lg:flex"><aside class="hidden lg:flex lg:w-72 lg:flex-col bg-slate-900 text-slate-100"><div class="p-6 font-bold">Portal Desainer</div><nav class="px-4 space-y-1">@foreach($menus as $m)<a href="{{ route($m[1]) }}" class="block rounded-xl px-4 py-3 {{ request()->routeIs($m[1].'*')?'bg-blue-600':'hover:bg-slate-800' }}">{{ $m[0] }}</a>@endforeach<form method="POST" action="{{ route('desainer.logout') }}">@csrf<button class="w-full text-left rounded-xl px-4 py-3 text-red-200">Logout</button></form></nav></aside>
-<div class="flex-1"><header class="bg-white border-b"><div class="px-6 py-3 flex justify-between"><div><h2>@yield('page-title')</h2></div><div class="flex items-center gap-2"><span class="px-2 py-1 text-xs rounded-full {{ ($isCentralSuper || $user?->isAdminDesainer())?'bg-purple-100 text-purple-700':'bg-blue-100 text-blue-700' }}">{{ ($isCentralSuper || $user?->isAdminDesainer())?'Admin Desainer':'Contributor' }}</span></div></div></header><main class="p-6">@if(session('success'))<div class="rounded bg-emerald-100 p-2 mb-3">{{ session('success') }}</div>@endif @if($errors->any())<div class="rounded bg-rose-100 p-2 mb-3">{{ $errors->first() }}</div>@endif @yield('content')</main></div></div></body></html>
+@php($isAdmin = $isCentralSuper || $user?->isAdminDesainer())
+@php($name = $user?->name ?? $centralUser?->name ?? 'Designer')
+@php($initial = strtoupper(substr($name,0,1)))
+@php($menus=$isAdmin ? [
+    ['label'=>'Dashboard','route'=>'desainer.dashboard','icon'=>'🏠'],
+    ['label'=>'Semua Desain','route'=>'desainer.designs.index','icon'=>'🗂️'],
+    ['label'=>'Upload Desain','route'=>'desainer.designs.create','icon'=>'⬆️'],
+    ['label'=>'Contributor','route'=>'desainer.contributors.index','icon'=>'👥'],
+    ['label'=>'Role Desainer','route'=>'desainer.roles.index','icon'=>'🛡️'],
+    ['label'=>'Komisi','route'=>'desainer.dashboard','icon'=>'💰'],
+    ['label'=>'Kategori Desain','route'=>'desainer.dashboard','icon'=>'🏷️'],
+    ['label'=>'Profil','route'=>'desainer.dashboard','icon'=>'🙍'],
+] : [
+    ['label'=>'Dashboard','route'=>'desainer.dashboard','icon'=>'🏠'],
+    ['label'=>'Desain Saya','route'=>'desainer.designs.index','icon'=>'🗂️'],
+    ['label'=>'Upload Desain','route'=>'desainer.designs.create','icon'=>'⬆️'],
+    ['label'=>'Komisi Saya','route'=>'desainer.dashboard','icon'=>'💰'],
+    ['label'=>'Profil','route'=>'desainer.dashboard','icon'=>'🙍'],
+])
+<div class="designer-shell">
+    <aside class="designer-sidebar" id="designerSidebar">
+        <div class="designer-brand">
+            <h1>Profesional Servis</h1>
+            <p>Portal Desainer</p>
+        </div>
+        <div class="designer-profile">
+            <div class="avatar">{{ $initial }}</div>
+            <div>
+                <p class="name">{{ $name }}</p>
+                <span class="role {{ $isAdmin ? 'admin' : 'contributor' }}">{{ $isAdmin ? 'Admin Desainer' : 'Contributor' }}</span>
+            </div>
+        </div>
+        <nav class="designer-nav">
+            @foreach($menus as $m)
+                <a href="{{ route($m['route']) }}" class="nav-item {{ request()->routeIs($m['route'].'*') ? 'active':'' }}">
+                    <span>{{ $m['icon'] }}</span><span>{{ $m['label'] }}</span>
+                </a>
+            @endforeach
+        </nav>
+        <form method="POST" action="{{ route('desainer.logout') }}" class="mt-auto">@csrf
+            <button class="nav-item logout" type="submit"><span>↩️</span><span>Logout</span></button>
+        </form>
+    </aside>
+
+    <div class="designer-main">
+        <header class="designer-topbar">
+            <button class="menu-btn" id="menuToggle">☰</button>
+            <div>
+                <p class="crumb">Portal Desainer / @yield('page-title')</p>
+                <h2>@yield('page-title')</h2>
+                <p class="subtitle">@yield('page-subtitle')</p>
+            </div>
+        </header>
+        <main class="designer-content">
+            @if(session('success'))<div class="alert success">{{ session('success') }}</div>@endif
+            @if($errors->any())<div class="alert error">{{ $errors->first() }}</div>@endif
+            @yield('content')
+        </main>
+    </div>
+</div>
+<script>document.getElementById("menuToggle")?.addEventListener("click",()=>document.getElementById("designerSidebar")?.classList.toggle("is-open"));</script></body>
+</html>
