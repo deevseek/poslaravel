@@ -528,3 +528,34 @@ Route::resource('roles', RoleController::class)
 });
 
 require __DIR__.'/auth.php';
+
+
+Route::prefix('desainer')->name('desainer.')->group(function (): void {
+    Route::middleware('guest:photobook_contributor')->group(function (): void {
+        Route::get('login', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'showLogin'])->name('login');
+        Route::post('login', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'login'])->name('login.post');
+    });
+
+    Route::middleware('auth:photobook_contributor')->group(function (): void {
+        Route::post('logout', [\App\Http\Controllers\PhotobookContributorAuthController::class, 'logout'])->name('logout');
+        Route::get('dashboard', [\App\Http\Controllers\PhotobookContributorDashboardController::class, 'index'])->name('dashboard');
+        Route::get('designs', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'index'])->name('designs.index');
+        Route::get('designs/create', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'create'])->name('designs.create');
+        Route::post('designs', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'store'])->name('designs.store');
+        Route::get('designs/{id}/edit', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'edit'])->name('designs.edit');
+        Route::put('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'update'])->name('designs.update');
+        Route::delete('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'destroy'])->name('designs.destroy');
+    });
+});
+
+Route::middleware(['auth', 'feature:photobook'])->prefix('photo-book')->name('photobook.contributor.')->group(function (): void {
+    Route::get('contributors', [\App\Http\Controllers\PhotobookContributorAdminController::class, 'index'])->name('admin.index');
+    Route::post('contributors', [\App\Http\Controllers\PhotobookContributorAdminController::class, 'store'])->name('admin.store');
+    Route::put('contributors/{id}', [\App\Http\Controllers\PhotobookContributorAdminController::class, 'update'])->name('admin.update');
+    Route::get('contributor-designs', [\App\Http\Controllers\PhotobookContributorAdminDesignController::class, 'index'])->name('design.index');
+    Route::post('contributor-designs/{id}/approve', [\App\Http\Controllers\PhotobookContributorAdminDesignController::class, 'approve'])->name('design.approve');
+    Route::post('contributor-designs/{id}/reject', [\App\Http\Controllers\PhotobookContributorAdminDesignController::class, 'reject'])->name('design.reject');
+    Route::post('contributor-designs/{id}/toggle-active', [\App\Http\Controllers\PhotobookContributorAdminDesignController::class, 'toggle'])->name('design.toggle');
+    Route::get('contributor-earnings', [\App\Http\Controllers\PhotobookContributorAdminEarningController::class, 'index'])->name('earning.index');
+    Route::post('contributor-earnings/{id}/paid', [\App\Http\Controllers\PhotobookContributorAdminEarningController::class, 'markPaid'])->name('earning.paid');
+});
