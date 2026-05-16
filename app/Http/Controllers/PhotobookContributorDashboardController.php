@@ -14,7 +14,7 @@ class PhotobookContributorDashboardController extends Controller {
                 'total_contributor'=>PhotobookContributor::count(),'active_contributor'=>PhotobookContributor::where('status','active')->count(),
                 'total'=>$dq->count(),'review'=>(clone $dq)->whereIn('status',['submitted','review'])->count(),'approved'=>(clone $dq)->where('status','approved')->count(),'rejected'=>(clone $dq)->where('status','rejected')->count(),
                 'commission_pending'=>(clone $eq)->where('status','pending')->sum('amount'),'commission_paid'=>(clone $eq)->where('status','paid')->sum('amount'),
-            ],'recentDesigns'=>PhotobookContributorDesign::with('contributor')->latest()->limit(10)->get()]);
+            ],'recentDesigns'=>PhotobookContributorDesign::with('contributor')->latest()->limit(10)->get(),'waitingDesigns'=>PhotobookContributorDesign::with('contributor')->whereIn('status',['submitted','review'])->latest()->limit(10)->get(),'categories'=>PhotobookContributorDesign::select('category')->distinct()->pluck('category')]);
         }
         if (!$user) { return redirect()->route('desainer.login'); }
         $id=$user->id; $q=PhotobookContributorDesign::where('contributor_id',$id); $earnings=PhotobookContributorEarning::where('contributor_id',$id);

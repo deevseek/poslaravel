@@ -17,6 +17,12 @@
   <div class="max-w-[1200px] mx-auto space-y-4">
     @include('designer.components.page-header')
     @include('designer.components.step-progress', ['steps' => ['Informasi Desain', 'Spesifikasi PhotoBook', 'File Thumbnail & IDML', 'Komisi & Submit'], 'currentStep' => 1])
+@php($viewer=auth('photobook_contributor')->user())
+@php($isAdminViewer=$viewer?->isAdminDesainer())
+@if($isAdminViewer)
+<div class="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">Desain hanya akan tampil di aplikasi customer setelah status approved dan aktif.</div>
+<div class="flex flex-wrap gap-2">@if($design->idml_file_url)<a href="{{ $design->idml_file_url }}" class="rounded-xl bg-slate-900 text-white px-4 py-2">Download IDML</a>@endif @if(in_array($design->status,['submitted','review'],true))<button type="button" id="openApprove" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-semibold">Approve Desain</button><button type="button" id="openReject" class="rounded-xl bg-red-600 text-white px-4 py-2 font-semibold">Reject Desain</button>@endif</div>
+@endif
 
     <div class="grid lg:grid-cols-[1.8fr_1fr] gap-5 items-start">
       <form id="designForm" method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-4">@csrf @if($design->id) @method('PUT') @endif
@@ -87,8 +93,13 @@
   </div>
 </div>
 
+@if($isAdminViewer && in_array($design->status,['submitted','review'],true))
+<div id="approveAdminModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-5"><h4 class="text-lg font-semibold">Approve Desain?</h4><p class="text-sm text-slate-600 mt-2">Desain yang disetujui akan aktif dan muncul di aplikasi customer PhotoBook.</p><div class="mt-4 flex justify-end gap-2"><button type="button" class="px-3 py-2 rounded-xl border close-admin">Batal</button><form method="POST" action="{{ route('desainer.designs.approve',$design->id) }}">@csrf<button class="px-3 py-2 rounded-xl bg-emerald-600 text-white">Approve Desain</button></form></div></div></div>
+<div id="rejectAdminModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-5"><h4 class="text-lg font-semibold">Tolak Desain?</h4><p class="text-sm text-slate-600 mt-2">Berikan alasan penolakan agar contributor bisa memperbaiki desain.</p><form method="POST" action="{{ route('desainer.designs.reject',$design->id) }}">@csrf<textarea name="rejection_reason" class="w-full rounded-xl border-slate-300 mt-3" required minlength="5"></textarea>@error('rejection_reason')<p class="text-xs text-red-600">{{ $message }}</p>@enderror<div class="mt-4 flex justify-end gap-2"><button type="button" class="px-3 py-2 rounded-xl border close-admin">Batal</button><button class="px-3 py-2 rounded-xl bg-red-600 text-white">Tolak Desain</button></div></form></div></div>
+@endif
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  const openApprove=document.getElementById('openApprove'); const openReject=document.getElementById('openReject'); if(openApprove){openApprove.onclick=()=>{const m=document.getElementById('approveAdminModal');m.classList.remove('hidden');m.classList.add('flex');};} if(openReject){openReject.onclick=()=>{const m=document.getElementById('rejectAdminModal');m.classList.remove('hidden');m.classList.add('flex');};} document.querySelectorAll('.close-admin').forEach(b=>b.onclick=()=>{const m=b.closest('.fixed');m.classList.add('hidden');m.classList.remove('flex');});
   const form = document.getElementById('designForm');
   const summaryFields = ['title','category','theme','size','total_pages'];
   const checks = [

@@ -17,4 +17,9 @@
 </div>
 @if($isAdmin)<div class="card p-5"><h3 class="font-semibold mb-3">Contributor Terbaru</h3>@php($latestContrib=\App\Models\PhotobookContributor::latest()->limit(5)->get())<div class="space-y-2">@foreach($latestContrib as $c)<div class="flex justify-between items-center border-b pb-2"><div><p class="font-medium">{{ $c->name }}</p><p class="text-xs text-slate-500">{{ $c->email }}</p></div><span class="badge {{ $c->status==='active' ? 'badge-approved' : 'badge-draft' }}">{{ $c->status }}</span></div>@endforeach</div></div>@endif<div class="card p-5"><h3 class="font-semibold mb-3">Alur Kerja Desain</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">@foreach(['Upload Desain','Submit Review','Review Admin','Approved / Rejected','Siap Dipakai Customer'] as $step)<div class="rounded-xl border border-slate-200 p-3 text-sm">✔ {{ $step }}</div>@endforeach</div></div>
 </div>
+@if($isAdmin)
+<div class="card p-5 mt-6"><h3 class="font-semibold mb-3">Desain Menunggu Review</h3>
+@if($waitingDesigns->count())<div class="space-y-3">@foreach($waitingDesigns as $d)<div class="flex items-center justify-between border-b pb-2"><div class="flex items-center gap-3">@if($d->thumbnail_url)<img src="{{ $d->thumbnail_url }}" class="w-12 h-12 rounded">@endif<div><p class="font-medium">{{ $d->title }}</p><p class="text-xs text-slate-500">{{ $d->contributor?->name }} · {{ $d->category }} · {{ $d->updated_at?->format('d M Y H:i') }}</p></div></div><div class="flex gap-2"><form method="POST" action="{{ route('desainer.designs.mark-review',$d->id) }}">@csrf<button class="px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs">Review</button></form><form method="POST" action="{{ route('desainer.designs.approve',$d->id) }}">@csrf<button class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Approve</button></form></div></div>@endforeach</div>@else<div class="empty-state">Tidak ada desain yang menunggu review.</div>@endif
+</div>
+@endif
 @endsection
