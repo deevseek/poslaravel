@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\PayrollController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\PhotobookController;
+use App\Http\Controllers\Api\PhotobookAuthController;
+use App\Http\Controllers\Api\PhotobookV1Controller;
 use App\Http\Controllers\Api\AdminPhotobookController;
 use App\Http\Controllers\Api\PrintOrderController;
 use App\Http\Controllers\Api\ProductController;
@@ -135,4 +137,25 @@ Route::prefix('admin/photobook')->middleware(['api.token'])->controller(AdminPho
     Route::post('orders/{id}/shipping', 'shipping');
     Route::post('orders/{id}/send-whatsapp', 'sendWhatsapp');
     Route::get('reports', 'reports');
+});
+
+
+Route::prefix('v1/photobook/auth')->controller(PhotobookAuthController::class)->group(function (): void {
+    Route::post('google', 'google');
+    Route::middleware('photobook.customer')->group(function (): void {
+        Route::get('me', 'me');
+        Route::post('logout', 'logout');
+    });
+});
+
+Route::prefix('v1/photobook')->controller(PhotobookV1Controller::class)->group(function (): void {
+    Route::get('products', 'products');
+    Route::get('products/{id}', 'showProduct');
+    Route::get('designs', 'designs');
+    Route::get('designs/{id}', 'showDesign');
+    Route::get('designs/{id}/download-idml', 'downloadIdml');
+    Route::post('calculate-price', 'calculatePrice');
+    Route::middleware('photobook.customer')->group(function (): void {
+        Route::post('orders/upload-photo', 'uploadPhoto');
+    });
 });
