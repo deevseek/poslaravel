@@ -115,11 +115,13 @@ class PhotobookAdminController extends Controller
         $query = PhotobookContributorDesign::with('contributor')->availableForCustomer();
         if ($request->filled('search')) $query->where('title', 'like', '%'.$request->search.'%');
         foreach (['category','theme','size'] as $f) if ($request->filled($f)) $query->where($f, $request->input($f));
+        if ($request->filled('contributor_id')) $query->where('contributor_id', $request->integer('contributor_id'));
 
         return view('photobook.product-designs', [
             'product' => $product,
             'linkedDesigns' => $product->designs->keyBy('id'),
             'designs' => $query->latest()->paginate(20)->withQueryString(),
+            'contributors' => PhotobookContributorDesign::query()->with('contributor:id,name')->get()->pluck('contributor')->filter()->unique('id')->sortBy('name')->values(),
         ]);
     }
 

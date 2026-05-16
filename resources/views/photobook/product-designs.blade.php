@@ -3,7 +3,19 @@
 <div class="space-y-4">
 <h1 class="text-xl font-bold">Desain PhotoBook - {{ $product->name }}</h1>
 <p>Ukuran: {{ $product->size }} · Default halaman: {{ $product->default_pages }}</p>
-<form method="GET" class="flex gap-2"><input name="search" value="{{ request('search') }}" placeholder="Cari desain" class="border rounded px-3 py-2"><button class="bg-blue-600 text-white px-3 rounded">Cari</button></form>
+<form method="GET" class="grid md:grid-cols-5 gap-2">
+    <input name="search" value="{{ request('search') }}" placeholder="Cari judul desain" class="border rounded px-3 py-2 md:col-span-2">
+    <input name="category" value="{{ request('category') }}" placeholder="Kategori" class="border rounded px-3 py-2">
+    <input name="theme" value="{{ request('theme') }}" placeholder="Tema" class="border rounded px-3 py-2">
+    <input name="size" value="{{ request('size',$product->size) }}" placeholder="Ukuran" class="border rounded px-3 py-2">
+    <select name="contributor_id" class="border rounded px-3 py-2">
+        <option value="">Semua Contributor</option>
+        @foreach($contributors as $contributor)
+            <option value="{{ $contributor->id }}" @selected((string)request('contributor_id')===(string)$contributor->id)>{{ $contributor->name }}</option>
+        @endforeach
+    </select>
+    <div><button class="bg-blue-600 text-white px-3 py-2 rounded">Filter</button></div>
+</form>
 <form method="POST" action="{{ route('photobook.products.designs.sync',$product->id) }}">@csrf
 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
 @forelse($designs as $d)

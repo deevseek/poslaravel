@@ -155,13 +155,25 @@ class PhotobookContributorDesignController extends Controller
 
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {
+        $normalizedDesignSize = $this->normalizeText($design->size);
+        $normalizedDesignCategory = $this->normalizeText($design->category);
+
         $products = PhotobookProduct::query()
             ->where('is_active', true)
-            ->where('size', $design->size)
-            ->where(function ($q) use ($design) {
-                $q->whereNull('default_pages')->orWhere('default_pages', '>=', (int) $design->total_pages);
-            })
-            ->get();
+            ->get()
+            ->filter(function (PhotobookProduct $product) use ($normalizedDesignSize, $normalizedDesignCategory): bool {
+                $isSameSize = $this->normalizeText($product->size) === $normalizedDesignSize;
+                if (! $isSameSize) {
+                    return false;
+                }
+
+                if ($normalizedDesignCategory === '') {
+                    return true;
+                }
+
+                $productCategory = $this->normalizeText($product->category);
+                return $productCategory === '' || $productCategory === $normalizedDesignCategory;
+            });
 
         foreach ($products as $product) {
             $product->designs()->syncWithoutDetaching([
@@ -170,6 +182,15 @@ class PhotobookContributorDesignController extends Controller
         }
 
         return $products->pluck('name');
+    }
+
+    private function normalizeText(?string $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        return trim((string) preg_replace('/\s+/', ' ', Str::lower($value)));
     }
 
     private function mine($id){$user=Auth::guard('photobook_contributor')->user();$isAdmin = DesignerPortalContext::isCentralSuperUser() || ($user?->canManageAllDesigns() ?? false);$q=PhotobookContributorDesign::query();if(!$isAdmin){$q->where('contributor_id',$user->id);}return $q->findOrFail($id);}    
