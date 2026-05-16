@@ -14,6 +14,8 @@ class Customer extends Model
         'name',
         'category',
         'email',
+        'google_id',
+        'avatar',
         'phone',
         'address',
     ];

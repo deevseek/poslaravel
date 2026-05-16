@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureContributor;
 use App\Http\Middleware\DesignerRoleMiddleware;
 use App\Http\Middleware\DesignerPortalAuthMiddleware;
 use App\Http\Middleware\DesignerAdminAccessMiddleware;
+use App\Http\Middleware\PhotobookCustomerAuth;
 use App\Tenancy\Middleware\EnsureSubscriptionActive;
 use App\Tenancy\Middleware\InitializeTenant;
 use App\Tenancy\Middleware\RestrictExpiredSubscriptionAccess;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'designer.role' => DesignerRoleMiddleware::class,
             'designer.portal' => DesignerPortalAuthMiddleware::class,
             'designer.admin.access' => DesignerAdminAccessMiddleware::class,
+            'photobook.customer' => PhotobookCustomerAuth::class,
         ]);
 
         $middleware->web(prepend: [

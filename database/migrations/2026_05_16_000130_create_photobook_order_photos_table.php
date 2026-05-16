@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;
+return new class extends Migration{public function up(): void{Schema::create('photobook_order_photos',function(Blueprint $table): void{$table->id();$table->foreignId('photobook_order_id')->constrained('photobook_orders')->cascadeOnDelete();$table->string('original_file');$table->string('processed_file')->nullable();$table->string('file_name');$table->unsignedBigInteger('file_size')->default(0);$table->string('mime_type',100);$table->timestamps();});}public function down(): void{Schema::dropIfExists('photobook_order_photos');}};
