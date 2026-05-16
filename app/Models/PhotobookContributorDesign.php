@@ -14,14 +14,32 @@ class PhotobookContributorDesign extends Model {
 
     public function getThumbnailUrlAttribute(): ?string
     {
-        if (empty($this->thumbnail)) {
+        $thumbnailPath = $this->normalizePublicPath($this->thumbnail);
+
+        if (empty($thumbnailPath)) {
             return null;
         }
 
-        if (!Storage::disk('public')->exists($this->thumbnail)) {
+        if (!Storage::disk('public')->exists($thumbnailPath)) {
             return null;
         }
 
-        return Storage::url($this->thumbnail);
+        return Storage::url($thumbnailPath);
+    }
+
+    private function normalizePublicPath(?string $path): ?string
+    {
+        if (empty($path)) {
+            return null;
+        }
+
+        $normalized = trim($path);
+        $normalized = preg_replace('#^https?://[^/]+/#', '', $normalized);
+        $normalized = preg_replace('#^/?public/storage/#', '', $normalized);
+        $normalized = preg_replace('#^/?storage/app/public/#', '', $normalized);
+        $normalized = preg_replace('#^/?storage/#', '', $normalized);
+        $normalized = ltrim((string) $normalized, '/');
+
+        return $normalized !== '' ? $normalized : null;
     }
 }
