@@ -499,12 +499,10 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
 
 
-    Route::prefix('photo-book')->name('photobook.')->controller(\App\Http\Controllers\PhotobookAdminController::class)->middleware(['feature:photobook'])->group(function () {
-        Route::get('/', 'dashboard')->name('dashboard');
-        Route::get('/products', 'products')->name('products.index');
-        Route::get('/products/{id}/designs', 'productDesigns')->name('products.designs');
-        Route::post('/products/{id}/designs', 'syncProductDesigns')->name('products.designs.sync');
-        Route::get('/orders', 'orders')->name('orders.index');
+    Route::prefix('photo-book')->name('photobook.')->middleware(['feature:photobook'])->group(function () {
+        Route::controller(\App\Http\Controllers\PhotobookAdminController::class)->group(function () {
+            Route::get('/', 'dashboard')->name('dashboard');
+            Route::get('/orders', 'orders')->name('orders.index');
         Route::get('/orders/{id}', 'show')->name('orders.show');
         Route::get('/orders/{id}/download-final-pdf', 'downloadFinalPdf')->name('orders.download-final-pdf');
         Route::get('/design-revisions', 'design')->name('design.index');
@@ -512,6 +510,12 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('/shipping', 'shipping')->name('shipping.index');
         Route::get('/reports', 'reports')->name('reports.index');
         Route::get('/settings', 'settings')->name('settings.index');
+        });
+
+        Route::resource('/products', \App\Http\Controllers\PhotobookProductController::class)->parameters(['products' => 'product']);
+        Route::post('/products/{product}/designs/attach', [\App\Http\Controllers\PhotobookProductController::class, 'attachDesign'])->name('products.designs.attach');
+        Route::delete('/products/{product}/designs/{design}', [\App\Http\Controllers\PhotobookProductController::class, 'detachDesign'])->name('products.designs.detach');
+        Route::post('/products/{product}/designs/{design}/toggle', [\App\Http\Controllers\PhotobookProductController::class, 'toggleDesign'])->name('products.designs.toggle');
     });
 
         Route::get('tenant-settings', [TenantSettingController::class, 'index'])
