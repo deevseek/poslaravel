@@ -1,7 +1,4 @@
 @extends('layouts.app')
 @section('content')
-<div class="space-y-4">
-    <h1 class="text-xl font-bold">Photo Book · Produk</h1>
-    <p class="text-sm text-gray-600">Modul Photo Book berdiri sendiri (bukan bagian modul Percetakan tenant).</p>
-</div>
+<div class="space-y-4"><h1 class="text-xl font-bold">Produk PhotoBook</h1><div class="bg-white border rounded-xl overflow-auto"><table class="w-full text-sm"><thead><tr class="bg-slate-50"><th class="p-2">Nama</th><th>Ukuran</th><th>Harga Dasar</th><th>Default Halaman</th><th>Harga Tambahan</th><th>Status</th></tr></thead><tbody>@forelse($products as $p)<tr class="border-t"><td class="p-2">{{$p->name}}</td><td>{{$p->size}}</td><td>Rp{{number_format($p->base_price,0,',','.')}}</td><td>{{$p->default_pages}}</td><td>Rp{{number_format($p->additional_page_price,0,',','.')}}</td><td>{{$p->is_active?'Aktif':'Nonaktif'}}</td></tr>@empty<tr><td colspan="6" class="p-6 text-center">Data produk kosong.</td></tr>@endforelse</tbody></table></div></div>
 @endsection

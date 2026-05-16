@@ -1,7 +1,4 @@
 @extends('layouts.app')
 @section('content')
-<div class="space-y-4">
-    <h1 class="text-xl font-bold">Photo Book · Pengiriman</h1>
-    <p class="text-sm text-gray-600">Modul Photo Book berdiri sendiri (bukan bagian modul Percetakan tenant).</p>
-</div>
+<div class="space-y-4"><h1 class="text-xl font-bold">Pengiriman PhotoBook</h1><div class="bg-white border rounded-xl overflow-auto"><table class="w-full text-sm"><thead><tr class="bg-slate-50"><th class="p-2">Order</th><th>Customer</th><th>Alamat</th><th>Layanan</th><th>Ongkir</th><th>Resi</th><th>Status</th></tr></thead><tbody>@forelse($orders as $o)<tr class="border-t"><td class="p-2">{{$o->order_number}}</td><td>{{$o->customer_name}}</td><td class="max-w-xs">{{$o->shipping_address ?? $o->customer_address}}</td><td>{{$o->shipping?->service ?? '-'}}</td><td>Rp{{number_format($o->shipping_cost ?? 0,0,',','.')}}</td><td>{{$o->jnt_awb ?? $o->shipping?->tracking_number ?? '-'}}</td><td>{{$o->shipping_status ?? 'waiting'}}</td></tr>@empty<tr><td colspan="7" class="p-6 text-center">Belum ada data</td></tr>@endforelse</tbody></table></div>{{ $orders->links() }}</div>
 @endsection

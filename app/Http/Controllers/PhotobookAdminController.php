@@ -1,7 +1,114 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\PhotobookOrder;use App\Models\PhotobookProduct;use App\Models\PhotobookSetting;use Illuminate\Http\Request;
-class PhotobookAdminController extends Controller {
-public function dashboard(){return view('photobook.dashboard',['todayOrders'=>PhotobookOrder::whereDate('created_at',today())->count(),'monthOrders'=>PhotobookOrder::whereMonth('created_at',now()->month)->count(),'todayOmzet'=>PhotobookOrder::whereDate('created_at',today())->sum('total_price'),'monthOmzet'=>PhotobookOrder::whereMonth('created_at',now()->month)->sum('total_price')]);}
-public function products(Request $r){$q=PhotobookProduct::query();if($r->filled('search'))$q->where('name','like','%'.$r->search.'%');if($r->filled('category'))$q->where('category',$r->category);return view('photobook.products',['products'=>$q->latest()->paginate(15)]);} public function orders(){return view('photobook.orders',['orders'=>PhotobookOrder::with('product')->latest()->paginate(15)]);} public function show($id){return view('photobook.show',['order'=>PhotobookOrder::with(['product','files','designReviews','statusHistories','shipping'])->findOrFail($id)]);} public function design(){return view('photobook.design',['orders'=>PhotobookOrder::whereIn('production_status',['design_process','waiting_design_approval','revision'])->latest()->paginate(15)]);} public function production(){return view('photobook.production',['orders'=>PhotobookOrder::latest()->paginate(15)]);} public function shipping(){return view('photobook.shipping',['orders'=>PhotobookOrder::where('delivery_method','!=','pickup')->latest()->paginate(15)]);} public function reports(){return view('photobook.reports');} public function settings(){return view('photobook.settings',['settings'=>PhotobookSetting::pluck('value','key')]);}
+
+use App\Models\PhotobookContributorDesign;
+use App\Models\PhotobookOrder;
+use App\Models\PhotobookProduct;
+use App\Models\PhotobookSetting;
+use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+
+class PhotobookAdminController extends Controller
+{
+    public function dashboard(): View
+    {
+        $baseQuery = PhotobookOrder::query();
+        $today = now()->toDateString();
+
+        $stats = [
+            'todayOrders' => (clone $baseQuery)->whereDate('created_at', $today)->count(),
+            'monthOrders' => (clone $baseQuery)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(),
+            'waitingPayment' => (clone $baseQuery)->where('payment_status', 'pending')->count(),
+            'paid' => (clone $baseQuery)->where('payment_status', 'paid')->count(),
+            'waitingAcceptance' => (clone $baseQuery)->where('production_status', 'waiting_acceptance')->count(),
+            'inProduction' => (clone $baseQuery)->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing'])->count(),
+            'readyToShip' => (clone $baseQuery)->where('production_status', 'ready_to_ship')->count(),
+            'inShipping' => (clone $baseQuery)->whereIn('shipping_status', ['created', 'pickup_waiting', 'picked_up', 'on_process'])->count(),
+            'completed' => (clone $baseQuery)->where('order_status', 'completed')->count(),
+            'omzet' => (clone $baseQuery)->where('payment_status', 'paid')->sum('total_amount'),
+        ];
+
+        $newPaidOrders = PhotobookOrder::with(['product', 'customer'])
+            ->where('payment_status', 'paid')
+            ->whereIn('production_status', ['waiting_acceptance', null, ''])
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        $activeProductions = PhotobookOrder::with(['product', 'contributorDesign'])
+            ->where('payment_status', 'paid')
+            ->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing', 'ready_to_ship'])
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        $activeShippings = PhotobookOrder::with('shipping')
+            ->whereIn('shipping_status', ['created', 'pickup_waiting', 'picked_up', 'on_process'])
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        $chart = collect(range(6, 0))->map(function ($d) {
+            $date = Carbon::today()->subDays($d);
+            return [
+                'label' => $date->format('d M'),
+                'count' => PhotobookOrder::whereDate('created_at', $date)->count(),
+            ];
+        })->values();
+
+        $topDesigns = PhotobookContributorDesign::query()
+            ->with('contributor')
+            ->withCount('earnings')
+            ->orderByDesc('earnings_count')
+            ->limit(5)
+            ->get();
+
+        return view('photobook.dashboard', compact('stats', 'newPaidOrders', 'activeProductions', 'activeShippings', 'chart', 'topDesigns'));
+    }
+
+    public function products(Request $request): View
+    {
+        $q = PhotobookProduct::query();
+        if ($request->filled('search')) {
+            $q->where('name', 'like', '%'.$request->search.'%');
+        }
+        return view('photobook.products', ['products' => $q->latest()->paginate(15)]);
+    }
+
+    public function orders(Request $request): View
+    {
+        $q = PhotobookOrder::with(['product', 'customer', 'contributorDesign', 'shipping']);
+        if ($request->filled('search')) {
+            $term = $request->search;
+            $q->where(function ($sub) use ($term) {
+                $sub->where('order_number', 'like', "%{$term}%")
+                    ->orWhere('customer_name', 'like', "%{$term}%")
+                    ->orWhere('customer_phone', 'like', "%{$term}%");
+            });
+        }
+        foreach (['payment_status', 'production_status', 'shipping_status', 'photobook_product_id' => 'product_id'] as $key => $col) {
+            $field = is_int($key) ? $col : $key;
+            $column = is_int($key) ? $col : $col;
+            if ($request->filled($field)) $q->where($column, $request->input($field));
+        }
+        if ($request->filled('date_from')) $q->whereDate('created_at', '>=', $request->date_from);
+        if ($request->filled('date_to')) $q->whereDate('created_at', '<=', $request->date_to);
+
+        return view('photobook.orders', ['orders' => $q->latest()->paginate(15)->withQueryString(), 'products' => PhotobookProduct::orderBy('name')->get()]);
+    }
+
+    public function show($id): View
+    {
+        $order = PhotobookOrder::with(['product', 'customer', 'contributor', 'contributorDesign', 'files', 'designReviews', 'statusHistories', 'shipping', 'photos', 'project'])
+            ->findOrFail($id);
+        return view('photobook.show', compact('order'));
+    }
+
+    public function design(): View { return view('photobook.design', ['designs' => PhotobookContributorDesign::with('contributor')->where('status', 'approved')->where('is_active', true)->latest()->paginate(15)]); }
+    public function production(): View { return view('photobook.production', ['orders' => PhotobookOrder::with(['product', 'contributorDesign'])->where('payment_status', 'paid')->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing', 'ready_to_ship'])->latest()->paginate(20)]); }
+    public function shipping(): View { return view('photobook.shipping', ['orders' => PhotobookOrder::with('shipping')->where('payment_status', 'paid')->latest()->paginate(20)]); }
+    public function reports(): View { return view('photobook.reports', ['summary' => ['paid' => PhotobookOrder::where('payment_status', 'paid')->count(), 'revenue' => PhotobookOrder::where('payment_status', 'paid')->sum('total_amount')]]); }
+    public function settings(): View { return view('photobook.settings', ['settings' => PhotobookSetting::pluck('value', 'key')]); }
 }

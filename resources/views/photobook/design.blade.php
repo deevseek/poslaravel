@@ -1,7 +1,4 @@
 @extends('layouts.app')
 @section('content')
-<div class="space-y-4">
-    <h1 class="text-xl font-bold">Photo Book · Revisi Desain</h1>
-    <p class="text-sm text-gray-600">Modul Photo Book berdiri sendiri (bukan bagian modul Percetakan tenant).</p>
-</div>
+<div class="space-y-4"><h1 class="text-xl font-bold">Desain Contributor</h1><div class="bg-white border rounded-xl overflow-auto"><table class="w-full text-sm"><thead><tr class="bg-slate-50"><th class="p-2">Thumbnail</th><th>Judul</th><th>Contributor</th><th>Kategori</th><th>Tema</th><th>Halaman</th><th>Ukuran</th><th>Aksi</th></tr></thead><tbody>@forelse($designs as $d)<tr class="border-t"><td class="p-2">@if($d->thumbnail_url)<img src="{{$d->thumbnail_url}}" class="w-16 rounded">@endif</td><td>{{$d->title}}</td><td>{{$d->contributor?->name}}</td><td>{{$d->category}}</td><td>{{$d->theme}}</td><td>{{$d->total_pages}}</td><td>{{$d->size}}</td><td><button class="text-blue-600">Preview</button></td></tr>@empty<tr><td colspan="8" class="p-6 text-center">Tidak ada desain approved aktif.</td></tr>@endforelse</tbody></table></div>{{ $designs->links() }}</div>
 @endsection
