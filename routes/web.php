@@ -548,6 +548,10 @@ Route::prefix('desainer')->name('desainer.')->group(function (): void {
         Route::delete('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'destroy'])->name('designs.destroy');
 
         Route::middleware('designer.admin.access')->group(function (): void {
+            Route::post('designs/{id}/approve', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'approve'])->name('designs.approve');
+            Route::post('designs/{id}/reject', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'reject'])->name('designs.reject');
+            Route::post('designs/{id}/mark-review', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'markReview'])->name('designs.mark-review');
+            Route::post('designs/{id}/toggle-active', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'toggleActive'])->name('designs.toggle-active');
             Route::get('contributors', [\App\Http\Controllers\ContributorManagementController::class, 'index'])->name('contributors.index');
             Route::get('contributors/create', [\App\Http\Controllers\ContributorManagementController::class, 'create'])->name('contributors.create');
             Route::post('contributors', [\App\Http\Controllers\ContributorManagementController::class, 'store'])->name('contributors.store');
