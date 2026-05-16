@@ -16,7 +16,7 @@
 <div class="min-h-screen bg-[#F3F6FA] -m-4 p-4 md:p-6">
   <div class="max-w-[1200px] mx-auto space-y-4">
     @include('designer.components.page-header')
-    @include('designer.components.step-progress', ['steps' => ['Informasi Desain', 'Spesifikasi Album', 'Upload File', 'Komisi & Submit'], 'currentStep' => 1])
+    @include('designer.components.step-progress', ['steps' => ['Informasi Desain', 'Spesifikasi PhotoBook', 'File Thumbnail & IDML', 'Komisi & Submit'], 'currentStep' => 1])
 
     <div class="grid lg:grid-cols-[1.8fr_1fr] gap-5 items-start">
       <form id="designForm" method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-4">@csrf @if($design->id) @method('PUT') @endif
@@ -34,7 +34,7 @@
           <div class="grid md:grid-cols-2 gap-4">
             <div><label class="block text-sm font-medium mb-1">Ukuran album <span class="text-red-500">*</span></label><input data-sync="size" class="w-full rounded-xl border-slate-200" name="size" placeholder="Contoh: 20x30 cm" value="{{ old('size',$design->size) }}"></div>
             <div><label class="block text-sm font-medium mb-1">Jumlah halaman <span class="text-red-500">*</span></label><input data-sync="total_pages" type="number" min="1" class="w-full rounded-xl border-slate-200" name="total_pages" placeholder="Contoh: 24" value="{{ old('total_pages',$design->total_pages) }}"></div>
-            <div><label class="block text-sm font-medium mb-1">Jenis cover</label><input class="w-full rounded-xl border-slate-200" name="cover_type" placeholder="Contoh: Hard Cover" value="{{ old('cover_type',$design->cover_type) }}"></div>
+            <div><label class="block text-sm font-medium mb-1">Page size</label><input class="w-full rounded-xl border-slate-200" name="page_size" placeholder="Contoh: 30x20 cm" value="{{ old('page_size',$design->page_size) }}"></div><div><label class="block text-sm font-medium mb-1">Jenis cover</label><input class="w-full rounded-xl border-slate-200" name="cover_type" placeholder="Contoh: Hard Cover" value="{{ old('cover_type',$design->cover_type) }}"></div>
             <div><label class="block text-sm font-medium mb-1">Jenis kertas</label><input class="w-full rounded-xl border-slate-200" name="paper_type" placeholder="Contoh: Luster" value="{{ old('paper_type',$design->paper_type) }}"></div>
           </div>
         @endcomponent
@@ -48,9 +48,8 @@
             </div>
           @endif
           <div class="grid md:grid-cols-3 gap-3">
-            @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail','description'=>'Preview utama desain untuk etalase.','formats'=>'JPG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
-            @include('designer.components.upload-dropzone',['name'=>'preview_file','title'=>'File Preview','description'=>'File yang digunakan admin untuk review.','formats'=>'PDF, JPG, PNG, ZIP','maxMb'=>20,'accept'=>'.pdf,.jpg,.jpeg,.png,.zip'])
-            @include('designer.components.upload-dropzone',['name'=>'source_file','title'=>'File Source','description'=>'File master desain resolusi asli.','formats'=>'PSD, AI, CDR, PDF, ZIP','maxMb'=>50,'accept'=>'.psd,.ai,.cdr,.pdf,.zip'])
+            @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail Desain','description'=>'Gambar ini akan tampil di aplikasi customer saat memilih desain.','formats'=>'JPG, JPEG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
+            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File Desain IDML','description'=>'Upload file .idml sebagai template utama PhotoBook. File ini akan digunakan sistem untuk membaca halaman dan frame foto.','formats'=>'IDML','maxMb'=>50,'accept'=>'.idml'])
           </div>
         @endcomponent
 
@@ -63,7 +62,7 @@
           </div>
         @endcomponent
 
-        <div id="fileAlert" class="hidden">@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi thumbnail, file preview, dan file source sebelum submit review.'])</div>
+        <div id="fileAlert" class="hidden">@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi thumbnail dan file IDML sebelum submit review.'])</div>
         <div class="sticky bottom-3 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 justify-end">
           <a href="{{ route('desainer.designs.index') }}" class="rounded-xl border border-slate-300 text-slate-600 px-4 py-2">Batal</a>
           <button type="submit" class="rounded-xl bg-[#0F172A] text-white px-4 py-2">Simpan Draft</button>
@@ -96,8 +95,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ['Informasi desain lengkap', () => form.title.value && form.category.value && form.theme.value],
     ['Spesifikasi album lengkap', () => form.size.value && form.total_pages.value],
     ['Thumbnail sudah dipilih', () => form.thumbnail.files.length > 0 || {{ $design->thumbnail_url ? 'true' : 'false' }}],
-    ['File preview sudah dipilih', () => form.preview_file.files.length > 0],
-    ['File source sudah dipilih', () => form.source_file.files.length > 0],
+    ['File IDML sudah dipilih', () => form.idml_file.files.length > 0 || {{ !empty($design->idml_file) ? 'true' : 'false' }}],
     ['Komisi/harga sudah diisi', () => form.price.value && form.commission_type.value && form.commission_value.value],
   ];
   function updateSummary(){
@@ -123,7 +121,8 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('closeModal').onclick=()=>{ modal.classList.add('hidden'); modal.classList.remove('flex'); };
   document.getElementById('confirmSubmit').onclick=()=>{
     const hasThumbnail = form.thumbnail.files.length || {{ $design->thumbnail_url ? 'true' : 'false' }};
-    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && hasThumbnail && form.preview_file.files.length && form.source_file.files.length)){
+    const hasIdml = form.idml_file.files.length || {{ !empty($design->idml_file) ? 'true' : 'false' }};
+    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && hasThumbnail && hasIdml)){
       document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
     }
     document.getElementById('submitReviewInput').value='1'; form.submit();
