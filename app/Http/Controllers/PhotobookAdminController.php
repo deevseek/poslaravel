@@ -26,7 +26,7 @@ class PhotobookAdminController extends Controller
             'waitingAcceptance' => (clone $baseQuery)->where('production_status', 'waiting_acceptance')->count(),
             'inProduction' => (clone $baseQuery)->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing'])->count(),
             'readyToShip' => (clone $baseQuery)->where('production_status', 'ready_to_ship')->count(),
-            'inShipping' => (clone $baseQuery)->whereIn('shipping_status', ['created', 'pickup_waiting', 'picked_up', 'on_process'])->count(),
+            'inShipping' => (clone $baseQuery)->whereIn('order_status', ['created', 'pickup_waiting', 'picked_up', 'on_process'])->count(),
             'completed' => (clone $baseQuery)->where('order_status', 'completed')->count(),
             'omzet' => (clone $baseQuery)->where('payment_status', 'paid')->sum('total_amount'),
         ];
@@ -46,7 +46,7 @@ class PhotobookAdminController extends Controller
             ->get();
 
         $activeShippings = PhotobookOrder::with('shipping')
-            ->whereIn('shipping_status', ['created', 'pickup_waiting', 'picked_up', 'on_process'])
+            ->whereIn('order_status', ['created', 'pickup_waiting', 'picked_up', 'on_process'])
             ->latest()
             ->limit(8)
             ->get();
@@ -89,7 +89,7 @@ class PhotobookAdminController extends Controller
                     ->orWhere('customer_phone', 'like', "%{$term}%");
             });
         }
-        foreach (['payment_status', 'production_status', 'shipping_status', 'photobook_product_id' => 'product_id'] as $key => $col) {
+        foreach (['payment_status', 'production_status', 'shipping_status' => 'order_status', 'photobook_product_id' => 'product_id'] as $key => $col) {
             $field = is_int($key) ? $col : $key;
             $column = is_int($key) ? $col : $col;
             if ($request->filled($field)) $q->where($column, $request->input($field));
