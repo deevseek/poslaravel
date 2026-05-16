@@ -71,7 +71,7 @@ class PhotobookAdminController extends Controller
 
     public function products(Request $request): View
     {
-        $q = PhotobookProduct::query();
+        $q = PhotobookProduct::withCount(['designs as total_designs_count','activeDesigns as active_designs_count']);
         if ($request->filled('search')) {
             $q->where('name', 'like', '%'.$request->search.'%');
         }
@@ -107,7 +107,31 @@ class PhotobookAdminController extends Controller
         return view('photobook.show', compact('order'));
     }
 
-    public function design(): View { return view('photobook.design', ['designs' => PhotobookContributorDesign::with('contributor')->where('status', 'approved')->where('is_active', true)->latest()->paginate(15)]); }
+    public function design(): View { return view('photobook.design', ['designs' => PhotobookContributorDesign::with(['contributor','products'])->availableForCustomer()->latest()->paginate(15)]); }
+
+    public function productDesigns(Request $request, int $id): View
+    {
+        $product = PhotobookProduct::with(['designs.contributor'])->findOrFail($id);
+        $query = PhotobookContributorDesign::with('contributor')->availableForCustomer();
+        if ($request->filled('search')) $query->where('title', 'like', '%'.$request->search.'%');
+        foreach (['category','theme','size'] as $f) if ($request->filled($f)) $query->where($f, $request->input($f));
+
+        return view('photobook.product-designs', [
+            'product' => $product,
+            'linkedDesigns' => $product->designs->keyBy('id'),
+            'designs' => $query->latest()->paginate(20)->withQueryString(),
+        ]);
+    }
+
+    public function syncProductDesigns(Request $request, int $id)
+    {
+        $product = PhotobookProduct::findOrFail($id);
+        $ids = collect($request->input('design_ids', []))->map(fn($v)=>(int)$v)->filter()->values();
+        $sync = [];
+        foreach ($ids as $designId) $sync[$designId] = ['is_active' => true, 'sort_order' => 0];
+        $product->designs()->sync($sync);
+        return back()->with('success', 'Relasi desain produk berhasil diperbarui.');
+    }
     public function production(): View { return view('photobook.production', ['orders' => PhotobookOrder::with(['product', 'contributorDesign'])->where('payment_status', 'paid')->where('print_file_ready', true)->whereIn('final_pdf_status', ['uploaded','verified'])->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing', 'ready_to_ship'])->latest()->paginate(20)]); }
     public function shipping(): View { return view('photobook.shipping', ['orders' => PhotobookOrder::with('shipping')->where('payment_status', 'paid')->latest()->paginate(20)]); }
     public function reports(): View { return view('photobook.reports', ['summary' => ['paid' => PhotobookOrder::where('payment_status', 'paid')->count(), 'revenue' => PhotobookOrder::where('payment_status', 'paid')->sum('total_price')]]); }

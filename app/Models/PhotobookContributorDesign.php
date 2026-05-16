@@ -12,6 +12,12 @@ class PhotobookContributorDesign extends Model {
     public function files(){return $this->hasMany(PhotobookContributorDesignFile::class,'design_id');}
     public function earnings(){return $this->hasMany(PhotobookContributorEarning::class,'design_id');}
     public function orders(){return $this->hasMany(PhotobookOrder::class,'contributor_design_id');}
+    public function products(){return $this->belongsToMany(PhotobookProduct::class,'photobook_product_designs','contributor_design_id','photobook_product_id')->withPivot(['is_active','sort_order'])->withTimestamps();}
+    public function activeProducts(){return $this->products()->wherePivot('is_active',true);}
+    public function scopeApproved($q){return $q->where('status','approved');}
+    public function scopeActive($q){return $q->where('is_active',true);}
+    public function scopeAvailableForCustomer($q){return $q->approved()->active()->whereNotNull('thumbnail')->whereNotNull('idml_file');}
+
 
     public function getThumbnailUrlAttribute(): ?string
     {

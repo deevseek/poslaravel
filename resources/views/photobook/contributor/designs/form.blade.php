@@ -24,6 +24,17 @@
 <div class="flex flex-wrap gap-2">@if($design->idml_file_url)<a href="{{ $design->idml_file_url }}" class="rounded-xl bg-slate-900 text-white px-4 py-2">Download IDML</a>@endif @if(in_array($design->status,['submitted','review'],true))<button type="button" id="openApprove" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-semibold">Approve Desain</button><button type="button" id="openReject" class="rounded-xl bg-red-600 text-white px-4 py-2 font-semibold">Reject Desain</button>@endif</div>
 @endif
 
+
+@if($design->id && $design->status==='approved')
+<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><h4 class="font-semibold">Terhubung ke Produk PhotoBook</h4>
+@if($design->products()->count())
+<ul class="text-sm mt-2">@foreach($design->products as $prod)<li>{{ $prod->name }} · {{ $prod->size }} · {{ $prod->pivot->is_active ? 'Aktif' : 'Nonaktif' }} · {{ optional($prod->pivot->created_at)->format('d M Y H:i') }}</li>@endforeach</ul>
+@else
+<p class="text-sm mt-2">Desain ini sudah approved, tetapi belum tersedia di produk PhotoBook mana pun.</p>
+@endif
+</div>
+@endif
+
     <div class="grid lg:grid-cols-[1.8fr_1fr] gap-5 items-start">
       <form id="designForm" method="POST" enctype="multipart/form-data" action="{{ $design->id ? route('desainer.designs.update',$design->id) : route('desainer.designs.store') }}" class="space-y-4">@csrf @if($design->id) @method('PUT') @endif
 

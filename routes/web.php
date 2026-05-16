@@ -502,6 +502,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::prefix('photo-book')->name('photobook.')->controller(\App\Http\Controllers\PhotobookAdminController::class)->middleware(['feature:photobook'])->group(function () {
         Route::get('/', 'dashboard')->name('dashboard');
         Route::get('/products', 'products')->name('products.index');
+        Route::get('/products/{id}/designs', 'productDesigns')->name('products.designs');
+        Route::post('/products/{id}/designs', 'syncProductDesigns')->name('products.designs.sync');
         Route::get('/orders', 'orders')->name('orders.index');
         Route::get('/orders/{id}', 'show')->name('orders.show');
         Route::get('/orders/{id}/download-final-pdf', 'downloadFinalPdf')->name('orders.download-final-pdf');
