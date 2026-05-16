@@ -28,6 +28,13 @@
         @endcomponent
 
         @component('designer.components.form-section', ['title' => '3. Upload File'])
+          @if($design->thumbnail_url)
+            <div class="mb-3">
+              <p class="text-xs font-medium text-slate-600 mb-2">Thumbnail saat ini</p>
+              <img src="{{ $design->thumbnail_url }}" alt="Thumbnail lama" class="w-20 h-20 rounded-xl border border-slate-200 bg-slate-100 object-cover" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+              <div class="hidden w-20 h-20 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-[11px] flex flex-col items-center justify-center"><span class="text-base leading-none">🖼️</span><span>No Image</span></div>
+            </div>
+          @endif
           <div class="grid md:grid-cols-3 gap-3">
             @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail','description'=>'Preview utama desain untuk etalase.','formats'=>'JPG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
             @include('designer.components.upload-dropzone',['name'=>'preview_file','title'=>'File Preview','description'=>'File yang digunakan admin untuk review.','formats'=>'PDF, JPG, PNG, ZIP','maxMb'=>20,'accept'=>'.pdf,.jpg,.jpeg,.png,.zip'])
@@ -76,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const checks = [
     ['Informasi desain lengkap', () => form.title.value && form.category.value && form.theme.value],
     ['Spesifikasi album lengkap', () => form.size.value && form.total_pages.value],
-    ['Thumbnail sudah dipilih', () => form.thumbnail.files.length > 0],
+    ['Thumbnail sudah dipilih', () => form.thumbnail.files.length > 0 || {{ $design->thumbnail_url ? 'true' : 'false' }}],
     ['File preview sudah dipilih', () => form.preview_file.files.length > 0],
     ['File source sudah dipilih', () => form.source_file.files.length > 0],
     ['Komisi/harga sudah diisi', () => form.price.value && form.commission_type.value && form.commission_value.value],
@@ -103,7 +110,8 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('submitReviewBtn').onclick=()=>{ modal.classList.remove('hidden'); modal.classList.add('flex'); };
   document.getElementById('closeModal').onclick=()=>{ modal.classList.add('hidden'); modal.classList.remove('flex'); };
   document.getElementById('confirmSubmit').onclick=()=>{
-    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && form.thumbnail.files.length && form.preview_file.files.length && form.source_file.files.length)){
+    const hasThumbnail = form.thumbnail.files.length || {{ $design->thumbnail_url ? 'true' : 'false' }};
+    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && hasThumbnail && form.preview_file.files.length && form.source_file.files.length)){
       document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
     }
     document.getElementById('submitReviewInput').value='1'; form.submit();
