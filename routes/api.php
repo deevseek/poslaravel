@@ -157,5 +157,8 @@ Route::prefix('v1/photobook')->controller(PhotobookV1Controller::class)->group(f
     Route::post('calculate-price', 'calculatePrice');
     Route::middleware('photobook.customer')->group(function (): void {
         Route::post('orders/upload-photo', 'uploadPhoto');
+        Route::post('orders/{order_number}/save-project', 'saveProject');
+        Route::post('orders/{order_number}/upload-final-pdf', 'uploadFinalPdf');
+        Route::get('orders/{order_number}/print-file', 'printFile');
     });
 });

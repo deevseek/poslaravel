@@ -9,6 +9,7 @@ use App\Models\PhotobookSetting;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PhotobookAdminController extends Controller
 {
@@ -107,8 +108,15 @@ class PhotobookAdminController extends Controller
     }
 
     public function design(): View { return view('photobook.design', ['designs' => PhotobookContributorDesign::with('contributor')->where('status', 'approved')->where('is_active', true)->latest()->paginate(15)]); }
-    public function production(): View { return view('photobook.production', ['orders' => PhotobookOrder::with(['product', 'contributorDesign'])->where('payment_status', 'paid')->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing', 'ready_to_ship'])->latest()->paginate(20)]); }
+    public function production(): View { return view('photobook.production', ['orders' => PhotobookOrder::with(['product', 'contributorDesign'])->where('payment_status', 'paid')->where('print_file_ready', true)->whereIn('final_pdf_status', ['uploaded','verified'])->whereIn('production_status', ['accepted', 'design_checked', 'printing', 'finishing', 'ready_to_ship'])->latest()->paginate(20)]); }
     public function shipping(): View { return view('photobook.shipping', ['orders' => PhotobookOrder::with('shipping')->where('payment_status', 'paid')->latest()->paginate(20)]); }
     public function reports(): View { return view('photobook.reports', ['summary' => ['paid' => PhotobookOrder::where('payment_status', 'paid')->count(), 'revenue' => PhotobookOrder::where('payment_status', 'paid')->sum('total_amount')]]); }
     public function settings(): View { return view('photobook.settings', ['settings' => PhotobookSetting::pluck('value', 'key')]); }
+
+    public function downloadFinalPdf($id)
+    {
+        $order = PhotobookOrder::findOrFail($id);
+        abort_unless($order->final_pdf_path && Storage::disk('local')->exists($order->final_pdf_path), 404, 'File PDF cetak belum tersedia.');
+        return Storage::disk('local')->download($order->final_pdf_path, $order->final_pdf_file_name ?: ($order->order_number.'-final.pdf'));
+    }
 }
