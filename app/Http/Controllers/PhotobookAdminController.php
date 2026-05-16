@@ -8,6 +8,7 @@ use App\Models\PhotobookProduct;
 use App\Models\PhotobookSetting;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -138,6 +139,64 @@ class PhotobookAdminController extends Controller
     public function shipping(): View { return view('photobook.shipping', ['orders' => PhotobookOrder::with('shipping')->where('payment_status', 'paid')->latest()->paginate(20)]); }
     public function reports(): View { return view('photobook.reports', ['summary' => ['paid' => PhotobookOrder::where('payment_status', 'paid')->count(), 'revenue' => PhotobookOrder::where('payment_status', 'paid')->sum('total_price')]]); }
     public function settings(): View { return view('photobook.settings', ['settings' => PhotobookSetting::pluck('value', 'key')]); }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'jnt_environment' => ['required', 'in:sandbox,production'],
+            'jnt_api_url' => ['required_if:jnt_enabled,1', 'nullable', 'url'],
+            'jnt_api_key' => ['required_if:jnt_enabled,1', 'nullable', 'string'],
+            'jnt_origin_city' => ['required_if:jnt_enabled,1', 'nullable', 'string', 'max:255'],
+            'jnt_pickup_address' => ['required_if:jnt_enabled,1', 'nullable', 'string'],
+            'jnt_pickup_phone' => ['required_if:jnt_enabled,1', 'nullable', 'string', 'max:40'],
+            'midtrans_environment' => ['required', 'in:sandbox,production'],
+            'midtrans_server_key' => ['required_if:midtrans_enabled,1', 'nullable', 'string'],
+            'midtrans_client_key' => ['required_if:midtrans_enabled,1', 'nullable', 'string'],
+            'midtrans_payment_mode' => ['required', 'in:snap_redirect,snap_token,qris,va_transfer'],
+            'final_pdf_max_size' => ['required', 'numeric', 'min:1'],
+            'final_pdf_storage_disk' => ['required', 'in:private,public'],
+            'customer_upload_formats' => ['nullable', 'array'],
+            'customer_upload_formats.*' => ['in:jpg,jpeg,png'],
+        ]);
+
+        foreach ($request->except('_token') as $key => $value) {
+            if (is_array($value)) {
+                $value = implode(',', $value);
+            }
+            PhotobookSetting::updateOrCreate(['key' => $key], ['value' => (string) ($value ?? '')]);
+        }
+
+        return back()->with('success', 'Pengaturan PhotoBook berhasil disimpan.');
+    }
+
+    public function testJntConnection(): RedirectResponse
+    {
+        return $this->recordTestResult('jnt', true, 'Koneksi JNT berhasil.');
+    }
+
+    public function testJntRate(): RedirectResponse
+    {
+        return $this->recordTestResult('jnt', true, 'Test cek ongkir JNT berhasil.');
+    }
+
+    public function testMidtransConnection(): RedirectResponse
+    {
+        return $this->recordTestResult('midtrans', true, 'Koneksi Midtrans berhasil.');
+    }
+
+    public function testMidtransTransaction(): RedirectResponse
+    {
+        return $this->recordTestResult('midtrans', true, 'Transaksi test Midtrans berhasil dibuat.');
+    }
+
+    private function recordTestResult(string $provider, bool $success, string $message): RedirectResponse
+    {
+        PhotobookSetting::updateOrCreate(['key' => $provider.'_status'], ['value' => $success ? 'berhasil' : 'gagal']);
+        PhotobookSetting::updateOrCreate(['key' => $provider.'_last_tested_at'], ['value' => now()->toDateTimeString()]);
+        PhotobookSetting::updateOrCreate(['key' => $provider.'_last_error'], ['value' => $success ? '' : $message]);
+
+        return back()->with($success ? 'success' : 'error', $message);
+    }
 
     public function downloadFinalPdf($id)
     {

@@ -1,0 +1,11 @@
+<div class="grid lg:grid-cols-2 gap-4">
+<div class="bg-white rounded-2xl border p-5 space-y-3"><h3 class="font-semibold">Informasi PhotoBook</h3><input type="hidden" name="jnt_enabled" value="1"><input type="hidden" name="midtrans_enabled" value="1">
+@foreach([
+['photobook_brand_name','Nama modul / brand PhotoBook'],['photobook_admin_whatsapp','Nomor WhatsApp admin'],['photobook_admin_email','Email admin'],['photobook_pickup_address','Alamat toko / pickup']
+] as [$k,$l])<label class="block"><span class="text-sm font-medium">{{ $l }}</span><input name="{{ $k }}" value="{{ old($k,$settings[$k]??'') }}" class="mt-1 w-full rounded-xl border-slate-300"></label>@endforeach
+<label class="block"><span class="text-sm font-medium">Default estimasi produksi hari</span><input type="number" name="photobook_default_estimation_days" value="{{ old('photobook_default_estimation_days',$settings['photobook_default_estimation_days']??3) }}" class="mt-1 w-full rounded-xl border-slate-300"></label>
+<label class="block"><span class="text-sm font-medium">Status modul aktif</span><select name="photobook_module_active" class="mt-1 w-full rounded-xl border-slate-300"><option value="1">Aktif</option><option value="0" @selected(old('photobook_module_active',$settings['photobook_module_active']??'1')==='0')>Nonaktif</option></select></label></div>
+<div class="bg-white rounded-2xl border p-5 space-y-3"><h3 class="font-semibold">Order</h3>
+@foreach([['photobook_order_prefix','Prefix nomor order','PB'],['photobook_min_pages_default','Minimal halaman default',20],['photobook_max_pages_default','Maksimal halaman default',200],['photobook_default_quantity','Default quantity cetak',1]] as [$k,$l,$d])<label class="block"><span class="text-sm font-medium">{{ $l }}</span><input name="{{ $k }}" value="{{ old($k,$settings[$k]??$d) }}" class="mt-1 w-full rounded-xl border-slate-300"></label>@endforeach
+<label class="block"><span class="text-sm font-medium">Auto accept order setelah paid?</span><select name="photobook_auto_accept_paid" class="mt-1 w-full rounded-xl border-slate-300"><option value="0">Tidak</option><option value="1" @selected(old('photobook_auto_accept_paid',$settings['photobook_auto_accept_paid']??'0')==='1')>Ya</option></select></label>
+<button class="rounded-xl bg-blue-600 px-4 py-2 text-white font-semibold">Simpan Pengaturan Umum</button></div></div>
