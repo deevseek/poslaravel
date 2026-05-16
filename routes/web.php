@@ -510,6 +510,11 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('/shipping', 'shipping')->name('shipping.index');
         Route::get('/reports', 'reports')->name('reports.index');
         Route::get('/settings', 'settings')->name('settings.index');
+        Route::post('/settings', 'updateSettings')->name('settings.update');
+        Route::post('/settings/jnt/test-connection', 'testJntConnection')->name('settings.jnt.test-connection');
+        Route::post('/settings/jnt/test-rate', 'testJntRate')->name('settings.jnt.test-rate');
+        Route::post('/settings/midtrans/test-connection', 'testMidtransConnection')->name('settings.midtrans.test-connection');
+        Route::post('/settings/midtrans/test-transaction', 'testMidtransTransaction')->name('settings.midtrans.test-transaction');
         });
 
         Route::resource('/products', \App\Http\Controllers\PhotobookProductController::class)->parameters(['products' => 'product']);
