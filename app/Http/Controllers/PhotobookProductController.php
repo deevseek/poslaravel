@@ -13,21 +13,48 @@ class PhotobookProductController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = PhotobookProduct::withCount(['designs as total_designs_count', 'activeDesigns as active_designs_count']);
+        $query = PhotobookProduct::with(['designs' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order')])
+            ->withCount(['designs as total_designs_count', 'activeDesigns as active_designs_count']);
+
         if ($request->filled('search')) $query->where('name', 'like', '%'.$request->search.'%');
+
         return view('photobook.products.index', ['products' => $query->latest()->paginate(15)->withQueryString()]);
     }
 
-    public function create(): View { return view('photobook.products.create', ['product' => new PhotobookProduct()]); }
+    public function create(Request $request): View
+    {
+        $selectedDesign = null;
+        if ($request->filled('design_id')) {
+            $selectedDesign = PhotobookContributorDesign::availableForCustomer()->with('contributor')->findOrFail($request->integer('design_id'));
+        }
+
+        return view('photobook.products.create', [
+            'product' => new PhotobookProduct(),
+            'selectedDesign' => $selectedDesign,
+            'availableDesigns' => $this->availableDesigns(),
+        ]);
+    }
+
     public function show(PhotobookProduct $product): View { return view('photobook.products.show', $this->detailPayload($product)); }
     public function edit(PhotobookProduct $product): View { return view('photobook.products.edit', $this->detailPayload($product)); }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateInput($request);
+        $design = $this->resolveDesign($data['contributor_design_id'] ?? null);
+
+        if ($design) {
+            $data = $this->mergeDataFromDesign($data, $design);
+        }
+
         $data['slug'] = $data['slug'] ?? Str::slug($data['name']);
-        PhotobookProduct::create($data);
-        return redirect()->route('photobook.products.index')->with('success', 'Produk PhotoBook berhasil dibuat.');
+        $product = PhotobookProduct::create($data);
+
+        if ($design) {
+            $product->designs()->syncWithoutDetaching([$design->id => ['is_active' => true, 'sort_order' => 0]]);
+        }
+
+        return redirect()->route('photobook.products.show', $product)->with('success', 'Produk PhotoBook berhasil dibuat.');
     }
 
     public function update(Request $request, PhotobookProduct $product): RedirectResponse
@@ -69,6 +96,8 @@ class PhotobookProductController extends Controller
     private function validateInput(Request $request): array
     {
         return $request->validate([
+            'source_mode' => 'nullable|in:manual,design',
+            'contributor_design_id' => 'nullable|exists:photobook_contributor_designs,id',
             'name' => 'required|string|max:255', 'slug' => 'nullable|string|max:255', 'category' => 'nullable|string|max:255',
             'size' => 'required|string|max:100', 'base_price' => 'required|numeric|min:0', 'default_pages' => 'required|integer|min:1',
             'additional_page_price' => 'required|numeric|min:0', 'cover_type' => 'nullable|string|max:255', 'paper_type' => 'nullable|string|max:255',
@@ -77,12 +106,34 @@ class PhotobookProductController extends Controller
         ]) + ['is_active' => $request->boolean('is_active')];
     }
 
+    private function resolveDesign(?int $id): ?PhotobookContributorDesign
+    {
+        if (! $id) return null;
+        return PhotobookContributorDesign::availableForCustomer()->findOrFail($id);
+    }
+
+    private function mergeDataFromDesign(array $data, PhotobookContributorDesign $design): array
+    {
+        $data['name'] = $data['name'] ?: ('PhotoBook '.trim(($design->category ?: $design->theme).' '.$design->size));
+        $data['category'] = $data['category'] ?: $design->category;
+        $data['size'] = $design->size;
+        $data['default_pages'] = $design->total_pages;
+        $data['description'] = $data['description'] ?: $design->description;
+        if (empty($data['image'])) $data['image'] = $design->thumbnail;
+        return $data;
+    }
+
     private function detailPayload(PhotobookProduct $product): array
     {
         $product->load(['designs.contributor']);
         return [
             'product' => $product,
-            'availableDesigns' => PhotobookContributorDesign::with('contributor')->availableForCustomer()->latest()->get(),
+            'availableDesigns' => $this->availableDesigns(),
         ];
+    }
+
+    private function availableDesigns()
+    {
+        return PhotobookContributorDesign::with('contributor')->availableForCustomer()->latest()->get();
     }
 }

@@ -30,7 +30,7 @@
 @if($design->products()->count())
 <ul class="text-sm mt-2">@foreach($design->products as $prod)<li>{{ $prod->name }} · {{ $prod->size }} · {{ $prod->pivot->is_active ? 'Aktif' : 'Nonaktif' }} · {{ optional($prod->pivot->created_at)->format('d M Y H:i') }}</li>@endforeach</ul>
 @else
-<p class="text-sm mt-2">Desain ini sudah approved, tetapi belum tersedia di produk PhotoBook mana pun.</p>
+<p class="text-sm mt-2">Desain sudah approved tetapi belum masuk ke produk PhotoBook.</p><div class="mt-3 flex gap-2"><a href="{{ route('photobook.products.create', ['design_id' => $design->id]) }}" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-sm">Buat Produk dari Desain Ini</a><a href="{{ route('photobook.products.index') }}" class="px-3 py-2 rounded-xl border text-sm">Kaitkan ke Produk PhotoBook</a></div>
 @endif
 </div>
 @endif

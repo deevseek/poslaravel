@@ -119,7 +119,7 @@ class PhotobookContributorDesignController extends Controller
         $linkedProducts = $this->autoLinkToMatchingProducts($design);
 
         if ($linkedProducts->count() === 0) {
-            return back()->with('warning', 'Desain berhasil disetujui, tetapi belum dikaitkan ke produk PhotoBook karena tidak ada produk yang cocok. Silakan kaitkan manual di modul Produk PhotoBook.');
+            return back()->with('warning', 'Desain berhasil approved, tetapi belum ada Produk PhotoBook yang cocok. Silakan buat produk PhotoBook dari desain ini.');
         }
 
         $message = $linkedProducts->count() === 1
@@ -161,18 +161,11 @@ class PhotobookContributorDesignController extends Controller
         $products = PhotobookProduct::query()
             ->where('is_active', true)
             ->get()
-            ->filter(function (PhotobookProduct $product) use ($normalizedDesignSize, $normalizedDesignCategory): bool {
+            ->filter(function (PhotobookProduct $product) use ($normalizedDesignSize, $normalizedDesignCategory, $design): bool {
                 $isSameSize = $this->normalizeText($product->size) === $normalizedDesignSize;
-                if (! $isSameSize) {
-                    return false;
-                }
-
-                if ($normalizedDesignCategory === '') {
-                    return true;
-                }
-
-                $productCategory = $this->normalizeText($product->category);
-                return $productCategory === '' || $productCategory === $normalizedDesignCategory;
+                $isSameCategory = $normalizedDesignCategory !== '' && $this->normalizeText($product->category) === $normalizedDesignCategory;
+                $isSamePages = (int) $product->default_pages === (int) $design->total_pages;
+                return $isSameSize || $isSameCategory || $isSamePages;
             });
 
         foreach ($products as $product) {
