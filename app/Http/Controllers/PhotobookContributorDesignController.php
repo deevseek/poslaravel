@@ -15,7 +15,7 @@ class PhotobookContributorDesignController extends Controller {
     public function update(Request $r,$id){$design=$this->mine($id);$d=$this->valid($r,$id);if($r->boolean('submit_review'))$d['status']='submitted';$design->update($d);$this->upload($r,$design);if($r->boolean('submit_review') && empty($design->thumbnail)){return back()->withErrors(['thumbnail'=>'Thumbnail wajib diunggah untuk submit review.'])->withInput();}return back()->with('success','Desain diperbarui.');}
     public function destroy($id){$this->mine($id)->delete();return back()->with('success','Desain dihapus.');}
     private function mine($id){$user=Auth::guard('photobook_contributor')->user();$isAdmin = DesignerPortalContext::isCentralSuperUser() || ($user?->canManageAllDesigns() ?? false);$q=PhotobookContributorDesign::query();if(!$isAdmin){$q->where('contributor_id',$user->id);}return $q->findOrFail($id);}    
-    private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');return $r->validate(['title'=>'required','category'=>'required','theme'=>'required','size'=>'required','total_pages'=>'required|integer|min:1','cover_type'=>'nullable','paper_type'=>'nullable','description'=>'nullable','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>$id?'nullable|file|mimes:jpg,jpeg,png,webp|max:4096':'required|file|mimes:jpg,jpeg,png,webp|max:4096','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200']);}
+    private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');$thumbnailRule=($id||!$isSubmitReview)?'nullable':'required';return $r->validate(['title'=>'required','category'=>'required','theme'=>'required','size'=>'required','total_pages'=>'required|integer|min:1','cover_type'=>'nullable','paper_type'=>'nullable','description'=>'nullable','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>$thumbnailRule.'|file|image|mimes:jpg,jpeg,png,webp|max:4096','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200']);}
     private function upload(Request $r,PhotobookContributorDesign $design):void
     {
         $baseDir="photobook/contributors/{$design->contributor_id}/designs/{$design->id}";
@@ -26,7 +26,7 @@ class PhotobookContributorDesignController extends Controller {
                 continue;
             }
 
-            $oldPath=$design->{$field};
+            $oldPath=$this->normalizePublicPath($design->{$field});
             $extension=strtolower($r->file($field)->getClientOriginalExtension());
             $safeName=$field.'-'.now()->format('YmdHis').'-'.Str::random(12).'.'.$extension;
             $newPath=$r->file($field)->storeAs($baseDir.'/'.$folder,$safeName,'public');
@@ -38,5 +38,20 @@ class PhotobookContributorDesignController extends Controller {
         }
 
         $design->save();
+    }
+
+    private function normalizePublicPath(?string $path): ?string
+    {
+        if (empty($path)) {
+            return null;
+        }
+
+        $normalized = trim($path);
+        $normalized = preg_replace('#^https?://[^/]+/#', '', $normalized);
+        $normalized = preg_replace('#^/?public/storage/#', '', $normalized);
+        $normalized = preg_replace('#^/?storage/app/public/#', '', $normalized);
+        $normalized = preg_replace('#^/?storage/#', '', $normalized);
+
+        return ltrim((string) $normalized, '/');
     }
 }

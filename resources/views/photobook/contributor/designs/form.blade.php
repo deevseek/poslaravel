@@ -1,6 +1,18 @@
 @extends('layouts.desainer')
 @section('page-title', $design->id ? 'Edit Desain' : 'Upload Desain')
 @section('content')
+<style>
+.design-thumbnail,
+.design-thumbnail-fallback {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  background: #F3F4F6;
+}
+.design-thumbnail { object-fit: cover; display:block; }
+.design-thumbnail-fallback { border-style: dashed; }
+</style>
 <div class="min-h-screen bg-[#F3F6FA] -m-4 p-4 md:p-6">
   <div class="max-w-[1200px] mx-auto space-y-4">
     @include('designer.components.page-header')
@@ -31,8 +43,8 @@
           @if($design->thumbnail_url)
             <div class="mb-3">
               <p class="text-xs font-medium text-slate-600 mb-2">Thumbnail saat ini</p>
-              <img src="{{ $design->thumbnail_url }}" alt="Thumbnail lama" class="w-20 h-20 rounded-xl border border-slate-200 bg-slate-100 object-cover" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
-              <div class="hidden w-20 h-20 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-[11px] flex flex-col items-center justify-center"><span class="text-base leading-none">🖼️</span><span>No Image</span></div>
+              <img src="{{ $design->thumbnail_url }}" alt="Thumbnail lama" class="design-thumbnail" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+              <div class="design-thumbnail-fallback hidden text-slate-500 text-[11px] flex flex-col items-center justify-center"><span class="text-base leading-none">🖼️</span><span>No Image</span></div>
             </div>
           @endif
           <div class="grid md:grid-cols-3 gap-3">
