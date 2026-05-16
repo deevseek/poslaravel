@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PhotobookContributor;
 use App\Models\PhotobookContributorDesign;
 use App\Support\DesignerPortalContext;
+use App\Models\PhotobookProduct;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -103,8 +104,8 @@ class PhotobookContributorDesignController extends Controller
         if (! in_array($design->status, ['submitted', 'review'], true)) {
             return back()->withErrors(['status' => 'Status desain tidak dapat disetujui.']);
         }
-        if (empty($design->thumbnail) || empty($design->idml_file)) {
-            return back()->withErrors(['approve' => 'Desain belum bisa disetujui karena thumbnail atau file IDML belum tersedia.']);
+        if (empty($design->thumbnail) || empty($design->idml_file) || empty($design->size) || empty($design->total_pages)) {
+            return back()->withErrors(['approve' => 'Desain belum bisa disetujui karena thumbnail, file IDML, ukuran, atau jumlah halaman belum lengkap.']);
         }
 
         $design->update([
@@ -115,7 +116,18 @@ class PhotobookContributorDesignController extends Controller
             'rejection_reason' => null,
         ]);
 
-        return back()->with('success', 'Desain berhasil disetujui dan sudah aktif untuk ditampilkan di aplikasi customer.');
+        $linkedProducts = $this->autoLinkToMatchingProducts($design);
+
+        if ($linkedProducts->count() === 0) {
+            return back()->with('warning', 'Desain berhasil disetujui, tetapi belum dikaitkan ke produk PhotoBook karena tidak ada produk yang cocok. Silakan kaitkan manual di modul Produk PhotoBook.');
+        }
+
+        $message = $linkedProducts->count() === 1
+            ? 'Desain berhasil disetujui dan sudah tersedia di produk PhotoBook: '.$linkedProducts->first().'.'
+            : 'Desain berhasil disetujui dan tersedia di '.$linkedProducts->count().' produk PhotoBook.';
+
+        return back()->with('success', $message);
+
     }
 
     public function reject(Request $r, $id): RedirectResponse
@@ -140,6 +152,26 @@ class PhotobookContributorDesignController extends Controller
     }
 
     public function destroy($id){$design=$this->mine($id);if(method_exists($design,'orders') && $design->orders()->exists()){$design->update(['is_active'=>false,'status'=>'inactive']);return back()->withErrors('Desain sudah dipakai order. Desain dinonaktifkan dan tidak dapat dihapus permanen.');}$design->delete();return back()->with('success','Desain dihapus.');}
+
+    private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
+    {
+        $products = PhotobookProduct::query()
+            ->where('is_active', true)
+            ->where('size', $design->size)
+            ->where(function ($q) use ($design) {
+                $q->whereNull('default_pages')->orWhere('default_pages', '>=', (int) $design->total_pages);
+            })
+            ->get();
+
+        foreach ($products as $product) {
+            $product->designs()->syncWithoutDetaching([
+                $design->id => ['is_active' => true, 'sort_order' => 0],
+            ]);
+        }
+
+        return $products->pluck('name');
+    }
+
     private function mine($id){$user=Auth::guard('photobook_contributor')->user();$isAdmin = DesignerPortalContext::isCentralSuperUser() || ($user?->canManageAllDesigns() ?? false);$q=PhotobookContributorDesign::query();if(!$isAdmin){$q->where('contributor_id',$user->id);}return $q->findOrFail($id);}    
     private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');$requiredIfSubmit=$isSubmitReview?'required':'nullable';return $r->validate(['title'=>'required|string|max:255','category'=>$requiredIfSubmit.'|string|max:255','theme'=>$requiredIfSubmit.'|string|max:255','size'=>$requiredIfSubmit.'|string|max:255','total_pages'=>$requiredIfSubmit.'|integer|min:1','page_size'=>'nullable|string|max:255','cover_type'=>'nullable|string|max:255','paper_type'=>'nullable|string|max:255','description'=>'nullable|string','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>'nullable|file|image|mimes:jpg,jpeg,png,webp|max:4096','idml_file'=>'nullable|file|max:51200|extensions:idml','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200']);}
     private function upload(Request $r,PhotobookContributorDesign $design):void { /* unchanged */

@@ -115,6 +115,7 @@ Route::prefix('v1')->group(function (): void {
 Route::prefix('photobook')->controller(PhotobookController::class)->group(function (): void {
     Route::get('products', 'products');
     Route::get('products/{id}', 'showProduct');
+    Route::get('products/{product_id}/designs', 'productDesigns');
     Route::post('calculate-price', 'calculatePrice');
     Route::get('designs', 'designs');
     Route::get('designs/{id}', 'showDesign');
@@ -151,6 +152,7 @@ Route::prefix('v1/photobook/auth')->controller(PhotobookAuthController::class)->
 Route::prefix('v1/photobook')->controller(PhotobookV1Controller::class)->group(function (): void {
     Route::get('products', 'products');
     Route::get('products/{id}', 'showProduct');
+    Route::get('products/{product_id}/designs', 'productDesigns');
     Route::get('designs', 'designs');
     Route::get('designs/{id}', 'showDesign');
     Route::get('designs/{id}/download-idml', 'downloadIdml');
