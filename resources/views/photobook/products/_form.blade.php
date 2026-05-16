@@ -45,7 +45,6 @@
       <input name="cover_type" value="{{ old('cover_type',$product->cover_type) }}" placeholder="Jenis cover" class="border rounded p-2">
       <input name="paper_type" value="{{ old('paper_type',$product->paper_type) }}" placeholder="Jenis kertas" class="border rounded p-2">
       <input name="production_estimate_days" type="number" value="{{ old('production_estimate_days',$product->production_estimate_days) }}" placeholder="Estimasi hari" class="border rounded p-2">
-      <input name="sort_order" type="number" value="{{ old('sort_order',$product->sort_order ?? 0) }}" placeholder="Sort order" class="border rounded p-2">
     </div>
     <label class="inline-flex items-center mt-4 gap-2"><input type="checkbox" name="is_active" value="1" @checked(old('is_active',$product->is_active ?? true))> Aktif</label>
   </div>

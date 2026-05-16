@@ -74,9 +74,10 @@ class PhotobookProductController extends Controller
 
     public function attachDesign(Request $request, PhotobookProduct $product): RedirectResponse
     {
-        $d = $request->validate(['design_id' => 'required|exists:photobook_contributor_designs,id', 'sort_order' => 'nullable|integer|min:0']);
+        $d = $request->validate(['design_id' => 'required|exists:photobook_contributor_designs,id']);
         $design = PhotobookContributorDesign::availableForCustomer()->findOrFail($d['design_id']);
-        $product->designs()->syncWithoutDetaching([$design->id => ['is_active' => true, 'sort_order' => (int)($d['sort_order'] ?? 0)]]);
+        $nextSort = $this->nextDesignSortOrder($product);
+        $product->designs()->syncWithoutDetaching([$design->id => ['is_active' => true, 'sort_order' => $nextSort]]);
         return back()->with('success', 'Desain berhasil ditautkan ke produk.');
     }
 
@@ -91,6 +92,36 @@ class PhotobookProductController extends Controller
         $pivot = $product->designs()->where('contributor_design_id', $design->id)->firstOrFail()->pivot;
         $product->designs()->updateExistingPivot($design->id, ['is_active' => ! (bool)$pivot->is_active]);
         return back()->with('success', 'Status desain pada produk diperbarui.');
+    }
+
+    public function moveDesignUp(PhotobookProduct $product, PhotobookContributorDesign $design): RedirectResponse
+    {
+        return $this->moveDesign($product, $design, 'up');
+    }
+
+    public function moveDesignDown(PhotobookProduct $product, PhotobookContributorDesign $design): RedirectResponse
+    {
+        return $this->moveDesign($product, $design, 'down');
+    }
+
+    private function moveDesign(PhotobookProduct $product, PhotobookContributorDesign $design, string $direction): RedirectResponse
+    {
+        $current = $product->designs()->where('contributor_design_id', $design->id)->firstOrFail();
+        $sortOrder = (int) $current->pivot->sort_order;
+
+        $query = $product->designs();
+        if ($direction === 'up') {
+            $neighbor = $query->wherePivot('sort_order', '<', $sortOrder)->orderByDesc('photobook_product_designs.sort_order')->first();
+        } else {
+            $neighbor = $query->wherePivot('sort_order', '>', $sortOrder)->orderBy('photobook_product_designs.sort_order')->first();
+        }
+
+        if (! $neighbor) return back();
+
+        $product->designs()->updateExistingPivot($design->id, ['sort_order' => (int) $neighbor->pivot->sort_order]);
+        $product->designs()->updateExistingPivot($neighbor->id, ['sort_order' => $sortOrder]);
+
+        return back()->with('success', 'Urutan desain berhasil diperbarui.');
     }
 
     private function validateInput(Request $request): array
@@ -125,7 +156,7 @@ class PhotobookProductController extends Controller
 
     private function detailPayload(PhotobookProduct $product): array
     {
-        $product->load(['designs.contributor']);
+        $product->load(['designs' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order'), 'designs.contributor']);
         return [
             'product' => $product,
             'availableDesigns' => $this->availableDesigns(),
@@ -135,5 +166,10 @@ class PhotobookProductController extends Controller
     private function availableDesigns()
     {
         return PhotobookContributorDesign::with('contributor')->availableForCustomer()->latest()->get();
+    }
+
+    private function nextDesignSortOrder(PhotobookProduct $product): int
+    {
+        return (int) ($product->designs()->max('photobook_product_designs.sort_order') ?? -1) + 1;
     }
 }

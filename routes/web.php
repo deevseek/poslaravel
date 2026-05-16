@@ -516,6 +516,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::post('/products/{product}/designs/attach', [\App\Http\Controllers\PhotobookProductController::class, 'attachDesign'])->name('products.designs.attach');
         Route::delete('/products/{product}/designs/{design}', [\App\Http\Controllers\PhotobookProductController::class, 'detachDesign'])->name('products.designs.detach');
         Route::post('/products/{product}/designs/{design}/toggle', [\App\Http\Controllers\PhotobookProductController::class, 'toggleDesign'])->name('products.designs.toggle');
+        Route::post('/products/{product}/designs/{design}/move-up', [\App\Http\Controllers\PhotobookProductController::class, 'moveDesignUp'])->name('products.designs.move-up');
+        Route::post('/products/{product}/designs/{design}/move-down', [\App\Http\Controllers\PhotobookProductController::class, 'moveDesignDown'])->name('products.designs.move-down');
     });
 
         Route::get('tenant-settings', [TenantSettingController::class, 'index'])
