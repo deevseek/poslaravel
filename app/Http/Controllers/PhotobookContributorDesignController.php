@@ -13,10 +13,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use ZipArchive;
+use App\Services\PhotoBook\PhotobookDesignPackageService;
 
 class PhotobookContributorDesignController extends Controller
 {
+    public function __construct(private readonly PhotobookDesignPackageService $packageService){}
     public function index(Request $r)
     {
         $user = Auth::guard('photobook_contributor')->user();
@@ -59,6 +60,7 @@ class PhotobookContributorDesignController extends Controller
         }
         $design = PhotobookContributorDesign::create($d);
         $this->upload($r, $design);
+        if ($r->hasFile('design_package_zip')) $this->packageService->extractPackage($design, $r->file('design_package_zip'));
         $design->refresh();
 
         if ($r->boolean('submit_review')) {
@@ -82,6 +84,7 @@ class PhotobookContributorDesignController extends Controller
         }
         $design->update($d);
         $this->upload($r, $design);
+        if ($r->hasFile('design_package_zip')) $this->packageService->extractPackage($design, $r->file('design_package_zip'));
         $design->refresh();
 
         if ($r->boolean('submit_review')) {
@@ -242,27 +245,6 @@ class PhotobookContributorDesignController extends Controller
                 $file->storeAs($pagesDir, "page-{$i}.{$ext}", 'public');
                 $i++;
             }
-        }
-        if ($r->hasFile('design_package_zip')) {
-            $tmpZip = $r->file('design_package_zip')->store($baseDir.'/tmp', 'public');
-            $zipPath = Storage::disk('public')->path($tmpZip);
-            $extractDir = storage_path('app/tmp/pkg_'.Str::random(10));
-            @mkdir($extractDir, 0775, true);
-            $zip = new ZipArchive();
-            if ($zip->open($zipPath) === true) {
-                $zip->extractTo($extractDir); $zip->close();
-                $files = collect(glob($extractDir.'/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}', GLOB_BRACE) ?: []);
-                $patterns = ['/^page[-_ ]?(\d+)/i','/^halaman[-_ ]?(\d+)/i','/^(\d{1,2})$/'];
-                foreach ($files as $f) {
-                    $name = pathinfo($f, PATHINFO_FILENAME);
-                    $page = null;
-                    foreach ($patterns as $pt) { if (preg_match($pt, $name, $m)) { $page=(int)$m[1]; break; } }
-                    if (! $page || $page < 1) continue;
-                    $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
-                    Storage::disk('public')->putFileAs($pagesDir, new \Illuminate\Http\File($f), "page-{$page}.{$ext}");
-                }
-            }
-            Storage::disk('public')->delete($tmpZip);
         }
     }
 

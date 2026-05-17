@@ -48,7 +48,7 @@
                     <th class="p-3 text-left">Tema</th>
                     <th class="p-3 text-left">Ukuran</th>
                     <th class="p-3 text-left">Halaman</th>
-                    <th class="p-3 text-left">File IDML</th>
+                    <th class="p-3 text-left">File IDML</th><th class="p-3 text-left">Package</th>
                     <th class="p-3 text-left">Status</th>
                     <th class="p-3 text-left">Aktif</th>
                     <th class="p-3 text-left">Tanggal Upload</th>
@@ -80,6 +80,9 @@
                             @else
                                 <span class='badge bg-slate-200 text-slate-700'>Belum ada IDML</span>
                             @endif
+                        </td>
+                        <td class="p-3">
+                            <span class='badge {{ ['none'=>'bg-slate-200 text-slate-700','uploaded'=>'bg-blue-100 text-blue-700','extracted'=>'bg-emerald-100 text-emerald-700','invalid'=>'bg-red-100 text-red-700'][$d->package_status ?? 'none'] ?? 'bg-slate-200 text-slate-700' }}'>Package {{ $d->package_status ?? 'none' }}</span>
                         </td>
                         <td class="p-3">
                             <span class="badge {{ ['draft'=>'bg-slate-200 text-slate-700','submitted'=>'bg-blue-100 text-blue-700','review'=>'bg-amber-100 text-amber-700','approved'=>'bg-emerald-100 text-emerald-700','rejected'=>'bg-red-100 text-red-700','inactive'=>'bg-slate-700 text-white'][$d->status] ?? 'bg-slate-100 text-slate-700' }}">{{ ucfirst($d->status) }}</span>

@@ -25,6 +25,17 @@
 @endif
 
 
+<div class="rounded-xl border border-slate-200 bg-white p-3 text-sm">
+<p><strong>Package ZIP:</strong> {{ $design->design_package_zip ? 'tersedia' : 'tidak tersedia' }}</p>
+<p><strong>Status Package:</strong> {{ $design->package_status ?? 'none' }}</p>
+<p><strong>IDML:</strong> {{ $design->package_idml_file ? 'tersedia' : 'tidak tersedia' }}</p>
+<p><strong>PDF Preview:</strong> {{ $design->package_pdf_file ? 'tersedia' : 'tidak tersedia' }}</p>
+<p><strong>INDD:</strong> {{ $design->package_indd_file ? 'tersedia' : 'tidak tersedia' }}</p>
+<p><strong>Links:</strong> {{ $design->package_links_path ? 'tersedia' : 'tidak tersedia' }}</p>
+<p><strong>Fonts:</strong> {{ $design->package_fonts_path ? 'tersedia' : 'tidak tersedia' }}</p>
+@if($design->package_status==='invalid' && $design->package_error)<p class="text-red-600"><strong>Package Error:</strong> {{ $design->package_error }}</p>@endif
+</div>
+
 @if($design->id && $design->status==='approved')
 <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><h4 class="font-semibold">Terhubung ke Produk PhotoBook</h4>
 @if($design->products()->count())
@@ -155,3 +166,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endsection
+
+            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package Desain PhotoBook (.zip)','description'=>'Upload ZIP package berisi IDML/PDF/INDD/Links/Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
