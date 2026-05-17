@@ -13,7 +13,10 @@ class PhotobookProductController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = PhotobookProduct::with(['designs' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order')])
+        $query = PhotobookProduct::with([
+                'designs' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order'),
+                'activeDesigns' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order'),
+            ])
             ->withCount(['designs as total_designs_count', 'activeDesigns as active_designs_count']);
 
         if ($request->filled('search')) $query->where('name', 'like', '%'.$request->search.'%');
@@ -150,13 +153,17 @@ class PhotobookProductController extends Controller
         $data['size'] = $design->size;
         $data['default_pages'] = $design->total_pages;
         $data['description'] = $data['description'] ?: $design->description;
-        if (empty($data['image'])) $data['image'] = $design->thumbnail;
         return $data;
     }
 
     private function detailPayload(PhotobookProduct $product): array
     {
-        $product->load(['designs' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order'), 'designs.contributor']);
+        $product->load([
+            'designs' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order'),
+            'designs.contributor',
+            'activeDesigns' => fn ($q) => $q->orderBy('photobook_product_designs.sort_order'),
+            'activeDesigns.contributor',
+        ]);
         return [
             'product' => $product,
             'availableDesigns' => $this->availableDesigns(),
