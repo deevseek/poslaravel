@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\PhotobookContributorDesign;
+use App\Services\PhotoBook\PhotobookDesignBuildPipelineService;
+use Illuminate\Console\Command;
+
+class BuildPhotobookDesignCommand extends Command
+{
+    protected $signature = 'photobook:build-design {--design=} {--force} {--all-pending}';
+    protected $description = 'Build schema PhotoBook dari package desain (PDF preview + IDML parser)';
+
+    public function handle(PhotobookDesignBuildPipelineService $pipeline): int
+    {
+        $force = (bool) $this->option('force');
+        $allPending = (bool) $this->option('all-pending');
+        $designId = $this->option('design');
+
+        if (! $allPending && ! $designId) {
+            $this->error('Gunakan --design=ID atau --all-pending.');
+            return self::FAILURE;
+        }
+
+        $query = PhotobookContributorDesign::query();
+        if ($allPending) {
+            $query->whereIn('schema_status', ['pending', 'failed']);
+        } else {
+            $query->whereKey((int) $designId);
+        }
+
+        $designs = $query->get();
+        if ($designs->isEmpty()) {
+            $this->warn('Tidak ada desain yang diproses.');
+            return self::SUCCESS;
+        }
+
+        $exit = self::SUCCESS;
+        foreach ($designs as $design) {
+            $design->update(['schema_status' => 'processing', 'schema_error' => null]);
+            $result = $pipeline->build($design, $force);
+
+            if ($result->schema_status !== 'ready') {
+                $this->error('Build PhotoBook design gagal');
+                $this->line('Design ID: '.$result->id);
+                $this->line('Error: '.($result->schema_error ?? '-'));
+                $exit = self::FAILURE;
+                continue;
+            }
+
+            $pages = collect($result->design_schema['pages'] ?? []);
+            $photoFrames = $pages->sum(fn ($page) => count($page['frames'] ?? []));
+            $textFrames = $pages->sum(fn ($page) => count($page['texts'] ?? []));
+
+            $this->info('Build PhotoBook design berhasil');
+            $this->line('Design ID: '.$result->id);
+            $this->line('Source: '.($result->design_schema_source ?? '-'));
+            $this->line('Preview pages: '.count($result->page_previews ?? []));
+            $this->line('Schema pages: '.$pages->count());
+            $this->line('Photo frames: '.$photoFrames);
+            $this->line('Text frames: '.$textFrames);
+            $this->line('Status: '.$result->schema_status);
+        }
+
+        return $exit;
+    }
+}
+
