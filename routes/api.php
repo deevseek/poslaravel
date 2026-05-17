@@ -33,14 +33,23 @@ use App\Http\Controllers\Api\TransactionItemController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WarrantyClaimController;
 use App\Http\Controllers\Api\WarrantyController;
-use App\Http\Controllers\MidtransWebhookController;
+use App\Http\Controllers\Api\MidtransWebhookDispatcherController;
 use App\Http\Controllers\TenantRegistrationController;
 use App\Tenancy\Middleware\InitializeTenant;
 use Illuminate\Support\Facades\Route;
 
-Route::post('midtrans/webhook/tenant-subscription', MidtransWebhookController::class)
-    ->withoutMiddleware([InitializeTenant::class])
-    ->name('midtrans.webhook.tenant-subscription');
+Route::post('/midtrans/webhook', [MidtransWebhookDispatcherController::class, 'handle'])
+    ->withoutMiddleware([InitializeTenant::class]);
+Route::get('/midtrans/webhook/health', [MidtransWebhookDispatcherController::class, 'health'])
+    ->withoutMiddleware([InitializeTenant::class]);
+
+// Alias lama / kompatibilitas
+Route::post('/midtrans/webhook/tenant-subscription', [MidtransWebhookDispatcherController::class, 'handle'])
+    ->withoutMiddleware([InitializeTenant::class]);
+Route::post('/v1/photobook/webhook/midtrans/photobook', [MidtransWebhookDispatcherController::class, 'handle'])
+    ->withoutMiddleware([InitializeTenant::class]);
+Route::post('/v1/webhook/midtrans/photobook', [MidtransWebhookDispatcherController::class, 'handle'])
+    ->withoutMiddleware([InitializeTenant::class]);
 
 Route::post('v1/tenant-registrations/snap', [TenantRegistrationController::class, 'storeSnap'])
     ->withoutMiddleware([InitializeTenant::class])
@@ -158,7 +167,6 @@ Route::prefix('v1/photobook')->controller(PhotobookV1Controller::class)->group(f
     Route::get('designs/{id}/download-idml', 'downloadIdml');
     Route::post('calculate-price', 'calculatePrice');
     Route::post('shipping/rates', 'shippingRates');
-    Route::post('/webhook/midtrans/photobook', 'webhookMidtrans');
     Route::post('/webhook/jnt', 'webhookJnt');
     Route::middleware('photobook.customer')->group(function (): void {
         Route::post('orders', 'storeOrder');

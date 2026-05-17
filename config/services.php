@@ -47,6 +47,7 @@ return [
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
         'enabled' => env('MIDTRANS_ENABLED', false),
         'finish_redirect_url' => env('MIDTRANS_FINISH_REDIRECT_URL'),
+        'validate_signature' => env('MIDTRANS_VALIDATE_SIGNATURE', true),
     ],
 
 ];
