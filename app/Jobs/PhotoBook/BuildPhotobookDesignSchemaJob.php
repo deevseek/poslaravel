@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Jobs\PhotoBook;
+
+use App\Models\PhotobookContributorDesign;
+use App\Services\PhotoBook\PhotobookDesignBuildPipelineService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+
+class BuildPhotobookDesignSchemaJob implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+
+    public function __construct(public int $designId, public bool $force = false)
+    {
+    }
+
+    public function handle(PhotobookDesignBuildPipelineService $pipeline): void
+    {
+        $design = PhotobookContributorDesign::find($this->designId);
+        if (! $design) {
+            return;
+        }
+
+        $design->update([
+            'schema_status' => 'processing',
+            'schema_error' => null,
+        ]);
+
+        $pipeline->build($design, $this->force);
+    }
+}
+

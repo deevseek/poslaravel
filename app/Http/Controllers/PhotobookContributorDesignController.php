@@ -7,6 +7,7 @@ use App\Models\PhotobookContributorDesign;
 use App\Support\DesignerPortalContext;
 use App\Models\PhotobookProduct;
 use App\Services\PhotobookDesignSchemaService;
+use App\Jobs\PhotoBook\BuildPhotobookDesignSchemaJob;
 use App\Jobs\PhotoBook\ParsePhotobookIdmlSchemaJob;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,7 +113,7 @@ class PhotobookContributorDesignController extends Controller
     public function markReview($id): RedirectResponse
     {
         $design = PhotobookContributorDesign::findOrFail($id);
-        if ($design->status === 'submitted') $design->update(['status' => 'review']);
+        if ($design->status === 'submitted') $design->update(['status' => 'review', 'schema_status' => 'pending']);
         return redirect()->route('desainer.designs.edit', $id);
     }
 
@@ -134,9 +135,7 @@ class PhotobookContributorDesignController extends Controller
             'rejection_reason' => null,
         ]);
 
-        if (! empty($design->idml_file) && $design->schema_status !== 'ready') {
-            ParsePhotobookIdmlSchemaJob::dispatch($design->id);
-        }
+        BuildPhotobookDesignSchemaJob::dispatchSync($design->id);
 
         $linkedProducts = $this->autoLinkToMatchingProducts($design);
 
@@ -202,9 +201,9 @@ class PhotobookContributorDesignController extends Controller
             return back()->withErrors(['schema' => 'Schema IDML tidak dapat dibuat karena file IDML belum tersedia.']);
         }
 
-        ParsePhotobookIdmlSchemaJob::dispatch($design->id);
+        BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
 
-        return back()->with('success', 'Proses generate layout IDML sedang berjalan.');
+        return back()->with('success', 'Schema PhotoBook berhasil dibuat.');
     }
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {
