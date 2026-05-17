@@ -19,8 +19,34 @@ class PhotobookV1Controller extends Controller
     public function showProduct($id){ return $this->ok('Detail produk photobook',$this->mapProduct(PhotobookProduct::where('is_active', true)->withCount(['activeDesigns as active_designs_count'])->findOrFail($id))); }
     public function productDesigns($productId){ try{$product=PhotobookProduct::where('is_active',true)->findOrFail($productId);$designs=$product->designs()->with('contributor:id,name')->wherePivot('is_active',true)->where('photobook_contributor_designs.status','approved')->where('photobook_contributor_designs.is_active',true)->whereNotNull('photobook_contributor_designs.thumbnail')->whereNotNull('photobook_contributor_designs.idml_file')->whereNotNull('photobook_contributor_designs.design_schema')->where('photobook_contributor_designs.design_schema_source','idml')->where('photobook_contributor_designs.schema_status','ready')->orderBy('photobook_product_designs.sort_order')->get()->map(fn($d)=>['id'=>$d->id,'title'=>$d->title,'category'=>$d->category,'theme'=>$d->theme,'size'=>$d->size,'total_pages'=>(int)$d->total_pages,'page_size'=>$d->page_size,'thumbnail_url'=>$this->normalizePhotobookFileUrl($d->thumbnail),'contributor_name'=>$d->contributor?->name,'design_price'=>(float)($d->price??0),'idml_available'=>!empty($d->idml_file),'design_schema_available'=>!empty($d->design_schema),'design_schema_source'=>$d->design_schema_source,'schema_status'=>$d->schema_status,'schema_error'=>$d->schema_error,'description'=>$d->description]);$message=$designs->isEmpty()?'Belum ada desain aktif untuk produk ini':'Desain PhotoBook berhasil diambil';return $this->ok($message,$designs);}catch(\Throwable $e){report($e);return response()->json(['success'=>false,'message'=>'Gagal mengambil desain PhotoBook'],500);} }
     public function designs(){ $designs = PhotobookContributorDesign::with('contributor:id,name')->availableForCustomer()->latest()->paginate(20);$designs->getCollection()->transform(fn ($d) => $this->mapDesign($d));return $this->ok('Desain photobook tersedia',$designs); }
-    public function showDesign($id){ return $this->ok('Detail desain berhasil diambil',$this->mapDesign(PhotobookContributorDesign::with('contributor:id,name')->availableForCustomer()->findOrFail($id))); }
-    public function downloadIdml($id){ $d=PhotobookContributorDesign::availableForCustomer()->findOrFail($id); return $this->ok('URL IDML desain',['idml_file_url'=>asset('storage/'.str_replace('public/','',$d->idml_file))]); }
+    public function showDesign($id)
+    {
+        $design = PhotobookContributorDesign::with('contributor:id,name')->find($id);
+
+        if (! $design) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Desain PhotoBook tidak ditemukan',
+            ], 404);
+        }
+
+        return $this->ok('Detail desain berhasil diambil', $this->mapDesign($design));
+    }
+    public function downloadIdml($id)
+    {
+        $d = PhotobookContributorDesign::find($id);
+
+        if (! $d || empty($d->idml_file)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File IDML tidak ditemukan',
+            ], 404);
+        }
+
+        return $this->ok('URL IDML desain', [
+            'idml_file_url' => $this->normalizePhotobookFileUrl($d->idml_file),
+        ]);
+    }
 
     private function normalizePhotobookFileUrl(?string $path): ?string
     {
