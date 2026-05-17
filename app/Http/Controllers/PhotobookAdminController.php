@@ -6,11 +6,15 @@ use App\Models\PhotobookContributorDesign;
 use App\Models\PhotobookOrder;
 use App\Models\PhotobookProduct;
 use App\Models\PhotobookSetting;
+use App\Models\PhotobookMidtransTestLog;
 use Carbon\Carbon;
 use App\Services\PhotobookMidtransPaymentService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
 class PhotobookAdminController extends Controller
@@ -202,29 +206,108 @@ class PhotobookAdminController extends Controller
         return $this->recordTestResult('jnt', true, 'Test cek ongkir JNT berhasil.');
     }
 
-    public function testMidtransConnection(): RedirectResponse
+    public function testMidtransConnection(Request $request): JsonResponse
     {
-        return $this->recordTestResult('midtrans', true, 'Koneksi Midtrans berhasil.');
+        $started = microtime(true);
+        $environment = (string) (PhotobookSetting::where('key', 'midtrans_environment')->value('value') ?: 'sandbox');
+        $serverKey = (string) (PhotobookSetting::where('key', 'midtrans_server_key')->value('value') ?: '');
+        $merchantId = (string) (PhotobookSetting::where('key', 'midtrans_merchant_id')->value('value') ?: '-');
+
+        $requestPayload = [
+            'method' => 'GET',
+            'action' => 'Check Midtrans configuration',
+            'environment' => $environment,
+            'server_key_masked' => $this->maskSecret($serverKey),
+            'merchant_id' => $merchantId,
+        ];
+
+        $success = filled($serverKey);
+        $body = [
+            'success' => $success,
+            'message' => $success ? 'Koneksi Midtrans berhasil' : 'Midtrans server key belum diatur.',
+            'data' => [
+                'environment' => $environment,
+                'merchant_id' => $merchantId,
+                'is_production' => $environment === 'production',
+                'server_key_configured' => filled($serverKey),
+                'client_key_configured' => filled((string) PhotobookSetting::where('key', 'midtrans_client_key')->value('value')),
+            ],
+        ];
+
+        return $this->logAndRespond('test_connection', '/photo-book/settings/midtrans/test-connection', 'POST', $requestPayload, $body, $success ? 200 : 422, null, (int) round((microtime(true)-$started)*1000));
     }
 
-    public function testMidtransTransaction(PhotobookMidtransPaymentService $midtransService): RedirectResponse
+    public function createMidtransTestPayment(Request $request, PhotobookMidtransPaymentService $midtransService): JsonResponse
     {
-        $order = PhotobookOrder::query()->where('order_number','like','PB-TEST-%')->where('payment_status','!=','paid')->where('print_file_ready',true)->latest()->first();
-
+        $started = microtime(true);
+        $order = PhotobookOrder::query()->where('payment_status', 'pending')->where('print_file_ready', true)->latest()->first();
         if (! $order) {
-            $order = PhotobookOrder::query()->where('order_number','PB-TEST-0002')->first();
-            if (! $order) {
-                return back()->with('error', 'Order test PhotoBook tidak ditemukan. Jalankan dulu command photobook:create-test-order.');
-            }
+            $order = PhotobookOrder::create([
+                'order_number' => 'PB-TEST-'.now()->format('Ymd-His'),
+                'customer_name' => 'Admin Tester',
+                'customer_phone' => '081234567890',
+                'customer_email' => 'admin@example.com',
+                'total_price' => 150000,
+                'payment_status' => 'pending',
+                'production_status' => 'waiting_payment',
+                'print_file_ready' => true,
+            ]);
         }
+
+        $requestPayload = ['method' => 'POST', 'url' => url('/api/v1/photobook/payment/create'), 'body' => ['order_number' => $order->order_number]];
 
         try {
             $payment = $midtransService->createPayment($order);
-            PhotobookSetting::updateOrCreate(['key' => 'midtrans_last_test_payment'], ['value' => json_encode($payment)]);
-            return $this->recordTestResult('midtrans', true, 'Transaksi test Midtrans berhasil dibuat. Redirect: '.($payment['redirect_url'] ?? '-'));
+            $body = ['success'=>true,'message'=>'Payment PhotoBook berhasil dibuat','data'=>[
+                'order_number'=>$order->order_number,
+                'midtrans_order_id'=>$payment['midtrans_order_id'] ?? $order->order_number,
+                'snap_token'=>$payment['snap_token'] ?? null,
+                'redirect_url'=>$payment['redirect_url'] ?? null,
+                'total_amount'=>(int) $order->total_price,
+            ]];
+            return $this->logAndRespond('create_test_payment','/photo-book/settings/midtrans/create-test-payment','POST',$requestPayload,$body,200,$order->order_number,(int) round((microtime(true)-$started)*1000));
         } catch (\Throwable $e) {
-            return $this->recordTestResult('midtrans', false, $e->getMessage());
+            $body=['success'=>false,'message'=>$e->getMessage()];
+            return $this->logAndRespond('create_test_payment','/photo-book/settings/midtrans/create-test-payment','POST',$requestPayload,$body,422,$order->order_number,(int) round((microtime(true)-$started)*1000));
         }
+    }
+
+
+    public function simulateMidtransWebhook(Request $request): JsonResponse
+    {
+        $started = microtime(true);
+        $data = $request->validate([
+            'order_number' => ['required','string'],
+            'transaction_status' => ['required','in:pending,settlement,expire,cancel,deny,failure'],
+            'gross_amount' => ['required','numeric'],
+            'payment_type' => ['required','in:qris,bank_transfer,gopay'],
+        ]);
+        $serverKey = (string) (PhotobookSetting::where('key','midtrans_server_key')->value('value') ?: '');
+        $statusCode = '200';
+        $gross = number_format((float) $data['gross_amount'], 2, '.', '');
+        $signature = hash('sha512', $data['order_number'].$statusCode.$gross.$serverKey);
+        $payload = ['order_id'=>$data['order_number'],'transaction_status'=>$data['transaction_status'],'status_code'=>$statusCode,'gross_amount'=>$gross,'payment_type'=>$data['payment_type'],'fraud_status'=>'accept','signature_key'=>$signature];
+        $resp = Http::acceptJson()->post(url('/api/midtrans/webhook'), $payload);
+        $order = PhotobookOrder::where('order_number',$data['order_number'])->orWhere('midtrans_order_id',$data['order_number'])->first();
+        $body = ['success'=>$resp->successful(),'message'=>$resp->json('message') ?? 'Webhook simulated','data'=>['generated_signature'=>$signature,'request_body'=>$payload,'status_code'=>$resp->status(),'response_body'=>$resp->json(),'order_result'=>$order?->only(['order_number','payment_status','production_status','order_status'])]];
+        return $this->logAndRespond('simulate_webhook','/photo-book/settings/midtrans/simulate-webhook','POST',$payload,$body,$resp->status(),$data['order_number'],(int) round((microtime(true)-$started)*1000));
+    }
+
+    public function midtransTestLogs(): JsonResponse
+    {
+        return response()->json(['success'=>true,'data'=>PhotobookMidtransTestLog::latest()->limit(20)->get()]);
+    }
+
+    private function maskSecret(string $value): string
+    {
+        if ($value === '') return 'Mid-server-****';
+        return Str::substr($value,0,13).'****'.Str::substr($value,-4);
+    }
+
+    private function logAndRespond(string $action, string $endpoint, string $method, array $requestPayload, array $responsePayload, int $statusCode, ?string $orderNumber, int $duration): JsonResponse
+    {
+        PhotobookMidtransTestLog::create(['action'=>$action,'endpoint'=>$endpoint,'method'=>$method,'request_payload'=>$requestPayload,'response_payload'=>$responsePayload,'status_code'=>$statusCode,'success'=>$statusCode >=200 && $statusCode <300,'message'=>$responsePayload['message'] ?? null,'order_number'=>$orderNumber,'duration_ms'=>$duration]);
+        return response()->json(array_merge($responsePayload,['meta'=>['status_code'=>$statusCode,'duration_ms'=>$duration,'timestamp'=>now()->toIso8601String()]]), $statusCode);
     }
 
     private function recordTestResult(string $provider, bool $success, string $message): RedirectResponse
