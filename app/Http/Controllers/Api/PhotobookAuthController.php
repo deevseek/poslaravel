@@ -26,18 +26,19 @@ class PhotobookAuthController extends Controller
         $plain = Str::random(60);
         $customer->update(['api_token' => hash('sha256', $plain)]);
 
-        return response()->json(['token' => $plain, 'customer' => $customer]);
+        return response()->json(['success'=>true,'message'=>'Login Google berhasil','data'=>['token'=>$plain,'customer'=>['id'=>$customer->id,'name'=>$customer->name,'email'=>$customer->email,'avatar'=>$customer->avatar,'phone'=>$customer->phone,'address'=>$customer->address]]]);
     }
 
     public function me(Request $request)
     {
-        return response()->json($request->attributes->get('photobook_customer'));
+        $customer=$request->attributes->get('photobook_customer');
+        return response()->json(['success'=>true,'message'=>'Data customer login','data'=>['id'=>$customer->id,'name'=>$customer->name,'email'=>$customer->email,'avatar'=>$customer->avatar,'phone'=>$customer->phone,'address'=>$customer->address]]);
     }
 
     public function logout(Request $request)
     {
         $customer = $request->attributes->get('photobook_customer');
         $customer->update(['api_token' => null]);
-        return response()->json(['message' => 'Logout berhasil']);
+        return response()->json(['success'=>true,'message' => 'Logout berhasil','data'=>null]);
     }
 }
