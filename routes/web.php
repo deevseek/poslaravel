@@ -514,7 +514,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::post('/settings/jnt/test-connection', 'testJntConnection')->name('settings.jnt.test-connection');
         Route::post('/settings/jnt/test-rate', 'testJntRate')->name('settings.jnt.test-rate');
         Route::post('/settings/midtrans/test-connection', 'testMidtransConnection')->name('settings.midtrans.test-connection');
-        Route::post('/settings/midtrans/test-transaction', 'testMidtransTransaction')->name('settings.midtrans.test-transaction');
+        Route::post('/settings/midtrans/create-test-payment', 'createMidtransTestPayment')->name('settings.midtrans.create-test-payment');
+        Route::post('/settings/midtrans/simulate-webhook', 'simulateMidtransWebhook')->name('settings.midtrans.simulate-webhook');
+        Route::get('/settings/midtrans/test-logs', 'midtransTestLogs')->name('settings.midtrans.test-logs');
         });
 
         Route::resource('/products', \App\Http\Controllers\PhotobookProductController::class)->parameters(['products' => 'product']);
