@@ -15,10 +15,7 @@ class PhotobookMidtransWebhookService
         $orderId = (string) ($payload['order_id'] ?? '');
         $transactionStatus = Str::lower((string) ($payload['transaction_status'] ?? ''));
 
-        $order = PhotobookOrder::query()
-            ->where('midtrans_order_id', $orderId)
-            ->orWhere('order_number', $orderId)
-            ->first();
+        $order = PhotobookOrder::query()->where('midtrans_order_id', $orderId)->orWhere('order_number', $orderId)->first();
 
         if (! $order) {
             return response()->json(['success' => false, 'message' => 'Photobook order not found.'], 404);
@@ -31,6 +28,8 @@ class PhotobookMidtransWebhookService
                 'production_status' => $order->print_file_ready ? 'waiting_acceptance' : 'waiting_file',
                 'midtrans_order_id' => $order->midtrans_order_id ?: $orderId,
                 'midtrans_transaction_id' => $payload['transaction_id'] ?? $order->midtrans_transaction_id,
+                'midtrans_payment_type' => $payload['payment_type'] ?? $order->midtrans_payment_type,
+                'payment_payload' => $payload,
             ]);
 
             PhotobookFinance::firstOrCreate(
@@ -59,14 +58,15 @@ class PhotobookMidtransWebhookService
             return response()->json(['success' => true, 'message' => 'Photobook paid processed.']);
         }
 
-        $paymentStatus = match (true) {
-            $transactionStatus === 'pending' => 'pending',
-            in_array($transactionStatus, ['expire', 'expired'], true) => 'expired',
-            in_array($transactionStatus, ['cancel', 'deny', 'failure'], true) => 'failed',
-            default => $order->payment_status,
+        $statusMap = match (true) {
+            $transactionStatus === 'pending' => ['payment_status' => 'pending', 'order_status' => 'pending_payment'],
+            in_array($transactionStatus, ['expire', 'expired'], true) => ['payment_status' => 'expired', 'order_status' => 'payment_expired'],
+            in_array($transactionStatus, ['cancel'], true) => ['payment_status' => 'cancelled', 'order_status' => $order->order_status],
+            in_array($transactionStatus, ['deny', 'failure'], true) => ['payment_status' => 'failed', 'order_status' => $order->order_status],
+            default => ['payment_status' => $order->payment_status, 'order_status' => $order->order_status],
         };
 
-        $order->update(['payment_status' => $paymentStatus]);
+        $order->update(array_merge($statusMap, ['midtrans_order_id' => $order->midtrans_order_id ?: $orderId, 'payment_payload' => $payload]));
 
         return response()->json(['success' => true, 'message' => 'Photobook webhook processed.']);
     }
