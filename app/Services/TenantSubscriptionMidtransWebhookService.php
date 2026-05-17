@@ -14,19 +14,33 @@ class TenantSubscriptionMidtransWebhookService
     {
         $orderId = (string) ($payload['order_id'] ?? '');
         $transactionStatus = Str::lower((string) ($payload['transaction_status'] ?? ''));
+        $fraudStatus = Str::lower((string) ($payload['fraud_status'] ?? ''));
         $isPaid = in_array($transactionStatus, ['settlement', 'capture'], true)
-            && (($transactionStatus !== 'capture') || Str::lower((string) ($payload['fraud_status'] ?? 'accept')) === 'accept');
+            && (($transactionStatus !== 'capture') || $fraudStatus === 'accept');
 
         $registration = TenantRegistration::query()->where('midtrans_order_id', $orderId)->first();
         if ($registration) {
-            $newStatus = match (true) {
-                $isPaid => ($registration->status === 'active' ? 'active' : 'paid'),
-                $transactionStatus === 'pending' => 'pending',
-                in_array($transactionStatus, ['expire', 'expired', 'cancel', 'deny', 'failure'], true) => 'failed',
-                default => $registration->status,
+            $paymentStatus = match ($transactionStatus) {
+                'settlement' => 'paid',
+                'capture' => $fraudStatus === 'accept' ? 'paid' : 'challenge',
+                'pending' => 'pending',
+                'expire', 'expired' => 'expired',
+                'cancel' => 'cancelled',
+                'deny', 'failure' => 'failed',
+                default => 'unknown',
+            };
+
+            $newStatus = match ($paymentStatus) {
+                'paid' => $registration->status === 'active' ? 'active' : 'paid',
+                'pending', 'challenge', 'unknown' => 'pending_payment',
+                'expired' => 'expired',
+                'cancelled' => 'cancelled',
+                'failed' => 'failed',
+                default => 'pending_payment',
             };
 
             $registration->update([
+                'payment_status' => $paymentStatus,
                 'midtrans_transaction_status' => $payload['transaction_status'] ?? null,
                 'midtrans_payment_type' => $payload['payment_type'] ?? null,
                 'midtrans_transaction_id' => $payload['transaction_id'] ?? null,
@@ -36,12 +50,15 @@ class TenantSubscriptionMidtransWebhookService
                 'status' => $newStatus,
             ]);
 
-            return response()->json(['success' => true, 'message' => 'Tenant registration webhook processed.']);
+            return response()->json([
+                'success' => true,
+                'message' => $paymentStatus === 'paid' ? 'Tenant payment paid processed' : 'Tenant payment pending processed',
+            ]);
         }
 
         $payment = TenantSubscriptionPayment::query()->with(['tenant', 'plan', 'subscription'])->where('order_id', $orderId)->first();
         if (! $payment) {
-            return response()->json(['success' => false, 'message' => 'Tenant subscription order not found.'], 404);
+            return response()->json(['success' => false, 'message' => 'Tenant registration order not found']);
         }
 
         $isClosed = in_array($transactionStatus, ['expire', 'expired', 'cancel', 'deny', 'failure'], true);

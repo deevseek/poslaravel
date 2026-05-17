@@ -18,6 +18,7 @@ class TenantRegistration extends Model
         'plan_id',
         'tenant_id',
         'status',
+        'payment_status',
         'payment_method',
         'payment_reference',
         'payment_amount',
