@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class ParsePhotobookIdmlSchemaCommand extends Command
 {
-    protected $signature = 'photobook:parse-idml-schema {--design=}';
+    protected $signature = 'photobook:parse-idml-schema {--design=} {--debug} {--force-empty}';
     protected $description = 'Parse layout asli dari IDML lalu simpan ke design_schema';
 
     public function handle(IdmlLayoutParserService $parser): int
@@ -20,16 +20,36 @@ class ParsePhotobookIdmlSchemaCommand extends Command
         if (empty($design->idml_file)) { $this->error('IDML tidak tersedia.'); return self::FAILURE; }
 
         try {
-            $schema = $parser->parseToSchema($design);
+            $schema = $parser->parseToSchema($design, (bool) $this->option('debug'));
+            $pages = collect($schema['pages'] ?? []);
+            $frames = $pages->sum(fn($p)=>count($p['frames'] ?? []));
+            $texts = $pages->sum(fn($p)=>count($p['texts'] ?? []));
+
+            if ($this->option('debug')) {
+                foreach (($schema['meta']['spread_debug'] ?? []) as $spread) {
+                    $this->line($spread['spread']);
+                    foreach (['Rectangle','Image','TextFrame','Polygon','Oval','Group','GraphicLine'] as $key) $this->line($key.': '.($spread['counts'][$key] ?? 0));
+                    $this->line('Candidate frames: '.($spread['candidate_frames'] ?? 0));
+                    $this->line('Accepted photo frames: '.($spread['accepted_frames'] ?? 0));
+                    $this->line('Rejected: '.array_sum($spread['rejected'] ?? []));
+                    if (! empty($spread['rejected'])) { $this->line('Rejected reasons:'); foreach ($spread['rejected'] as $reason => $count) $this->line('- '.$reason.' ('.$count.')'); }
+                    $this->newLine();
+                }
+            }
+
+            if ($frames === 0 && ! $this->option('force-empty')) {
+                $this->warn('Parser IDML tidak menemukan photo frame. Schema lama tidak diubah.');
+                $this->line('Jalankan php artisan photobook:debug-idml --design=1 untuk melihat struktur object.');
+                return self::FAILURE;
+            }
+
             $design->design_schema = $schema;
             $design->design_schema_generated_at = now();
             $design->design_schema_version = '1.0';
             $design->design_schema_source = 'idml';
             $design->design_schema_parser_meta = $schema['meta'] ?? null;
             $design->save();
-            $pages = collect($schema['pages'] ?? []);
-            $frames = $pages->sum(fn($p)=>count($p['frames'] ?? []));
-            $texts = $pages->sum(fn($p)=>count($p['texts'] ?? []));
+
             $this->info("IDML schema berhasil dibuat untuk design ID {$design->id}");
             $this->line('Source: idml');
             $this->line('Pages: '.$pages->count());
