@@ -4,5 +4,5 @@
 <label class="block"><span>JNT API Key / Token</span><div class="flex gap-2"><input id="jnt_api_key" type="password" name="jnt_api_key" value="{{ old('jnt_api_key',$settings['jnt_api_key']??'') }}" class="mt-1 w-full rounded-xl border-slate-300"><button type="button" onclick="toggleSecret('jnt_api_key',this)" class="px-3 rounded border">Tampilkan</button></div></label>
 <button class="rounded-xl bg-blue-600 px-4 py-2 text-white">Simpan Pengaturan JNT</button></div>
 <div class="bg-white rounded-2xl border p-5 space-y-2"><h4 class="font-semibold">Status Koneksi</h4><p>Status: {{ $settings['jnt_status'] ?? 'Belum dites' }}</p><p>Terakhir dites: {{ $settings['jnt_last_tested_at'] ?? '-' }}</p><p>Error: {{ $settings['jnt_last_error'] ?? '-' }}</p>
-<form method="POST" action="{{ route('photobook.settings.jnt.test-connection') }}">@csrf<button class="w-full rounded-xl bg-slate-800 text-white py-2">Test Koneksi JNT</button></form>
-<form method="POST" action="{{ route('photobook.settings.jnt.test-rate') }}">@csrf<button class="w-full rounded-xl bg-slate-600 text-white py-2">Test Cek Ongkir</button></form></div></div>
+<button type="submit" formmethod="POST" formaction="{{ route('photobook.settings.jnt.test-connection') }}" class="w-full rounded-xl bg-slate-800 text-white py-2">Test Koneksi JNT</button>
+<button type="submit" formmethod="POST" formaction="{{ route('photobook.settings.jnt.test-rate') }}" class="w-full rounded-xl bg-slate-600 text-white py-2">Test Cek Ongkir</button></div></div>
