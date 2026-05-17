@@ -7,6 +7,7 @@ use App\Models\PhotobookOrder;
 use App\Models\PhotobookProduct;
 use App\Models\PhotobookSetting;
 use Carbon\Carbon;
+use App\Services\PhotobookMidtransPaymentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -206,9 +207,24 @@ class PhotobookAdminController extends Controller
         return $this->recordTestResult('midtrans', true, 'Koneksi Midtrans berhasil.');
     }
 
-    public function testMidtransTransaction(): RedirectResponse
+    public function testMidtransTransaction(PhotobookMidtransPaymentService $midtransService): RedirectResponse
     {
-        return $this->recordTestResult('midtrans', true, 'Transaksi test Midtrans berhasil dibuat.');
+        $order = PhotobookOrder::query()->where('order_number','like','PB-TEST-%')->where('payment_status','!=','paid')->where('print_file_ready',true)->latest()->first();
+
+        if (! $order) {
+            $order = PhotobookOrder::query()->where('order_number','PB-TEST-0002')->first();
+            if (! $order) {
+                return back()->with('error', 'Order test PhotoBook tidak ditemukan. Jalankan dulu command photobook:create-test-order.');
+            }
+        }
+
+        try {
+            $payment = $midtransService->createPayment($order);
+            PhotobookSetting::updateOrCreate(['key' => 'midtrans_last_test_payment'], ['value' => json_encode($payment)]);
+            return $this->recordTestResult('midtrans', true, 'Transaksi test Midtrans berhasil dibuat. Redirect: '.($payment['redirect_url'] ?? '-'));
+        } catch (\Throwable $e) {
+            return $this->recordTestResult('midtrans', false, $e->getMessage());
+        }
     }
 
     private function recordTestResult(string $provider, bool $success, string $message): RedirectResponse

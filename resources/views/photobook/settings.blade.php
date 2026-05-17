@@ -42,6 +42,6 @@
 <script>
 document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{const tab=btn.dataset.tab;document.getElementById('active_tab').value=tab;document.querySelectorAll('.tab-btn').forEach(b=>b.className='tab-btn rounded-xl px-4 py-2 text-sm font-semibold bg-slate-100 text-slate-600');btn.className='tab-btn rounded-xl px-4 py-2 text-sm font-semibold bg-blue-600 text-white';document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));document.querySelector(`[data-panel="${tab}"]`).classList.remove('hidden');}));
 function toggleSecret(id,btn){const input=document.getElementById(id);input.type=input.type==='password'?'text':'password';btn.textContent=input.type==='password'?'Tampilkan':'Sembunyikan';}
-function copyWebhook(){const txt='{{ url('/api/v1/webhook/midtrans/photobook') }}';navigator.clipboard.writeText(txt);alert('Webhook URL disalin');}
+function copyWebhook(){const txt='{{ url('/api/midtrans/webhook') }}';navigator.clipboard.writeText(txt);alert('Webhook URL disalin');}
 </script>
 @endsection
