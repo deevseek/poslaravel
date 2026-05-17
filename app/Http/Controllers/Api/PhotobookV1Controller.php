@@ -17,10 +17,30 @@ class PhotobookV1Controller extends Controller
     private function ok(string $message, mixed $data = null, int $status = 200){ return response()->json(['success'=>true,'message'=>$message,'data'=>$data],$status); }
     public function products(){ $items=PhotobookProduct::where('is_active', true)->withCount(['activeDesigns as active_designs_count'])->orderBy('sort_order')->paginate(20); $items->getCollection()->transform(fn($p)=>$this->mapProduct($p)); return $this->ok('Produk photobook berhasil diambil',$items); }
     public function showProduct($id){ return $this->ok('Detail produk photobook',$this->mapProduct(PhotobookProduct::where('is_active', true)->withCount(['activeDesigns as active_designs_count'])->findOrFail($id))); }
-    public function productDesigns($productId){ $product=PhotobookProduct::where('is_active',true)->findOrFail($productId); $designs=$product->designs()->with('contributor:id,name')->wherePivot('is_active',true)->availableForCustomer()->orderBy('photobook_product_designs.sort_order')->get()->map(fn($d)=>['id'=>$d->id,'title'=>$d->title,'category'=>$d->category,'theme'=>$d->theme,'size'=>$d->size,'total_pages'=>$d->total_pages,'page_size'=>$d->page_size,'thumbnail_url'=>$d->thumbnail_url,'contributor_name'=>$d->contributor?->name,'design_price'=>$d->price,'idml_available'=>!empty($d->idml_file),'design_schema_available'=>!empty($d->design_schema)]); return $this->ok('Desain produk photobook',['product_id'=>$product->id,'items'=>$designs]); }
+    public function productDesigns($productId){ try{$product=PhotobookProduct::where('is_active',true)->findOrFail($productId);$designs=$product->designs()->with('contributor:id,name')->wherePivot('is_active',true)->where('photobook_contributor_designs.status','approved')->where('photobook_contributor_designs.is_active',true)->whereNotNull('photobook_contributor_designs.thumbnail')->whereNotNull('photobook_contributor_designs.idml_file')->orderBy('photobook_product_designs.sort_order')->get()->map(fn($d)=>['id'=>$d->id,'title'=>$d->title,'category'=>$d->category,'theme'=>$d->theme,'size'=>$d->size,'total_pages'=>(int)$d->total_pages,'page_size'=>$d->page_size,'thumbnail_url'=>$this->normalizePhotobookFileUrl($d->thumbnail),'contributor_name'=>$d->contributor?->name,'design_price'=>(float)($d->price??0),'idml_available'=>!empty($d->idml_file),'design_schema_available'=>!empty($d->design_schema),'description'=>$d->description]);$message=$designs->isEmpty()?'Belum ada desain aktif untuk produk ini':'Desain PhotoBook berhasil diambil';return $this->ok($message,$designs);}catch(\Throwable $e){report($e);return response()->json(['success'=>false,'message'=>'Gagal mengambil desain PhotoBook'],500);} }
     public function designs(){ $designs = PhotobookContributorDesign::with('contributor:id,name')->availableForCustomer()->latest()->paginate(20);$designs->getCollection()->transform(fn ($d) => $this->mapDesign($d));return $this->ok('Desain photobook tersedia',$designs); }
     public function showDesign($id){ return $this->ok('Detail desain photobook',$this->mapDesign(PhotobookContributorDesign::with('contributor:id,name')->availableForCustomer()->findOrFail($id))); }
     public function downloadIdml($id){ $d=PhotobookContributorDesign::availableForCustomer()->findOrFail($id); return $this->ok('URL IDML desain',['idml_file_url'=>asset('storage/'.str_replace('public/','',$d->idml_file))]); }
+
+    private function normalizePhotobookFileUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return str_replace('/storage/storage/', '/storage/', $path);
+        }
+
+        $path = ltrim($path, '/');
+
+        if (str_starts_with($path, 'storage/')) {
+            return asset($path);
+        }
+
+        return asset('storage/' . $path);
+    }
+
     private function mapDesign(PhotobookContributorDesign $d): array { return ['id'=>$d->id,'title'=>$d->title,'category'=>$d->category,'theme'=>$d->theme,'thumbnail_url'=>$d->thumbnail_url,'idml_file_url'=>$d->idml_file_url,'download_idml_endpoint'=>url("/api/v1/photobook/designs/{$d->id}/download-idml"),'total_pages'=>$d->total_pages,'page_size'=>$d->page_size,'design_schema'=>$d->design_schema,'contributor_name'=>$d->contributor?->name,'description'=>$d->description]; }
     private function mapProduct(PhotobookProduct $p): array { return ['id'=>$p->id,'name'=>$p->name,'category'=>$p->category,'size'=>$p->size,'base_price'=>(float)$p->base_price,'default_pages'=>(int)$p->default_pages,'additional_page_price'=>(float)$p->additional_page_price,'cover_type'=>$p->cover_type,'paper_type'=>$p->paper_type,'production_estimate_days'=>$p->production_estimate_days,'image_url'=>$p->image?asset('storage/'.ltrim(str_replace('public/','',$p->image),'/')):null,'active_designs_count'=>(int)($p->active_designs_count ?? 0)]; }
     public function calculatePrice(Request $r){$d=$r->validate(['product_id'=>'required|exists:photobook_products,id','contributor_design_id'=>'nullable|exists:photobook_contributor_designs,id','page_count'=>'required|integer|min:1','print_quantity'=>'required|integer|min:1']);$p=PhotobookProduct::where('is_active',true)->findOrFail($d['product_id']);$design=null;$designPrice=0.0;if(!empty($d['contributor_design_id'])){$design=PhotobookContributorDesign::availableForCustomer()->findOrFail($d['contributor_design_id']);$linked=$design->products()->where('photobook_product_id',$p->id)->wherePivot('is_active',true)->exists();abort_unless($linked,422,'Desain tidak terhubung ke produk.');$designPrice=(float)($design->price??0);} $additional=max(0,$d['page_count']-(int)$p->default_pages);$addTotal=max(0,$additional*(float)$p->additional_page_price*(int)$d['print_quantity']);$baseTotal=max(0,(float)$p->base_price*(int)$d['print_quantity']);$subtotal=max(0,$baseTotal+$addTotal+$designPrice);return $this->ok('Perhitungan harga',['base_price'=>(float)$p->base_price,'default_pages'=>(int)$p->default_pages,'additional_pages'=>$additional,'additional_page_price'=>(float)$p->additional_page_price,'additional_page_total'=>$addTotal,'design_price'=>$designPrice,'subtotal_print'=>$subtotal,'total_before_shipping'=>$subtotal]);}
