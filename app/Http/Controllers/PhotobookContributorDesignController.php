@@ -6,6 +6,7 @@ use App\Models\PhotobookContributor;
 use App\Models\PhotobookContributorDesign;
 use App\Support\DesignerPortalContext;
 use App\Models\PhotobookProduct;
+use App\Services\PhotobookDesignSchemaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -152,6 +153,23 @@ class PhotobookContributorDesignController extends Controller
     }
 
     public function destroy($id){$design=$this->mine($id);if(method_exists($design,'orders') && $design->orders()->exists()){$design->update(['is_active'=>false,'status'=>'inactive']);return back()->withErrors('Desain sudah dipakai order. Desain dinonaktifkan dan tidak dapat dihapus permanen.');}$design->delete();return back()->with('success','Desain dihapus.');}
+
+    public function generateSchema($id, PhotobookDesignSchemaService $schemaService): RedirectResponse
+    {
+        $design = $this->mine($id);
+
+        if (empty($design->idml_file)) {
+            return back()->withErrors(['schema' => 'Schema tidak dapat dibuat karena file IDML belum tersedia.']);
+        }
+
+        if ($design->status !== 'approved') {
+            return back()->withErrors(['schema' => 'Schema hanya dapat dibuat untuk desain yang sudah approved.']);
+        }
+
+        $schemaService->saveDefaultSchema($design);
+
+        return back()->with('success', 'Design schema berhasil dibuat.');
+    }
 
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {
