@@ -157,10 +157,18 @@ Route::prefix('v1/photobook')->controller(PhotobookV1Controller::class)->group(f
     Route::get('designs/{id}', 'showDesign');
     Route::get('designs/{id}/download-idml', 'downloadIdml');
     Route::post('calculate-price', 'calculatePrice');
+    Route::post('shipping/rates', 'shippingRates');
+    Route::post('/webhook/midtrans/photobook', 'webhookMidtrans');
+    Route::post('/webhook/jnt', 'webhookJnt');
     Route::middleware('photobook.customer')->group(function (): void {
+        Route::post('orders', 'storeOrder');
+        Route::get('orders', 'orders');
+        Route::get('orders/{order_number}', 'showOrder');
         Route::post('orders/upload-photo', 'uploadPhoto');
         Route::post('orders/{order_number}/save-project', 'saveProject');
         Route::post('orders/{order_number}/upload-final-pdf', 'uploadFinalPdf');
         Route::get('orders/{order_number}/print-file', 'printFile');
+        Route::get('orders/{order_number}/tracking', 'tracking');
+        Route::post('payment/create', 'createPayment');
     });
 });
