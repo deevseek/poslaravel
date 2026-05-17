@@ -52,6 +52,10 @@ class PhotobookContributorDesignController extends Controller
     public function store(Request $r)
     {
         $d = $this->valid($r);
+
+        if (! $r->hasFile('idml_file') && ! $r->hasFile('design_package_zip')) {
+            return back()->withErrors(['design_package_zip' => 'Upload file IDML atau Package ZIP desain.'])->withInput();
+        }
         $d['contributor_id'] = Auth::guard('photobook_contributor')->id();
         $d['status'] = $r->boolean('submit_review') ? 'submitted' : 'draft';
         if ($r->boolean('submit_review')) {
@@ -64,7 +68,7 @@ class PhotobookContributorDesignController extends Controller
         $design->refresh();
 
         if ($r->boolean('submit_review')) {
-            if (empty($design->thumbnail) || empty($design->idml_file)) {
+            if (empty($design->thumbnail) || (empty($design->idml_file) && empty($design->package_idml_file))) {
                 return back()->withErrors(['thumbnail' => 'Thumbnail dan file IDML wajib diunggah untuk submit review.'])->withInput();
             }
             return redirect()->route('desainer.designs.index')->with('success', 'Desain berhasil dikirim untuk direview admin.');
@@ -77,6 +81,14 @@ class PhotobookContributorDesignController extends Controller
     {
         $design = $this->mine($id);
         $d = $this->valid($r, $id);
+
+        $hasExistingIdml = ! empty($design->idml_file) || ! empty($design->package_idml_file);
+        $hasNewIdml = $r->hasFile('idml_file');
+        $hasNewPackage = $r->hasFile('design_package_zip');
+
+        if (! $hasExistingIdml && ! $hasNewIdml && ! $hasNewPackage) {
+            return back()->withErrors(['design_package_zip' => 'Upload file IDML atau Package ZIP desain.'])->withInput();
+        }
         if ($r->boolean('submit_review')) {
             $d['status'] = 'submitted';
             $d['is_active'] = false;
@@ -88,7 +100,7 @@ class PhotobookContributorDesignController extends Controller
         $design->refresh();
 
         if ($r->boolean('submit_review')) {
-            if (empty($design->thumbnail) || empty($design->idml_file)) {
+            if (empty($design->thumbnail) || (empty($design->idml_file) && empty($design->package_idml_file))) {
                 return back()->withErrors(['thumbnail' => 'Thumbnail dan file IDML wajib diunggah untuk submit review.'])->withInput();
             }
             return back()->with('success', 'Desain berhasil dikirim untuk direview admin.');
@@ -228,7 +240,7 @@ class PhotobookContributorDesignController extends Controller
     }
 
     private function mine($id){$user=Auth::guard('photobook_contributor')->user();$isAdmin = DesignerPortalContext::isCentralSuperUser() || ($user?->canManageAllDesigns() ?? false);$q=PhotobookContributorDesign::query();if(!$isAdmin){$q->where('contributor_id',$user->id);}return $q->findOrFail($id);}    
-    private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');$requiredIfSubmit=$isSubmitReview?'required':'nullable';return $r->validate(['title'=>'required|string|max:255','category'=>$requiredIfSubmit.'|string|max:255','theme'=>$requiredIfSubmit.'|string|max:255','size'=>$requiredIfSubmit.'|string|max:255','total_pages'=>$requiredIfSubmit.'|integer|min:1','page_size'=>'nullable|string|max:255','cover_type'=>'nullable|string|max:255','paper_type'=>'nullable|string|max:255','description'=>'nullable|string','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>'nullable|file|image|mimes:jpg,jpeg,png,webp|max:4096','idml_file'=>'nullable|file|max:51200|extensions:idml','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200','page_previews'=>'nullable|array','page_previews.*'=>'nullable|file|mimes:jpg,jpeg,png,webp|max:10240','design_package_zip'=>'nullable|file|mimes:zip|max:51200']);}
+    private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');$requiredIfSubmit=$isSubmitReview?'required':'nullable';return $r->validate(['title'=>'required|string|max:255','category'=>$requiredIfSubmit.'|string|max:255','theme'=>$requiredIfSubmit.'|string|max:255','size'=>$requiredIfSubmit.'|string|max:255','total_pages'=>$requiredIfSubmit.'|integer|min:1','page_size'=>'nullable|string|max:255','cover_type'=>'nullable|string|max:255','paper_type'=>'nullable|string|max:255','description'=>'nullable|string','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>'nullable|file|image|mimes:jpg,jpeg,png,webp|max:4096','idml_file'=>'nullable|file|max:51200|extensions:idml','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200','page_previews'=>'nullable|array','page_previews.*'=>'nullable|file|mimes:jpg,jpeg,png,webp|max:10240','design_package_zip'=>'nullable|file|mimes:zip|max:204800'], ['idml_file.extensions' => 'File IDML harus berekstensi .idml.','design_package_zip.mimes' => 'Package desain harus berekstensi .zip.']);}
     private function upload(Request $r,PhotobookContributorDesign $design):void { /* unchanged */
         $baseDir="photobook/contributors/{$design->contributor_id}/designs/{$design->id}";
         $directories=['thumbnail'=>'thumbnail','idml_file'=>'idml','preview_file'=>'preview','source_file'=>'source'];

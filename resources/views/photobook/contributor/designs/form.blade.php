@@ -16,7 +16,7 @@
 <div class="min-h-screen bg-[#F3F6FA] -m-4 p-4 md:p-6">
   <div class="max-w-[1200px] mx-auto space-y-4">
     @include('designer.components.page-header')
-    @include('designer.components.step-progress', ['steps' => ['Informasi Desain', 'Spesifikasi PhotoBook', 'File Thumbnail & IDML', 'Komisi & Submit'], 'currentStep' => 1])
+    @include('designer.components.step-progress', ['steps' => ['Informasi Desain', 'Spesifikasi PhotoBook', 'Upload IDML manual atau Package ZIP', 'Komisi & Submit'], 'currentStep' => 1])
 @php($viewer=auth('photobook_contributor')->user())
 @php($isAdminViewer=$viewer?->isAdminDesainer())
 @if($isAdminViewer)
@@ -67,7 +67,7 @@
           </div>
         @endcomponent
 
-        @component('designer.components.form-section', ['title' => '3. Upload File'])
+        @component('designer.components.form-section', ['title' => '3. Upload IDML manual atau Package ZIP', 'helper' => 'Minimal upload salah satu: IDML atau Package ZIP. Gunakan Package ZIP jika desain memiliki file IDML, PDF preview, INDD, folder Links, dan Document fonts.'])
           @if($design->thumbnail_url)
             <div class="mb-3">
               <p class="text-xs font-medium text-slate-600 mb-2">Thumbnail saat ini</p>
@@ -77,7 +77,8 @@
           @endif
           <div class="grid md:grid-cols-3 gap-3">
             @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail Desain','description'=>'Gambar ini akan tampil di aplikasi customer saat memilih desain.','formats'=>'JPG, JPEG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
-            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File Desain IDML','description'=>'Upload file .idml sebagai template utama PhotoBook. File ini akan digunakan sistem untuk membaca halaman dan frame foto.','formats'=>'IDML','maxMb'=>50,'accept'=>'.idml'])
+            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File IDML (.idml) - opsional jika upload Package ZIP','description'=>'Upload file .idml sebagai template utama PhotoBook. File ini akan digunakan sistem untuk membaca halaman dan frame foto.','formats'=>'IDML','maxMb'=>50,'accept'=>'.idml'])
+            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package ZIP Desain (.zip) - opsional jika upload IDML manual','description'=>'Upload ZIP package berisi IDML/PDF/INDD/Links/Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
           </div>
         @endcomponent
 
@@ -90,7 +91,7 @@
           </div>
         @endcomponent
 
-        <div id="fileAlert" class="hidden">@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi thumbnail dan file IDML sebelum submit review.'])</div>
+        <div id="fileAlert" class="hidden">@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi thumbnail serta upload salah satu file: IDML atau Package ZIP sebelum submit review.'])</div>
         <div class="sticky bottom-3 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 justify-end">
           <a href="{{ route('desainer.designs.index') }}" class="rounded-xl border border-slate-300 text-slate-600 px-4 py-2">Batal</a>
           <button type="submit" class="rounded-xl bg-[#0F172A] text-white px-4 py-2">Simpan Draft</button>
@@ -128,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ['Informasi desain lengkap', () => form.title.value && form.category.value && form.theme.value],
     ['Spesifikasi album lengkap', () => form.size.value && form.total_pages.value],
     ['Thumbnail sudah dipilih', () => form.thumbnail.files.length > 0 || {{ $design->thumbnail_url ? 'true' : 'false' }}],
-    ['File IDML sudah dipilih', () => form.idml_file.files.length > 0 || {{ !empty($design->idml_file) ? 'true' : 'false' }}],
+    ['IDML atau Package ZIP tersedia', () => form.idml_file.files.length > 0 || form.design_package_zip.files.length > 0 || {{ (!empty($design->idml_file) || !empty($design->package_idml_file)) ? 'true' : 'false' }}],
     ['Komisi/harga sudah diisi', () => form.price.value && form.commission_type.value && form.commission_value.value],
   ];
   function updateSummary(){
@@ -154,8 +155,8 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('closeModal').onclick=()=>{ modal.classList.add('hidden'); modal.classList.remove('flex'); };
   document.getElementById('confirmSubmit').onclick=()=>{
     const hasThumbnail = form.thumbnail.files.length || {{ $design->thumbnail_url ? 'true' : 'false' }};
-    const hasIdml = form.idml_file.files.length || {{ !empty($design->idml_file) ? 'true' : 'false' }};
-    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && hasThumbnail && hasIdml)){
+    const hasIdmlOrPackage = form.idml_file.files.length || form.design_package_zip.files.length || {{ (!empty($design->idml_file) || !empty($design->package_idml_file)) ? 'true' : 'false' }};
+    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && hasThumbnail && hasIdmlOrPackage)){
       document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
     }
     document.getElementById('submitReviewInput').value='1'; form.submit();
@@ -166,5 +167,3 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endsection
-
-            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package Desain PhotoBook (.zip)','description'=>'Upload ZIP package berisi IDML/PDF/INDD/Links/Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
