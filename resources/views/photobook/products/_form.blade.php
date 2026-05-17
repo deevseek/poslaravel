@@ -15,7 +15,7 @@
     <select name="contributor_design_id" id="contributor_design_id" class="border rounded p-2 w-full">
       <option value="">Pilih desain approved aktif</option>
       @foreach($availableDesigns as $design)
-      <option value="{{ $design->id }}" data-size="{{ $design->size }}" data-pages="{{ $design->total_pages }}" data-category="{{ $design->category }}" data-description="{{ $design->description }}" data-title="{{ $design->title }}" data-thumbnail="{{ $design->thumbnail_url }}" @selected((int)$selectedDesignId===(int)$design->id)>
+      <option value="{{ $design->id }}" data-size="{{ $design->size }}" data-pages="{{ $design->total_pages }}" data-category="{{ $design->category }}" data-description="{{ $design->description }}" data-title="{{ $design->title }}" data-thumbnail="{{ $design->thumbnail_url }}" data-thumbnail-path="{{ $design->thumbnail }}" @selected((int)$selectedDesignId===(int)$design->id)>
         {{ $design->title }} | {{ $design->contributor?->name }} | {{ $design->category }} | {{ $design->theme }} | {{ $design->size }} | {{ $design->total_pages }} hlm
       </option>
       @endforeach
@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   f('size').value=o.dataset.size||f('size').value;
   f('default_pages').value=o.dataset.pages||f('default_pages').value;
   if(!f('description').value) f('description').value=o.dataset.description||'';
-  if(!f('image').value) f('image').value=o.dataset.thumbnail||'';
+  if(!f('image').value) f('image').value=o.dataset.thumbnailPath||'';
  }
  select.addEventListener('change',render); render();
 });
