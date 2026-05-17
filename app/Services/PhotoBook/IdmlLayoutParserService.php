@@ -242,6 +242,10 @@ class IdmlLayoutParserService
 
     private function resolvePageBackgroundUrl(PhotobookContributorDesign $design, int $pageNumber): ?string
     {
+        $stored = $design->page_previews;
+        if (is_array($stored) && isset($stored[$pageNumber])) {
+            return asset('storage/'.ltrim((string) $stored[$pageNumber], '/'));
+        }
         $base = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/pages";
         $variants = ["page-{$pageNumber}.png","page-{$pageNumber}.jpg","page-{$pageNumber}.jpeg","page-{$pageNumber}.webp"];
         foreach ($variants as $f) {

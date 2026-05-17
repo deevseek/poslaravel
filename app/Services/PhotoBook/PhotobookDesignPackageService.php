@@ -10,6 +10,7 @@ use ZipArchive;
 
 class PhotobookDesignPackageService
 {
+    public function __construct(private readonly PhotobookPdfPreviewService $pdfPreviewService){}
     public function extractPackage(PhotobookContributorDesign $design, UploadedFile $zipFile): PhotobookContributorDesign
     {
         $base = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/package";
@@ -72,6 +73,15 @@ class PhotobookDesignPackageService
         ]);
         if ($design->package_idml_file && empty($design->idml_file)) $design->idml_file = $design->package_idml_file;
         $design->save();
+
+        if ($design->package_status === 'extracted' && ! empty($design->package_pdf_file)) {
+            try {
+                $design->update(['preview_status' => 'processing', 'preview_error' => null]);
+                $this->pdfPreviewService->generatePagePreviews($design->refresh());
+            } catch (\Throwable $e) {
+                $design->update(['preview_status' => 'failed', 'preview_error' => $e->getMessage()]);
+            }
+        }
 
         return $design->refresh();
     }
