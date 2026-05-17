@@ -47,18 +47,34 @@ class MidtransWebhookDispatcherController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid Midtrans signature'], 403);
         }
 
-        if (Str::startsWith((string) $orderId, 'PB-')) {
-            $response = $photobookService->handle($payload);
-            $log->update(['module' => 'photobook', 'status' => $response->isSuccessful() ? 'processed' : 'failed', 'message' => $response->getData(true)['message'] ?? null, 'processed_at' => now()]);
+        try {
+            if (Str::startsWith((string) $orderId, 'PB-')) {
+                $response = $photobookService->handle($payload);
+                $log->update(['module' => 'photobook', 'status' => $response->isSuccessful() ? 'processed' : 'failed', 'message' => $response->getData(true)['message'] ?? null, 'processed_at' => now()]);
 
-            return $response;
-        }
+                return $response;
+            }
 
-        if (Str::startsWith((string) $orderId, 'SUB-') || Str::startsWith((string) $orderId, 'TENANT-')) {
-            $response = $tenantService->handle($payload);
-            $log->update(['module' => 'tenant_subscription', 'status' => $response->isSuccessful() ? 'processed' : 'failed', 'message' => $response->getData(true)['message'] ?? null, 'processed_at' => now()]);
+            if (Str::startsWith((string) $orderId, 'SUB-') || Str::startsWith((string) $orderId, 'TENANT-')) {
+                $response = $tenantService->handle($payload);
+                $log->update(['module' => 'tenant_subscription', 'status' => $response->isSuccessful() ? 'processed' : 'failed', 'message' => $response->getData(true)['message'] ?? null, 'processed_at' => now()]);
 
-            return $response;
+                return $response;
+            }
+        } catch (\Throwable $e) {
+            Log::error('Tenant Midtrans webhook failed', [
+                'order_id' => $orderId,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            $log->update(['module' => 'tenant_subscription', 'status' => 'failed', 'message' => $e->getMessage(), 'processed_at' => now()]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Tenant webhook processing failed',
+            ]);
         }
 
         $log->update(['module' => 'unknown', 'status' => 'failed', 'message' => 'Unknown Midtrans order type']);
