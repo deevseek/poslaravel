@@ -7,8 +7,7 @@ use App\Models\PhotobookContributorDesign;
 use App\Support\DesignerPortalContext;
 use App\Models\PhotobookProduct;
 use App\Services\PhotobookDesignSchemaService;
-use App\Services\PhotoBook\IdmlLayoutParserService;
-use Illuminate\Support\Facades\Log;
+use App\Jobs\PhotoBook\ParsePhotobookIdmlSchemaJob;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -119,6 +118,10 @@ class PhotobookContributorDesignController extends Controller
             'rejection_reason' => null,
         ]);
 
+        if (! empty($design->idml_file) && $design->schema_status !== 'ready') {
+            ParsePhotobookIdmlSchemaJob::dispatch($design->id);
+        }
+
         $linkedProducts = $this->autoLinkToMatchingProducts($design);
 
         if ($linkedProducts->count() === 0) {
@@ -175,7 +178,7 @@ class PhotobookContributorDesignController extends Controller
 
 
 
-    public function parseIdmlSchema($id, IdmlLayoutParserService $parser): RedirectResponse
+    public function parseIdmlSchema($id): RedirectResponse
     {
         $design = $this->mine($id);
 
@@ -183,25 +186,9 @@ class PhotobookContributorDesignController extends Controller
             return back()->withErrors(['schema' => 'Schema IDML tidak dapat dibuat karena file IDML belum tersedia.']);
         }
 
-        try {
-            $schema = $parser->parseToSchema($design);
-            $frameCount = collect($schema['pages'] ?? [])->sum(fn ($page) => count($page['frames'] ?? []));
+        ParsePhotobookIdmlSchemaJob::dispatch($design->id);
 
-            $design->design_schema = $schema;
-            $design->design_schema_generated_at = now();
-            $design->design_schema_version = '1.0';
-            $design->design_schema_source = 'idml';
-            $design->design_schema_parser_meta = $schema['meta'] ?? null;
-            $design->save();
-
-            $warning = $frameCount === 0 ? ' Tidak ada photo frame terdeteksi dari IDML.' : '';
-
-            return back()->with('success', 'Schema dari IDML berhasil dibuat.'.$warning);
-        } catch (\Throwable $e) {
-            Log::error('Parse IDML gagal dari admin UI', ['design_id' => $design->id, 'message' => $e->getMessage()]);
-
-            return back()->withErrors(['schema' => 'Gagal parse IDML: '.$e->getMessage()]);
-        }
+        return back()->with('success', 'Proses generate layout IDML sedang berjalan.');
     }
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {
