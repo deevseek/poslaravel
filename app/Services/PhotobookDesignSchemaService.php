@@ -38,6 +38,8 @@ class PhotobookDesignSchemaService
         $design->design_schema = $schema;
         $design->design_schema_generated_at = now();
         $design->design_schema_version = '1.0';
+        $design->design_schema_source = 'default';
+        $design->design_schema_parser_meta = ['parser' => 'PhotobookDesignSchemaService', 'generated_at' => now()->toDateTimeString()];
         $design->save();
 
         return $design->refresh();

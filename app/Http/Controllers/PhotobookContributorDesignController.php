@@ -7,6 +7,8 @@ use App\Models\PhotobookContributorDesign;
 use App\Support\DesignerPortalContext;
 use App\Models\PhotobookProduct;
 use App\Services\PhotobookDesignSchemaService;
+use App\Services\PhotoBook\IdmlLayoutParserService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -168,9 +170,39 @@ class PhotobookContributorDesignController extends Controller
 
         $schemaService->saveDefaultSchema($design);
 
-        return back()->with('success', 'Design schema berhasil dibuat.');
+        return back()->with('success', 'Design schema default berhasil dibuat.');
     }
 
+
+
+    public function parseIdmlSchema($id, IdmlLayoutParserService $parser): RedirectResponse
+    {
+        $design = $this->mine($id);
+
+        if (empty($design->idml_file)) {
+            return back()->withErrors(['schema' => 'Schema IDML tidak dapat dibuat karena file IDML belum tersedia.']);
+        }
+
+        try {
+            $schema = $parser->parseToSchema($design);
+            $frameCount = collect($schema['pages'] ?? [])->sum(fn ($page) => count($page['frames'] ?? []));
+
+            $design->design_schema = $schema;
+            $design->design_schema_generated_at = now();
+            $design->design_schema_version = '1.0';
+            $design->design_schema_source = 'idml';
+            $design->design_schema_parser_meta = $schema['meta'] ?? null;
+            $design->save();
+
+            $warning = $frameCount === 0 ? ' Tidak ada photo frame terdeteksi dari IDML.' : '';
+
+            return back()->with('success', 'Schema dari IDML berhasil dibuat.'.$warning);
+        } catch (\Throwable $e) {
+            Log::error('Parse IDML gagal dari admin UI', ['design_id' => $design->id, 'message' => $e->getMessage()]);
+
+            return back()->withErrors(['schema' => 'Gagal parse IDML: '.$e->getMessage()]);
+        }
+    }
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {
         $normalizedDesignSize = $this->normalizeText($design->size);
