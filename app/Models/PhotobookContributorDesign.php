@@ -5,8 +5,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 class PhotobookContributorDesign extends Model {
     use HasFactory;
-    protected $fillable=['contributor_id','title','category','theme','size','total_pages','page_size','cover_type','paper_type','description','thumbnail','idml_file','design_schema','design_schema_generated_at','design_schema_version','design_schema_source','design_schema_parser_meta','preview_file','source_file','price','commission_type','commission_value','status','rejection_reason','is_featured','is_active','approved_by','approved_at'];
-    protected $casts=['is_featured'=>'boolean','is_active'=>'boolean','approved_at'=>'datetime','design_schema_generated_at'=>'datetime','design_schema'=>'array','design_schema_parser_meta'=>'array'];
+    protected $fillable=['contributor_id','title','category','theme','size','total_pages','page_size','cover_type','paper_type','description','thumbnail','idml_file','design_schema','design_schema_generated_at','design_schema_version','design_schema_source','design_schema_parser_meta','schema_status','schema_error','schema_generated_at','preview_file','source_file','price','commission_type','commission_value','status','rejection_reason','is_featured','is_active','approved_by','approved_at'];
+    protected $casts=['is_featured'=>'boolean','is_active'=>'boolean','approved_at'=>'datetime','design_schema_generated_at'=>'datetime','design_schema'=>'array','design_schema_parser_meta'=>'array','schema_generated_at'=>'datetime'];
     protected $appends=['thumbnail_url','idml_file_url'];
     public function contributor(){return $this->belongsTo(PhotobookContributor::class,'contributor_id');}
     public function files(){return $this->hasMany(PhotobookContributorDesignFile::class,'design_id');}
@@ -16,7 +16,7 @@ class PhotobookContributorDesign extends Model {
     public function activeProducts(){return $this->products()->wherePivot('is_active',true);}
     public function scopeApproved($q){return $q->where($this->getTable().'.status','approved');}
     public function scopeActive($q){return $q->where($this->getTable().'.is_active',true);}
-    public function scopeAvailableForCustomer($q){return $q->approved()->active()->whereNotNull('thumbnail')->whereNotNull('idml_file');}
+    public function scopeAvailableForCustomer($q){return $q->approved()->active()->whereNotNull('thumbnail')->whereNotNull('idml_file')->whereNotNull('design_schema')->where('design_schema_source', 'idml')->where('schema_status', 'ready');}
 
 
     public function getThumbnailUrlAttribute(): ?string

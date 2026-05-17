@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Jobs\PhotoBook;
+
+use App\Models\PhotobookContributorDesign;
+use App\Services\PhotoBook\IdmlLayoutParserService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+
+class ParsePhotobookIdmlSchemaJob implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+
+    public function __construct(public int $designId)
+    {
+    }
+
+    public function handle(IdmlLayoutParserService $parser): void
+    {
+        $design = PhotobookContributorDesign::find($this->designId);
+
+        if (! $design || empty($design->idml_file)) {
+            return;
+        }
+
+        $design->update([
+            'schema_status' => 'processing',
+            'schema_error' => null,
+        ]);
+
+        try {
+            $schema = $parser->parseToSchema($design);
+            $frameCount = collect($schema['pages'] ?? [])->sum(fn ($page) => count($page['frames'] ?? []));
+
+            if ($frameCount <= 0) {
+                $design->update([
+                    'schema_status' => 'failed',
+                    'schema_error' => 'Parser IDML tidak menemukan frame foto',
+                ]);
+
+                return;
+            }
+
+            $design->update([
+                'design_schema' => $schema,
+                'design_schema_source' => 'idml',
+                'design_schema_version' => '1.0',
+                'design_schema_generated_at' => now(),
+                'design_schema_parser_meta' => $schema['meta'] ?? null,
+                'schema_status' => 'ready',
+                'schema_generated_at' => now(),
+                'schema_error' => null,
+            ]);
+        } catch (\Throwable $e) {
+            $design->update([
+                'schema_status' => 'failed',
+                'schema_error' => $e->getMessage(),
+            ]);
+
+            Log::error('Parse IDML schema job gagal.', [
+                'design_id' => $design->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+        }
+    }
+}
