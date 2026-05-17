@@ -8,24 +8,32 @@ use Illuminate\Console\Command;
 
 class ParsePhotobookIdmlSchemaCommand extends Command
 {
-    protected $signature = 'photobook:parse-idml-schema {--design=} {--debug} {--force-empty} {--allow-out-of-bounds}';
+    protected $signature = 'photobook:parse-idml-schema
+                            {--design= : ID desain}
+                            {--debug : Tampilkan debug parser}
+                            {--force-empty : Izinkan schema kosong}
+                            {--allow-out-of-bounds : Izinkan frame keluar batas halaman}';
     protected $description = 'Parse layout asli dari IDML lalu simpan ke design_schema';
 
     public function handle(IdmlLayoutParserService $parser): int
     {
         $designId = $this->option('design');
+        $debug = (bool) $this->option('debug');
+        $forceEmpty = (bool) $this->option('force-empty');
+        $allowOutOfBounds = (bool) $this->option('allow-out-of-bounds');
+
         if (! $designId) { $this->error('Gunakan --design=ID'); return self::FAILURE; }
         $design = PhotobookContributorDesign::find($designId);
         if (! $design) { $this->error('Design tidak ditemukan.'); return self::FAILURE; }
         if (empty($design->idml_file)) { $this->error('IDML tidak tersedia.'); return self::FAILURE; }
 
         try {
-            $schema = $parser->parseToSchema($design, (bool) $this->option('debug'), (bool) $this->option('allow-out-of-bounds'));
+            $schema = $parser->parseToSchema($design, $debug, $allowOutOfBounds);
             $pages = collect($schema['pages'] ?? []);
             $frames = $pages->sum(fn($p)=>count($p['frames'] ?? []));
             $texts = $pages->sum(fn($p)=>count($p['texts'] ?? []));
 
-            if ($this->option('debug')) {
+            if ($debug) {
                 foreach (($schema['meta']['spread_debug'] ?? []) as $spread) {
                     $this->line($spread['spread']);
                     $this->line('Pages detected: '.($spread['pages_detected'] ?? 0));
@@ -41,7 +49,7 @@ class ParsePhotobookIdmlSchemaCommand extends Command
                 }
             }
 
-            if ($frames === 0 && ! $this->option('force-empty')) {
+            if ($frames === 0 && ! $forceEmpty) {
                 $this->warn('Parser IDML tidak menemukan photo frame. Schema lama tidak diubah.');
                 $this->line('Jalankan php artisan photobook:debug-idml --design=1 untuk melihat struktur object.');
                 return self::FAILURE;

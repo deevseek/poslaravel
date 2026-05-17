@@ -19,7 +19,7 @@ class IdmlLayoutParserService
 
     public function parseToSchema(PhotobookContributorDesign $design, bool $debug = false, bool $allowOutOfBounds = false): array
     {
-        return $this->withExtractedIdml($design, function (string $tmpDir, string $relativePath) use ($design, $debug) {
+        return $this->withExtractedIdml($design, function (string $tmpDir, string $relativePath) use ($design, $debug, $allowOutOfBounds) {
             $spreadFiles = $this->listSpreadFiles($tmpDir);
             [$pageWidth, $pageHeight] = $this->resolvePageDimensions($design);
 
