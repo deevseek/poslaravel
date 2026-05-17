@@ -2,11 +2,12 @@
 @section('content')
 <div class="bg-white p-4 rounded-xl border">
   <div class="flex items-start gap-4">
-    <div class="relative w-[72px] h-[72px]">
+    <div>
       @if($product->thumbnail_url)
-      <img src="{{ $product->thumbnail_url }}" class="photobook-thumb" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+      <img src="{{ $product->thumbnail_url }}" class="photobook-main-thumbnail" alt="Thumbnail {{ $product->name }}">
+      @else
+      <div class="photobook-thumbnail-fallback"><span class="text-base">🖼️</span><span class="text-[10px]">No Image</span></div>
       @endif
-      <div class="photobook-thumb-fallback {{ $product->thumbnail_url ? 'hidden' : '' }}"><span class="text-base">🖼️</span><span class="text-[10px]">No Image</span></div>
     </div>
     <div>
       <h1 class="font-bold text-lg">{{ $product->name }}</h1>
@@ -20,7 +21,28 @@
 </div>
 @include('photobook.products._designs-section')
 <style>
-.photobook-thumb{width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid #E5E7EB;background:#F3F4F6;display:block}
-.photobook-thumb-fallback{width:72px;height:72px;border-radius:12px;border:1px dashed #D1D5DB;background:#F3F4F6;color:#6B7280;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px}
+.photobook-main-thumbnail {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 1px solid #E5E7EB;
+    background: #F3F4F6;
+    display: block;
+}
+
+.photobook-thumbnail-fallback {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    border: 1px dashed #CBD5E1;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-size: 11px;
+    color: #64748B;
+}
 </style>
 @endsection
