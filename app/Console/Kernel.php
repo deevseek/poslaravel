@@ -8,6 +8,7 @@ use App\Console\Commands\TenantMigrateCommand;
 use App\Console\Commands\TenantRegistrationMidtransSyncCommand;
 use App\Console\Commands\TenantSeedCommand;
 use App\Console\Commands\FaceApiCheckCommand;
+use App\Console\Commands\CreatePhotobookTestOrderCommand;
 use App\Console\Commands\ReverbStartFallbackCommand;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 class Kernel extends ConsoleKernel
 {
     protected $commands = [
+        CreatePhotobookTestOrderCommand::class,
         FaceApiCheckCommand::class,
         ReverbStartFallbackCommand::class,
         TenantCreateCommand::class,
