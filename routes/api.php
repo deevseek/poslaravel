@@ -45,7 +45,8 @@ Route::get('/midtrans/webhook/health', [MidtransWebhookDispatcherController::cla
 
 // Alias lama / kompatibilitas
 Route::post('/midtrans/webhook/tenant-subscription', [MidtransWebhookDispatcherController::class, 'handle'])
-    ->withoutMiddleware([InitializeTenant::class]);
+    ->withoutMiddleware([InitializeTenant::class])
+    ->name('midtrans.webhook.tenant-subscription');
 Route::post('/v1/photobook/webhook/midtrans/photobook', [MidtransWebhookDispatcherController::class, 'handle'])
     ->withoutMiddleware([InitializeTenant::class]);
 Route::post('/v1/webhook/midtrans/photobook', [MidtransWebhookDispatcherController::class, 'handle'])
