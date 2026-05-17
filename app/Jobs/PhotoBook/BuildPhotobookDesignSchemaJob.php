@@ -33,7 +33,20 @@ class BuildPhotobookDesignSchemaJob implements ShouldQueue
             'schema_error' => null,
         ]);
 
-        $pipeline->build($design, $this->force);
+        try {
+            $pipeline->build($design, $this->force);
+        } catch (\Throwable $e) {
+            $design->refresh();
+            $design->update([
+                'schema_status' => 'failed',
+                'schema_error' => $e->getMessage(),
+            ]);
+
+            \Log::error('PhotoBook design build failed', [
+                'design_id' => $design->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+        }
     }
 }
-

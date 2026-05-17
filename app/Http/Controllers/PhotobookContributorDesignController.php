@@ -135,7 +135,11 @@ class PhotobookContributorDesignController extends Controller
             'rejection_reason' => null,
         ]);
 
-        BuildPhotobookDesignSchemaJob::dispatchSync($design->id);
+        if (config('photobook.build_sync', true)) {
+            BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
+        } else {
+            BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
+        }
 
         $linkedProducts = $this->autoLinkToMatchingProducts($design);
 
