@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class ParsePhotobookIdmlSchemaCommand extends Command
 {
-    protected $signature = 'photobook:parse-idml-schema {--design=} {--debug} {--force-empty}';
+    protected $signature = 'photobook:parse-idml-schema {--design=} {--debug} {--force-empty} {--allow-out-of-bounds}';
     protected $description = 'Parse layout asli dari IDML lalu simpan ke design_schema';
 
     public function handle(IdmlLayoutParserService $parser): int
@@ -20,7 +20,7 @@ class ParsePhotobookIdmlSchemaCommand extends Command
         if (empty($design->idml_file)) { $this->error('IDML tidak tersedia.'); return self::FAILURE; }
 
         try {
-            $schema = $parser->parseToSchema($design, (bool) $this->option('debug'));
+            $schema = $parser->parseToSchema($design, (bool) $this->option('debug'), (bool) $this->option('allow-out-of-bounds'));
             $pages = collect($schema['pages'] ?? []);
             $frames = $pages->sum(fn($p)=>count($p['frames'] ?? []));
             $texts = $pages->sum(fn($p)=>count($p['texts'] ?? []));
@@ -28,6 +28,10 @@ class ParsePhotobookIdmlSchemaCommand extends Command
             if ($this->option('debug')) {
                 foreach (($schema['meta']['spread_debug'] ?? []) as $spread) {
                     $this->line($spread['spread']);
+                    $this->line('Pages detected: '.($spread['pages_detected'] ?? 0));
+                    foreach (($spread['pages'] ?? []) as $page) {
+                        $this->line(sprintf('Page %d bounds: x=%s y=%s width=%s height=%s', $page['page_number'] ?? 0, round($page['x'] ?? 0,2), round($page['y'] ?? 0,2), round($page['width'] ?? 0,2), round($page['height'] ?? 0,2)));
+                    }
                     foreach (['Rectangle','Image','TextFrame','Polygon','Oval','Group','GraphicLine'] as $key) $this->line($key.': '.($spread['counts'][$key] ?? 0));
                     $this->line('Candidate frames: '.($spread['candidate_frames'] ?? 0));
                     $this->line('Accepted photo frames: '.($spread['accepted_frames'] ?? 0));
