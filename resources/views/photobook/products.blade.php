@@ -9,7 +9,7 @@
     <a href="{{ route('products.create') }}" class="inline-block mt-4 rounded-xl bg-blue-600 text-white px-4 py-2">Tambah Produk PhotoBook</a>
 </div>
 @else
-<div class="bg-white border rounded-xl overflow-auto"><table class="w-full text-sm"><thead><tr class="bg-slate-50"><th class="p-2">Nama</th><th>Ukuran</th><th>Harga Dasar</th><th>Default Halaman</th><th>Total Desain</th><th>Desain Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>@foreach($products as $p)<tr class="border-t"><td class="p-2">{{$p->name}}</td><td>{{$p->size}}</td><td>Rp{{number_format($p->base_price,0,',','.')}}</td><td>{{$p->default_pages}}</td><td>{{$p->total_designs_count}} desain</td><td>{{$p->active_designs_count}} aktif</td><td>{{$p->is_active?'Aktif':'Nonaktif'}}</td><td><a class="text-blue-600" href="{{ route('photobook.products.designs',$p->id) }}">Kelola Desain</a></td></tr>@endforeach</tbody></table></div>
+<div class="bg-white border rounded-xl overflow-auto"><table class="w-full text-sm"><thead><tr class="bg-slate-50"><th class="p-2">Nama</th><th>Ukuran</th><th>Harga Dasar</th><th>Default Halaman</th><th>Total Desain</th><th>Desain Aktif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>@foreach($products as $p)<tr class="border-t"><td class="p-2">{{$p->name}}</td><td>{{$p->size}}</td><td>Rp{{number_format($p->base_price,0,',','.')}}</td><td>{{$p->default_pages}}</td><td>{{ $p->total_designs_count ?? 0 }} desain</td><td>{{ $p->active_designs_count ?? 0 }} aktif</td><td>{{$p->is_active?'Aktif':'Nonaktif'}}</td><td><a class="text-blue-600" href="{{ route('photobook.products.designs',$p->id) }}">Kelola Desain</a></td></tr>@endforeach</tbody></table></div>
 {{ $products->links() }}
 @endif
 </div>

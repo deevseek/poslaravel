@@ -47,9 +47,12 @@ class PhotobookProduct extends Model
     public function activeDesigns()
     {
         return $this->designs()
-            ->where('photobook_contributor_designs.status', 'approved')
-            ->where('photobook_contributor_designs.is_active', true)
             ->wherePivot('is_active', true)
+            ->where(function ($query) {
+                $query->where('photobook_contributor_designs.is_active', true)
+                    ->orWhere('photobook_contributor_designs.status', 'active')
+                    ->orWhere('photobook_contributor_designs.status', 'approved');
+            })
             ->whereNotNull('photobook_contributor_designs.thumbnail')
             ->whereNotNull('photobook_contributor_designs.idml_file')
             ->orderBy('photobook_product_designs.sort_order');
