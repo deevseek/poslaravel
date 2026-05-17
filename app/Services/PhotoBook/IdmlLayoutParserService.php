@@ -17,7 +17,7 @@ class IdmlLayoutParserService
 {
     private const POINT_TO_PX = 1.333333;
 
-    public function parseToSchema(PhotobookContributorDesign $design, bool $debug = false): array
+    public function parseToSchema(PhotobookContributorDesign $design, bool $debug = false, bool $allowOutOfBounds = false): array
     {
         return $this->withExtractedIdml($design, function (string $tmpDir, string $relativePath) use ($design, $debug) {
             $spreadFiles = $this->listSpreadFiles($tmpDir);
@@ -29,7 +29,7 @@ class IdmlLayoutParserService
             $debugSpreads = [];
 
             foreach (array_values($spreadFiles) as $spreadIndex => $spreadFile) {
-                $analysis = $this->analyzeSpread($spreadFile, $pageWidth, $spreadIndex, true);
+                $analysis = $this->analyzeSpread($spreadFile, $pageWidth, $pageHeight, $spreadIndex, true, $allowOutOfBounds);
                 $debugSpreads[] = $analysis['debug'];
 
                 $frames = [];
@@ -55,7 +55,8 @@ class IdmlLayoutParserService
                     ];
                 }
 
-                $pages[] = ['page_number' => $spreadIndex + 1, 'background_color' => '#FFFFFF', 'frames' => $frames, 'texts' => $texts];
+                $bg = $this->resolvePageBackgroundUrl($design, $spreadIndex + 1);
+                $pages[] = ['page_number' => $spreadIndex + 1, 'background_color' => '#FFFFFF', 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'assets' => [], 'frames' => $frames, 'texts' => $texts];
             }
 
             return [
@@ -73,18 +74,19 @@ class IdmlLayoutParserService
             $spreadFiles = $this->listSpreadFiles($tmpDir);
             $spreads = [];
             foreach ($spreadFiles as $i => $spreadFile) {
-                $spreads[] = $this->analyzeSpread($spreadFile, $pageWidth, $i, false)['debug'];
+                $spreads[] = $this->analyzeSpread($spreadFile, $pageWidth, $pageWidth, $i, false)['debug'];
             }
             return ['has_designmap' => file_exists($tmpDir.'/designmap.xml'), 'spreads' => $spreads, 'spread_files' => array_map(fn($p)=>'Spreads/'.basename($p), $spreadFiles)];
         });
     }
 
-    private function analyzeSpread(string $spreadFile, int $pageWidth, int $spreadIndex, bool $includeCandidates): array
+    private function analyzeSpread(string $spreadFile, int $schemaPageWidth, int $schemaPageHeight, int $spreadIndex, bool $includeCandidates, bool $allowOutOfBounds = false): array
     {
         $dom = new DOMDocument();
         $dom->load($spreadFile);
         $xpath = new DOMXPath($dom);
         $allPages = $xpath->query('//*[local-name()="Page"]');
+        $spreadPages = $this->extractSpreadPages($allPages, $spreadFile);
         $nodes = $xpath->query('//*[local-name()="Rectangle" or local-name()="TextFrame" or local-name()="Image" or local-name()="Polygon" or local-name()="Oval" or local-name()="GraphicLine" or local-name()="Group"]');
 
         $counts = ['Page' => $allPages?->length ?? 0, 'Rectangle' => 0, 'TextFrame' => 0, 'Image' => 0, 'Polygon' => 0, 'Oval' => 0, 'Group' => 0, 'GraphicLine' => 0];
@@ -117,12 +119,10 @@ class IdmlLayoutParserService
             }
 
             if ($includeCandidates && $bounds !== null) {
-                $confidence = 'high';
-                if (! $this->findAncestorByName($node, 'Page')) {
-                    $confidence = 'low';
-                    $bounds['x'] = max(0, min($pageWidth - $bounds['width'], $bounds['x']));
+                [$normalizedBounds, $confidence, $assignedPage] = $this->normalizeObjectBoundsToPage($bounds, $spreadPages, $schemaPageWidth, $schemaPageHeight, $allowOutOfBounds);
+                if ($normalizedBounds !== null) {
+                    $objects[] = ['node_name'=>$name,'bounds'=>$normalizedBounds,'accepted'=>$acceptedNode,'page_mapping_confidence'=>$confidence,'assigned_page'=>$assignedPage];
                 }
-                $objects[] = ['node_name'=>$name,'bounds'=>$bounds,'accepted'=>$acceptedNode,'page_mapping_confidence'=>$confidence];
             }
         }
 
@@ -137,7 +137,7 @@ class IdmlLayoutParserService
             }
         }
 
-        return ['objects'=>$objects,'debug'=>['spread'=>basename($spreadFile),'counts'=>$counts,'candidate_frames'=>$candidate,'accepted_frames'=>$accepted,'rejected'=>$rejectedReasons,'samples'=>$samples]];
+        return ['objects'=>$objects,'debug'=>['spread'=>basename($spreadFile),'pages_detected'=>count($spreadPages),'pages'=>$spreadPages,'counts'=>$counts,'candidate_frames'=>$candidate,'accepted_frames'=>$accepted,'rejected'=>$rejectedReasons,'samples'=>$samples]];
     }
 
     private function extractBoundsFromNode(DOMElement $node): ?array
@@ -193,6 +193,63 @@ class IdmlLayoutParserService
     private function hasChildTag(DOMElement $node, string $tag): bool { $xp = new DOMXPath($node->ownerDocument); return ($xp->query('.//*[local-name()="'.$tag.'"]', $node)?->length ?? 0) > 0; }
     private function findAncestorByName(DOMNode $node, string $name): ?DOMNode { $cur = $node->parentNode; while ($cur) { if ($cur instanceof DOMElement && $cur->localName === $name) return $cur; $cur = $cur->parentNode; } return null; }
     private function convertPointToPx(float $value): float { return $value * self::POINT_TO_PX; }
+
+
+    private function extractSpreadPages($pageNodes, string $spreadFile): array
+    {
+        $pages = [];
+        $index = 1;
+        foreach ($pageNodes ?: [] as $pageNode) {
+            if (! $pageNode instanceof DOMElement) continue;
+            $bounds = $this->extractBoundsFromNode($pageNode);
+            if (! $bounds) continue;
+            $pages[] = [
+                'page_number' => $index++,
+                'spread_file' => basename($spreadFile),
+                'self' => $pageNode->getAttribute('Self'),
+                'name' => $pageNode->getAttribute('Name'),
+                'x' => $bounds['x'], 'y' => $bounds['y'], 'width' => $bounds['width'], 'height' => $bounds['height'],
+            ];
+        }
+        return $pages;
+    }
+
+    private function normalizeObjectBoundsToPage(array $bounds, array $pages, int $schemaW, int $schemaH, bool $allowOutOfBounds): array
+    {
+        if (empty($pages)) return [null, 'low', null];
+        $cx = $bounds['x'] + ($bounds['width'] / 2); $cy = $bounds['y'] + ($bounds['height'] / 2);
+        $best = null; $confidence='low'; $bestDist=PHP_FLOAT_MAX;
+        foreach ($pages as $p) {
+            $inside = $cx >= $p['x'] && $cx <= ($p['x']+$p['width']) && $cy >= $p['y'] && $cy <= ($p['y']+$p['height']);
+            if ($inside) { $best=$p; $confidence='high'; break; }
+            $dx = max($p['x']-$cx, 0, $cx-($p['x']+$p['width']));
+            $dy = max($p['y']-$cy, 0, $cy-($p['y']+$p['height']));
+            $d = sqrt($dx*$dx + $dy*$dy);
+            if ($d < $bestDist) { $bestDist=$d; $best=$p; $confidence='medium'; }
+        }
+        if (! $best) return [null, 'low', null];
+        $scaleX = $schemaW / max($best['width'], 1); $scaleY = $schemaH / max($best['height'], 1);
+        $x = ($bounds['x'] - $best['x']) * $scaleX; $y = ($bounds['y'] - $best['y']) * $scaleY;
+        $w = $bounds['width'] * $scaleX; $h = $bounds['height'] * $scaleY;
+        if (! $allowOutOfBounds) {
+            $x = max(0, $x); $y = max(0, $y);
+            if ($x + $w > $schemaW) $w = $schemaW - $x;
+            if ($y + $h > $schemaH) $h = $schemaH - $y;
+        }
+        if (! $allowOutOfBounds && ($x < 0 || $y < 0 || $w <= 0 || $h <= 0 || $w < 50 || $h < 50)) return [null, $confidence, $best['page_number'] ?? null];
+        return [[ 'x'=>$x, 'y'=>$y, 'width'=>$w, 'height'=>$h, 'rotation'=>$bounds['rotation'] ?? 0 ], $confidence, $best['page_number'] ?? null];
+    }
+
+    private function resolvePageBackgroundUrl(PhotobookContributorDesign $design, int $pageNumber): ?string
+    {
+        $base = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/pages";
+        $variants = ["page-{$pageNumber}.png","page-{$pageNumber}.jpg","page-{$pageNumber}.jpeg","page-{$pageNumber}.webp"];
+        foreach ($variants as $f) {
+            $path = $base.'/'.$f;
+            if (Storage::disk('public')->exists($path)) return Storage::url($path);
+        }
+        return null;
+    }
 
     private function withExtractedIdml(PhotobookContributorDesign $design, callable $callback): mixed
     {

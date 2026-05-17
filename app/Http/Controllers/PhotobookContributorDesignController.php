@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use ZipArchive;
 
 class PhotobookContributorDesignController extends Controller
 {
@@ -224,11 +225,46 @@ class PhotobookContributorDesignController extends Controller
     }
 
     private function mine($id){$user=Auth::guard('photobook_contributor')->user();$isAdmin = DesignerPortalContext::isCentralSuperUser() || ($user?->canManageAllDesigns() ?? false);$q=PhotobookContributorDesign::query();if(!$isAdmin){$q->where('contributor_id',$user->id);}return $q->findOrFail($id);}    
-    private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');$requiredIfSubmit=$isSubmitReview?'required':'nullable';return $r->validate(['title'=>'required|string|max:255','category'=>$requiredIfSubmit.'|string|max:255','theme'=>$requiredIfSubmit.'|string|max:255','size'=>$requiredIfSubmit.'|string|max:255','total_pages'=>$requiredIfSubmit.'|integer|min:1','page_size'=>'nullable|string|max:255','cover_type'=>'nullable|string|max:255','paper_type'=>'nullable|string|max:255','description'=>'nullable|string','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>'nullable|file|image|mimes:jpg,jpeg,png,webp|max:4096','idml_file'=>'nullable|file|max:51200|extensions:idml','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200']);}
+    private function valid(Request $r,$id=null){$isSubmitReview=$r->boolean('submit_review');$requiredIfSubmit=$isSubmitReview?'required':'nullable';return $r->validate(['title'=>'required|string|max:255','category'=>$requiredIfSubmit.'|string|max:255','theme'=>$requiredIfSubmit.'|string|max:255','size'=>$requiredIfSubmit.'|string|max:255','total_pages'=>$requiredIfSubmit.'|integer|min:1','page_size'=>'nullable|string|max:255','cover_type'=>'nullable|string|max:255','paper_type'=>'nullable|string|max:255','description'=>'nullable|string','price'=>'nullable|numeric|min:0','commission_type'=>'nullable|in:fixed,percentage','commission_value'=>'nullable|numeric|min:0','thumbnail'=>'nullable|file|image|mimes:jpg,jpeg,png,webp|max:4096','idml_file'=>'nullable|file|max:51200|extensions:idml','preview_file'=>'nullable|file|mimes:pdf,jpg,jpeg,png,zip|max:20480','source_file'=>'nullable|file|mimes:psd,ai,cdr,pdf,zip|max:51200','page_previews'=>'nullable|array','page_previews.*'=>'nullable|file|mimes:jpg,jpeg,png,webp|max:10240','design_package_zip'=>'nullable|file|mimes:zip|max:51200']);}
     private function upload(Request $r,PhotobookContributorDesign $design):void { /* unchanged */
         $baseDir="photobook/contributors/{$design->contributor_id}/designs/{$design->id}";
         $directories=['thumbnail'=>'thumbnail','idml_file'=>'idml','preview_file'=>'preview','source_file'=>'source'];
-        foreach($directories as $field=>$folder){ if(!$r->hasFile($field)) continue; $oldPath=$this->normalizePublicPath($design->{$field}); $extension=strtolower($r->file($field)->getClientOriginalExtension()); $safeName=$field.'-'.now()->format('YmdHis').'-'.Str::random(12).'.'.$extension; $newPath=$r->file($field)->storeAs($baseDir.'/'.$folder,$safeName,'public'); $design->{$field}=$newPath; if(!empty($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) Storage::disk('public')->delete($oldPath);} $design->save();
+        foreach($directories as $field=>$folder){ if(!$r->hasFile($field)) continue; $oldPath=$this->normalizePublicPath($design->{$field}); $extension=strtolower($r->file($field)->getClientOriginalExtension()); $safeName=$field.'-'.now()->format('YmdHis').'-'.Str::random(12).'.'.$extension; $newPath=$r->file($field)->storeAs($baseDir.'/'.$folder,$safeName,'public'); $design->{$field}=$newPath; if(!empty($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) Storage::disk('public')->delete($oldPath);} $this->storePagePreviews($r, $design, $baseDir); $design->save();
     }
+    private function storePagePreviews(Request $r, PhotobookContributorDesign $design, string $baseDir): void
+    {
+        $pagesDir = $baseDir.'/pages';
+        if ($r->hasFile('page_previews')) {
+            $i = 1;
+            foreach ($r->file('page_previews') as $file) {
+                if (! $file) continue;
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+                $file->storeAs($pagesDir, "page-{$i}.{$ext}", 'public');
+                $i++;
+            }
+        }
+        if ($r->hasFile('design_package_zip')) {
+            $tmpZip = $r->file('design_package_zip')->store($baseDir.'/tmp', 'public');
+            $zipPath = Storage::disk('public')->path($tmpZip);
+            $extractDir = storage_path('app/tmp/pkg_'.Str::random(10));
+            @mkdir($extractDir, 0775, true);
+            $zip = new ZipArchive();
+            if ($zip->open($zipPath) === true) {
+                $zip->extractTo($extractDir); $zip->close();
+                $files = collect(glob($extractDir.'/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}', GLOB_BRACE) ?: []);
+                $patterns = ['/^page[-_ ]?(\d+)/i','/^halaman[-_ ]?(\d+)/i','/^(\d{1,2})$/'];
+                foreach ($files as $f) {
+                    $name = pathinfo($f, PATHINFO_FILENAME);
+                    $page = null;
+                    foreach ($patterns as $pt) { if (preg_match($pt, $name, $m)) { $page=(int)$m[1]; break; } }
+                    if (! $page || $page < 1) continue;
+                    $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
+                    Storage::disk('public')->putFileAs($pagesDir, new \Illuminate\Http\File($f), "page-{$page}.{$ext}");
+                }
+            }
+            Storage::disk('public')->delete($tmpZip);
+        }
+    }
+
     private function normalizePublicPath(?string $path): ?string { if (empty($path)) return null; $normalized = trim($path); $normalized = preg_replace('#^https?://[^/]+/#', '', $normalized); $normalized = preg_replace('#^/?public/storage/#', '', $normalized); $normalized = preg_replace('#^/?storage/app/public/#', '', $normalized); $normalized = preg_replace('#^/?storage/#', '', $normalized); return ltrim((string) $normalized, '/'); }
 }
