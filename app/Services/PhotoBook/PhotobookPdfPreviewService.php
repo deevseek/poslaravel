@@ -34,7 +34,7 @@ class PhotobookPdfPreviewService
 
         try {
             $pdfArg = escapeshellarg($absolutePath);
-            $output = \shell_exec("pdfinfo {$pdfArg} 2>/dev/null");
+            $output = $this->safeShellExec("pdfinfo {$pdfArg} 2>/dev/null");
             if (! is_string($output) || trim($output) === '') {
                 return 0;
             }
@@ -109,7 +109,7 @@ class PhotobookPdfPreviewService
 
     private function convertWithPdftoppm(string $pdfPath, string $pagesDir, ?string $imagickError = null): array
     {
-        $bin = trim((string) \shell_exec('command -v pdftoppm'));
+        $bin = trim((string) $this->safeShellExec('command -v pdftoppm'));
         if ($bin === '') {
             $message = 'poppler-utils/pdftoppm tidak tersedia';
             if ($imagickError) $message = $imagickError.'; '.$message;
@@ -164,5 +164,43 @@ class PhotobookPdfPreviewService
         $n = preg_replace('#^/?storage/#', '', $n);
         $n = ltrim((string) $n, '/');
         return $n ?: null;
+    }
+
+    private function canUseShellExec(): bool
+    {
+        if (! function_exists('shell_exec')) {
+            return false;
+        }
+
+        $disabled = array_filter(array_map(
+            'trim',
+            explode(',', (string) ini_get('disable_functions'))
+        ));
+
+        return ! in_array('shell_exec', $disabled, true);
+    }
+
+    private function safeShellExec(string $command): ?string
+    {
+        if (! $this->canUseShellExec()) {
+            \Log::warning('shell_exec tidak tersedia untuk proses PhotoBook.', [
+                'command' => $command,
+                'sapi' => php_sapi_name(),
+                'disable_functions' => ini_get('disable_functions'),
+            ]);
+
+            return null;
+        }
+
+        try {
+            return \shell_exec($command);
+        } catch (\Throwable $e) {
+            \Log::warning('shell_exec gagal dijalankan.', [
+                'command' => $command,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 }
