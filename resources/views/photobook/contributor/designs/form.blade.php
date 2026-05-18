@@ -26,7 +26,7 @@
 
 
 <div class="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-<p><strong>Package ZIP:</strong> {{ $design->design_package_zip ? 'tersedia' : 'tidak tersedia' }}</p>
+<p id="packageZipStatus"><strong>Package ZIP:</strong> {{ $design->design_package_zip ? 'tersedia' : 'tidak tersedia' }}</p>
 <p><strong>Status Package:</strong> {{ $design->package_status ?? 'none' }}</p>
 <p><strong>IDML:</strong> {{ $design->package_idml_file ? 'tersedia' : 'tidak tersedia' }}</p>
 <p><strong>PDF Preview:</strong> {{ $design->package_pdf_file ? 'tersedia' : 'tidak tersedia' }}</p>
@@ -63,12 +63,12 @@
             <div><label class="block text-sm font-medium mb-1">Ukuran album <span class="text-red-500">*</span></label><input data-sync="size" class="w-full rounded-xl border-slate-200" name="size" placeholder="Contoh: 20x30 cm" value="{{ old('size',$design->size) }}"></div>
             @php($isPagesAuto = in_array($design->pages_count_source, ['idml','pdf'], true) && (int) ($design->total_pages ?? 0) > 0)
             <div>
-              <label class="block text-sm font-medium mb-1">{{ $isPagesAuto ? 'Jumlah halaman terdeteksi otomatis' : 'Jumlah halaman' }} <span class="text-red-500">*</span></label>
+              <label class="block text-sm font-medium mb-1">Jumlah halaman</label>
               <input data-sync="total_pages" type="number" min="1" class="w-full rounded-xl border-slate-200 {{ $isPagesAuto ? 'bg-slate-50' : '' }}" name="total_pages" placeholder="Contoh: 24" value="{{ old('total_pages',$design->total_pages) }}" @readonly($isPagesAuto)>
               @if($isPagesAuto)
                 <p class="text-xs text-slate-600 mt-1">Sumber: {{ strtoupper((string) $design->pages_count_source) }} · PDF preview: {{ (int) ($design->preview_pages_count ?? 0) }} · Layout editor: {{ (int) ($design->schema_pages_count ?? 0) }}</p>
               @else
-                <p class="text-xs text-amber-600 mt-1">Jumlah halaman belum bisa dibaca otomatis.</p>
+                <p class="text-xs text-slate-600 mt-1">Jika menggunakan Package ZIP, jumlah halaman akan dibaca otomatis setelah submit.</p>
               @endif
               @if((int) ($design->preview_pages_count ?? 0) > 0 && (int) ($design->schema_pages_count ?? 0) > 0 && (int) $design->preview_pages_count !== (int) $design->schema_pages_count)
                 <p class="text-xs text-amber-700 mt-1">Warning: Jumlah halaman PDF ({{ (int) $design->preview_pages_count }}) berbeda dengan layout IDML ({{ (int) $design->schema_pages_count }}). Sistem memakai halaman IDML untuk editor.</p>
@@ -103,7 +103,7 @@
           </div>
         @endcomponent
 
-        <div id="fileAlert" class="hidden">@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi thumbnail serta upload salah satu file: IDML atau Package ZIP sebelum submit review.'])</div>
+        <div id="fileAlert" class="hidden"></div>
         <div class="sticky bottom-3 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 justify-end">
           <a href="{{ route('desainer.designs.index') }}" class="rounded-xl border border-slate-300 text-slate-600 px-4 py-2">Batal</a>
           <button type="submit" class="rounded-xl bg-[#0F172A] text-white px-4 py-2">Simpan Draft</button>
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const summaryFields = ['title','category','theme','size','total_pages'];
   const checks = [
     ['Informasi desain lengkap', () => form.title.value && form.category.value && form.theme.value],
-    ['Spesifikasi album lengkap', () => form.size.value && form.total_pages.value],
+    ['Spesifikasi album lengkap', () => form.size.value],
     ['Thumbnail sudah dipilih', () => form.thumbnail.files.length > 0 || {{ $design->thumbnail_url ? 'true' : 'false' }}],
     ['IDML atau Package ZIP tersedia', () => form.idml_file.files.length > 0 || form.design_package_zip.files.length > 0 || {{ (!empty($design->idml_file) || !empty($design->package_idml_file)) ? 'true' : 'false' }}],
     ['Komisi/harga sudah diisi', () => form.price.value && form.commission_type.value && form.commission_value.value],
@@ -162,13 +162,34 @@ document.addEventListener('DOMContentLoaded', function () {
     updateSummary();
   }));
 
+
+  const packageZipInput = form.querySelector('input[name="design_package_zip"]');
+  const packageZipStatus = document.getElementById('packageZipStatus');
+  if (packageZipInput && packageZipStatus) {
+    packageZipInput.addEventListener('change', () => {
+      if (packageZipInput.files.length > 0) {
+        const name = packageZipInput.files[0].name;
+        packageZipStatus.innerHTML = `<strong>Package ZIP baru dipilih:</strong> ${name}<br><span class="text-slate-600">Akan dibaca otomatis setelah Simpan/Submit.</span>`;
+      }
+    });
+  }
+
   const modal=document.getElementById('confirmModal');
   document.getElementById('submitReviewBtn').onclick=()=>{ modal.classList.remove('hidden'); modal.classList.add('flex'); };
   document.getElementById('closeModal').onclick=()=>{ modal.classList.add('hidden'); modal.classList.remove('flex'); };
   document.getElementById('confirmSubmit').onclick=()=>{
     const hasThumbnail = form.thumbnail.files.length || {{ $design->thumbnail_url ? 'true' : 'false' }};
     const hasIdmlOrPackage = form.idml_file.files.length || form.design_package_zip.files.length || {{ (!empty($design->idml_file) || !empty($design->package_idml_file)) ? 'true' : 'false' }};
-    if(!(form.title.value && form.category.value && form.theme.value && form.size.value && form.total_pages.value && hasThumbnail && hasIdmlOrPackage)){
+    if(!hasThumbnail){
+      document.getElementById('fileAlert').innerHTML = `@include('designer.components.alert', ['type'=>'danger','message'=>'Thumbnail belum dipilih.'])`;
+      document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
+    }
+    if(!hasIdmlOrPackage){
+      document.getElementById('fileAlert').innerHTML = `@include('designer.components.alert', ['type'=>'danger','message'=>'Upload file IDML atau Package ZIP desain.'])`;
+      document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
+    }
+    if(!(form.title.value && form.category.value && form.theme.value && form.size.value)){
+      document.getElementById('fileAlert').innerHTML = `@include('designer.components.alert', ['type'=>'danger','message'=>'Lengkapi informasi desain wajib sebelum submit review.'])`;
       document.getElementById('fileAlert').classList.remove('hidden'); modal.classList.add('hidden'); modal.classList.remove('flex'); return;
     }
     document.getElementById('submitReviewInput').value='1'; form.submit();
