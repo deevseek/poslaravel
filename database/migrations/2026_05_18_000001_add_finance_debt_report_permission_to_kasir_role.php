@@ -7,6 +7,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        DB::table('permissions')->updateOrInsert(
+            ['slug' => 'finance.debt_report'],
+            ['name' => 'Laporan Hutang Piutang']
+        );
+
         $permissionId = DB::table('permissions')
             ->where('slug', 'finance.debt_report')
             ->value('id');
