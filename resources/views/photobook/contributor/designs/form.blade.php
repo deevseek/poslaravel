@@ -26,7 +26,7 @@
 
 
 <div class="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-<p id="packageZipStatus"><strong>Package ZIP:</strong> {{ $design->design_package_zip ? 'tersedia' : 'tidak tersedia' }}</p>
+<p id="packageZipStatus"><strong>Package ZIP:</strong> {{ $design->design_package_zip ? 'tersedia' : 'Belum dipilih. Pilih file lalu Simpan/Submit untuk diproses.' }}</p>
 <p><strong>Status Package:</strong> {{ $design->package_status ?? 'none' }}</p>
 <p><strong>IDML:</strong> {{ $design->package_idml_file ? 'tersedia' : 'tidak tersedia' }}</p>
 <p><strong>PDF Preview:</strong> {{ $design->package_pdf_file ? 'tersedia' : 'tidak tersedia' }}</p>
@@ -89,8 +89,8 @@
           @endif
           <div class="grid md:grid-cols-3 gap-3">
             @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail Desain','description'=>'Gambar ini akan tampil di aplikasi customer saat memilih desain.','formats'=>'JPG, JPEG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
-            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File IDML (.idml) - opsional jika upload Package ZIP','description'=>'Upload file .idml sebagai template utama PhotoBook. File ini akan digunakan sistem untuk membaca halaman dan frame foto.','formats'=>'IDML','maxMb'=>50,'accept'=>'.idml'])
-            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package ZIP Desain (.zip) - opsional jika upload IDML manual','description'=>'Upload ZIP package berisi IDML/PDF/INDD/Links/Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
+            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File IDML (.idml) - opsional jika upload Package ZIP.','description'=>'Upload file .idml sebagai template utama PhotoBook. File ini akan digunakan sistem untuk membaca halaman dan frame foto.','formats'=>'IDML','maxMb'=>50,'accept'=>'.idml'])
+            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package ZIP (.zip) - opsional jika upload IDML manual.','description'=>'Upload ZIP package berisi IDML/PDF/INDD/Links/Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
           </div>
         @endcomponent
 
@@ -169,7 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
     packageZipInput.addEventListener('change', () => {
       if (packageZipInput.files.length > 0) {
         const name = packageZipInput.files[0].name;
-        packageZipStatus.innerHTML = `<strong>Package ZIP baru dipilih:</strong> ${name}<br><span class="text-slate-600">Akan dibaca otomatis setelah Simpan/Submit.</span>`;
+        packageZipStatus.innerHTML = `<strong>Package ZIP baru dipilih:</strong> ${name}<br><span class="text-slate-600">File dipilih. Akan diproses setelah Simpan/Submit.</span>`;
       }
     });
   }
