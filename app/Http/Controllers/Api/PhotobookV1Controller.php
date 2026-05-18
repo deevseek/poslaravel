@@ -115,8 +115,8 @@ class PhotobookV1Controller extends Controller
         $schema = is_array($d->design_schema)
             ? $d->design_schema
             : (json_decode($d->design_schema ?? '[]', true) ?: []);
-        $schemaPagesCount = count($schema['pages'] ?? []);
-        $previewPagesCount = count($previews);
+        $schemaPagesCount = (int) ($d->schema_pages_count ?? count($schema['pages'] ?? []));
+        $previewPagesCount = (int) ($d->preview_pages_count ?? count($previews));
 
         return [
             'id' => $d->id,
@@ -131,6 +131,7 @@ class PhotobookV1Controller extends Controller
             'total_pages' => $d->total_pages,
             'schema_pages_count' => $schemaPagesCount,
             'preview_pages_count' => $previewPagesCount,
+            'pages_count_source' => $d->pages_count_source,
             'page_size' => $d->page_size,
             'design_schema_available' => ! empty($d->design_schema),
             'design_schema_source' => $d->design_schema_source,

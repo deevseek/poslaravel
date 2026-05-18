@@ -8,6 +8,47 @@ use RuntimeException;
 
 class PhotobookPdfPreviewService
 {
+    public function countPdfPages(string $relativePdfPath): int
+    {
+        $pdfPath = $this->normalizePublicPath($relativePdfPath);
+        if (! $pdfPath || ! Storage::disk('public')->exists($pdfPath)) {
+            return 0;
+        }
+
+        $absolutePath = Storage::disk('public')->path($pdfPath);
+
+        if (class_exists('Imagick')) {
+            try {
+                $imagick = new \Imagick();
+                $imagick->pingImage($absolutePath);
+                $pages = $imagick->getNumberImages();
+                $imagick->clear();
+
+                if ($pages > 0) {
+                    return $pages;
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Hitung halaman PDF via Imagick gagal.', ['pdf' => $pdfPath, 'error' => $e->getMessage()]);
+            }
+        }
+
+        try {
+            $pdfArg = escapeshellarg($absolutePath);
+            $output = \shell_exec("pdfinfo {$pdfArg} 2>/dev/null");
+            if (! is_string($output) || trim($output) === '') {
+                return 0;
+            }
+
+            if (preg_match('/^Pages:\s*(\d+)/mi', $output, $matches) === 1) {
+                return max(0, (int) ($matches[1] ?? 0));
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Hitung halaman PDF via pdfinfo gagal.', ['pdf' => $pdfPath, 'error' => $e->getMessage()]);
+        }
+
+        return 0;
+    }
+
     public function generatePagePreviews(PhotobookContributorDesign $design): array
     {
         $pdfPath = $this->resolvePdfPath($design);

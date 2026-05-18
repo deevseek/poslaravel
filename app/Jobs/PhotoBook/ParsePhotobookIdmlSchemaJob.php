@@ -57,6 +57,9 @@ class ParsePhotobookIdmlSchemaJob implements ShouldQueue
                 'schema_status' => 'ready',
                 'schema_generated_at' => now(),
                 'schema_error' => null,
+                'schema_pages_count' => count($schema['pages'] ?? []),
+                'total_pages' => count($schema['pages'] ?? []) > 0 ? count($schema['pages'] ?? []) : $design->total_pages,
+                'pages_count_source' => count($schema['pages'] ?? []) > 0 ? 'idml' : $design->pages_count_source,
             ]);
         } catch (\Throwable $e) {
             $design->update([

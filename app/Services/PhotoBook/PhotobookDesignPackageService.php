@@ -10,6 +10,10 @@ use ZipArchive;
 
 class PhotobookDesignPackageService
 {
+    public function __construct(private readonly PhotobookPdfPreviewService $pdfPreviewService)
+    {
+    }
+
     public function extractPackage(PhotobookContributorDesign $design, UploadedFile $zipFile): PhotobookContributorDesign
     {
         $base = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/package";
@@ -56,7 +60,9 @@ class PhotobookDesignPackageService
         if ($scan->filter(fn($f)=>str_ends_with(Str::lower($f), '.idml'))->count() > 1) $errors[] = 'Warning: lebih dari satu file IDML, menggunakan file pertama.';
         if ($scan->filter(fn($f)=>str_ends_with(Str::lower($f), '.pdf'))->count() > 1) $errors[] = 'Warning: lebih dari satu file PDF, menggunakan file pertama.';
 
-        $design->fill([
+        $pdfPagesCount = $pdf ? $this->pdfPreviewService->countPdfPages($extractRel.'/'.$pdf) : 0;
+
+        $payload = [
             'design_package_zip' => $zipPath,
             'package_extract_path' => $extractRel,
             'package_idml_file' => $idml ? $extractRel.'/'.$idml : null,
@@ -73,7 +79,17 @@ class PhotobookDesignPackageService
             'schema_error' => null,
             'preview_status' => 'none',
             'preview_error' => null,
-        ]);
+            'preview_pages_count' => $pdfPagesCount > 0 ? $pdfPagesCount : null,
+        ];
+
+        if ($pdfPagesCount > 0 && (int) ($design->schema_pages_count ?? 0) < 1) {
+            $payload['total_pages'] = $pdfPagesCount;
+            $payload['pages_count_source'] = 'pdf';
+        } elseif (empty($design->pages_count_source)) {
+            $payload['pages_count_source'] = 'manual';
+        }
+
+        $design->fill($payload);
         if ($design->status === 'approved') {
             $design->status = 'pending';
             $design->is_active = false;
