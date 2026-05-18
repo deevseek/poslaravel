@@ -75,7 +75,7 @@ class PhotobookDesignPackageService
             'preview_error' => null,
         ]);
         if ($design->status === 'approved') {
-            $design->status = 'review';
+            $design->status = 'pending';
             $design->is_active = false;
         }
         if ($design->package_idml_file && empty($design->idml_file)) $design->idml_file = $design->package_idml_file;
