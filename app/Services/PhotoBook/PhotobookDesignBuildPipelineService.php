@@ -59,6 +59,7 @@ class PhotobookDesignBuildPipelineService
         $schema['pages'] = $pages;
         $schema['version'] = '1.0';
         $schema['source'] = 'idml_package';
+        $schemaPagesCount = count($pages);
 
         $design->update([
             'design_schema' => $schema,
@@ -71,6 +72,7 @@ class PhotobookDesignBuildPipelineService
             'schema_status' => 'ready',
             'schema_error' => null,
             'schema_generated_at' => now(),
+            'total_pages' => $schemaPagesCount,
         ]);
 
         return $design->fresh();

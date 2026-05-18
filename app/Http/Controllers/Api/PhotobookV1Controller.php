@@ -111,6 +111,11 @@ class PhotobookV1Controller extends Controller
     {
         $previews = collect($d->page_previews ?? [])->mapWithKeys(fn ($p, $k) => [(string) $k => $this->normalizePhotobookFileUrl($p)])->all();
         $hasBackground = $this->designHasBackground($d);
+        $schema = is_array($d->design_schema)
+            ? $d->design_schema
+            : (json_decode($d->design_schema ?? '[]', true) ?: []);
+        $schemaPagesCount = count($schema['pages'] ?? []);
+        $previewPagesCount = count($previews);
 
         return [
             'id' => $d->id,
@@ -123,6 +128,8 @@ class PhotobookV1Controller extends Controller
             'download_idml_endpoint' => url("/api/v1/photobook/designs/{$d->id}/download-idml"),
             'design_price' => (float) ($d->design_price ?? $d->price ?? 0),
             'total_pages' => $d->total_pages,
+            'schema_pages_count' => $schemaPagesCount,
+            'preview_pages_count' => $previewPagesCount,
             'page_size' => $d->page_size,
             'design_schema_available' => ! empty($d->design_schema),
             'design_schema_source' => $d->design_schema_source,
