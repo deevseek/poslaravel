@@ -61,6 +61,8 @@ class PhotobookContributorDesignController extends Controller
         if ($invalid = $this->validateDesignFileExtensions($r)) {
             return $invalid;
         }
+        unset($d['thumbnail'], $d['idml_file'], $d['preview_file'], $d['source_file'], $d['page_previews'], $d['design_package_zip']);
+
         $d['contributor_id'] = Auth::guard('photobook_contributor')->id();
         $d['status'] = $r->boolean('submit_review') ? 'submitted' : 'draft';
         if ($r->boolean('submit_review')) {
@@ -101,6 +103,8 @@ class PhotobookContributorDesignController extends Controller
         if ($invalid = $this->validateDesignFileExtensions($r)) {
             return $invalid;
         }
+        unset($d['thumbnail'], $d['idml_file'], $d['preview_file'], $d['source_file'], $d['page_previews'], $d['design_package_zip']);
+
         if ($r->boolean('submit_review')) {
             $d['status'] = 'submitted';
             $d['is_active'] = false;
