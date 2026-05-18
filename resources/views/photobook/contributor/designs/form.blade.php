@@ -39,10 +39,12 @@
 @if($design->id)
 <div class="rounded-xl border border-slate-200 bg-white p-3 text-sm space-y-2">
   <p><strong>Status Schema:</strong>
-    @if($design->schema_status === 'processing')
-      <span class="text-blue-700">Template sedang diproses</span>
+    @if($design->schema_status === 'pending' || empty($design->schema_status))
+      <span class="text-slate-700">Template belum diproses. Approve desain untuk memulai build otomatis.</span>
+    @elseif($design->schema_status === 'processing')
+      <span class="text-blue-700">Template sedang diproses di background.</span>
     @elseif($design->schema_status === 'ready')
-      <span class="text-emerald-700">Template siap</span>
+      <span class="text-emerald-700">Template siap digunakan.</span>
     @elseif($design->schema_status === 'failed')
       <span class="text-red-700">Gagal diproses</span>
     @else
@@ -53,7 +55,7 @@
     <p class="text-red-600"><strong>Detail Error:</strong> {{ $design->schema_error ?: '-' }}</p>
     @if($isAdminViewer)
       <form method="POST" action="{{ route('desainer.designs.parse-idml-schema',$design->id) }}">@csrf
-        <button class="rounded-xl bg-indigo-600 text-white px-3 py-2 text-sm">Build Ulang</button>
+        <button class="rounded-xl bg-indigo-600 text-white px-3 py-2 text-sm">Build Ulang Template</button>
       </form>
     @endif
   @endif

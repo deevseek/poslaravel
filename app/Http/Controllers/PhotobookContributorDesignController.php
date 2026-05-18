@@ -152,8 +152,15 @@ class PhotobookContributorDesignController extends Controller
         if (! in_array($design->status, ['submitted', 'review'], true)) {
             return back()->withErrors(['status' => 'Status desain tidak dapat disetujui.']);
         }
-        if (empty($design->thumbnail) || empty($design->idml_file) || empty($design->size) || empty($design->total_pages)) {
-            return back()->withErrors(['approve' => 'Desain belum bisa disetujui karena thumbnail, file IDML, ukuran, atau jumlah halaman belum lengkap.']);
+        $hasThumbnail = ! empty($design->thumbnail);
+        $hasSize = ! empty($design->size);
+        $hasManualIdml = ! empty($design->idml_file);
+        $hasPackage = $design->package_status === 'extracted'
+            && (! empty($design->package_idml_file) || ! empty($design->idml_file));
+        $hasDesignSource = $hasManualIdml || $hasPackage;
+
+        if (! $hasThumbnail || ! $hasSize || ! $hasDesignSource) {
+            return back()->withErrors(['approve' => 'Desain belum bisa disetujui karena thumbnail, ukuran, atau file desain belum lengkap.']);
         }
 
         $design->update([
@@ -169,11 +176,7 @@ class PhotobookContributorDesignController extends Controller
             'schema_error' => null,
         ]);
 
-        if (config('photobook.build_sync', false)) {
-            BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
-        } else {
-            BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
-        }
+        BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
 
         $linkedProducts = $this->autoLinkToMatchingProducts($design);
 
@@ -244,11 +247,7 @@ class PhotobookContributorDesignController extends Controller
             'schema_error' => null,
         ]);
 
-        if (config('photobook.build_sync', false)) {
-            BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
-        } else {
-            BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
-        }
+        BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
 
         return back()->with('success', 'Template sedang diproses di background.');
     }
