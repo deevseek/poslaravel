@@ -35,39 +35,53 @@ class PhotobookDesignBuildPipelineService
         }
 
         $schema = $this->idmlLayoutParserService->parseToSchema($design, false, $force);
-        $pages = $schema['pages'] ?? [];
-        if (count($pages) < 1) {
+        $schemaPages = $schema['pages'] ?? [];
+        if (count($schemaPages) < 1) {
             throw new RuntimeException('Schema desain tidak memiliki halaman.');
         }
 
-        $photoFrameCount = collect($pages)->sum(fn (array $page) => count($page['frames'] ?? []));
+        $photoFrameCount = collect($schemaPages)->sum(fn (array $page) => count($page['frames'] ?? []));
         if ($photoFrameCount < 1) {
             throw new RuntimeException('Parser IDML tidak menemukan frame foto.');
         }
 
-        foreach ($pages as &$page) {
-            $pageNumber = (int) ($page['page_number'] ?? 0);
-            if ($pageNumber > 0 && ! empty($pagePreviews[$pageNumber])) {
-                $url = asset('storage/'.ltrim((string) $pagePreviews[$pageNumber], '/'));
-                $page['background_url'] = $url;
-                $page['preview_url'] = $url;
-                $page['background_missing'] = false;
-            }
-        }
-        unset($page);
+        $schemaPagesByNumber = collect($schemaPages)
+            ->filter(fn ($page) => is_array($page))
+            ->keyBy(fn (array $page) => (int) ($page['page_number'] ?? 0));
 
-        $schema['pages'] = $pages;
+        $totalPageCount = max(count($pagePreviews), count($schemaPages));
+        $mergedPages = [];
+
+        for ($pageNumber = 1; $pageNumber <= $totalPageCount; $pageNumber++) {
+            $schemaPage = $schemaPagesByNumber->get($pageNumber, []);
+            $previewPath = $pagePreviews[$pageNumber] ?? null;
+            $previewUrl = $previewPath ? asset('storage/'.ltrim((string) $previewPath, '/')) : null;
+
+            $mergedPages[] = array_merge($schemaPage, [
+                'page_number' => $pageNumber,
+                'background_url' => $previewUrl ?? ($schemaPage['background_url'] ?? null),
+                'preview_url' => $previewUrl ?? ($schemaPage['preview_url'] ?? null),
+                'background_missing' => empty($previewUrl),
+                'frames' => $schemaPage['frames'] ?? [],
+                'texts' => $schemaPage['texts'] ?? [],
+            ]);
+        }
+
+        $schema['pages'] = $mergedPages;
         $schema['version'] = '1.0';
         $schema['source'] = 'idml_package';
-        $schemaPagesCount = count($pages);
-        $previewPagesCount = $this->pdfPreviewService->countPdfPages((string) $design->package_pdf_file);
+        $previewPagesCount = count($pagePreviews);
+        $schemaPagesCount = count($schemaPages);
 
-        $totalPages = $schemaPagesCount > 0
-            ? $schemaPagesCount
-            : ($previewPagesCount > 0 ? $previewPagesCount : (int) $design->total_pages);
-        $pagesCountSource = $schemaPagesCount > 0
-            ? 'idml'
-            : ($previewPagesCount > 0 ? 'pdf' : 'manual');
+        $totalPages = (int) $design->total_pages;
+        $pagesCountSource = (string) ($design->pages_count_source ?: 'manual');
+        if ($previewPagesCount > 0) {
+            $totalPages = $previewPagesCount;
+            $pagesCountSource = 'pdf';
+        } elseif ($schemaPagesCount > 0) {
+            $totalPages = $schemaPagesCount;
+            $pagesCountSource = 'idml';
+        }
 
         $design->update([
             'design_schema' => $schema,
@@ -81,7 +95,7 @@ class PhotobookDesignBuildPipelineService
             'schema_error' => null,
             'schema_generated_at' => now(),
             'schema_pages_count' => $schemaPagesCount > 0 ? $schemaPagesCount : null,
-            'preview_pages_count' => $previewPagesCount > 0 ? $previewPagesCount : ($design->preview_pages_count ?: null),
+            'preview_pages_count' => $previewPagesCount > 0 ? $previewPagesCount : null,
             'total_pages' => $totalPages,
             'pages_count_source' => $pagesCountSource,
         ]);
