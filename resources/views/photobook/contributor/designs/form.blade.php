@@ -61,7 +61,19 @@
         @component('designer.components.form-section', ['title' => '2. Spesifikasi Album', 'helper' => 'Pastikan spesifikasi sesuai dengan template desain yang Anda upload.'])
           <div class="grid md:grid-cols-2 gap-4">
             <div><label class="block text-sm font-medium mb-1">Ukuran album <span class="text-red-500">*</span></label><input data-sync="size" class="w-full rounded-xl border-slate-200" name="size" placeholder="Contoh: 20x30 cm" value="{{ old('size',$design->size) }}"></div>
-            <div><label class="block text-sm font-medium mb-1">Jumlah halaman <span class="text-red-500">*</span></label><input data-sync="total_pages" type="number" min="1" class="w-full rounded-xl border-slate-200" name="total_pages" placeholder="Contoh: 24" value="{{ old('total_pages',$design->total_pages) }}"></div>
+            @php($isPagesAuto = in_array($design->pages_count_source, ['idml','pdf'], true) && (int) ($design->total_pages ?? 0) > 0)
+            <div>
+              <label class="block text-sm font-medium mb-1">{{ $isPagesAuto ? 'Jumlah halaman terdeteksi otomatis' : 'Jumlah halaman' }} <span class="text-red-500">*</span></label>
+              <input data-sync="total_pages" type="number" min="1" class="w-full rounded-xl border-slate-200 {{ $isPagesAuto ? 'bg-slate-50' : '' }}" name="total_pages" placeholder="Contoh: 24" value="{{ old('total_pages',$design->total_pages) }}" @readonly($isPagesAuto)>
+              @if($isPagesAuto)
+                <p class="text-xs text-slate-600 mt-1">Sumber: {{ strtoupper((string) $design->pages_count_source) }} · PDF preview: {{ (int) ($design->preview_pages_count ?? 0) }} · Layout editor: {{ (int) ($design->schema_pages_count ?? 0) }}</p>
+              @else
+                <p class="text-xs text-amber-600 mt-1">Jumlah halaman belum bisa dibaca otomatis.</p>
+              @endif
+              @if((int) ($design->preview_pages_count ?? 0) > 0 && (int) ($design->schema_pages_count ?? 0) > 0 && (int) $design->preview_pages_count !== (int) $design->schema_pages_count)
+                <p class="text-xs text-amber-700 mt-1">Warning: Jumlah halaman PDF ({{ (int) $design->preview_pages_count }}) berbeda dengan layout IDML ({{ (int) $design->schema_pages_count }}). Sistem memakai halaman IDML untuk editor.</p>
+              @endif
+            </div>
             <div><label class="block text-sm font-medium mb-1">Page size</label><input class="w-full rounded-xl border-slate-200" name="page_size" placeholder="Contoh: 30x20 cm" value="{{ old('page_size',$design->page_size) }}"></div><div><label class="block text-sm font-medium mb-1">Jenis cover</label><input class="w-full rounded-xl border-slate-200" name="cover_type" placeholder="Contoh: Hard Cover" value="{{ old('cover_type',$design->cover_type) }}"></div>
             <div><label class="block text-sm font-medium mb-1">Jenis kertas</label><input class="w-full rounded-xl border-slate-200" name="paper_type" placeholder="Contoh: Luster" value="{{ old('paper_type',$design->paper_type) }}"></div>
           </div>

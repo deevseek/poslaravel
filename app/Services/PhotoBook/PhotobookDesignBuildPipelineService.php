@@ -60,6 +60,14 @@ class PhotobookDesignBuildPipelineService
         $schema['version'] = '1.0';
         $schema['source'] = 'idml_package';
         $schemaPagesCount = count($pages);
+        $previewPagesCount = $this->pdfPreviewService->countPdfPages((string) $design->package_pdf_file);
+
+        $totalPages = $schemaPagesCount > 0
+            ? $schemaPagesCount
+            : ($previewPagesCount > 0 ? $previewPagesCount : (int) $design->total_pages);
+        $pagesCountSource = $schemaPagesCount > 0
+            ? 'idml'
+            : ($previewPagesCount > 0 ? 'pdf' : 'manual');
 
         $design->update([
             'design_schema' => $schema,
@@ -72,7 +80,10 @@ class PhotobookDesignBuildPipelineService
             'schema_status' => 'ready',
             'schema_error' => null,
             'schema_generated_at' => now(),
-            'total_pages' => $schemaPagesCount,
+            'schema_pages_count' => $schemaPagesCount > 0 ? $schemaPagesCount : null,
+            'preview_pages_count' => $previewPagesCount > 0 ? $previewPagesCount : ($design->preview_pages_count ?: null),
+            'total_pages' => $totalPages,
+            'pages_count_source' => $pagesCountSource,
         ]);
 
         return $design->fresh();
