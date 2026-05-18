@@ -110,6 +110,8 @@
                                         <a href='{{ $d->idml_file_url }}' class='inline-flex items-center rounded-lg bg-slate-900 text-white px-2.5 py-1 text-xs'>Download IDML</a>
                                     @endif
                                 @endif
+
+                                <form method='POST' action='{{ route('desainer.designs.destroy',$d->id) }}' onsubmit="return confirm('Yakin ingin menghapus desain ini?');">@csrf @method('DELETE')<button class='inline-flex items-center rounded-lg bg-red-50 text-red-700 px-2.5 py-1 text-xs'>Delete</button></form>
                             </div>
                         </td>
                     </tr>
