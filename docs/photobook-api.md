@@ -53,3 +53,5 @@ Body: `product_id`, `contributor_design_id` (nullable), `page_count`, `print_qua
 9) Create payment
 10) Poll order status
 11) Tracking pengiriman
+
+Lihat detail implementasi Midtrans Android di `docs/photobook-midtrans-android.md`.
