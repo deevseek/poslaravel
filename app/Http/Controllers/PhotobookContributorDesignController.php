@@ -164,7 +164,12 @@ class PhotobookContributorDesignController extends Controller
             'rejection_reason' => null,
         ]);
 
-        if (config('photobook.build_sync', true)) {
+        $design->update([
+            'schema_status' => 'processing',
+            'schema_error' => null,
+        ]);
+
+        if (config('photobook.build_sync', false)) {
             BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
         } else {
             BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
@@ -177,8 +182,8 @@ class PhotobookContributorDesignController extends Controller
         }
 
         $message = $linkedProducts->count() === 1
-            ? 'Desain berhasil disetujui dan sudah tersedia di produk PhotoBook: '.$linkedProducts->first().'.'
-            : 'Desain berhasil disetujui dan tersedia di '.$linkedProducts->count().' produk PhotoBook.';
+            ? 'Desain disetujui. Template sedang diproses di background. Sudah tersedia di produk PhotoBook: '.$linkedProducts->first().'.'
+            : 'Desain disetujui. Template sedang diproses di background. Tersedia di '.$linkedProducts->count().' produk PhotoBook.';
 
         return back()->with('success', $message);
 
@@ -234,9 +239,18 @@ class PhotobookContributorDesignController extends Controller
             return back()->withErrors(['schema' => 'Schema IDML tidak dapat dibuat karena file IDML belum tersedia.']);
         }
 
-        BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
+        $design->update([
+            'schema_status' => 'processing',
+            'schema_error' => null,
+        ]);
 
-        return back()->with('success', 'Schema PhotoBook berhasil dibuat.');
+        if (config('photobook.build_sync', false)) {
+            BuildPhotobookDesignSchemaJob::dispatchSync($design->id, true);
+        } else {
+            BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
+        }
+
+        return back()->with('success', 'Template sedang diproses di background.');
     }
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {

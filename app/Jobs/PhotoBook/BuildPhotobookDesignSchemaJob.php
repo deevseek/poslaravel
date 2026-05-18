@@ -42,7 +42,7 @@ class BuildPhotobookDesignSchemaJob implements ShouldQueue
                 'schema_error' => $e->getMessage(),
             ]);
 
-            \Log::error('PhotoBook auto build failed', [
+            \Log::error('PhotoBook design build failed', [
                 'design_id' => $design->id,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),

@@ -36,6 +36,30 @@
 @if($design->package_status==='invalid' && $design->package_error)<p class="text-red-600"><strong>Package Error:</strong> {{ $design->package_error }}</p>@endif
 </div>
 
+@if($design->id)
+<div class="rounded-xl border border-slate-200 bg-white p-3 text-sm space-y-2">
+  <p><strong>Status Schema:</strong>
+    @if($design->schema_status === 'processing')
+      <span class="text-blue-700">Template sedang diproses</span>
+    @elseif($design->schema_status === 'ready')
+      <span class="text-emerald-700">Template siap</span>
+    @elseif($design->schema_status === 'failed')
+      <span class="text-red-700">Gagal diproses</span>
+    @else
+      <span class="text-slate-700">{{ $design->schema_status ?? 'pending' }}</span>
+    @endif
+  </p>
+  @if($design->schema_status === 'failed')
+    <p class="text-red-600"><strong>Detail Error:</strong> {{ $design->schema_error ?: '-' }}</p>
+    @if($isAdminViewer)
+      <form method="POST" action="{{ route('desainer.designs.parse-idml-schema',$design->id) }}">@csrf
+        <button class="rounded-xl bg-indigo-600 text-white px-3 py-2 text-sm">Build Ulang</button>
+      </form>
+    @endif
+  @endif
+</div>
+@endif
+
 @if($design->id && $design->status==='approved')
 <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><h4 class="font-semibold">Terhubung ke Produk PhotoBook</h4>
 @if($design->products()->count())
