@@ -145,14 +145,14 @@
                         </a>
                     @endpermission
                 @endfeature
-                @feature('debt_receivable_report')
+                @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('finance') || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('debt_receivable_report'))
                     @permission('finance.debt_report')
-                        <a href="{{ route('finances.debt-report') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.debt-report') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                        <a href="{{ route('finances.debt-report') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('finances.debt-report') || request()->routeIs('finances.debt-report.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                             <i class="fas fa-file-invoice-dollar text-base"></i>
                             <span>Laporan Hutang Piutang</span>
                         </a>
                     @endpermission
-                @endfeature
+                @endif
 
             {{-- MODUL HRD --}}
             @php
