@@ -18,8 +18,8 @@ class PhotobookDesignPackageService
 
         $extractRel = $base.'/extracted';
         $extractAbs = Storage::disk('public')->path($extractRel);
-        if (is_dir($extractAbs)) $this->rrmdir($extractAbs);
-        @mkdir($extractAbs, 0775, true);
+        if (\is_dir($extractAbs)) $this->rrmdir($extractAbs);
+        @\mkdir($extractAbs, 0775, true);
 
         $zip = new ZipArchive();
         $opened = $zip->open(Storage::disk('public')->path($zipPath));
@@ -35,8 +35,8 @@ class PhotobookDesignPackageService
                 if ($entry === '') continue;
                 $target = $extractAbs.'/'.$entry;
                 $targetDir = dirname($target);
-                @mkdir($targetDir, 0775, true);
-                if (str_ends_with($entry,'/')) { @mkdir($target, 0775, true); continue; }
+                @\mkdir($targetDir, 0775, true);
+                if (str_ends_with($entry,'/')) { @\mkdir($target, 0775, true); continue; }
                 $stream = $zip->getStream($zip->getNameIndex($i)); if (! $stream) continue;
                 $out = fopen($target, 'w'); stream_copy_to_stream($stream, $out); fclose($stream); fclose($out);
                 $files[] = $entry;
@@ -92,11 +92,11 @@ class PhotobookDesignPackageService
 
     private function rrmdir(string $dir): void
     {
-        if (!is_dir($dir)) return;
+        if (!\is_dir($dir)) return;
         foreach (scandir($dir) as $item) {
             if ($item === '.' || $item === '..') continue;
             $path = $dir.'/'.$item;
-            is_dir($path) ? $this->rrmdir($path) : @unlink($path);
+            \is_dir($path) ? $this->rrmdir($path) : @unlink($path);
         }
         @rmdir($dir);
     }

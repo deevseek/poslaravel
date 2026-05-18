@@ -68,7 +68,7 @@ class PhotobookPdfPreviewService
 
     private function convertWithPdftoppm(string $pdfPath, string $pagesDir, ?string $imagickError = null): array
     {
-        $bin = trim((string) shell_exec('command -v pdftoppm'));
+        $bin = trim((string) \shell_exec('command -v pdftoppm'));
         if ($bin === '') {
             $message = 'poppler-utils/pdftoppm tidak tersedia';
             if ($imagickError) $message = $imagickError.'; '.$message;
@@ -77,7 +77,7 @@ class PhotobookPdfPreviewService
 
         $pdfAbs = escapeshellarg(Storage::disk('public')->path($pdfPath));
         $prefix = escapeshellarg(Storage::disk('public')->path($pagesDir.'/page'));
-        exec("{$bin} -jpeg -r 150 {$pdfAbs} {$prefix} 2>&1", $lines, $code);
+        \exec("{$bin} -jpeg -r 150 {$pdfAbs} {$prefix} 2>&1", $lines, $code);
         if ($code !== 0) throw new RuntimeException('pdftoppm gagal: '.implode("
 ", $lines));
 

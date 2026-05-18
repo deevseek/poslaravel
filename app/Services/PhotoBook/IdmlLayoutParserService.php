@@ -76,7 +76,7 @@ class IdmlLayoutParserService
             foreach ($spreadFiles as $i => $spreadFile) {
                 $spreads[] = $this->analyzeSpread($spreadFile, $pageWidth, $pageWidth, $i, false)['debug'];
             }
-            return ['has_designmap' => file_exists($tmpDir.'/designmap.xml'), 'spreads' => $spreads, 'spread_files' => array_map(fn($p)=>'Spreads/'.basename($p), $spreadFiles)];
+            return ['has_designmap' => \file_exists($tmpDir.'/designmap.xml'), 'spreads' => $spreads, 'spread_files' => array_map(fn($p)=>'Spreads/'.basename($p), $spreadFiles)];
         });
     }
 
@@ -261,8 +261,8 @@ class IdmlLayoutParserService
         if (empty($relativePath) || ! Storage::disk('public')->exists($relativePath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.');
         $realPath = Storage::disk('public')->path($relativePath);
         $tmpDir = storage_path('app/tmp/idml_'.Str::uuid());
-        if (! mkdir($tmpDir, 0775, true) && ! is_dir($tmpDir)) throw new RuntimeException('Gagal membuat direktori temporary untuk parser IDML.');
-        try { $this->extractZip($realPath, $tmpDir); if (! file_exists($tmpDir.'/designmap.xml')) throw new RuntimeException('designmap.xml tidak ditemukan di dalam file IDML.'); return $callback($tmpDir, $relativePath); }
+        if (! \mkdir($tmpDir, 0775, true) && ! \is_dir($tmpDir)) throw new RuntimeException('Gagal membuat direktori temporary untuk parser IDML.');
+        try { $this->extractZip($realPath, $tmpDir); if (! \file_exists($tmpDir.'/designmap.xml')) throw new RuntimeException('designmap.xml tidak ditemukan di dalam file IDML.'); return $callback($tmpDir, $relativePath); }
         catch (\Throwable $e) { Log::error('Gagal parse IDML schema', ['design_id' => $design->id, 'message' => $e->getMessage()]); throw $e; }
         finally { $this->deleteDirectory($tmpDir); }
     }
@@ -270,5 +270,5 @@ class IdmlLayoutParserService
     private function extractZip(string $idmlPath, string $targetDir): void { $zip = new ZipArchive(); if ($zip->open($idmlPath) !== true) throw new RuntimeException('Gagal membuka ZIP IDML.'); $zip->extractTo($targetDir); $zip->close(); }
     private function resolvePageDimensions(PhotobookContributorDesign $design): array { $size = strtoupper((string) ($design->size ?: $design->page_size ?: '20X30')); return preg_match('/(\d+)\s*[Xx]\s*(\d+)/', $size, $m) ? [((int)$m[1])*100, ((int)$m[2])*100] : [2000,3000]; }
     private function normalizePublicPath(?string $path): ?string { if(empty($path)) return null; $n=trim($path); $n=preg_replace('#^https?://[^/]+/#','',$n); $n=preg_replace('#^/?public/storage/#','',$n); $n=preg_replace('#^/?storage/app/public/#','',$n); $n=preg_replace('#^/?storage/#','',$n); return ltrim((string)$n,'/'); }
-    private function deleteDirectory(string $directory): void { if(!is_dir($directory)) return; foreach(scandir($directory) ?: [] as $item){ if(in_array($item,['.','..'],true)) continue; $path=$directory.'/'.$item; is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);} @rmdir($directory); }
+    private function deleteDirectory(string $directory): void { if(!\is_dir($directory)) return; foreach(scandir($directory) ?: [] as $item){ if(in_array($item,['.','..'],true)) continue; $path=$directory.'/'.$item; \is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);} @rmdir($directory); }
 }
