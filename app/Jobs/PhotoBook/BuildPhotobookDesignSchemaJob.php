@@ -17,7 +17,7 @@ class BuildPhotobookDesignSchemaJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public function __construct(public int $designId, public bool $force = false)
+    public function __construct(public int $designId, public bool $force = true)
     {
     }
 
@@ -42,7 +42,7 @@ class BuildPhotobookDesignSchemaJob implements ShouldQueue
                 'schema_error' => $e->getMessage(),
             ]);
 
-            \Log::error('PhotoBook design build failed', [
+            \Log::error('PhotoBook auto build failed', [
                 'design_id' => $design->id,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
