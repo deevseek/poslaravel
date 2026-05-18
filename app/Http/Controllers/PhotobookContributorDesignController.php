@@ -54,7 +54,13 @@ class PhotobookContributorDesignController extends Controller
     {
         $d = $this->valid($r);
 
-        if (! $r->hasFile('idml_file') && ! $r->hasFile('design_package_zip')) {
+        $submitReview = $r->boolean('submit_review');
+
+        if ($submitReview && ! $r->hasFile('thumbnail')) {
+            return back()->withErrors(['thumbnail' => 'Thumbnail wajib diupload sebelum submit review.'])->withInput();
+        }
+
+        if ($submitReview && ! $r->hasFile('idml_file') && ! $r->hasFile('design_package_zip')) {
             return back()->withErrors(['design_package_zip' => 'Upload file IDML atau Package ZIP desain.'])->withInput();
         }
 
@@ -64,8 +70,8 @@ class PhotobookContributorDesignController extends Controller
         unset($d['thumbnail'], $d['idml_file'], $d['preview_file'], $d['source_file'], $d['page_previews'], $d['design_package_zip']);
 
         $d['contributor_id'] = Auth::guard('photobook_contributor')->id();
-        $d['status'] = $r->boolean('submit_review') ? 'submitted' : 'draft';
-        if ($r->boolean('submit_review')) {
+        $d['status'] = $submitReview ? 'submitted' : 'draft';
+        if ($submitReview) {
             $d['is_active'] = false;
             $d['rejection_reason'] = null;
         }
@@ -74,7 +80,7 @@ class PhotobookContributorDesignController extends Controller
         if ($r->hasFile('design_package_zip')) $this->packageService->extractPackage($design, $r->file('design_package_zip'));
         $design->refresh();
 
-        if ($r->boolean('submit_review')) {
+        if ($submitReview) {
             if (empty($design->thumbnail)) {
                 return back()->withErrors(['thumbnail' => 'Thumbnail belum dipilih.'])->withInput();
             }
@@ -91,12 +97,17 @@ class PhotobookContributorDesignController extends Controller
     {
         $design = $this->mine($id);
         $d = $this->valid($r, $id);
+        $submitReview = $r->boolean('submit_review');
+
+        if ($submitReview && ! $r->hasFile('thumbnail') && empty($design->thumbnail)) {
+            return back()->withErrors(['thumbnail' => 'Thumbnail wajib diupload sebelum submit review.'])->withInput();
+        }
 
         $hasExistingIdml = ! empty($design->idml_file) || ! empty($design->package_idml_file);
         $hasNewIdml = $r->hasFile('idml_file');
         $hasNewPackage = $r->hasFile('design_package_zip');
 
-        if (! $hasExistingIdml && ! $hasNewIdml && ! $hasNewPackage) {
+        if ($submitReview && ! $hasExistingIdml && ! $hasNewIdml && ! $hasNewPackage) {
             return back()->withErrors(['design_package_zip' => 'Upload file IDML atau Package ZIP desain.'])->withInput();
         }
 
@@ -105,7 +116,7 @@ class PhotobookContributorDesignController extends Controller
         }
         unset($d['thumbnail'], $d['idml_file'], $d['preview_file'], $d['source_file'], $d['page_previews'], $d['design_package_zip']);
 
-        if ($r->boolean('submit_review')) {
+        if ($submitReview) {
             $d['status'] = 'submitted';
             $d['is_active'] = false;
             $d['rejection_reason'] = null;
@@ -115,7 +126,7 @@ class PhotobookContributorDesignController extends Controller
         if ($r->hasFile('design_package_zip')) $this->packageService->extractPackage($design, $r->file('design_package_zip'));
         $design->refresh();
 
-        if ($r->boolean('submit_review')) {
+        if ($submitReview) {
             if (empty($design->thumbnail)) {
                 return back()->withErrors(['thumbnail' => 'Thumbnail belum dipilih.'])->withInput();
             }
