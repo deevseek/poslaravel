@@ -27,6 +27,7 @@ class IdmlLayoutParserService
             $frameCounter = 1;
             $textCounter = 1;
             $debugSpreads = [];
+            $rejectedTextFrames = 0;
 
             foreach (array_values($spreadFiles) as $spreadIndex => $spreadFile) {
                 $analysis = $this->analyzeSpread($spreadFile, $pageWidth, $pageHeight, $spreadIndex, true, $allowOutOfBounds);
@@ -36,23 +37,51 @@ class IdmlLayoutParserService
                 $texts = [];
                 foreach ($analysis['objects'] as $object) {
                     if ($object['node_name'] === 'TextFrame') {
+                        $textBounds = $this->clampBoundsToPage($object['bounds'], $pageWidth, $pageHeight);
+                        if ($textBounds === null) {
+                            $rejectedTextFrames++;
+                            continue;
+                        }
+
                         $texts[] = [
                             'id' => 'text_'.$textCounter++, 'type' => 'text',
-                            'x' => (int) round($object['bounds']['x']), 'y' => (int) round($object['bounds']['y']),
-                            'width' => (int) round($object['bounds']['width']), 'height' => (int) round($object['bounds']['height']),
+                            'x' => (int) round($textBounds['x']), 'y' => (int) round($textBounds['y']),
+                            'width' => (int) round($textBounds['width']), 'height' => (int) round($textBounds['height']),
                             'text' => '', 'font_size' => 24,
                         ];
                         continue;
                     }
                     if (! $object['accepted']) continue;
-                    $frames[] = [
-                        'id' => 'idml_frame_'.$frameCounter++, 'type' => 'photo',
-                        'x' => (int) round($object['bounds']['x']), 'y' => (int) round($object['bounds']['y']),
-                        'width' => (int) round($object['bounds']['width']), 'height' => (int) round($object['bounds']['height']),
-                        'rotation' => (float) ($object['bounds']['rotation'] ?? 0), 'border_radius' => 0,
-                        'placeholder' => 'Foto '.($frameCounter - 1), 'source_object' => $object['node_name'],
+                    $frameBounds = $this->clampBoundsToPage($object['bounds'], $pageWidth, $pageHeight);
+                    if ($frameBounds === null) {
+                        continue;
+                    }
+
+                    $newFrame = [
+                        'id' => 'idml_frame_'.$frameCounter, 'type' => 'photo',
+                        'x' => (int) round($frameBounds['x']), 'y' => (int) round($frameBounds['y']),
+                        'width' => (int) round($frameBounds['width']), 'height' => (int) round($frameBounds['height']),
+                        'rotation' => (float) ($frameBounds['rotation'] ?? 0), 'border_radius' => 0,
+                        'placeholder' => 'Foto '.$frameCounter, 'source_object' => $object['node_name'],
                         'meta' => ['page_mapping_confidence' => $object['page_mapping_confidence'] ?? 'high'],
                     ];
+
+                    $alreadyExists = collect($frames)->contains(
+                        fn (array $frame) => $this->isDuplicateFrame($frame, $newFrame)
+                    );
+                    if ($alreadyExists) {
+                        Log::debug('Photobook IDML duplicate frame skipped.', [
+                            'design_id' => $design->id,
+                            'spread_index' => $spreadIndex + 1,
+                            'frame' => $newFrame,
+                        ]);
+                        continue;
+                    }
+
+                    $frames[] = [
+                        ...$newFrame,
+                    ];
+                    $frameCounter++;
                 }
 
                 $bg = $this->resolvePageBackgroundUrl($design, $spreadIndex + 1);
@@ -62,7 +91,7 @@ class IdmlLayoutParserService
             return [
                 'version' => '1.0', 'source' => 'idml', 'unit' => 'px',
                 'page_width' => $pageWidth, 'page_height' => $pageHeight, 'pages' => $pages,
-                'meta' => ['parser' => 'IdmlLayoutParserService', 'generated_at' => now()->toDateTimeString(), 'source_file' => $relativePath, 'spread_debug' => $debug ? $debugSpreads : null],
+                'meta' => ['parser' => 'IdmlLayoutParserService', 'generated_at' => now()->toDateTimeString(), 'source_file' => $relativePath, 'spread_debug' => $debug ? $debugSpreads : null, 'rejected_text_frames' => $rejectedTextFrames],
             ];
         });
     }
@@ -238,6 +267,54 @@ class IdmlLayoutParserService
         }
         if (! $allowOutOfBounds && ($x < 0 || $y < 0 || $w <= 0 || $h <= 0 || $w < 50 || $h < 50)) return [null, $confidence, $best['page_number'] ?? null];
         return [[ 'x'=>$x, 'y'=>$y, 'width'=>$w, 'height'=>$h, 'rotation'=>$bounds['rotation'] ?? 0 ], $confidence, $best['page_number'] ?? null];
+    }
+
+    private function clampBoundsToPage(array $bounds, int $pageWidth, int $pageHeight): ?array
+    {
+        $x = (float) ($bounds['x'] ?? 0);
+        $y = (float) ($bounds['y'] ?? 0);
+        $width = (float) ($bounds['width'] ?? 0);
+        $height = (float) ($bounds['height'] ?? 0);
+
+        if ($x < 0) {
+            $width += $x;
+            $x = 0;
+        }
+
+        if ($y < 0) {
+            $height += $y;
+            $y = 0;
+        }
+
+        if ($x + $width > $pageWidth) {
+            $width = $pageWidth - $x;
+        }
+
+        if ($y + $height > $pageHeight) {
+            $height = $pageHeight - $y;
+        }
+
+        if ($width < 50 || $height < 50) {
+            return null;
+        }
+
+        return [
+            'x' => $x,
+            'y' => $y,
+            'width' => $width,
+            'height' => $height,
+            'rotation' => (float) ($bounds['rotation'] ?? 0),
+        ];
+    }
+
+    private function isDuplicateFrame(array $a, array $b): bool
+    {
+        $tolerance = 3;
+
+        return abs(((float) $a['x']) - ((float) $b['x'])) <= $tolerance
+            && abs(((float) $a['y']) - ((float) $b['y'])) <= $tolerance
+            && abs(((float) $a['width']) - ((float) $b['width'])) <= $tolerance
+            && abs(((float) $a['height']) - ((float) $b['height'])) <= $tolerance;
     }
 
     private function resolvePageBackgroundUrl(PhotobookContributorDesign $design, int $pageNumber): ?string
