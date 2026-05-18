@@ -97,7 +97,12 @@
                 <p class="text-xs text-slate-600 mt-1">Jika menggunakan Package ZIP, jumlah halaman akan dibaca otomatis setelah submit.</p>
               @endif
               @if((int) ($design->preview_pages_count ?? 0) > 0 && (int) ($design->schema_pages_count ?? 0) > 0 && (int) $design->preview_pages_count !== (int) $design->schema_pages_count)
-                <p class="text-xs text-amber-700 mt-1">Warning: Jumlah halaman PDF ({{ (int) $design->preview_pages_count }}) berbeda dengan layout IDML ({{ (int) $design->schema_pages_count }}). Sistem memakai halaman IDML untuk editor.</p>
+                <p class="text-xs text-amber-700 mt-1">
+                  Jumlah halaman PDF dan halaman layout IDML berbeda.<br>
+                  PDF preview: {{ (int) $design->preview_pages_count }} halaman<br>
+                  Layout IDML: {{ (int) $design->schema_pages_count }} halaman<br>
+                  Sistem memakai jumlah halaman PDF untuk produk.
+                </p>
               @endif
             </div>
             <div><label class="block text-sm font-medium mb-1">Page size</label><input class="w-full rounded-xl border-slate-200" name="page_size" placeholder="Contoh: 30x20 cm" value="{{ old('page_size',$design->page_size) }}"></div><div><label class="block text-sm font-medium mb-1">Jenis cover</label><input class="w-full rounded-xl border-slate-200" name="cover_type" placeholder="Contoh: Hard Cover" value="{{ old('cover_type',$design->cover_type) }}"></div>
