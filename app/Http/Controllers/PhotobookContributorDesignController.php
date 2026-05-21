@@ -9,12 +9,14 @@ use App\Models\PhotobookProduct;
 use App\Services\PhotobookDesignSchemaService;
 use App\Jobs\PhotoBook\BuildPhotobookDesignSchemaJob;
 use App\Jobs\PhotoBook\ParsePhotobookIdmlSchemaJob;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Services\PhotoBook\PhotobookDesignPackageService;
+use ZipArchive;
 
 class PhotobookContributorDesignController extends Controller
 {
@@ -288,20 +290,71 @@ class PhotobookContributorDesignController extends Controller
     private function validateDesignFileExtensions(Request $r): ?RedirectResponse
     {
         if ($r->hasFile('idml_file')) {
-            $idmlExt = strtolower((string) $r->file('idml_file')->getClientOriginalExtension());
-            if ($idmlExt !== 'idml') {
-                return back()->withErrors(['idml_file' => 'File IDML harus berekstensi .idml.'])->withInput();
+            $idmlFile = $r->file('idml_file');
+            $idmlExt = strtolower((string) $idmlFile->getClientOriginalExtension());
+            if (! in_array($idmlExt, ['idml', 'zip'], true)) {
+                return back()->withErrors(['idml_file' => 'File IDML harus berupa .idml asli InDesign, atau .zip yang berisi struktur IDML valid seperti designmap.xml dan folder Spreads.'])->withInput();
+            }
+
+            if (! $this->isValidIdmlPackage($idmlFile)) {
+                return back()->withErrors(['idml_file' => 'File IDML harus berupa .idml asli InDesign, atau .zip yang berisi struktur IDML valid seperti designmap.xml dan folder Spreads.'])->withInput();
             }
         }
 
         if ($r->hasFile('design_package_zip')) {
-            $zipExt = strtolower((string) $r->file('design_package_zip')->getClientOriginalExtension());
+            $packageFile = $r->file('design_package_zip');
+            $zipExt = strtolower((string) $packageFile->getClientOriginalExtension());
             if ($zipExt !== 'zip') {
                 return back()->withErrors(['design_package_zip' => 'Package desain harus berekstensi .zip.'])->withInput();
+            }
+
+            if (! $this->isValidPhotobookPackageZip($packageFile)) {
+                return back()->withErrors(['design_package_zip' => 'Package ZIP harus berisi minimal file .idml atau .pdf desain.'])->withInput();
             }
         }
 
         return null;
+    }
+    private function isValidIdmlPackage(UploadedFile $file): bool
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($file->getRealPath()) !== true) {
+            return false;
+        }
+
+        $hasDesignMap = false;
+        $hasSpreads = false;
+        $hasStoriesOrResources = false;
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', $zip->getNameIndex($i));
+            $normalized = strtolower($name);
+            if ($normalized === 'designmap.xml') $hasDesignMap = true;
+            if (str_starts_with($normalized, 'spreads/') && str_ends_with($normalized, '.xml')) $hasSpreads = true;
+            if (str_starts_with($normalized, 'stories/') || str_starts_with($normalized, 'resources/')) $hasStoriesOrResources = true;
+        }
+
+        $zip->close();
+        return $hasDesignMap && $hasSpreads && $hasStoriesOrResources;
+    }
+
+    private function isValidPhotobookPackageZip(UploadedFile $file): bool
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($file->getRealPath()) !== true) {
+            return false;
+        }
+
+        $hasIdml = false;
+        $hasPdf = false;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = strtolower(str_replace('\\', '/', $zip->getNameIndex($i)));
+            if (str_ends_with($name, '.idml')) $hasIdml = true;
+            if (str_ends_with($name, '.pdf')) $hasPdf = true;
+        }
+
+        $zip->close();
+        return $hasIdml || $hasPdf;
     }
 
     private function mine($id){$user=Auth::guard('photobook_contributor')->user();$isAdmin = DesignerPortalContext::isCentralSuperUser() || ($user?->canManageAllDesigns() ?? false);$q=PhotobookContributorDesign::query();if(!$isAdmin){$q->where('contributor_id',$user->id);}return $q->findOrFail($id);}    
@@ -309,7 +362,7 @@ class PhotobookContributorDesignController extends Controller
     private function upload(Request $r,PhotobookContributorDesign $design):void { /* unchanged */
         $baseDir="photobook/contributors/{$design->contributor_id}/designs/{$design->id}";
         $directories=['thumbnail'=>'thumbnail','idml_file'=>'idml','preview_file'=>'preview','source_file'=>'source'];
-        foreach($directories as $field=>$folder){ if(!$r->hasFile($field)) continue; $oldPath=$this->normalizePublicPath($design->{$field}); $extension=strtolower($r->file($field)->getClientOriginalExtension()); $safeName=$field.'-'.now()->format('YmdHis').'-'.Str::random(12).'.'.$extension; $newPath=$r->file($field)->storeAs($baseDir.'/'.$folder,$safeName,'public'); $design->{$field}=$newPath; if(!empty($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) Storage::disk('public')->delete($oldPath);} $this->storePagePreviews($r, $design, $baseDir); $design->save();
+        foreach($directories as $field=>$folder){ if(!$r->hasFile($field)) continue; $oldPath=$this->normalizePublicPath($design->{$field}); $extension=strtolower($r->file($field)->getClientOriginalExtension()); if($field==='idml_file' && $extension==='zip') $extension='idml'; $safeName=$field.'-'.now()->format('YmdHis').'-'.Str::random(12).'.'.$extension; $newPath=$r->file($field)->storeAs($baseDir.'/'.$folder,$safeName,'public'); $design->{$field}=$newPath; if(!empty($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) Storage::disk('public')->delete($oldPath);} $this->storePagePreviews($r, $design, $baseDir); $design->save();
     }
     private function storePagePreviews(Request $r, PhotobookContributorDesign $design, string $baseDir): void
     {
