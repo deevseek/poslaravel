@@ -143,7 +143,7 @@ class IdmlLayoutParserService
             $name = $node->localName;
             $bounds = $this->extractBoundsFromNode($node);
             if ($bounds === null) continue;
-            [$normalizedBounds, , $pageNumber] = $this->normalizeObjectBoundsToPage($bounds, $spreadPages, $schemaPageWidth, $schemaPageHeight, $allowOutOfBounds);
+            [$normalizedBounds, $mappingConfidence, $pageNumber] = $this->normalizeObjectBoundsToPage($bounds, $spreadPages, $schemaPageWidth, $schemaPageHeight, $allowOutOfBounds);
             if ($normalizedBounds === null || empty($pageNumber) || ! isset($pages[$pageNumber])) continue;
 
             if ($name === 'TextFrame') {
@@ -171,6 +171,9 @@ class IdmlLayoutParserService
                 'width' => (int) round($normalizedBounds['width']), 'height' => (int) round($normalizedBounds['height']),
                 'rotation' => (float) ($normalizedBounds['rotation'] ?? 0), 'border_radius' => 0,
                 'source_object' => $name,
+                'meta' => [
+                    'page_mapping_confidence' => $mappingConfidence,
+                ],
                 'transform' => trim($node->getAttribute('ItemTransform')),
                 'geometric_bounds' => trim($node->getAttribute('GeometricBounds')),
             ];

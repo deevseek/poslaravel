@@ -11,6 +11,7 @@ use App\Services\PhotobookMidtransPaymentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class PhotobookV1Controller extends Controller
 {
@@ -48,7 +49,10 @@ class PhotobookV1Controller extends Controller
             ->orderBy('photobook_product_designs.sort_order')
             ->get();
 
-        $data = $designs->map(fn ($design) => $this->mapDesign($design))->values();
+        $data = $designs
+            ->map(fn ($design) => $this->mapDesign($design))
+            ->filter(fn (array $design) => $design['preview_status'] === 'ready' || $design['has_background'] === true)
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -94,18 +98,21 @@ class PhotobookV1Controller extends Controller
             return null;
         }
 
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return str_replace('/storage/storage/', '/storage/', $path);
+        $path = str_replace('/storage/storage/', '/storage/', $path);
+        if (Str::startsWith($path, ['http://', 'https://'])) {
+            $parsedPath = parse_url($path, PHP_URL_PATH) ?: '';
+            $path = $parsedPath !== '' ? $parsedPath : $path;
         }
 
-        $path = ltrim($path, '/');
+        $path = ltrim((string) $path, '/');
         $path = str_replace('storage/storage/', 'storage/', $path);
-
-        if (str_starts_with($path, 'storage/')) {
-            return asset($path);
+        if (! str_starts_with($path, 'storage/')) {
+            $path = 'storage/'.$path;
         }
 
-        return asset('storage/' . $path);
+        $baseUrl = rtrim((string) config('photobook.public_base_url', 'https://profesionalservis.my.id'), '/');
+
+        return $baseUrl.'/'.ltrim($path, '/');
     }
 
     private function mapDesign(PhotobookContributorDesign $d): array
@@ -117,6 +124,8 @@ class PhotobookV1Controller extends Controller
             : (json_decode($d->design_schema ?? '[]', true) ?: []);
         $schemaPagesCount = (int) ($d->schema_pages_count ?? count($schema['pages'] ?? []));
         $previewPagesCount = (int) ($d->preview_pages_count ?? count($previews));
+
+        $normalizedSchema = $this->normalizeDesignSchema($d, $schema, $previews);
 
         return [
             'id' => $d->id,
@@ -135,19 +144,98 @@ class PhotobookV1Controller extends Controller
             'page_size' => $d->page_size,
             'design_schema_available' => ! empty($d->design_schema),
             'design_schema_source' => $d->design_schema_source,
-            'design_schema' => $d->design_schema,
+            'design_schema' => $normalizedSchema,
             'schema_status' => $d->schema_status,
             'schema_error' => $d->schema_error,
             'preview_status' => $d->preview_status,
             'preview_error' => $d->preview_error,
             'package_status' => $d->package_status,
             'page_previews' => $previews,
-            'warning' => $hasBackground ? null : 'Preview desain belum tersedia. Yang tampil hanya frame dari IDML.',
+            'warning' => $this->resolveDesignWarning($d, $hasBackground),
             'has_background' => $hasBackground,
             'background_ready' => $hasBackground,
             'contributor_name' => $d->contributor?->name,
             'description' => $d->description,
         ];
+    }
+
+    private function normalizeDesignSchema(PhotobookContributorDesign $design, array $schema, array $previews): ?array
+    {
+        if (empty($schema)) {
+            return null;
+        }
+
+        $schemaPages = collect($schema['pages'] ?? [])->keyBy(fn (array $page) => (int) ($page['page_number'] ?? 0));
+        $targetPageCount = (int) ($design->preview_pages_count ?? count($previews) ?? count($schemaPages));
+        if ($targetPageCount < 1) {
+            $targetPageCount = max((int) ($design->schema_pages_count ?? 0), count($schemaPages));
+        }
+
+        $pages = [];
+        for ($pageNumber = 1; $pageNumber <= $targetPageCount; $pageNumber++) {
+            $page = $schemaPages->get($pageNumber, []);
+            $backgroundUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['background_url'] ?? null);
+            $previewUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['preview_url'] ?? null) ?? $backgroundUrl;
+
+            $pages[] = [
+                'page_number' => $pageNumber,
+                'background_url' => $backgroundUrl,
+                'preview_url' => $previewUrl,
+                'background_missing' => empty($backgroundUrl),
+                'frames' => collect($page['frames'] ?? [])->map(fn (array $frame) => $this->normalizeFrame($frame, $pageNumber))->values()->all(),
+                'texts' => collect($page['texts'] ?? [])->map(fn (array $text) => $this->normalizeText($text, $pageNumber))->values()->all(),
+            ];
+        }
+
+        $schema['pages'] = $pages;
+
+        return $schema;
+    }
+
+    private function normalizeFrame(array $frame, int $pageNumber): array
+    {
+        $frame['page_number'] = (int) ($frame['page_number'] ?? $pageNumber);
+        $frame['type'] = 'photo';
+        $frame['rotation'] = (float) ($frame['rotation'] ?? 0);
+        $frame['border_radius'] = (float) ($frame['border_radius'] ?? 0);
+        $frame['placeholder'] = $frame['placeholder'] ?? 'Foto';
+        $frame['source_object'] = $frame['source_object'] ?? 'Rectangle';
+        $frame['polygon_points'] = $frame['polygon_points'] ?? null;
+        $frame['meta'] = array_merge(['page_mapping_confidence' => 'high'], (array) ($frame['meta'] ?? []));
+
+        return $frame;
+    }
+
+    private function normalizeText(array $text, int $pageNumber): array
+    {
+        $text['type'] = 'text';
+        $text['page_number'] = (int) ($text['page_number'] ?? $pageNumber);
+        $text['rotation'] = (float) ($text['rotation'] ?? 0);
+        $text['editable'] = (bool) ($text['editable'] ?? true);
+        $text['placeholder'] = $text['placeholder'] ?? 'Editable text';
+        $text['source_object'] = $text['source_object'] ?? 'TextFrame';
+        $text['style'] = array_merge([
+            'font_family' => null,
+            'font_size' => null,
+            'font_weight' => null,
+            'font_style' => 'normal',
+            'text_align' => null,
+            'color' => '#000000',
+            'line_height' => 1.2,
+        ], (array) ($text['style'] ?? []));
+
+        return $text;
+    }
+
+    private function resolveDesignWarning(PhotobookContributorDesign $design, bool $hasBackground): ?string
+    {
+        if ((int) ($design->preview_pages_count ?? 0) > 0
+            && (int) ($design->schema_pages_count ?? 0) > 0
+            && (int) $design->preview_pages_count !== (int) $design->schema_pages_count) {
+            return 'Jumlah halaman PDF dan layout IDML berbeda. Sistem memakai jumlah halaman PDF untuk produk.';
+        }
+
+        return $hasBackground ? null : 'Preview desain belum tersedia. Yang tampil hanya frame dari IDML.';
     }
 
     private function designHasBackground(PhotobookContributorDesign $design): bool
