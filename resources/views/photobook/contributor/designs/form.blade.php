@@ -36,8 +36,8 @@
 @if($design->package_status==='invalid' && $design->package_error)<p class="text-red-600"><strong>Package Error:</strong> {{ $design->package_error }}</p>@endif
 </div>
 
-@if($design->id)
 @php($schemaProgress = (int) ($design->schema_build_progress ?? 0))
+@if($design->id)
 <div id="schemaProgressCard" class="rounded-xl border border-slate-200 bg-white p-4 text-sm space-y-3"
      data-design-id="{{ $design->id }}"
      data-build-status-url="{{ route('desainer.designs.build-status', $design->id) }}"
