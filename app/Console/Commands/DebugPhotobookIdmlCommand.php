@@ -25,8 +25,9 @@ class DebugPhotobookIdmlCommand extends Command
             $pages = $schema['pages'] ?? [];
             $meta = $schema['meta'] ?? [];
 
-            $this->line('IDML: valid ZIP');
-            $this->line('Spreads detected: '.((int) ($meta['spreads_detected'] ?? 0)));
+            $this->line('IDML valid ZIP: yes');
+            $this->line('Spreads XML: '.((int) ($meta['spreads_detected'] ?? 0)));
+            $this->line('Inner spreads with PageCount: '.((int) ($meta['inner_spreads_with_pagecount'] ?? 0)));
             $this->line('Pages detected: '.((int) ($meta['pages_detected'] ?? 0)));
             $this->line('Graphic containers scanned:');
             $scanned = $meta['graphic_containers_scanned'] ?? [];
@@ -34,18 +35,20 @@ class DebugPhotobookIdmlCommand extends Command
             $this->line('- Polygon: '.((int) ($scanned['Polygon'] ?? 0)));
             $this->line('- Oval: '.((int) ($scanned['Oval'] ?? 0)));
             $this->line('');
-            $this->line('Photo frames detected: '.((int) ($meta['photo_frames_detected'] ?? 0)));
-            $this->line('Text frames detected: '.((int) ($meta['text_frames_detected'] ?? 0)));
+            $this->line('Objects with Image child: '.((int) ($scanned['objects_with_image'] ?? 0)));
+            $this->line('Photo frames accepted: '.((int) ($scanned['accepted'] ?? 0)));
+            $this->line('Text frames: '.((int) ($meta['text_frames_detected'] ?? 0)));
             $this->line('');
-            $this->line('Frames:');
+            $this->line('Frame list:');
 
             foreach ($pages as $page) {
                 foreach (($page['frames'] ?? []) as $frame) {
                     $line = sprintf(
-                        'Page %d %s %s x=%d y=%d w=%d h=%d',
+                        'Page %d %s %s accepted yes has_image_child %s x=%d y=%d w=%d h=%d',
                         (int) ($page['page_number'] ?? 0),
                         (string) ($frame['source_object'] ?? '-'),
                         (string) ($frame['source_object_id'] ?? '-'),
+                        ! empty($frame['meta']['has_image_child']) ? 'yes' : 'no',
                         (int) ($frame['x'] ?? 0),
                         (int) ($frame['y'] ?? 0),
                         (int) ($frame['width'] ?? 0),
