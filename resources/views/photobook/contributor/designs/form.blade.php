@@ -120,8 +120,8 @@
           @endif
           <div class="grid md:grid-cols-3 gap-3">
             @include('designer.components.upload-dropzone',['name'=>'thumbnail','title'=>'Thumbnail Desain','description'=>'Gambar ini akan tampil di aplikasi customer saat memilih desain.','formats'=>'JPG, JPEG, PNG, WEBP','maxMb'=>4,'accept'=>'.jpg,.jpeg,.png,.webp','previewTarget'=>'thumbPreview'])
-            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File IDML (.idml) - opsional jika upload Package ZIP.','description'=>'Upload file .idml sebagai template utama PhotoBook. File ini akan digunakan sistem untuk membaca halaman dan frame foto.','formats'=>'IDML','maxMb'=>50,'accept'=>'.idml'])
-            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package ZIP (.zip) - opsional jika upload IDML manual.','description'=>'Upload ZIP package berisi IDML/PDF/INDD/Links/Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
+            @include('designer.components.upload-dropzone',['name'=>'idml_file','title'=>'File IDML (.idml)','description'=>'File .idml sebenarnya adalah ZIP internal InDesign dan akan dibaca otomatis oleh sistem. Tidak perlu rename ke .zip.','formats'=>'IDML/ZIP(IDML)','maxMb'=>50,'accept'=>'.idml,.zip'])
+            @include('designer.components.upload-dropzone',['name'=>'design_package_zip','title'=>'Package ZIP Desain (.zip)','description'=>'Gunakan ini jika Anda upload satu paket berisi IDML, PDF, INDD, Links, dan Document fonts.','formats'=>'ZIP','maxMb'=>200,'accept'=>'.zip'])
           </div>
         @endcomponent
 
