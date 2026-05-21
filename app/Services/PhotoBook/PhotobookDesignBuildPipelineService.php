@@ -3,6 +3,7 @@
 namespace App\Services\PhotoBook;
 
 use App\Models\PhotobookContributorDesign;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class PhotobookDesignBuildPipelineService
@@ -42,7 +43,9 @@ class PhotobookDesignBuildPipelineService
 
         $photoFrameCount = collect($schemaPages)->sum(fn (array $page) => count($page['frames'] ?? []));
         if ($photoFrameCount < 1) {
-            throw new RuntimeException('Parser IDML tidak menemukan frame foto.');
+            Log::warning('Parser IDML tidak menemukan frame foto; lanjut sebagai background-only template.', [
+                'design_id' => $design->id ?? null,
+            ]);
         }
 
         $schemaPagesByNumber = collect($schemaPages)
@@ -70,8 +73,15 @@ class PhotobookDesignBuildPipelineService
         $schema['pages'] = $mergedPages;
         $schema['version'] = '1.0';
         $schema['source'] = 'idml_package';
+        $schema['meta'] = array_merge($schema['meta'] ?? [], [
+            'photo_frames_detected' => $photoFrameCount,
+            'text_frames_detected' => collect($schema['pages'] ?? [])->sum(fn (array $page) => count($page['texts'] ?? [])),
+        ]);
+        if ($photoFrameCount < 1) {
+            $schema['meta']['warning'] = 'Tidak ada frame foto terdeteksi; template diproses sebagai background-only.';
+        }
         $previewPagesCount = count($pagePreviews);
-        $schemaPagesCount = count($schemaPages);
+        $schemaPagesCount = count($schema['pages'] ?? []);
 
         $totalPages = (int) $design->total_pages;
         $pagesCountSource = (string) ($design->pages_count_source ?: 'manual');
