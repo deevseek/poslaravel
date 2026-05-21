@@ -15,271 +15,121 @@ use ZipArchive;
 
 class IdmlLayoutParserService
 {
-    private const POINT_TO_PX = 1.333333;
-
     public function parseToSchema(PhotobookContributorDesign $design, bool $debug = false, bool $allowOutOfBounds = false): array
     {
         return $this->withExtractedIdml($design, function (string $tmpDir, string $relativePath) use ($design, $debug, $allowOutOfBounds) {
             $references = $this->readDesignMapReferences($tmpDir);
             $spreadFiles = $this->resolveFiles($tmpDir, $references['spreads'] ?? [], 'Spreads/*.xml');
             $storyFiles = $this->resolveFiles($tmpDir, $references['stories'] ?? [], 'Stories/*.xml');
-
             $storyMap = $this->buildStoryMap($storyFiles);
-            [$pageWidth, $pageHeight] = $this->resolvePageDimensions($design, $tmpDir);
+            [$schemaW, $schemaH] = $this->resolvePageDimensions($design, $tmpDir);
 
             $pagesByNumber = [];
-            $frameCounter = 1;
-            $textCounter = 1;
-            $debugSpreads = [];
-            $duplicateSkipped = 0;
+            $spreadDebug = [];
+            $stats = ['Rectangle' => 0, 'Polygon' => 0, 'Oval' => 0, 'rejected' => []];
 
-            foreach (array_values($spreadFiles) as $spreadFile) {
-                $analysis = $this->analyzeSpread($spreadFile, $pageWidth, $pageHeight, $storyMap, $allowOutOfBounds);
-                $debugSpreads[] = $analysis['debug'];
-
+            foreach ($spreadFiles as $spreadFile) {
+                $analysis = $this->analyzeSpread($spreadFile, $schemaW, $schemaH, $storyMap, $allowOutOfBounds, $stats);
+                $spreadDebug[] = $analysis['debug'];
                 foreach ($analysis['pages'] as $page) {
-                    $pageNumber = (int) ($page['page_number'] ?? 0);
-                    if ($pageNumber < 1) {
-                        continue;
-                    }
-                    if (! isset($pagesByNumber[$pageNumber])) {
-                        $pagesByNumber[$pageNumber] = ['page_number' => $pageNumber, 'frames' => [], 'texts' => []];
-                    }
-
-                    foreach ($page['frames'] as $frame) {
-                        $frame['id'] = 'idml_frame_'.$frameCounter;
-                        $frame['placeholder'] = 'Foto '.$frameCounter;
-                        $alreadyExists = collect($pagesByNumber[$pageNumber]['frames'])->contains(fn (array $existing) => $this->isDuplicateFrame($existing, $frame));
-                        if ($alreadyExists) {
-                            $duplicateSkipped++;
-                            Log::debug('Photobook IDML duplicate frame skipped.', ['design_id' => $design->id, 'page_number' => $pageNumber, 'frame' => $frame]);
-                            continue;
-                        }
-                        $pagesByNumber[$pageNumber]['frames'][] = $frame;
-                        $frameCounter++;
-                    }
-
-                    foreach ($page['texts'] as $text) {
-                        $text['id'] = 'idml_text_'.$textCounter++;
-                        $pagesByNumber[$pageNumber]['texts'][] = $text;
-                    }
+                    $num = (int) $page['page_number'];
+                    if ($num < 1) continue;
+                    if (!isset($pagesByNumber[$num])) $pagesByNumber[$num] = ['page_number' => $num, 'frames' => [], 'texts' => []];
+                    $pagesByNumber[$num]['frames'] = array_merge($pagesByNumber[$num]['frames'], $page['frames']);
+                    $pagesByNumber[$num]['texts'] = array_merge($pagesByNumber[$num]['texts'], $page['texts']);
                 }
             }
 
             ksort($pagesByNumber);
+            $frameCounter = 1; $textCounter = 1;
             $pages = [];
             foreach ($pagesByNumber as $pageNumber => $page) {
+                foreach ($page['frames'] as &$frame) {
+                    $frame['id'] = 'idml_frame_'.$frameCounter;
+                    $frame['placeholder'] = 'Foto '.$frameCounter;
+                    $frameCounter++;
+                }
+                unset($frame);
+                foreach ($page['texts'] as &$text) {
+                    $text['id'] = 'idml_text_'.$textCounter++;
+                }
+                unset($text);
+
                 $bg = $this->resolvePageBackgroundUrl($design, (int) $pageNumber);
-                $pages[] = [
-                    'page_number' => (int) $pageNumber,
-                    'background_url' => $bg,
-                    'preview_url' => $bg,
-                    'background_missing' => empty($bg),
-                    'frames' => $page['frames'],
-                    'texts' => $page['texts'],
-                ];
+                $pages[] = ['page_number' => (int)$pageNumber, 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts']];
             }
 
             return [
-                'version' => '1.0',
-                'source' => 'idml_package',
-                'parser' => 'IdmlZipParserService',
-                'page_width' => $pageWidth,
-                'page_height' => $pageHeight,
-                'schema_pages_count' => count($pages),
-                'pages' => $pages,
+                'version' => '1.0', 'source' => 'idml_package', 'parser' => 'IdmlZipParserService',
+                'page_width' => $schemaW, 'page_height' => $schemaH, 'schema_pages_count' => count($pages), 'pages' => $pages,
                 'meta' => [
-                    'idml_file' => $relativePath,
-                    'pdf_file' => $design->package_pdf_file,
-                    'generated_at' => now()->toDateTimeString(),
-                    'designmap_found' => $references['found'] ?? false,
-                    'spreads_count' => count($spreadFiles),
-                    'stories_count' => count($storyFiles),
-                    'photo_frames_detected' => max(0, $frameCounter - 1),
-                    'text_frames_detected' => max(0, $textCounter - 1),
-                    'duplicate_frames_skipped' => $duplicateSkipped,
-                    'spread_debug' => $debug ? $debugSpreads : null,
+                    'idml_file' => $relativePath, 'generated_at' => now()->toDateTimeString(), 'designmap_found' => $references['found'] ?? false,
+                    'spreads_detected' => count($spreadFiles), 'stories_count' => count($storyFiles), 'pages_detected' => count($pages),
+                    'graphic_containers_scanned' => $stats,
+                    'photo_frames_detected' => max(0, $frameCounter - 1), 'text_frames_detected' => max(0, $textCounter - 1),
+                    'spread_debug' => $debug ? $spreadDebug : null,
                 ],
             ];
         });
     }
 
-    public function debugIdml(PhotobookContributorDesign $design): array
+    public function debugIdml(PhotobookContributorDesign $design): array { $schema = $this->parseToSchema($design, true, true); return ['idml_zip_valid'=>true, 'schema'=>$schema] + ($schema['meta'] ?? []); }
+
+    private function analyzeSpread(string $spreadFile, int $schemaW, int $schemaH, array $storyMap, bool $allowOutOfBounds, array &$stats): array
     {
-        $schema = $this->parseToSchema($design, true, true);
-        $pages = $schema['pages'] ?? [];
-        $photoFrames = collect($pages)->sum(fn (array $p) => count($p['frames'] ?? []));
-        $textFrames = collect($pages)->sum(fn (array $p) => count($p['texts'] ?? []));
+        $dom = new DOMDocument(); $dom->load($spreadFile); $xp = new DOMXPath($dom);
+        $spreadNode = $this->extractInnerSpreadNode($xp);
+        if (!$spreadNode) return ['pages'=>[], 'debug'=>['spread'=>basename($spreadFile), 'error'=>'inner_spread_not_found']];
 
-        return [
-            'idml_zip_valid' => true,
-            'designmap_found' => (bool) data_get($schema, 'meta.designmap_found', false),
-            'spreads_count' => (int) data_get($schema, 'meta.spreads_count', 0),
-            'stories_count' => (int) data_get($schema, 'meta.stories_count', 0),
-            'pages_detected' => count($pages),
-            'photo_frames_detected' => $photoFrames,
-            'text_frames_detected' => $textFrames,
-            'duplicate_frames_skipped' => (int) data_get($schema, 'meta.duplicate_frames_skipped', 0),
-            'schema' => $schema,
-        ];
-    }
-
-    private function analyzeSpread(string $spreadFile, int $schemaPageWidth, int $schemaPageHeight, array $storyMap, bool $allowOutOfBounds): array
-    {
-        $dom = new DOMDocument();
-        $dom->load($spreadFile);
-        $xpath = new DOMXPath($dom);
-        $pageNodes = $xpath->query('//*[local-name()="Page"]');
-        $spreadPages = $this->extractSpreadPages($pageNodes, $spreadFile);
-
+        $spreadPages = $this->extractSpreadPages($xp, $spreadNode);
         $pages = [];
-        foreach ($spreadPages as $page) {
-            $pages[(int) $page['page_number']] = ['page_number' => (int) $page['page_number'], 'frames' => [], 'texts' => []];
-        }
+        foreach ($spreadPages as $p) $pages[$p['page_number']] = ['page_number'=>$p['page_number'], 'frames'=>[], 'texts'=>[]];
 
-        $objectNodes = $xpath->query('//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="GraphicLine" or local-name()="TextFrame"]');
-        foreach ($objectNodes ?: [] as $node) {
-            if (! $node instanceof DOMElement) continue;
-            $name = $node->localName;
-            $bounds = $this->extractBoundsFromNode($node);
-            if ($bounds === null) continue;
-            [$normalizedBounds, $mappingConfidence, $pageNumber] = $this->normalizeObjectBoundsToPage($bounds, $spreadPages, $schemaPageWidth, $schemaPageHeight, $allowOutOfBounds);
-            if ($normalizedBounds === null || empty($pageNumber) || ! isset($pages[$pageNumber])) continue;
+        $nodes = $xp->query('.//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="TextFrame"]', $spreadNode);
+        foreach ($nodes ?: [] as $node) {
+            if (!$node instanceof DOMElement) continue;
+            if (in_array($node->localName, ['Rectangle','Polygon','Oval'], true)) $stats[$node->localName]++;
 
-            if ($name === 'TextFrame') {
-                $storyId = (string) $node->getAttribute('ParentStory');
-                $story = $storyMap[$storyId] ?? ['text' => '', 'style' => []];
-                $pages[$pageNumber]['texts'][] = [
-                    'type' => 'text', 'page_number' => $pageNumber,
-                    'x' => (int) round($normalizedBounds['x']), 'y' => (int) round($normalizedBounds['y']),
-                    'width' => (int) round($normalizedBounds['width']), 'height' => (int) round($normalizedBounds['height']),
-                    'rotation' => (float) ($normalizedBounds['rotation'] ?? 0),
-                    'text' => $story['text'] ?? '',
-                    'editable' => true,
-                    'placeholder' => 'Editable text',
-                    'style' => $story['style'] ?? [],
-                    'source_story' => $storyId,
-                    'source_object' => 'TextFrame',
-                ];
+            $geometry = $this->extractObjectGeometry($xp, $node);
+            if (!$geometry) { $stats['rejected'][]=['self'=>$node->getAttribute('Self'),'reason'=>'missing_geometry']; continue; }
+            [$normalized, $conf, $pageNumber, $page] = $this->mapBoundsToPage($geometry['bounds'], $spreadPages, $schemaW, $schemaH, $allowOutOfBounds);
+            if (!$normalized || !$pageNumber || !isset($pages[$pageNumber])) continue;
+
+            if ($node->localName === 'TextFrame') {
+                $storyId = (string)$node->getAttribute('ParentStory'); $story = $storyMap[$storyId] ?? ['text'=>'','style'=>[]];
+                $pages[$pageNumber]['texts'][] = ['type'=>'text','source_object'=>'TextFrame','source_object_id'=>$node->getAttribute('Self'),'source_story'=>$storyId,'text'=>$story['text'] ?? '', 'editable'=>true,'x'=>(int)round($normalized['x']),'y'=>(int)round($normalized['y']),'width'=>(int)round($normalized['width']),'height'=>(int)round($normalized['height'])];
                 continue;
             }
 
-            if (! $this->isPhotoFrameNode($node, $bounds)) continue;
-            $frame = [
-                'type' => 'photo', 'page_number' => $pageNumber,
-                'x' => (int) round($normalizedBounds['x']), 'y' => (int) round($normalizedBounds['y']),
-                'width' => (int) round($normalizedBounds['width']), 'height' => (int) round($normalizedBounds['height']),
-                'rotation' => (float) ($normalizedBounds['rotation'] ?? 0), 'border_radius' => 0,
-                'source_object' => $name,
-                'meta' => [
-                    'page_mapping_confidence' => $mappingConfidence,
-                ],
-                'transform' => trim($node->getAttribute('ItemTransform')),
-                'geometric_bounds' => trim($node->getAttribute('GeometricBounds')),
-            ];
-            $polygon = $this->extractPolygonPoints($node, $bounds);
-            if (! empty($polygon)) $frame['polygon_points'] = $polygon;
-
+            if (!$this->isPhotoFrameNode($xp, $node)) continue;
+            $frame = ['type'=>'photo','source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'x'=>(int)round($normalized['x']),'y'=>(int)round($normalized['y']),'width'=>(int)round($normalized['width']),'height'=>(int)round($normalized['height']),'rotation'=>0,'polygon_points'=>null,'meta'=>['has_image_child'=>$this->hasChildTag($xp, $node, 'Image'),'applied_object_style'=>$node->getAttribute('AppliedObjectStyle'),'page_mapping_confidence'=>$conf]];
+            if ($node->localName === 'Polygon') {
+                $frame['polygon_points'] = $this->normalizePointsToPage($geometry['points'], $geometry['transform'], $page, $schemaW, $schemaH);
+            }
             $pages[$pageNumber]['frames'][] = $frame;
         }
-
-        return ['pages' => array_values($pages), 'debug' => ['spread' => basename($spreadFile), 'pages_detected' => count($spreadPages)]];
+        return ['pages'=>array_values($pages), 'debug'=>['spread'=>basename($spreadFile), 'pages_detected'=>count($spreadPages)]];
     }
 
-    private function buildStoryMap(array $storyFiles): array
-    {
-        $map = [];
-        foreach ($storyFiles as $storyFile) {
-            $dom = new DOMDocument();
-            $dom->load($storyFile);
-            $xp = new DOMXPath($dom);
-            $storyNode = $xp->query('//*[local-name()="Story"]')->item(0);
-            if (! $storyNode instanceof DOMElement) continue;
-            $id = (string) $storyNode->getAttribute('Self');
-            if ($id === '') continue;
-            $contents = [];
-            foreach ($xp->query('.//*[local-name()="Content"]', $storyNode) ?: [] as $contentNode) {
-                $contents[] = trim((string) $contentNode->textContent);
-            }
-            $text = trim(implode(' ', array_filter($contents)));
-            $map[$id] = ['text' => $text, 'style' => ['font_family' => null, 'font_size' => null, 'font_weight' => null, 'text_align' => null, 'color' => '#000000']];
-        }
-        return $map;
-    }
+    private function extractInnerSpreadNode(DOMXPath $xp): ?DOMElement { foreach ($xp->query('//*[local-name()="Spread"]') ?: [] as $n) if ($n instanceof DOMElement && $n->hasAttribute('PageCount')) return $n; return null; }
+    private function extractSpreadPages(DOMXPath $xp, DOMElement $spreadNode): array { $out=[]; foreach($xp->query('./*[local-name()="Page"]',$spreadNode) ?: [] as $p){ if(!$p instanceof DOMElement) continue; $geo=$this->parseBoundsFromGeometricAndTransform($p->getAttribute('GeometricBounds'), $this->parseTransform($p->getAttribute('ItemTransform'))); if(!$geo) continue; $out[]=['page_number'=>(int)$p->getAttribute('Name'),'x1'=>$geo['minX'],'y1'=>$geo['minY'],'x2'=>$geo['maxX'],'y2'=>$geo['maxY']]; } return $out; }
+    private function extractObjectGeometry(DOMXPath $xp, DOMElement $node): ?array { $transform=$this->parseTransform($node->getAttribute('ItemTransform')); $points=[]; foreach($xp->query('.//*[local-name()="PathPointType"]',$node) ?: [] as $pp){ if(!$pp instanceof DOMElement) continue; $anchor=trim($pp->getAttribute('Anchor')); $v=preg_split('/\s+/', $anchor); if(count($v)<2) continue; $points[]=['x'=>(float)$v[0],'y'=>(float)$v[1]]; } if(empty($points)){ $geo=$this->parseBoundsFromGeometricAndTransform($node->getAttribute('GeometricBounds'), $transform); if(!$geo) return null; return ['bounds'=>$geo,'points'=>[],'transform'=>$transform]; } $tp=array_map(fn($p)=>$this->applyTransform($p['x'],$p['y'],$transform), $points); return ['bounds'=>$this->boundsFromPoints($tp),'points'=>$points,'transform'=>$transform]; }
+    private function parseTransform(string $raw): array { $p=preg_split('/\s+/', trim($raw)); return ['a'=>(float)($p[0]??1),'b'=>(float)($p[1]??0),'c'=>(float)($p[2]??0),'d'=>(float)($p[3]??1),'tx'=>(float)($p[4]??0),'ty'=>(float)($p[5]??0)]; }
+    private function applyTransform(float $x,float $y,array $t): array { return ['x'=>$t['a']*$x+$t['c']*$y+$t['tx'],'y'=>$t['b']*$x+$t['d']*$y+$t['ty']]; }
+    private function boundsFromPoints(array $pts): array { $xs=array_column($pts,'x'); $ys=array_column($pts,'y'); return ['minX'=>min($xs),'minY'=>min($ys),'maxX'=>max($xs),'maxY'=>max($ys)]; }
+    private function parseBoundsFromGeometricAndTransform(string $gbRaw, array $t): ?array { $gb=preg_split('/\s+/', trim($gbRaw)); if(count($gb)!==4) return null; $y1=(float)$gb[0];$x1=(float)$gb[1];$y2=(float)$gb[2];$x2=(float)$gb[3]; $corners=[[$x1,$y1],[$x2,$y1],[$x2,$y2],[$x1,$y2]]; $pts=array_map(fn($c)=>$this->applyTransform($c[0],$c[1],$t),$corners); return $this->boundsFromPoints($pts); }
+    private function mapBoundsToPage(array $obj, array $pages, int $schemaW, int $schemaH, bool $allow): array { $best=null; $bestArea=0.0; foreach($pages as $p){ $ix=max(0,min($obj['maxX'],$p['x2'])-max($obj['minX'],$p['x1'])); $iy=max(0,min($obj['maxY'],$p['y2'])-max($obj['minY'],$p['y1'])); $a=$ix*$iy; if($a>$bestArea){$bestArea=$a;$best=$p;}} if(!$best || $bestArea<=0) return [null,'low',null,null]; $scaleX=$schemaW/max(1,($best['x2']-$best['x1']));$scaleY=$schemaH/max(1,($best['y2']-$best['y1'])); $x=($obj['minX']-$best['x1'])*$scaleX; $y=($obj['minY']-$best['y1'])*$scaleY; $w=($obj['maxX']-$obj['minX'])*$scaleX; $h=($obj['maxY']-$obj['minY'])*$scaleY; if(!$allow){$x=max(0,$x);$y=max(0,$y);} if($w<=1||$h<=1)return [null,'low',$best['page_number'],$best]; return [['x'=>$x,'y'=>$y,'width'=>$w,'height'=>$h],'high',$best['page_number'],$best]; }
+    private function normalizePointsToPage(array $points, array $t, array $page, int $schemaW, int $schemaH): array { $scaleX=$schemaW/max(1,($page['x2']-$page['x1'])); $scaleY=$schemaH/max(1,($page['y2']-$page['y1'])); $out=[]; foreach($points as $pt){ $abs=$this->applyTransform($pt['x'],$pt['y'],$t); $out[]=['x'=>(int)round(($abs['x']-$page['x1'])*$scaleX),'y'=>(int)round(($abs['y']-$page['y1'])*$scaleY)]; } return $out; }
+    private function isPhotoFrameNode(DOMXPath $xp, DOMElement $n): bool { $ct=strtolower(trim($n->getAttribute('ContentType'))); return in_array($n->localName,['Rectangle','Polygon','Oval'],true) && $ct==='graphictype' && $this->hasChildTag($xp,$n,'Image'); }
+    private function hasChildTag(DOMXPath $xp, DOMElement $node, string $tag): bool { return ($xp->query('.//*[local-name()="'.$tag.'"]', $node)?->length ?? 0) > 0; }
 
-    private function readDesignMapReferences(string $tmpDir): array
-    {
-        $designMap = $tmpDir.'/designmap.xml';
-        if (! is_file($designMap)) return ['found' => false, 'spreads' => [], 'stories' => [], 'resources' => []];
-        $xml = simplexml_load_file($designMap);
-        if (! $xml instanceof SimpleXMLElement) return ['found' => false, 'spreads' => [], 'stories' => [], 'resources' => []];
-        $all = $xml->xpath('//@src') ?: [];
-        $refs = ['spreads' => [], 'stories' => [], 'resources' => []];
-        foreach ($all as $src) {
-            $path = trim((string) $src);
-            if (Str::startsWith($path, 'Spreads/')) $refs['spreads'][] = $path;
-            if (Str::startsWith($path, 'Stories/')) $refs['stories'][] = $path;
-            if (Str::startsWith($path, 'Resources/')) $refs['resources'][] = $path;
-        }
-        return ['found' => true] + $refs;
-    }
-
-    private function resolveFiles(string $tmpDir, array $relativeFiles, string $fallbackGlob): array
-    {
-        $paths = [];
-        foreach ($relativeFiles as $relative) {
-            $full = $tmpDir.'/'.ltrim($relative, '/');
-            if (is_file($full)) $paths[] = $full;
-        }
-        if (empty($paths)) $paths = glob($tmpDir.'/'.$fallbackGlob) ?: [];
-        natsort($paths);
-        return array_values($paths);
-    }
-
-    private function extractPolygonPoints(DOMElement $node, array $bounds): array
-    {
-        if ($node->localName !== 'Polygon') return [];
-        $xp = new DOMXPath($node->ownerDocument);
-        $result = [];
-        foreach ($xp->query('.//*[local-name()="PathPointType"]', $node) ?: [] as $point) {
-            if (! $point instanceof DOMElement) continue;
-            $anchor = trim($point->getAttribute('Anchor'));
-            if ($anchor === '') continue;
-            $parts = preg_split('/\s+/', $anchor);
-            if (count($parts) < 2) continue;
-            $result[] = ['x' => (float) $parts[0], 'y' => (float) $parts[1]];
-        }
-        return $result;
-    }
-
-    private function extractBoundsFromNode(DOMElement $node): ?array { /* same as previous */
-        $rotation = 0.0; $tx = 0.0; $ty = 0.0; $transform = trim($node->getAttribute('ItemTransform')); if ($transform !== '') { $parts = preg_split('/\s+/', $transform); $a = (float) ($parts[0] ?? 1); $b = (float) ($parts[1] ?? 0); $tx = (float) ($parts[4] ?? 0); $ty = (float) ($parts[5] ?? 0); $rotation = round(rad2deg(atan2($b, $a)), 2);} $geo = trim($node->getAttribute('GeometricBounds')); if ($geo !== '') { $parts = preg_split('/\s+/', $geo); if (count($parts) === 4) { [$top, $left, $bottom, $right] = array_map('floatval', $parts); return ['x'=>$this->convertPointToPx($left + $tx),'y'=>$this->convertPointToPx($top + $ty),'width'=>$this->convertPointToPx(abs($right - $left)),'height'=>$this->convertPointToPx(abs($bottom - $top)),'rotation'=>$rotation];}} return null;
-    }
-    private function isPhotoFrameNode(DOMElement $node, ?array $bounds): bool { $name = Str::lower($node->getAttribute('Name').' '.$node->getAttribute('Label').' '.$node->getAttribute('Self')); $type = $node->localName; if (in_array($type, ['Rectangle','Polygon','Oval','GraphicLine'], true) && $this->hasGraphicChild($node)) return true; if (Str::contains($name, ['photo','foto','image','frame','picture'])) return true; return in_array(Str::lower($node->getAttribute('ContentType')), ['graphictype','graphic'], true); }
-    private function hasGraphicChild(DOMElement $node): bool { foreach (['Image','PDF','EPS','Graphic','FrameFittingOption'] as $t) if ($this->hasChildTag($node, $t)) return true; return false; }
-    private function hasChildTag(DOMElement $node, string $tag): bool { $xp = new DOMXPath($node->ownerDocument); return ($xp->query('.//*[local-name()="'.$tag.'"]', $node)?->length ?? 0) > 0; }
-    private function convertPointToPx(float $value): float { return $value * self::POINT_TO_PX; }
-    private function extractSpreadPages($pageNodes, string $spreadFile): array { $pages=[];$index=1; foreach($pageNodes ?: [] as $pageNode){ if(!$pageNode instanceof DOMElement) continue; $bounds=$this->extractBoundsFromNode($pageNode); if(!$bounds) continue; $pages[]=['page_number'=>$index++,'spread_file'=>basename($spreadFile),'self'=>$pageNode->getAttribute('Self'),'x'=>$bounds['x'],'y'=>$bounds['y'],'width'=>$bounds['width'],'height'=>$bounds['height']]; } return $pages; }
-    private function normalizeObjectBoundsToPage(array $bounds, array $pages, int $schemaW, int $schemaH, bool $allowOutOfBounds): array { if (empty($pages)) return [null, 'low', null]; $cx = $bounds['x'] + ($bounds['width'] / 2); $cy = $bounds['y'] + ($bounds['height'] / 2); $best = null; $confidence='low'; $bestDist=PHP_FLOAT_MAX; foreach ($pages as $p) { $inside = $cx >= $p['x'] && $cx <= ($p['x']+$p['width']) && $cy >= $p['y'] && $cy <= ($p['y']+$p['height']); if ($inside) { $best=$p; $confidence='high'; break; } $dx = max($p['x']-$cx, 0, $cx-($p['x']+$p['width'])); $dy = max($p['y']-$cy, 0, $cy-($p['y']+$p['height'])); $d = sqrt($dx*$dx + $dy*$dy); if ($d < $bestDist) { $bestDist=$d; $best=$p; $confidence='medium'; }} if (! $best) return [null, 'low', null]; $scaleX = $schemaW / max($best['width'], 1); $scaleY = $schemaH / max($best['height'], 1); $x = ($bounds['x'] - $best['x']) * $scaleX; $y = ($bounds['y'] - $best['y']) * $scaleY; $w = $bounds['width'] * $scaleX; $h = $bounds['height'] * $scaleY; if (! $allowOutOfBounds) { $x=max(0,$x);$y=max(0,$y); if($x+$w>$schemaW) $w=$schemaW-$x; if($y+$h>$schemaH) $h=$schemaH-$y; } if ($w <= 1 || $h <= 1) return [null,$confidence,$best['page_number'] ?? null]; return [[ 'x'=>$x, 'y'=>$y, 'width'=>$w, 'height'=>$h, 'rotation'=>$bounds['rotation'] ?? 0 ], $confidence, $best['page_number'] ?? null]; }
-    private function isDuplicateFrame(array $a, array $b): bool { $tolerance = 3; return abs(((float) $a['x']) - ((float) $b['x'])) <= $tolerance && abs(((float) $a['y']) - ((float) $b['y'])) <= $tolerance && abs(((float) $a['width']) - ((float) $b['width'])) <= $tolerance && abs(((float) $a['height']) - ((float) $b['height'])) <= $tolerance; }
-    private function resolvePageBackgroundUrl(PhotobookContributorDesign $design, int $pageNumber): ?string { $stored = $design->page_previews; if (is_array($stored) && isset($stored[$pageNumber])) return asset('storage/'.ltrim((string) $stored[$pageNumber], '/')); return null; }
-
-    private function withExtractedIdml(PhotobookContributorDesign $design, callable $callback): mixed
-    {
-        $relativePath = $this->normalizePublicPath($design->package_idml_file ?: $design->idml_file);
-        if (empty($relativePath) || ! Storage::disk('public')->exists($relativePath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.');
-        $realPath = Storage::disk('public')->path($relativePath);
-        $tmpBaseDir = storage_path('app/tmp/photobook/idml');
-        if (! is_dir($tmpBaseDir) && ! mkdir($tmpBaseDir, 0775, true) && ! is_dir($tmpBaseDir)) throw new RuntimeException("Gagal membuat folder temporary IDML: {$tmpBaseDir}");
-        $tmpDir = $tmpBaseDir.'/design-'.$design->id.'-'.uniqid('', true);
-        if (! mkdir($tmpDir, 0775, true) && ! is_dir($tmpDir)) throw new RuntimeException('Gagal membuat direktori temporary untuk parser IDML.');
-        try { $this->extractZip($realPath, $tmpDir); return $callback($tmpDir, $relativePath); }
-        catch (\Throwable $e) { Log::error('Gagal parse IDML schema', ['design_id' => $design->id, 'message' => $e->getMessage()]); throw $e; }
-        finally { $this->deleteDirectory($tmpDir); }
-    }
-    private function extractZip(string $idmlPath, string $targetDir): void { $zip = new ZipArchive(); if ($zip->open($idmlPath) !== true) throw new RuntimeException('File IDML tidak valid atau corrupt.'); $zip->extractTo($targetDir); $zip->close(); }
-    private function resolvePageDimensions(PhotobookContributorDesign $design, string $tmpDir): array { $size = $this->resolveCanvasSizeFromDesignSize($design->size ?: $design->page_size); return [(int) $size['width'], (int) $size['height']]; }
-    private function resolveCanvasSizeFromDesignSize(?string $size): array { $normalized = strtolower(str_replace([' ', '×'], ['', 'x'], (string) $size)); if (preg_match('/^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/', $normalized, $m)) { $w = (float) $m[1]; $h = (float) $m[2]; if ($w > 0 && $h > 0) { if ($w >= $h) return ['width' => 3000, 'height' => (int) round(3000 * ($h / $w))]; return ['width' => 2000, 'height' => (int) round(2000 * ($h / $w))]; }} return ['width'=>2000,'height'=>3000]; }
+    private function buildStoryMap(array $storyFiles): array { $map=[]; foreach($storyFiles as $storyFile){ $dom=new DOMDocument();$dom->load($storyFile);$xp=new DOMXPath($dom);$story=$xp->query('//*[local-name()="Story"]')->item(0); if(!$story instanceof DOMElement) continue; $id=$story->getAttribute('Self'); if($id==='') continue; $parts=[]; foreach($xp->query('.//*[local-name()="Content"]',$story) ?: [] as $c) $parts[]=trim((string)$c->textContent); $map[$id]=['text'=>trim(implode(' ',array_filter($parts)))]; } return $map; }
+    private function readDesignMapReferences(string $tmpDir): array { $f=$tmpDir.'/designmap.xml'; if(!is_file($f)) return ['found'=>false,'spreads'=>[],'stories'=>[],'resources'=>[]]; $xml=simplexml_load_file($f); if(!$xml instanceof SimpleXMLElement) return ['found'=>false,'spreads'=>[],'stories'=>[],'resources'=>[]]; $all=$xml->xpath('//@src') ?: []; $r=['spreads'=>[],'stories'=>[],'resources'=>[]]; foreach($all as $src){$p=trim((string)$src); if(Str::startsWith($p,'Spreads/'))$r['spreads'][]=$p; if(Str::startsWith($p,'Stories/'))$r['stories'][]=$p;} return ['found'=>true]+$r; }
+    private function resolveFiles(string $tmpDir, array $relativeFiles, string $fallbackGlob): array { $paths=[]; foreach($relativeFiles as $rel){$full=$tmpDir.'/'.ltrim($rel,'/'); if(is_file($full))$paths[]=$full;} if(empty($paths))$paths=glob($tmpDir.'/'.$fallbackGlob) ?: []; natsort($paths); return array_values($paths); }
+    private function resolvePageBackgroundUrl(PhotobookContributorDesign $design, int $pageNumber): ?string { $stored=$design->page_previews; if(is_array($stored)&&isset($stored[$pageNumber])) return asset('storage/'.ltrim((string)$stored[$pageNumber],'/')); return null; }
+    private function withExtractedIdml(PhotobookContributorDesign $design, callable $callback): mixed { $relativePath=$this->normalizePublicPath($design->package_idml_file ?: $design->idml_file); if(empty($relativePath)||!Storage::disk('public')->exists($relativePath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.'); $realPath=Storage::disk('public')->path($relativePath); $tmpBaseDir=storage_path('app/tmp/photobook/idml'); if(!is_dir($tmpBaseDir)&&!mkdir($tmpBaseDir,0775,true)&&!is_dir($tmpBaseDir)) throw new RuntimeException("Gagal membuat folder temporary IDML: {$tmpBaseDir}"); $tmpDir=$tmpBaseDir.'/design-'.$design->id.'-'.uniqid('', true); if(!mkdir($tmpDir,0775,true)&&!is_dir($tmpDir)) throw new RuntimeException('Gagal membuat direktori temporary untuk parser IDML.'); try{$this->extractZip($realPath,$tmpDir); return $callback($tmpDir,$relativePath);} finally{$this->deleteDirectory($tmpDir);} }
+    private function extractZip(string $idmlPath, string $targetDir): void { $zip=new ZipArchive(); if($zip->open($idmlPath)!==true) throw new RuntimeException('File IDML tidak valid atau corrupt.'); $zip->extractTo($targetDir); $zip->close(); }
+    private function resolvePageDimensions(PhotobookContributorDesign $design, string $tmpDir): array { return [2000,3000]; }
     private function normalizePublicPath(?string $path): ?string { if(empty($path)) return null; $n=trim($path); $n=preg_replace('#^https?://[^/]+/#','',$n); $n=preg_replace('#^/?public/storage/#','',$n); $n=preg_replace('#^/?storage/app/public/#','',$n); $n=preg_replace('#^/?storage/#','',$n); return ltrim((string)$n,'/'); }
     private function deleteDirectory(string $directory): void { if(!\is_dir($directory)) return; foreach(scandir($directory) ?: [] as $item){ if(in_array($item,['.','..'],true)) continue; $path=$directory.'/'.$item; \is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);} @rmdir($directory); }
 }

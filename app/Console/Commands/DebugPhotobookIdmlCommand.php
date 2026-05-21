@@ -8,40 +8,67 @@ use Illuminate\Console\Command;
 
 class DebugPhotobookIdmlCommand extends Command
 {
-    protected $signature = 'photobook:debug-idml {--design=}';
-    protected $description = 'Debug struktur object IDML untuk photobook';
+    protected $signature = 'photobook:debug-idml-frames {--design=} {--show-points} {--show-rejected}';
+    protected $description = 'Debug frame extraction untuk parser IDML photobook';
 
     public function handle(IdmlLayoutParserService $parser): int
     {
         $design = PhotobookContributorDesign::find($this->option('design'));
-        if (! $design) { $this->error('Design tidak ditemukan.'); return self::FAILURE; }
+        if (! $design) {
+            $this->error('Design tidak ditemukan.');
+            return self::FAILURE;
+        }
 
-        $debug = $parser->debugIdml($design);
-        $this->line('IDML Debug Design ID '.$design->id);
-        $this->line('');
-        $this->line('Files:');
-        $this->line('- designmap.xml: '.($debug['has_designmap'] ? 'exists' : 'missing'));
-        foreach ($debug['spread_files'] as $file) $this->line('- '.$file);
-        $this->line('');
+        try {
+            $debug = $parser->debugIdml($design);
+            $schema = $debug['schema'] ?? [];
+            $pages = $schema['pages'] ?? [];
+            $meta = $schema['meta'] ?? [];
 
-        foreach ($debug['spreads'] as $spread) {
-            $this->line('Spread: Spreads/'.$spread['spread']);
-            foreach (['Page','Rectangle','TextFrame','Image','Polygon','Oval','Group','GraphicLine'] as $k) $this->line($k.': '.($spread['counts'][$k] ?? 0));
-            foreach (['Rectangle','TextFrame','Image'] as $kind) {
-                foreach ($spread['samples'][$kind] as $i => $sample) {
-                    $idx = $i + 1;
-                    $this->line("[{$kind} #{$idx}]");
-                    $this->line('Self: '.($sample['self'] ?: ''));
-                    $this->line('Name: '.($sample['name'] ?: ''));
-                    $this->line('Label: '.($sample['label'] ?: ''));
-                    $this->line('ContentType: '.($sample['content_type'] ?: ''));
-                    $this->line('ItemTransform: '.($sample['item_transform'] ?: ''));
-                    $this->line('GeometricBounds: '.($sample['geometric_bounds'] ?: ''));
-                    $this->line('Has Image Child: '.($sample['has_image_child'] ? 'yes' : 'no'));
-                    $this->line('Has PathGeometry: '.($sample['has_path_geometry'] ? 'yes' : 'no'));
+            $this->line('IDML: valid ZIP');
+            $this->line('Spreads detected: '.((int) ($meta['spreads_detected'] ?? 0)));
+            $this->line('Pages detected: '.((int) ($meta['pages_detected'] ?? 0)));
+            $this->line('Graphic containers scanned:');
+            $scanned = $meta['graphic_containers_scanned'] ?? [];
+            $this->line('- Rectangle: '.((int) ($scanned['Rectangle'] ?? 0)));
+            $this->line('- Polygon: '.((int) ($scanned['Polygon'] ?? 0)));
+            $this->line('- Oval: '.((int) ($scanned['Oval'] ?? 0)));
+            $this->line('');
+            $this->line('Photo frames detected: '.((int) ($meta['photo_frames_detected'] ?? 0)));
+            $this->line('Text frames detected: '.((int) ($meta['text_frames_detected'] ?? 0)));
+            $this->line('');
+            $this->line('Frames:');
+
+            foreach ($pages as $page) {
+                foreach (($page['frames'] ?? []) as $frame) {
+                    $line = sprintf(
+                        'Page %d %s %s x=%d y=%d w=%d h=%d',
+                        (int) ($page['page_number'] ?? 0),
+                        (string) ($frame['source_object'] ?? '-'),
+                        (string) ($frame['source_object_id'] ?? '-'),
+                        (int) ($frame['x'] ?? 0),
+                        (int) ($frame['y'] ?? 0),
+                        (int) ($frame['width'] ?? 0),
+                        (int) ($frame['height'] ?? 0),
+                    );
+                    $this->line($line);
+                    if ($this->option('show-points') && ! empty($frame['polygon_points'])) {
+                        $this->line('  points: '.json_encode($frame['polygon_points']));
+                    }
                 }
             }
-            $this->line('');
+
+            if ($this->option('show-rejected')) {
+                $this->line('');
+                $this->line('Rejected:');
+                foreach (($scanned['rejected'] ?? []) as $rejected) {
+                    $this->line('- '.(($rejected['self'] ?? '-') . ' => ' . ($rejected['reason'] ?? 'unknown')));
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->error('IDML: invalid ZIP');
+            $this->error($e->getMessage());
+            return self::FAILURE;
         }
 
         return self::SUCCESS;
