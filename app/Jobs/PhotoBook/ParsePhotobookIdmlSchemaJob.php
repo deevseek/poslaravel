@@ -40,9 +40,20 @@ class ParsePhotobookIdmlSchemaJob implements ShouldQueue
             $frameCount = collect($schema['pages'] ?? [])->sum(fn ($page) => count($page['frames'] ?? []));
 
             if ($frameCount <= 0) {
+                $meta = $schema['meta'] ?? [];
+                $scanned = $meta['graphic_containers_scanned'] ?? [];
+                $detailedError = sprintf(
+                    'Parser IDML tidak menemukan frame foto. Debug: spreads=%d, pages=%d, rectangles=%d, polygons=%d, objects_with_image=%d, accepted=%d. Kemungkinan mapping page/bounds gagal.',
+                    (int) ($meta['spreads_detected'] ?? 0),
+                    (int) ($meta['pages_detected'] ?? 0),
+                    (int) ($scanned['Rectangle'] ?? 0),
+                    (int) ($scanned['Polygon'] ?? 0),
+                    (int) ($scanned['objects_with_image'] ?? 0),
+                    (int) ($scanned['accepted'] ?? 0),
+                );
                 $design->update([
                     'schema_status' => 'failed',
-                    'schema_error' => 'Parser IDML tidak menemukan frame foto',
+                    'schema_error' => $detailedError,
                 ]);
 
                 return;
