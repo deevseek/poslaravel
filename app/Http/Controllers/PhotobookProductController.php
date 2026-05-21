@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PhotobookProductController extends Controller
 {
@@ -79,6 +80,7 @@ class PhotobookProductController extends Controller
     {
         $d = $request->validate(['design_id' => 'required|exists:photobook_contributor_designs,id']);
         $design = PhotobookContributorDesign::availableForCustomer()->findOrFail($d['design_id']);
+        $this->ensureMatchingSize($product->size, $design->size);
         $nextSort = $this->nextDesignSortOrder($product);
         $product->designs()->syncWithoutDetaching([$design->id => ['is_active' => true, 'sort_order' => $nextSort]]);
         return back()->with('success', 'Desain berhasil ditautkan ke produk.');
@@ -143,17 +145,52 @@ class PhotobookProductController extends Controller
     private function resolveDesign(?int $id): ?PhotobookContributorDesign
     {
         if (! $id) return null;
-        return PhotobookContributorDesign::availableForCustomer()->findOrFail($id);
+
+        $design = PhotobookContributorDesign::query()->findOrFail($id);
+
+        if (! $this->isDesignReadyForProduct($design)) {
+            throw ValidationException::withMessages([
+                'contributor_design_id' => 'Template belum siap dipakai. Silakan build ulang template.',
+            ]);
+        }
+
+        return $design;
     }
 
     private function mergeDataFromDesign(array $data, PhotobookContributorDesign $design): array
     {
-        $data['name'] = $data['name'] ?: ('PhotoBook '.trim(($design->category ?: $design->theme).' '.$design->size));
-        $data['category'] = $data['category'] ?: $design->category;
+        $data['name'] = 'PhotoBook '.trim(($design->title ?: $design->category ?: $design->theme).' '.$design->size);
+        $data['category'] = $design->category;
         $data['size'] = $design->size;
         $data['default_pages'] = $design->total_pages;
-        $data['description'] = $data['description'] ?: $design->description;
+        $data['description'] = $design->description;
+        $data['image'] = $design->thumbnail;
         return $data;
+    }
+
+    private function isDesignReadyForProduct(PhotobookContributorDesign $design): bool
+    {
+        return $design->status === 'approved'
+            && (bool) $design->is_active
+            && $design->schema_status === 'ready'
+            && in_array($design->design_schema_source, ['idml', 'idml_package'], true)
+            && ! empty($design->design_schema)
+            && ! is_null($design->total_pages)
+            && ! empty($design->thumbnail);
+    }
+
+    private function ensureMatchingSize(string $productSize, string $designSize): void
+    {
+        if ($this->normalizeSize($productSize) !== $this->normalizeSize($designSize)) {
+            throw ValidationException::withMessages([
+                'design_id' => 'Ukuran desain berbeda dengan ukuran produk.',
+            ]);
+        }
+    }
+
+    private function normalizeSize(?string $size): string
+    {
+        return strtolower(str_replace(' ', '', (string) $size));
     }
 
     private function detailPayload(PhotobookProduct $product): array
@@ -172,7 +209,7 @@ class PhotobookProductController extends Controller
 
     private function availableDesigns()
     {
-        return PhotobookContributorDesign::with('contributor')->availableForCustomer()->latest()->get();
+        return PhotobookContributorDesign::with('contributor')->withCount('products')->availableForCustomer()->latest()->get();
     }
 
     private function nextDesignSortOrder(PhotobookProduct $product): int
