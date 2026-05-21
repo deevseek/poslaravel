@@ -16,7 +16,7 @@ class PhotobookContributorDesign extends Model {
     public function activeProducts(){return $this->products()->wherePivot('is_active',true);}
     public function scopeApproved($q){return $q->where($this->getTable().'.status','approved');}
     public function scopeActive($q){return $q->where($this->getTable().'.is_active',true);}
-    public function scopeAvailableForCustomer($q){return $q->approved()->active()->whereNotNull('thumbnail')->whereNotNull('design_schema')->whereIn('design_schema_source', ['idml_package','idml'])->where('schema_status', 'ready');}
+    public function scopeAvailableForCustomer($q){return $q->approved()->active()->where('schema_status', 'ready')->whereIn('design_schema_source', ['idml_package','idml'])->whereNotNull('design_schema')->whereNotNull('total_pages')->whereNotNull('thumbnail');}
 
 
     public function getThumbnailUrlAttribute(): ?string

@@ -15,12 +15,12 @@
     <select name="contributor_design_id" id="contributor_design_id" class="border rounded p-2 w-full">
       <option value="">Pilih desain approved aktif</option>
       @foreach($availableDesigns as $design)
-      <option value="{{ $design->id }}" data-size="{{ $design->size }}" data-pages="{{ $design->total_pages }}" data-category="{{ $design->category }}" data-description="{{ $design->description }}" data-title="{{ $design->title }}" data-thumbnail="{{ $design->thumbnail_url }}" data-thumbnail-path="{{ $design->thumbnail }}" @selected((int)$selectedDesignId===(int)$design->id)>
+      <option value="{{ $design->id }}" data-size="{{ $design->size }}" data-pages="{{ $design->total_pages }}" data-category="{{ $design->category }}" data-description="{{ $design->description }}" data-title="{{ $design->title }}" data-thumbnail="{{ $design->thumbnail_url }}" data-thumbnail-path="{{ $design->thumbnail }}" data-linked="{{ $design->products_count > 0 ? 1 : 0 }}" @selected((int)$selectedDesignId===(int)$design->id)>
         {{ $design->title }} | {{ $design->contributor?->name }} | {{ $design->category }} | {{ $design->theme }} | {{ $design->size }} | {{ $design->total_pages }} hlm
       </option>
       @endforeach
     </select>
-    <p class="text-xs text-slate-500 mt-2">Hanya desain approved + aktif + punya thumbnail + IDML yang ditampilkan.</p>
+    <p class="text-xs text-slate-500 mt-2">Menampilkan semua desain approved + ready + aktif. Desain yang sudah pernah terhubung tetap bisa dipilih.</p>
   </div>
 
   <div id="selected-design-preview" class="border rounded-xl p-4 hidden"></div>
@@ -61,13 +61,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   const o=select.options[select.selectedIndex];
   if(!o||!o.value){ preview.classList.add('hidden'); return; }
   preview.classList.remove('hidden');
-  preview.innerHTML=`<h3 class="font-semibold mb-3">5. Desain yang Terhubung</h3><div class="flex gap-3"><img src="${o.dataset.thumbnail||''}" class="w-20 h-20 object-cover rounded border"/><div class="text-sm"><div class="font-semibold">${o.dataset.title}</div><div>Kategori: ${o.dataset.category||'-'}</div><div>Ukuran: ${o.dataset.size}</div><div>Halaman: ${o.dataset.pages}</div><div class="text-emerald-700">IDML tersedia</div></div></div>`;
-  if(!f('name').value) f('name').value=`PhotoBook ${(o.dataset.category||o.dataset.title||'').trim()} ${o.dataset.size}`;
-  if(!f('category').value) f('category').value=o.dataset.category||'';
+  const linkedBadge = o.dataset.linked === '1' ? '<span class="inline-block text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800">Sudah terhubung</span>' : '';
+  preview.innerHTML=`<h3 class="font-semibold mb-3">5. Desain yang Terhubung</h3><div class="flex gap-3"><img src="${o.dataset.thumbnail||''}" class="w-20 h-20 object-cover rounded border"/><div class="text-sm"><div class="font-semibold">${o.dataset.title} ${linkedBadge}</div><div>Kategori: ${o.dataset.category||'-'}</div><div>Ukuran: ${o.dataset.size}</div><div>Halaman: ${o.dataset.pages}</div></div></div>`;
+  f('name').value=`PhotoBook ${(o.dataset.title||'').trim()} ${o.dataset.size}`.trim();
+  f('category').value=o.dataset.category||'';
   f('size').value=o.dataset.size||f('size').value;
   f('default_pages').value=o.dataset.pages||f('default_pages').value;
-  if(!f('description').value) f('description').value=o.dataset.description||'';
-  if(!f('image').value) f('image').value=o.dataset.thumbnailPath||'';
+  f('description').value=o.dataset.description||'';
+  f('image').value=o.dataset.thumbnailPath||'';
  }
  select.addEventListener('change',render); render();
 });
