@@ -12,6 +12,7 @@ use App\Jobs\PhotoBook\ParsePhotobookIdmlSchemaJob;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -176,6 +177,10 @@ class PhotobookContributorDesignController extends Controller
         $design->update([
             'schema_status' => 'processing',
             'schema_error' => null,
+            'schema_build_progress' => 0,
+            'schema_build_step' => 'Menyiapkan proses build template',
+            'schema_build_started_at' => now(),
+            'schema_build_finished_at' => null,
         ]);
 
         BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
@@ -247,12 +252,40 @@ class PhotobookContributorDesignController extends Controller
         $design->update([
             'schema_status' => 'processing',
             'schema_error' => null,
+            'schema_build_progress' => 0,
+            'schema_build_step' => 'Menyiapkan proses build template',
+            'schema_build_started_at' => now(),
+            'schema_build_finished_at' => null,
         ]);
 
         BuildPhotobookDesignSchemaJob::dispatch($design->id, true);
 
         return back()->with('success', 'Template sedang diproses di background.');
     }
+
+    public function buildStatus($id): JsonResponse
+    {
+        $design = $this->mine($id);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $design->id,
+                'schema_status' => $design->schema_status,
+                'preview_status' => $design->preview_status,
+                'schema_build_progress' => (int) ($design->schema_build_progress ?? 0),
+                'schema_build_step' => $design->schema_build_step,
+                'schema_error' => $design->schema_error,
+                'schema_build_started_at' => $design->schema_build_started_at?->toISOString(),
+                'schema_build_finished_at' => $design->schema_build_finished_at?->toISOString(),
+                'total_pages' => $design->total_pages,
+                'preview_pages_count' => $design->preview_pages_count,
+                'schema_pages_count' => $design->schema_pages_count,
+                'design_schema_source' => $design->design_schema_source,
+            ],
+        ]);
+    }
+
     private function autoLinkToMatchingProducts(PhotobookContributorDesign $design)
     {
         $normalizedDesignSize = $this->normalizeText($design->size);

@@ -37,27 +37,25 @@
 </div>
 
 @if($design->id)
-<div class="rounded-xl border border-slate-200 bg-white p-3 text-sm space-y-2">
-  <p><strong>Status Schema:</strong>
-    @if($design->schema_status === 'pending' || empty($design->schema_status))
-      <span class="text-slate-700">Template belum diproses. Approve desain untuk memulai build otomatis.</span>
-    @elseif($design->schema_status === 'processing')
-      <span class="text-blue-700">Template sedang diproses di background.</span>
-    @elseif($design->schema_status === 'ready')
-      <span class="text-emerald-700">Template siap digunakan.</span>
-    @elseif($design->schema_status === 'failed')
-      <span class="text-red-700">Gagal diproses</span>
-    @else
-      <span class="text-slate-700">{{ $design->schema_status ?? 'pending' }}</span>
-    @endif
-  </p>
-  @if($design->schema_status === 'failed')
-    <p class="text-red-600"><strong>Detail Error:</strong> {{ $design->schema_error ?: '-' }}</p>
-    @if($isAdminViewer)
-      <form method="POST" action="{{ route('desainer.designs.parse-idml-schema',$design->id) }}">@csrf
-        <button class="rounded-xl bg-indigo-600 text-white px-3 py-2 text-sm">Build Ulang Template</button>
-      </form>
-    @endif
+@php($schemaProgress = (int) ($design->schema_build_progress ?? 0))
+<div id="schemaProgressCard" class="rounded-xl border border-slate-200 bg-white p-4 text-sm space-y-3"
+     data-design-id="{{ $design->id }}"
+     data-build-status-url="{{ route('desainer.designs.build-status', $design->id) }}"
+     data-schema-status="{{ $design->schema_status ?? 'pending' }}">
+  <div class="flex items-center justify-between">
+    <p><strong>Status Schema:</strong> <span id="schemaStatusText"></span></p>
+    <span id="schemaStatusBadge" class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"></span>
+  </div>
+  <p><strong>Progress:</strong> <span id="schemaProgressText">{{ $schemaProgress }}%</span></p>
+  <p><strong>Tahap:</strong> <span id="schemaStepText">{{ $design->schema_build_step ?: 'Menunggu diproses' }}</span></p>
+  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+    <div id="schemaProgressBar" class="h-3 bg-blue-600 rounded-full transition-all duration-500" style="width: {{ $schemaProgress }}%"></div>
+  </div>
+  <p id="schemaErrorText" class="text-red-600 {{ $design->schema_status === 'failed' ? '' : 'hidden' }}"><strong>Detail Error:</strong> {{ $design->schema_error ?: '-' }}</p>
+  @if($isAdminViewer)
+    <form id="rebuildTemplateForm" method="POST" action="{{ route('desainer.designs.parse-idml-schema',$design->id) }}" class="{{ $design->schema_status === 'failed' || $design->schema_status === 'pending' ? '' : 'hidden' }}">@csrf
+      <button class="rounded-xl bg-indigo-600 text-white px-3 py-2 text-sm">Build Ulang Template</button>
+    </form>
   @endif
 </div>
 @endif
@@ -225,6 +223,54 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     document.getElementById('submitReviewInput').value='1'; form.submit();
   };
+
+  const schemaCard = document.getElementById('schemaProgressCard');
+  if (schemaCard) {
+    const mapStatus = {
+      pending: ['Menunggu diproses', 'bg-slate-100 text-slate-700'],
+      processing: ['Sedang diproses', 'bg-blue-100 text-blue-700'],
+      ready: ['Siap digunakan', 'bg-emerald-100 text-emerald-700'],
+      failed: ['Gagal diproses', 'bg-red-100 text-red-700'],
+    };
+    const statusText = document.getElementById('schemaStatusText');
+    const statusBadge = document.getElementById('schemaStatusBadge');
+    const progressText = document.getElementById('schemaProgressText');
+    const stepText = document.getElementById('schemaStepText');
+    const bar = document.getElementById('schemaProgressBar');
+    const errorText = document.getElementById('schemaErrorText');
+    const rebuildForm = document.getElementById('rebuildTemplateForm');
+    const render = (progress, step, status, error = null) => {
+      const label = mapStatus[status] || [status, 'bg-slate-100 text-slate-700'];
+      statusText.textContent = label[0]; statusBadge.textContent = label[0]; statusBadge.className = `inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${label[1]}`;
+      progressText.textContent = `${progress}%`; stepText.textContent = step || '-'; bar.style.width = `${Math.max(0, Math.min(100, progress || 0))}%`;
+      if (status === 'failed' && errorText) { errorText.classList.remove('hidden'); errorText.innerHTML = `<strong>Detail Error:</strong> ${error || '-'}`; }
+      if (status !== 'failed' && errorText) { errorText.classList.add('hidden'); }
+      if (rebuildForm) rebuildForm.classList.toggle('hidden', !['failed','pending'].includes(status));
+    };
+
+    render({{ $schemaProgress }}, @json($design->schema_build_step ?: 'Menunggu diproses'), @json($design->schema_status ?? 'pending'), @json($design->schema_error));
+    const statusUrl = schemaCard.dataset.buildStatusUrl;
+    let poll = null;
+    const startPolling = () => {
+      if (poll) return;
+      poll = setInterval(async () => {
+        const res = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
+        const json = await res.json();
+        const d = json.data || {};
+        render(d.schema_build_progress || 0, d.schema_build_step, d.schema_status, d.schema_error);
+        if (['ready','failed'].includes(d.schema_status)) { clearInterval(poll); poll = null; }
+      }, 2000);
+    };
+    if ((schemaCard.dataset.schemaStatus || 'pending') === 'processing') startPolling();
+
+    if (window.Echo) {
+      const designId = schemaCard.dataset.designId;
+      window.Echo.channel(`photobook.design.${designId}`).listen('.photobook.design.build.progress', (e) => {
+        render(e.progress || 0, e.step, e.schema_status, e.meta?.error || null);
+      });
+    }
+  }
+
   const commissionType=document.getElementById('commissionType'), commissionLabel=document.getElementById('commissionLabel');
   function updateCommissionLabel(){ commissionLabel.textContent = commissionType.value==='percentage' ? 'Nilai komisi (%)' : 'Nilai komisi (Rp)'; }
   commissionType.addEventListener('change', updateCommissionLabel); updateCommissionLabel();

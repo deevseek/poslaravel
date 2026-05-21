@@ -563,6 +563,7 @@ Route::prefix('desainer')->name('desainer.')->group(function (): void {
         Route::delete('designs/{id}', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'destroy'])->name('designs.destroy');
         Route::post('designs/{id}/generate-schema', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'generateSchema'])->name('designs.generate-schema');
         Route::post('designs/{id}/parse-idml-schema', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'parseIdmlSchema'])->name('designs.parse-idml-schema');
+        Route::get('designs/{id}/build-status', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'buildStatus'])->name('designs.build-status');
 
         Route::middleware('designer.admin.access')->group(function (): void {
             Route::post('designs/{id}/approve', [\App\Http\Controllers\PhotobookContributorDesignController::class, 'approve'])->name('designs.approve');
