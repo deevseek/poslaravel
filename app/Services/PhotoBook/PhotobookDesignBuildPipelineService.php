@@ -14,9 +14,11 @@ class PhotobookDesignBuildPipelineService
     ) {
     }
 
-    public function build(PhotobookContributorDesign $design, bool $force = false): PhotobookContributorDesign
+    public function build(PhotobookContributorDesign $design, bool $force = false, ?callable $progress = null): PhotobookContributorDesign
     {
         $idmlFile = $design->package_idml_file ?: $design->idml_file;
+        $progress && $progress(10, 'Mengecek package desain');
+
         if (empty($idmlFile)) {
             throw new RuntimeException('File IDML tidak ditemukan dalam package desain.');
         }
@@ -30,12 +32,17 @@ class PhotobookDesignBuildPipelineService
             $design->save();
         }
 
+        $progress && $progress(20, 'Mengekstrak package ZIP');
+        $progress && $progress(30, 'Membaca PDF preview');
         $pagePreviews = $this->pdfPreviewService->generatePagePreviews($design);
+        $progress && $progress(45, 'Membuat preview halaman dari PDF');
         if (count($pagePreviews) < 1) {
             throw new RuntimeException('Preview halaman tidak berhasil dibuat.');
         }
 
+        $progress && $progress(60, 'Membaca struktur IDML');
         $schema = $this->idmlLayoutParserService->parseToSchema($design, false, $force);
+        $progress && $progress(75, 'Membaca spread, frame, dan text dari IDML');
         $schemaPages = $schema['pages'] ?? [];
         if (count($schemaPages) < 1) {
             throw new RuntimeException('Schema desain tidak memiliki halaman.');
@@ -70,6 +77,7 @@ class PhotobookDesignBuildPipelineService
             ]);
         }
 
+        $progress && $progress(85, 'Menggabungkan background PDF dengan layout IDML');
         $schema['pages'] = $mergedPages;
         $schema['version'] = '1.0';
         $schema['source'] = 'idml_package';
@@ -93,6 +101,7 @@ class PhotobookDesignBuildPipelineService
             $pagesCountSource = 'idml';
         }
 
+        $progress && $progress(95, 'Menyimpan design schema');
         $design->update([
             'design_schema' => $schema,
             'design_schema_source' => 'idml_package',
