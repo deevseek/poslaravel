@@ -177,7 +177,7 @@ class PhotobookV1Controller extends Controller
             $backgroundUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['background_url'] ?? null);
             $previewUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['preview_url'] ?? null) ?? $backgroundUrl;
             $editorBackgroundUrl = $this->normalizePhotobookFileUrl($page['editor_background_url'] ?? null);
-            $cleanBackgroundUrl = $this->normalizePhotobookFileUrl($page['clean_background_url'] ?? null) ?? $editorBackgroundUrl;
+            $cleanBackgroundUrl = $this->normalizePhotobookFileUrl($page['clean_background_url'] ?? null);
 
             $pages[] = [
                 'page_number' => $pageNumber,
