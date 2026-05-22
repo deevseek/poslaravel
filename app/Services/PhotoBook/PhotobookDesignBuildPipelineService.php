@@ -295,18 +295,35 @@ class PhotobookDesignBuildPipelineService
             'pdf.save()',
             'scribus.closeDoc()',
         ]));
-        $scribusCmd = sprintf('%s -g -ns -py %s 2>&1', escapeshellarg($scribus), escapeshellarg($scriptPath));
+        $useXvfb = filter_var(env('PHOTOBOOK_SCRIBUS_USE_XVFB', true), FILTER_VALIDATE_BOOLEAN);
+        $xvfbRun = $this->resolveXvfbRunBinary();
+        $commandPrefix = '';
+        $renderer = 'scribus';
+        if ($useXvfb && $xvfbRun) {
+            $commandPrefix = sprintf('%s -a ', escapeshellarg($xvfbRun));
+            $renderer = 'scribus_xvfb';
+        }
+
+        $scribusCmd = sprintf('%s%s -g -ns -py %s', $commandPrefix, escapeshellarg($scribus), escapeshellarg($scriptPath));
+        $fullScribusCmd = sprintf(
+            'QT_QPA_PLATFORM=%s HOME=%s %s 2>&1',
+            escapeshellarg((string) env('QT_QPA_PLATFORM', 'offscreen')),
+            escapeshellarg((string) env('PHOTOBOOK_SCRIBUS_HOME', '/tmp')),
+            $scribusCmd
+        );
         $lines = [];
         $exitCode = 0;
-        exec($scribusCmd, $lines, $exitCode);
+        exec($fullScribusCmd, $lines, $exitCode);
         $output = trim(implode("\n", $lines));
         $outputFiles = glob($outDir.'/*') ?: [];
         Log::info('Scribus clean IDML convert execution.', [
             'design_id' => $design->id,
             'scribus_binary' => $scribus,
+            'xvfb_run_binary' => $xvfbRun,
+            'use_xvfb' => $useXvfb && (bool) $xvfbRun,
             'clean_idml_path' => $cleanIdmlPath,
             'script_path' => $scriptPath,
-            'command' => $scribusCmd,
+            'command' => $fullScribusCmd,
             'stdout' => $output,
             'stderr' => $output,
             'exit_code' => $exitCode,
@@ -314,11 +331,11 @@ class PhotobookDesignBuildPipelineService
             'output_files' => $outputFiles,
         ]);
         if ($exitCode !== 0 || ! is_file($outputPdf)) {
-            throw new RuntimeException('Scribus convert failed. exit_code='.$exitCode.', stderr='.$output.', stdout='.$output);
+            throw new RuntimeException('Scribus convert failed. exit_code='.$exitCode.', stderr='.$output.', stdout='.$output.', command='.$fullScribusCmd);
         }
         $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
         Storage::disk('public')->put($target, file_get_contents($outputPdf));
-        return ['renderer' => 'scribus', 'pdf_path' => $target];
+        return ['renderer' => $renderer, 'pdf_path' => $target];
     }
 
     private function resolveLibreOfficeBinary(): ?string
@@ -372,6 +389,27 @@ class PhotobookDesignBuildPipelineService
             if (! $absolutePath || ! str_starts_with($absolutePath, '/')) continue;
             if (file_exists($absolutePath) && is_executable($absolutePath)) return $absolutePath;
         }
+        return null;
+    }
+
+    private function resolveXvfbRunBinary(): ?string
+    {
+        $envBinary = env('XVFB_RUN_BINARY');
+        $candidates = [
+            is_string($envBinary) ? trim($envBinary) : '',
+            '/usr/bin/xvfb-run',
+            '/usr/local/bin/xvfb-run',
+            trim((string) shell_exec('command -v xvfb-run 2>/dev/null')),
+            trim((string) shell_exec('which xvfb-run 2>/dev/null')),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate === '') continue;
+            $absolutePath = str_starts_with($candidate, '/') ? realpath($candidate) ?: $candidate : null;
+            if (! $absolutePath || ! str_starts_with($absolutePath, '/')) continue;
+            if (file_exists($absolutePath) && is_executable($absolutePath)) return $absolutePath;
+        }
+
         return null;
     }
 
