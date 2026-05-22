@@ -62,6 +62,7 @@ class BuildPhotobookDesignCommand extends Command
             $this->line('Text frames: '.$textFrames);
             $this->line('Clean editor backgrounds: '.($meta['clean_background_status'] ?? 'failed'));
             $this->line('Clean editor pages: '.(int) ($meta['clean_background_pages_count'] ?? 0));
+            $this->line('Clean editor renderer: '.($meta['clean_background_renderer'] ?? '-'));
             $this->line('Status: '.$result->schema_status);
         }
 
