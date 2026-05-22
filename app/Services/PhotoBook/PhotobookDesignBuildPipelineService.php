@@ -155,16 +155,22 @@ class PhotobookDesignBuildPipelineService
         $tmpBase = storage_path('app/tmp/photobook/idml-clean');
         if (! is_dir($tmpBase)) mkdir($tmpBase, 0775, true);
         $tmpDir = $tmpBase.'/design-'.$design->id.'-'.uniqid('', true);
+        $extractDir = $tmpDir.'/extract';
+        $cleanDir = $tmpDir.'/clean';
         $cleanIdml = $tmpDir.'/clean.idml';
         mkdir($tmpDir, 0775, true);
+        mkdir($extractDir, 0775, true);
+        mkdir($cleanDir, 0775, true);
 
         try {
             $zip = new ZipArchive();
             if ($zip->open($idmlPath) !== true) throw new RuntimeException('IDML asli tidak valid/corrupt.');
-            $zip->extractTo($tmpDir);
+            $zip->extractTo($extractDir);
             $zip->close();
 
-            foreach (glob($tmpDir.'/Spreads/*.xml') ?: [] as $spreadFile) {
+            $this->copyDirectory($extractDir, $cleanDir);
+
+            foreach (glob($cleanDir.'/Spreads/*.xml') ?: [] as $spreadFile) {
                 $dom = new DOMDocument();
                 $dom->load($spreadFile);
                 $xpath = new DOMXPath($dom);
@@ -188,12 +194,12 @@ class PhotobookDesignBuildPipelineService
             if ($archive->open($cleanIdml, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
                 throw new RuntimeException('Gagal membuat clean.idml.');
             }
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS));
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($cleanDir, \FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
                 if ($file->isDir()) continue;
                 $filePath = $file->getRealPath();
                 if (! $filePath || $filePath === $cleanIdml) continue;
-                $local = ltrim(str_replace($tmpDir, '', $filePath), '/');
+                $local = ltrim(str_replace($cleanDir, '', $filePath), '/');
                 $archive->addFile($filePath, $local);
             }
             $archive->close();
@@ -240,5 +246,27 @@ class PhotobookDesignBuildPipelineService
             is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);
         }
         @rmdir($directory);
+    }
+
+    private function copyDirectory(string $source, string $destination): void
+    {
+        if (! is_dir($source)) {
+            throw new RuntimeException('Folder source clean background tidak ditemukan.');
+        }
+
+        if (! is_dir($destination)) {
+            mkdir($destination, 0775, true);
+        }
+
+        foreach (scandir($source) ?: [] as $item) {
+            if (in_array($item, ['.', '..'], true)) continue;
+            $from = $source.'/'.$item;
+            $to = $destination.'/'.$item;
+            if (is_dir($from)) {
+                $this->copyDirectory($from, $to);
+                continue;
+            }
+            copy($from, $to);
+        }
     }
 }
