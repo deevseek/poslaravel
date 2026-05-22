@@ -4,6 +4,10 @@ namespace App\Services\PhotoBook;
 
 use App\Models\PhotobookContributorDesign;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use ZipArchive;
+use DOMDocument;
+use DOMXPath;
 use RuntimeException;
 
 class PhotobookDesignBuildPipelineService
@@ -55,6 +59,9 @@ class PhotobookDesignBuildPipelineService
             ]);
         }
 
+        $editorBackgroundMeta = $this->generateCleanEditorBackgrounds($design, $schemaPages);
+        $editorPages = $editorBackgroundMeta['pages'] ?? [];
+
         $schemaPagesByNumber = collect($schemaPages)
             ->filter(fn ($page) => is_array($page))
             ->keyBy(fn (array $page) => (int) ($page['page_number'] ?? 0));
@@ -66,11 +73,15 @@ class PhotobookDesignBuildPipelineService
             $schemaPage = $schemaPagesByNumber->get($pageNumber, []);
             $previewPath = $pagePreviews[$pageNumber] ?? null;
             $previewUrl = $previewPath ? asset('storage/'.ltrim((string) $previewPath, '/')) : null;
+            $editorPath = $editorPages[$pageNumber] ?? null;
+            $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
 
             $mergedPages[] = array_merge($schemaPage, [
                 'page_number' => $pageNumber,
                 'background_url' => $previewUrl ?? ($schemaPage['background_url'] ?? null),
                 'preview_url' => $previewUrl ?? ($schemaPage['preview_url'] ?? null),
+                'editor_background_url' => $editorUrl,
+                'clean_background_url' => $editorUrl,
                 'background_missing' => empty($previewUrl),
                 'frames' => $schemaPage['frames'] ?? [],
                 'texts' => $schemaPage['texts'] ?? [],
@@ -84,7 +95,12 @@ class PhotobookDesignBuildPipelineService
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
             'photo_frames_detected' => $photoFrameCount,
             'text_frames_detected' => collect($schema['pages'] ?? [])->sum(fn (array $page) => count($page['texts'] ?? [])),
+            'clean_background_status' => $editorBackgroundMeta['status'] ?? 'failed',
+            'clean_background_error' => $editorBackgroundMeta['error'] ?? null,
         ]);
+        if (! empty($editorBackgroundMeta['warning'])) {
+            $schema['meta']['clean_background_warning'] = $editorBackgroundMeta['warning'];
+        }
         if ($photoFrameCount < 1) {
             $schema['meta']['warning'] = 'Tidak ada frame foto terdeteksi; template diproses sebagai background-only.';
         }
@@ -120,5 +136,109 @@ class PhotobookDesignBuildPipelineService
         ]);
 
         return $design->fresh();
+    }
+
+    private function generateCleanEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages): array
+    {
+        $idmlRelative = $design->package_idml_file ?: $design->idml_file;
+        $idmlPath = $idmlRelative ? Storage::disk('public')->path($idmlRelative) : null;
+        if (! $idmlPath || ! is_file($idmlPath)) {
+            return ['status' => 'failed', 'error' => 'File IDML tidak tersedia untuk editor background.'];
+        }
+
+        $textObjectIds = collect($schemaPages)->flatMap(fn (array $p) => $p['texts'] ?? [])->pluck('source_object_id')->filter()->unique()->values()->all();
+        $textStoryIds = collect($schemaPages)->flatMap(fn (array $p) => $p['texts'] ?? [])->pluck('source_story')->filter()->unique()->values()->all();
+        if (empty($textObjectIds) && empty($textStoryIds)) {
+            return ['status' => 'failed', 'error' => 'Text editable tidak ditemukan untuk dibersihkan.'];
+        }
+
+        $tmpBase = storage_path('app/tmp/photobook/idml-clean');
+        if (! is_dir($tmpBase)) mkdir($tmpBase, 0775, true);
+        $tmpDir = $tmpBase.'/design-'.$design->id.'-'.uniqid('', true);
+        $cleanIdml = $tmpDir.'/clean.idml';
+        mkdir($tmpDir, 0775, true);
+
+        try {
+            $zip = new ZipArchive();
+            if ($zip->open($idmlPath) !== true) throw new RuntimeException('IDML asli tidak valid/corrupt.');
+            $zip->extractTo($tmpDir);
+            $zip->close();
+
+            foreach (glob($tmpDir.'/Spreads/*.xml') ?: [] as $spreadFile) {
+                $dom = new DOMDocument();
+                $dom->load($spreadFile);
+                $xpath = new DOMXPath($dom);
+                $nodes = $xpath->query('//*[local-name()="TextFrame"]');
+                $toDelete = [];
+                foreach ($nodes ?: [] as $node) {
+                    if (! $node instanceof \DOMElement) continue;
+                    $self = trim((string) $node->getAttribute('Self'));
+                    $story = trim((string) $node->getAttribute('ParentStory'));
+                    if (($self !== '' && in_array($self, $textObjectIds, true)) || ($story !== '' && in_array($story, $textStoryIds, true))) {
+                        $toDelete[] = $node;
+                    }
+                }
+                foreach ($toDelete as $node) {
+                    $node->parentNode?->removeChild($node);
+                }
+                $dom->save($spreadFile);
+            }
+
+            $archive = new ZipArchive();
+            if ($archive->open($cleanIdml, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new RuntimeException('Gagal membuat clean.idml.');
+            }
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($files as $file) {
+                if ($file->isDir()) continue;
+                $filePath = $file->getRealPath();
+                if (! $filePath || $filePath === $cleanIdml) continue;
+                $local = ltrim(str_replace($tmpDir, '', $filePath), '/');
+                $archive->addFile($filePath, $local);
+            }
+            $archive->close();
+
+            $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
+            $pdfRelative = $this->convertIdmlToPdf($cleanIdml, $tmpDir, $design);
+            $pages = $this->pdfPreviewService->generateEditorPagePreviewsFromPdfPath($design, $pdfRelative, $editorDir);
+
+            return ['status' => 'ready', 'pages' => $pages];
+        } catch (\Throwable $e) {
+            Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
+            return ['status' => 'failed', 'error' => $e->getMessage()];
+        } finally {
+            $this->deleteDirectory($tmpDir);
+        }
+    }
+
+    private function convertIdmlToPdf(string $cleanIdmlPath, string $tmpDir, PhotobookContributorDesign $design): string
+    {
+        $soffice = trim((string) shell_exec('command -v soffice'));
+        if ($soffice === '') throw new RuntimeException('soffice/libreoffice tidak tersedia untuk convert clean.idml.');
+        $outDir = $tmpDir.'/pdf';
+        if (! is_dir($outDir)) mkdir($outDir, 0775, true);
+        $cmd = sprintf('%s --headless --convert-to pdf --outdir %s %s 2>&1', escapeshellcmd($soffice), escapeshellarg($outDir), escapeshellarg($cleanIdmlPath));
+        exec($cmd, $lines, $code);
+        if ($code !== 0) throw new RuntimeException('Konversi clean.idml ke PDF gagal: '.implode("\n", $lines));
+        $pdf = $outDir.'/clean.pdf';
+        if (! is_file($pdf)) {
+            $candidates = glob($outDir.'/*.pdf') ?: [];
+            $pdf = $candidates[0] ?? '';
+        }
+        if (! $pdf || ! is_file($pdf)) throw new RuntimeException('Output PDF clean.idml tidak ditemukan.');
+        $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
+        Storage::disk('public')->put($target, file_get_contents($pdf));
+        return $target;
+    }
+
+    private function deleteDirectory(string $directory): void
+    {
+        if (! is_dir($directory)) return;
+        foreach (scandir($directory) ?: [] as $item) {
+            if (in_array($item, ['.', '..'], true)) continue;
+            $path = $directory.'/'.$item;
+            is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);
+        }
+        @rmdir($directory);
     }
 }
