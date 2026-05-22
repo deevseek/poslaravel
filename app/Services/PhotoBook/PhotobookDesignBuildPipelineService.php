@@ -94,6 +94,24 @@ class PhotobookDesignBuildPipelineService
             $previewUrl = $previewPath ? asset('storage/'.ltrim((string) $previewPath, '/')) : null;
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
+            $fallbackUsed = false;
+            if ($editorPath) {
+                $isWhite = $this->isEditorBackgroundLikelyWhite($editorPath);
+                if ($isWhite === true) {
+                    $fallbackUsed = true;
+                    $editorPath = $previewPath;
+                    $editorUrl = $previewUrl;
+                }
+            }
+            if (empty($editorUrl) && ! empty($previewUrl)) {
+                $fallbackUsed = true;
+                $editorPath = $previewPath;
+                $editorUrl = $previewUrl;
+            }
+
+            $layers = $this->normalizePageLayers($schemaPage);
+            $textLayersCount = count(array_filter($layers, fn (array $layer) => ($layer['type'] ?? null) === 'text'));
+            $photoLayersCount = count(array_filter($layers, fn (array $layer) => in_array(($layer['type'] ?? null), ['photo', 'image_placeholder'], true)));
 
             $mergedPages[] = array_merge($schemaPage, [
                 'page_number' => $pageNumber,
@@ -104,11 +122,28 @@ class PhotobookDesignBuildPipelineService
                 'background_missing' => empty($previewUrl),
                 'frames' => $schemaPage['frames'] ?? [],
                 'texts' => $schemaPage['texts'] ?? [],
+                'layers' => $layers,
             ]);
 
             if ($editorPath) {
                 $this->logBackgroundHealth($design, $pageNumber, $editorPath);
             }
+
+            $editorRelativePath = is_string($editorPath) && str_contains($editorPath, 'photobook/') ? $editorPath : null;
+            $editorAbsolutePath = $editorRelativePath ? Storage::disk('public')->path($editorRelativePath) : null;
+            $editorFileSize = ($editorAbsolutePath && is_file($editorAbsolutePath)) ? ((int) (filesize($editorAbsolutePath) ?: 0)) : 0;
+            Log::info('Photobook page build result.', [
+                'design_id' => $design->id,
+                'page_index' => $pageNumber,
+                'preview_url' => $previewUrl,
+                'editor_background_url' => $editorUrl,
+                'layers_count' => count($layers),
+                'text_layers_count' => $textLayersCount,
+                'photo_layers_count' => $photoLayersCount,
+                'editor_background_path' => $editorRelativePath,
+                'editor_background_size_bytes' => $editorFileSize,
+                'fallback_to_preview_used' => $fallbackUsed,
+            ]);
         }
 
         $progress && $progress(85, 'Menggabungkan background PDF dengan layout IDML');
@@ -471,6 +506,73 @@ class PhotobookDesignBuildPipelineService
             }
         }
         return null;
+    }
+
+    private function normalizePageLayers(array $page): array
+    {
+        $layers = [];
+        $existing = $page['layers'] ?? null;
+        if (is_array($existing)) {
+            $layers = $existing;
+        } elseif (is_array($page['elements'] ?? null)) {
+            $layers = $page['elements'];
+        } elseif (is_array($page['items'] ?? null)) {
+            $layers = $page['items'];
+        } elseif (is_array($page['objects'] ?? null)) {
+            $layers = $page['objects'];
+        }
+
+        if (! empty($layers)) {
+            return array_values(array_filter($layers, fn ($item) => is_array($item)));
+        }
+
+        $textLayers = collect($page['texts'] ?? [])->map(function (array $text) {
+            return [
+                'type' => 'text',
+                'id' => $text['id'] ?? null,
+                'content' => $text['text'] ?? '',
+                'x' => (int) ($text['x'] ?? 0),
+                'y' => (int) ($text['y'] ?? 0),
+                'width' => (int) ($text['width'] ?? 0),
+                'height' => (int) ($text['height'] ?? 0),
+                'rotation' => (float) ($text['rotation'] ?? 0),
+                'opacity' => 1,
+                'fontFamily' => $text['style']['font_family'] ?? null,
+                'fontSize' => isset($text['style']['font_size']) ? (float) $text['style']['font_size'] : null,
+                'fontWeight' => $text['style']['font_weight'] ?? 'normal',
+                'fontStyle' => $text['style']['font_style'] ?? 'normal',
+                'color' => $text['style']['color'] ?? '#000000',
+                'textAlign' => $text['style']['text_align'] ?? 'left',
+                'lineHeight' => isset($text['style']['line_height']) ? (float) $text['style']['line_height'] : null,
+                'letterSpacing' => isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null,
+                'source_object_id' => $text['source_object_id'] ?? null,
+            ];
+        })->all();
+
+        $photoLayers = collect($page['frames'] ?? [])->map(function (array $frame) {
+            return [
+                'type' => 'photo',
+                'id' => $frame['id'] ?? null,
+                'x' => (int) ($frame['x'] ?? 0),
+                'y' => (int) ($frame['y'] ?? 0),
+                'width' => (int) ($frame['width'] ?? 0),
+                'height' => (int) ($frame['height'] ?? 0),
+                'rotation' => (float) ($frame['rotation'] ?? 0),
+                'opacity' => 1,
+                'source_object_id' => $frame['source_object_id'] ?? null,
+            ];
+        })->all();
+
+        return array_values(array_merge($textLayers, $photoLayers));
+    }
+
+    private function isEditorBackgroundLikelyWhite(string $relativePath): ?bool
+    {
+        if (! Storage::disk('public')->exists($relativePath)) {
+            return null;
+        }
+
+        return $this->isLikelyWhiteImage(Storage::disk('public')->path($relativePath));
     }
 
     private function logBackgroundHealth(PhotobookContributorDesign $design, int $pageNumber, string $relativePath): void
