@@ -49,6 +49,7 @@ class BuildPhotobookDesignCommand extends Command
             }
 
             $pages = collect($result->design_schema['pages'] ?? []);
+            $meta = (array) ($result->design_schema['meta'] ?? []);
             $photoFrames = $pages->sum(fn ($page) => count($page['frames'] ?? []));
             $textFrames = $pages->sum(fn ($page) => count($page['texts'] ?? []));
 
@@ -59,10 +60,11 @@ class BuildPhotobookDesignCommand extends Command
             $this->line('Schema pages: '.$pages->count());
             $this->line('Photo frames: '.$photoFrames);
             $this->line('Text frames: '.$textFrames);
+            $this->line('Clean editor backgrounds: '.($meta['clean_background_status'] ?? 'failed'));
+            $this->line('Clean editor pages: '.(int) ($meta['clean_background_pages_count'] ?? 0));
             $this->line('Status: '.$result->schema_status);
         }
 
         return $exit;
     }
 }
-

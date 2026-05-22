@@ -96,6 +96,7 @@ class PhotobookDesignBuildPipelineService
             'photo_frames_detected' => $photoFrameCount,
             'text_frames_detected' => collect($schema['pages'] ?? [])->sum(fn (array $page) => count($page['texts'] ?? [])),
             'clean_background_status' => $editorBackgroundMeta['status'] ?? 'failed',
+            'clean_background_pages_count' => count($editorPages),
             'clean_background_error' => $editorBackgroundMeta['error'] ?? null,
         ]);
         if (! empty($editorBackgroundMeta['warning'])) {
@@ -170,6 +171,7 @@ class PhotobookDesignBuildPipelineService
 
             $this->copyDirectory($extractDir, $cleanDir);
 
+            $removedTextFramesCount = 0;
             foreach (glob($cleanDir.'/Spreads/*.xml') ?: [] as $spreadFile) {
                 $dom = new DOMDocument();
                 $dom->load($spreadFile);
@@ -187,8 +189,14 @@ class PhotobookDesignBuildPipelineService
                 foreach ($toDelete as $node) {
                     $node->parentNode?->removeChild($node);
                 }
+                $removedTextFramesCount += count($toDelete);
                 $dom->save($spreadFile);
             }
+            Log::info('Clean IDML editor background generated.', [
+                'design_id' => $design->id,
+                'text_frames_removed' => $removedTextFramesCount,
+                'clean_idml_path' => $cleanIdml,
+            ]);
 
             $archive = new ZipArchive();
             if ($archive->open($cleanIdml, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -206,7 +214,16 @@ class PhotobookDesignBuildPipelineService
 
             $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
             $pdfRelative = $this->convertIdmlToPdf($cleanIdml, $tmpDir, $design);
+            Log::info('Clean PDF generated for editor background.', [
+                'design_id' => $design->id,
+                'clean_pdf_generated' => ! empty($pdfRelative),
+                'clean_pdf_path' => $pdfRelative,
+            ]);
             $pages = $this->pdfPreviewService->generateEditorPagePreviewsFromPdfPath($design, $pdfRelative, $editorDir);
+            Log::info('Clean editor JPG pages generated.', [
+                'design_id' => $design->id,
+                'clean_jpg_pages_generated_count' => count($pages),
+            ]);
 
             return ['status' => 'ready', 'pages' => $pages];
         } catch (\Throwable $e) {

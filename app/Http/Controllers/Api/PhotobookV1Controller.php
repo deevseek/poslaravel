@@ -176,11 +176,15 @@ class PhotobookV1Controller extends Controller
             $page = $schemaPages->get($pageNumber, []);
             $backgroundUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['background_url'] ?? null);
             $previewUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['preview_url'] ?? null) ?? $backgroundUrl;
+            $editorBackgroundUrl = $this->normalizePhotobookFileUrl($page['editor_background_url'] ?? null);
+            $cleanBackgroundUrl = $this->normalizePhotobookFileUrl($page['clean_background_url'] ?? null) ?? $editorBackgroundUrl;
 
             $pages[] = [
                 'page_number' => $pageNumber,
                 'background_url' => $backgroundUrl,
                 'preview_url' => $previewUrl,
+                'editor_background_url' => $editorBackgroundUrl,
+                'clean_background_url' => $cleanBackgroundUrl,
                 'background_missing' => empty($backgroundUrl),
                 'frames' => collect($page['frames'] ?? [])->map(fn (array $frame) => $this->normalizeFrame($frame, $pageNumber))->values()->all(),
                 'texts' => collect($page['texts'] ?? [])->map(fn (array $text) => $this->normalizeText($text, $pageNumber))->values()->all(),
