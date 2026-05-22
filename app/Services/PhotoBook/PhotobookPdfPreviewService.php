@@ -8,6 +8,26 @@ use RuntimeException;
 
 class PhotobookPdfPreviewService
 {
+    public function generateEditorPagePreviewsFromPdfPath(PhotobookContributorDesign $design, string $relativePdfPath, string $targetDir): array
+    {
+        $pdfPath = $this->normalizePublicPath($relativePdfPath);
+        if (! $pdfPath || ! Storage::disk('public')->exists($pdfPath)) {
+            throw new RuntimeException('File PDF editor background tidak ditemukan.');
+        }
+
+        Storage::disk('public')->makeDirectory($targetDir);
+
+        $output = class_exists('Imagick')
+            ? $this->convertWithImagick($pdfPath, $targetDir)
+            : $this->convertWithPdftoppm($pdfPath, $targetDir);
+
+        if (empty($output)) {
+            throw new RuntimeException('Editor background halaman tidak berhasil dibuat.');
+        }
+
+        return $output;
+    }
+
     public function countPdfPages(string $relativePdfPath): int
     {
         $pdfPath = $this->normalizePublicPath($relativePdfPath);
