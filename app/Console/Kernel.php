@@ -12,6 +12,7 @@ use App\Console\Commands\CreatePhotobookTestOrderCommand;
 use App\Console\Commands\DebugPhotobookPackageCommand;
 use App\Console\Commands\CreatePhotobookTestPaymentCommand;
 use App\Console\Commands\GeneratePhotobookDesignSchemaCommand;
+use App\Console\Commands\DebugPhotobookIdmlTextsCommand;
 use App\Console\Commands\GeneratePhotobookPagePreviewsCommand;
 use App\Console\Commands\ReverbStartFallbackCommand;
 use Illuminate\Console\Scheduling\Schedule;
@@ -23,6 +24,7 @@ class Kernel extends ConsoleKernel
         CreatePhotobookTestOrderCommand::class,
         CreatePhotobookTestPaymentCommand::class,
         GeneratePhotobookDesignSchemaCommand::class,
+        DebugPhotobookIdmlTextsCommand::class,
         GeneratePhotobookPagePreviewsCommand::class,
         DebugPhotobookPackageCommand::class,
         FaceApiCheckCommand::class,
