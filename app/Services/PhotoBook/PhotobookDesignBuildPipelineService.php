@@ -5,6 +5,8 @@ namespace App\Services\PhotoBook;
 use App\Models\PhotobookContributorDesign;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
 use ZipArchive;
 use DOMDocument;
 use DOMXPath;
@@ -12,6 +14,8 @@ use RuntimeException;
 
 class PhotobookDesignBuildPipelineService
 {
+    private const SCRIBUS_TIMEOUT_SECONDS = 120;
+    private const SCRIBUS_IDLE_TIMEOUT_SECONDS = 60;
     public function __construct(
         private readonly PhotobookPdfPreviewService $pdfPreviewService,
         private readonly IdmlLayoutParserService $idmlLayoutParserService,
@@ -140,7 +144,7 @@ class PhotobookDesignBuildPipelineService
         return $design->fresh();
     }
 
-    private function generateCleanEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages): array
+    private function generateCleanEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, bool $keepTemp = false, bool $debug = false): array
     {
         $idmlRelative = $design->package_idml_file ?: $design->idml_file;
         $idmlPath = $idmlRelative ? Storage::disk('public')->path($idmlRelative) : null;
@@ -228,13 +232,20 @@ class PhotobookDesignBuildPipelineService
                 'clean_jpg_pages_generated_count' => count($pages),
             ]);
 
-            return ['status' => 'ready', 'pages' => $pages, 'renderer' => $convertResult['renderer'] ?? null];
+            return ['status' => 'ready', 'pages' => $pages, 'renderer' => $convertResult['renderer'] ?? null, 'debug' => $debug ? ($convertResult['debug'] ?? []) : []];
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
             return ['status' => 'failed', 'error' => $e->getMessage()];
         } finally {
-            $this->deleteDirectory($tmpDir);
+            if (! $keepTemp) $this->deleteDirectory($tmpDir);
         }
+    }
+
+    public function debugCleanEditorBackground(PhotobookContributorDesign $design, bool $keepTemp = false): array
+    {
+        $schema = $this->idmlLayoutParserService->parseToSchema($design, null, [], ['allow_out_of_bounds' => true]);
+        $schemaPages = $schema['pages'] ?? [];
+        return $this->generateCleanEditorBackgrounds($design, $schemaPages, $keepTemp, true);
     }
 
     private function convertIdmlToPdf(string $cleanIdmlPath, string $tmpDir, PhotobookContributorDesign $design): array
@@ -273,7 +284,7 @@ class PhotobookDesignBuildPipelineService
                 if ($pdf && is_file($pdf)) {
                     $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
                     Storage::disk('public')->put($target, file_get_contents($pdf));
-                    return ['renderer' => 'libreoffice', 'pdf_path' => $target];
+                    return ['renderer' => 'libreoffice', 'pdf_path' => $target, 'debug' => ['libreoffice_stdout' => $stdout, 'libreoffice_stderr' => $stderr, 'libreoffice_exit_code' => $code]];
                 }
             }
         }
@@ -285,57 +296,97 @@ class PhotobookDesignBuildPipelineService
         $scriptPath = $tmpDir.'/scribus_export_pdf.py';
         $outputPdf = $outDir.'/clean.pdf';
         file_put_contents($scriptPath, implode("\n", [
+            'import sys',
             'import scribus',
+            'doc_opened = False',
             'input_idml = r"'.$cleanIdmlPath.'"',
             'output_pdf = r"'.$outputPdf.'"',
-            'if not scribus.openDoc(input_idml):',
-            '    raise Exception("Scribus gagal membuka IDML")',
-            'pdf = scribus.PDFfile()',
-            'pdf.file = output_pdf',
-            'pdf.save()',
-            'scribus.closeDoc()',
+            'try:',
+            '    if not scribus.openDoc(input_idml):',
+            '        raise Exception("Scribus gagal membuka IDML")',
+            '    doc_opened = True',
+            '    pdf = scribus.PDFfile()',
+            '    pdf.file = output_pdf',
+            '    pdf.save()',
+            '    if doc_opened:',
+            '        scribus.closeDoc()',
+            '    scribus.fileQuit()',
+            '    sys.exit(0)',
+            'except Exception as e:',
+            '    print(str(e))',
+            '    try:',
+            '        if doc_opened:',
+            '            scribus.closeDoc()',
+            '    except Exception:',
+            '        pass',
+            '    sys.exit(1)',
         ]));
         $useXvfb = filter_var(env('PHOTOBOOK_SCRIBUS_USE_XVFB', true), FILTER_VALIDATE_BOOLEAN);
         $xvfbRun = $this->resolveXvfbRunBinary();
-        $commandPrefix = '';
-        $renderer = 'scribus';
-        if ($useXvfb && $xvfbRun) {
-            $commandPrefix = sprintf('%s -a ', escapeshellarg($xvfbRun));
-            $renderer = 'scribus_xvfb';
-        }
+        if (! $useXvfb || ! $xvfbRun) throw new RuntimeException('xvfb-run wajib tersedia untuk server headless Scribus.');
+        $renderer = 'scribus_xvfb';
 
-        $scribusCmd = sprintf('%s%s -g -ns -py %s', $commandPrefix, escapeshellarg($scribus), escapeshellarg($scriptPath));
-        $fullScribusCmd = sprintf(
-            'QT_QPA_PLATFORM=%s HOME=%s %s 2>&1',
-            escapeshellarg((string) env('QT_QPA_PLATFORM', 'offscreen')),
-            escapeshellarg((string) env('PHOTOBOOK_SCRIBUS_HOME', '/tmp')),
-            $scribusCmd
-        );
-        $lines = [];
-        $exitCode = 0;
-        exec($fullScribusCmd, $lines, $exitCode);
-        $output = trim(implode("\n", $lines));
+        $command = [$xvfbRun, '-a', $scribus, '-g', '-ns', '-py', $scriptPath];
+        $fullScribusCmd = implode(' ', array_map('escapeshellarg', $command));
+        $startedAt = now();
+        Log::info('Scribus clean IDML convert starting.', [
+            'design_id' => $design->id,
+            'command' => $fullScribusCmd,
+            'clean_idml_path' => $cleanIdmlPath,
+            'script_path' => $scriptPath,
+            'output_pdf_path' => $outputPdf,
+            'scribus_binary' => $scribus,
+            'xvfb_run_binary' => $xvfbRun,
+            'timeout_seconds' => self::SCRIBUS_TIMEOUT_SECONDS,
+            'started_at' => $startedAt->toDateTimeString(),
+        ]);
+        $process = new Process($command, null, [
+            'QT_QPA_PLATFORM' => (string) env('QT_QPA_PLATFORM', 'offscreen'),
+            'HOME' => (string) env('PHOTOBOOK_SCRIBUS_HOME', '/tmp'),
+        ]);
+        $process->setTimeout(self::SCRIBUS_TIMEOUT_SECONDS);
+        $process->setIdleTimeout(self::SCRIBUS_IDLE_TIMEOUT_SECONDS);
+        $timedOut = false;
+        try {
+            $process->run();
+        } catch (ProcessTimedOutException $e) {
+            $timedOut = true;
+            $process->stop(1, SIGKILL);
+            @exec('pkill -f '.escapeshellarg('scribus -g -ns -py '.$scriptPath));
+            @exec('pkill -f '.escapeshellarg($xvfbRun.' -a '.$scribus.' -g -ns -py '.$scriptPath));
+            @exec('pkill -f '.escapeshellarg('Xvfb'));
+        }
+        $exitCode = $process->getExitCode() ?? 1;
+        $output = trim($process->getOutput());
+        $stderr = trim($process->getErrorOutput());
         $outputFiles = glob($outDir.'/*') ?: [];
+        $duration = $startedAt->diffInSeconds(now());
         Log::info('Scribus clean IDML convert execution.', [
             'design_id' => $design->id,
             'scribus_binary' => $scribus,
             'xvfb_run_binary' => $xvfbRun,
-            'use_xvfb' => $useXvfb && (bool) $xvfbRun,
+            'use_xvfb' => true,
             'clean_idml_path' => $cleanIdmlPath,
             'script_path' => $scriptPath,
             'command' => $fullScribusCmd,
+            'duration_seconds' => $duration,
             'stdout' => $output,
-            'stderr' => $output,
+            'stderr' => $stderr,
             'exit_code' => $exitCode,
             'output_pdf_path' => $outputPdf,
             'output_files' => $outputFiles,
+            'expected_pdf_exists' => is_file($outputPdf) ? 'yes' : 'no',
+            'timeout' => $timedOut ? 'yes' : 'no',
         ]);
+        if ($timedOut) {
+            throw new RuntimeException('Scribus timeout saat import/export clean.idml');
+        }
         if ($exitCode !== 0 || ! is_file($outputPdf)) {
-            throw new RuntimeException('Scribus convert failed. exit_code='.$exitCode.', stderr='.$output.', stdout='.$output.', command='.$fullScribusCmd);
+            throw new RuntimeException('Scribus convert failed. exit_code='.$exitCode.', stderr='.$stderr.', stdout='.$output.', command='.$fullScribusCmd);
         }
         $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
         Storage::disk('public')->put($target, file_get_contents($outputPdf));
-        return ['renderer' => $renderer, 'pdf_path' => $target];
+        return ['renderer' => $renderer, 'pdf_path' => $target, 'debug' => ['scribus_stdout' => $output, 'scribus_stderr' => $stderr, 'scribus_exit_code' => $exitCode]];
     }
 
     private function resolveLibreOfficeBinary(): ?string

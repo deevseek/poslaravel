@@ -10,6 +10,7 @@ use App\Console\Commands\TenantSeedCommand;
 use App\Console\Commands\FaceApiCheckCommand;
 use App\Console\Commands\CreatePhotobookTestOrderCommand;
 use App\Console\Commands\DebugPhotobookPackageCommand;
+use App\Console\Commands\DebugPhotobookCleanBackgroundCommand;
 use App\Console\Commands\CreatePhotobookTestPaymentCommand;
 use App\Console\Commands\GeneratePhotobookDesignSchemaCommand;
 use App\Console\Commands\DebugPhotobookIdmlTextsCommand;
@@ -27,6 +28,7 @@ class Kernel extends ConsoleKernel
         DebugPhotobookIdmlTextsCommand::class,
         GeneratePhotobookPagePreviewsCommand::class,
         DebugPhotobookPackageCommand::class,
+        DebugPhotobookCleanBackgroundCommand::class,
         FaceApiCheckCommand::class,
         ReverbStartFallbackCommand::class,
         TenantCreateCommand::class,
