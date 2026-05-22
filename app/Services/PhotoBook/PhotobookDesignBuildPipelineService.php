@@ -236,13 +236,44 @@ class PhotobookDesignBuildPipelineService
 
     private function convertIdmlToPdf(string $cleanIdmlPath, string $tmpDir, PhotobookContributorDesign $design): string
     {
-        $soffice = trim((string) shell_exec('command -v soffice'));
-        if ($soffice === '') throw new RuntimeException('soffice/libreoffice tidak tersedia untuk convert clean.idml.');
+        $resolvedBinary = $this->resolveLibreOfficeBinary();
         $outDir = $tmpDir.'/pdf';
         if (! is_dir($outDir)) mkdir($outDir, 0775, true);
-        $cmd = sprintf('%s --headless --convert-to pdf --outdir %s %s 2>&1', escapeshellcmd($soffice), escapeshellarg($outDir), escapeshellarg($cleanIdmlPath));
-        exec($cmd, $lines, $code);
-        if ($code !== 0) throw new RuntimeException('Konversi clean.idml ke PDF gagal: '.implode("\n", $lines));
+        $cmd = sprintf(
+            '%s --headless --convert-to pdf --outdir %s %s',
+            escapeshellarg($resolvedBinary ?? ''),
+            escapeshellarg($outDir),
+            escapeshellarg($cleanIdmlPath)
+        );
+        $fullCmd = $cmd.' 2>&1';
+        $lines = [];
+        $code = 0;
+        exec($fullCmd, $lines, $code);
+        $stdout = trim(implode("\n", $lines));
+        $stderr = $stdout;
+
+        Log::info('LibreOffice clean IDML convert execution.', [
+            'design_id' => $design->id,
+            'php_path_env' => (string) env('PATH', ''),
+            'libreoffice_binary_env' => env('LIBREOFFICE_BINARY'),
+            'resolved_libreoffice_binary' => $resolvedBinary,
+            'binary_file_exists' => $resolvedBinary ? file_exists($resolvedBinary) : false,
+            'binary_is_executable' => $resolvedBinary ? is_executable($resolvedBinary) : false,
+            'clean_idml_path' => $cleanIdmlPath,
+            'output_directory' => $outDir,
+            'convert_command' => $cmd,
+            'stdout' => $stdout,
+            'stderr' => $stderr,
+            'exit_code' => $code,
+        ]);
+
+        if (! $resolvedBinary) {
+            throw new RuntimeException('LibreOffice convert failed. exit_code='.$code.', stderr='.$stderr.', stdout='.$stdout);
+        }
+
+        if ($code !== 0) {
+            throw new RuntimeException('LibreOffice convert failed. exit_code='.$code.', stderr='.$stderr.', stdout='.$stdout);
+        }
         $pdf = $outDir.'/clean.pdf';
         if (! is_file($pdf)) {
             $candidates = glob($outDir.'/*.pdf') ?: [];
@@ -252,6 +283,39 @@ class PhotobookDesignBuildPipelineService
         $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
         Storage::disk('public')->put($target, file_get_contents($pdf));
         return $target;
+    }
+
+    private function resolveLibreOfficeBinary(): ?string
+    {
+        $envBinary = env('LIBREOFFICE_BINARY');
+        $candidates = [
+            is_string($envBinary) ? trim($envBinary) : '',
+            '/usr/bin/soffice',
+            '/usr/bin/libreoffice',
+            '/usr/local/bin/soffice',
+            '/usr/local/bin/libreoffice',
+            trim((string) shell_exec('command -v soffice 2>/dev/null')),
+            trim((string) shell_exec('command -v libreoffice 2>/dev/null')),
+            trim((string) shell_exec('which soffice 2>/dev/null')),
+            trim((string) shell_exec('which libreoffice 2>/dev/null')),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate === '') {
+                continue;
+            }
+
+            $absolutePath = str_starts_with($candidate, '/') ? realpath($candidate) ?: $candidate : null;
+            if (! $absolutePath || ! str_starts_with($absolutePath, '/')) {
+                continue;
+            }
+
+            if (file_exists($absolutePath) && is_executable($absolutePath)) {
+                return $absolutePath;
+            }
+        }
+
+        return null;
     }
 
     private function deleteDirectory(string $directory): void
