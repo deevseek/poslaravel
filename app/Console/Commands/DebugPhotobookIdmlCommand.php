@@ -20,8 +20,7 @@ class DebugPhotobookIdmlCommand extends Command
         }
 
         try {
-            $debug = $parser->debugIdml($design);
-            $schema = $debug['schema'] ?? [];
+            $schema = $parser->parseToSchema($design, null, [], ['debug' => true]);
             $pages = $schema['pages'] ?? [];
             $meta = $schema['meta'] ?? [];
 
@@ -29,23 +28,24 @@ class DebugPhotobookIdmlCommand extends Command
             $this->line('Spreads XML: '.((int) ($meta['spreads_detected'] ?? 0)));
             $this->line('Inner spreads detected: '.((int) ($meta['inner_spreads_detected'] ?? 0)));
             $this->line('Inner spreads with PageCount: '.((int) ($meta['inner_spreads_with_pagecount'] ?? 0)));
-            $this->line('Pages detected: '.((int) ($meta['final_pages_count'] ?? $meta['pages_detected'] ?? 0)));
+            $this->line('Pages detected from IDML: '.((int) ($meta['pages_detected_from_idml'] ?? 0)));
+            $this->line('Preview pages count: '.((int) ($meta['preview_pages_count'] ?? 0)));
+            $this->line('Final schema pages: '.((int) ($meta['final_pages_count'] ?? count($pages))));
             $this->line('Graphic containers scanned:');
             $scanned = $meta['graphic_containers_scanned'] ?? [];
             $this->line('- Rectangle: '.((int) ($scanned['Rectangle'] ?? 0)));
             $this->line('- Polygon: '.((int) ($scanned['Polygon'] ?? 0)));
             $this->line('- Oval: '.((int) ($scanned['Oval'] ?? 0)));
-            $this->line('');
             $this->line('Objects with Image child: '.((int) ($scanned['objects_with_image'] ?? 0)));
             $this->line('Photo frames accepted: '.((int) ($meta['photo_frames_accepted'] ?? ($scanned['accepted'] ?? 0))));
-            $this->line('Text frames accepted: '.((int) ($meta['text_frames_accepted'] ?? 0)));
+            $this->line('Text frames accepted final: '.((int) ($meta['text_frames_accepted_final'] ?? $meta['text_frames_accepted'] ?? 0)));
             $this->line('abnormal objects count: '.count($meta['abnormal_objects'] ?? []));
             $this->line('');
             $this->line('Frame list:');
 
             foreach ($pages as $page) {
                 foreach (($page['frames'] ?? []) as $frame) {
-                    $line = sprintf(
+                    $this->line(sprintf(
                         'Page %d %s %s accepted yes has_image_child %s x=%d y=%d w=%d h=%d',
                         (int) ($page['page_number'] ?? 0),
                         (string) ($frame['source_object'] ?? '-'),
@@ -55,19 +55,15 @@ class DebugPhotobookIdmlCommand extends Command
                         (int) ($frame['y'] ?? 0),
                         (int) ($frame['width'] ?? 0),
                         (int) ($frame['height'] ?? 0),
-                    );
-                    $this->line($line);
-                    if ($this->option('show-points') && ! empty($frame['polygon_points'])) {
-                        $this->line('  points: '.json_encode($frame['polygon_points']));
-                    }
+                    ));
                 }
             }
 
             if ($this->option('show-rejected')) {
                 $this->line('');
-                $this->line('Rejected:');
+                $this->line('Rejected photo candidates:');
                 foreach ((($meta['graphic_containers_scanned']['rejected'] ?? []) ?: []) as $rejected) {
-                    $this->line('- '.(($rejected['self'] ?? '-') . ' => ' . ($rejected['reason'] ?? 'unknown')));
+                    $this->line(json_encode($rejected, JSON_UNESCAPED_SLASHES));
                 }
             }
         } catch (\Throwable $e) {

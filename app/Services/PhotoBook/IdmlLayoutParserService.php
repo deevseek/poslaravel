@@ -29,7 +29,7 @@ class IdmlLayoutParserService
 
             $stats = [
                 'containers' => ['Rectangle' => 0, 'Polygon' => 0, 'Oval' => 0, 'objects_with_image' => 0, 'accepted' => 0, 'rejected' => []],
-                'text' => ['raw' => 0, 'accepted' => 0, 'rejected' => []],
+                'text' => ['raw' => 0, 'with_content' => 0, 'accepted' => 0, 'rejected' => []],
                 'abnormal_objects' => [],
                 'abnormal_text_frames' => [],
                 'pages_from_idml' => [],
@@ -77,7 +77,9 @@ class IdmlLayoutParserService
                     'stories_with_content' => $storyMapData['stories_with_content'],
                     'graphic_containers_scanned' => $stats['containers'],
                     'raw_text_frames_scanned' => $stats['text']['raw'],
+                    'text_frames_with_content' => $stats['text']['with_content'],
                     'text_frames_accepted' => $stats['text']['accepted'],
+                    'text_frames_accepted_final' => $stats['text']['accepted'],
                     'rejected_text_frames' => $stats['text']['rejected'],
                     'photo_frames_accepted' => $stats['containers']['accepted'],
                     'abnormal_text_frames' => $stats['abnormal_text_frames'],
@@ -134,9 +136,11 @@ class IdmlLayoutParserService
             if ($node->localName === 'TextFrame') {
                 $storyId=(string)$node->getAttribute('ParentStory'); $story=$storyMap[$storyId] ?? null;
                 if($storyId==='' || !$story || trim((string)($story['text']??''))==='') { $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'reason'=>!$story?'story_missing':'empty_text']; continue; }
-                if ($abnormal && !$allowOut) {
-                    $stats['abnormal_text_frames'][] = ['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'object_bounds_spread'=>$obj['bounds'],'page_candidates'=>$map['candidates'],'selected_page'=>$map['page']['page_number'],'relative_bounds'=>$rel,'canvas_bounds'=>$scaled,'abnormal_reason'=>'negative_or_invalid_canvas_bounds'];
-                    $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'reason'=>'abnormal_bounds'];
+                $stats['text']['with_content']++;
+                if ($abnormal) {
+                    $stats['abnormal_text_frames'][] = ['spread_file'=>basename($spreadFile),'text_frame_self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'text_preview'=>mb_substr(trim((string)($story['text'] ?? '')), 0, 80),'raw_bounds_spread'=>$obj['bounds'],'page_candidates'=>$map['candidates'],'selected_page'=>$map['page']['page_number'],'relative_bounds'=>$rel,'scaled_canvas_bounds'=>$scaled,'abnormal_reason'=>'abnormal_negative_coordinate'];
+                    $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'text_preview'=>mb_substr(trim((string)($story['text'] ?? '')),0,80),'page'=>$map['page']['page_number'],'bounds'=>$scaled,'reason'=>'abnormal_negative_coordinate'];
+                    if (!$allowOut) { continue; }
                     continue;
                 }
                 $stats['text']['accepted']++;
@@ -145,7 +149,11 @@ class IdmlLayoutParserService
             }
 
             $hasImage = $this->hasChildTag($xp, $node, 'Image'); if($hasImage) $stats['containers']['objects_with_image']++;
-            if(!$this->isPhotoFrameNode($xp,$node)) { $stats['containers']['rejected'][]=['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'has_image_child'=>$hasImage,'mapped_page'=>$map['page']['page_number'],'rejection_reason'=>'not_photo_frame']; continue; }
+            $photoEval = $this->evaluatePhotoFrameCandidate($xp, $node, $obj, $map, $pageBounds);
+            if(!$photoEval['accepted']) {
+                $stats['containers']['rejected'][] = array_merge(['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'has_image_child'=>$hasImage], $photoEval['debug']);
+                continue;
+            }
             if($abnormal && !$allowOut){ $stats['abnormal_objects'][]=['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'canvas_bounds'=>$scaled]; continue; }
             $stats['containers']['accepted']++;
             $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'meta'=>['has_image_child'=>$hasImage,'spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number']]];
@@ -165,7 +173,25 @@ class IdmlLayoutParserService
     private function mapBoundsToBestPage(array $obj, array $pages): ?array { $best=null; $area=0; $c=[]; foreach($pages as $p){ $a=$this->intersectionArea($obj,$p); $c[]=['page_number'=>$p['page_number'],'page_min_x'=>$p['min_x'],'page_min_y'=>$p['min_y'],'page_max_x'=>$p['max_x'],'page_max_y'=>$p['max_y'],'intersection_area'=>$a]; if($a>$area){$area=$a;$best=$p;} } return $best?['page'=>$best,'intersection'=>$area,'candidates'=>$c]:null; }
     private function scaleBoundsToCanvas(array $relativeBounds, array $pageBounds, int $canvasWidth, int $canvasHeight): array { $sx=$canvasWidth/max(1,$pageBounds['width']); $sy=$canvasHeight/max(1,$pageBounds['height']); return ['x'=>$relativeBounds['minX']*$sx,'y'=>$relativeBounds['minY']*$sy,'width'=>($relativeBounds['maxX']-$relativeBounds['minX'])*$sx,'height'=>($relativeBounds['maxY']-$relativeBounds['minY'])*$sy]; }
     private function polygonPoints(array $points, array $pageBounds, array $t, int $cw, int $ch): ?array { if(empty($points)) return null; $sx=$cw/max(1,$pageBounds['width']); $sy=$ch/max(1,$pageBounds['height']); $out=[]; foreach($points as $pt){$abs=$this->transformPoint($pt['x'],$pt['y'],$t); $out[]=['x'=>(int)round(($abs['x']-$pageBounds['min_x'])*$sx),'y'=>(int)round(($abs['y']-$pageBounds['min_y'])*$sy)];} return $out; }
-    private function isPhotoFrameNode(DOMXPath $xp, DOMElement $n): bool { if(!in_array($n->localName,['Rectangle','Polygon','Oval'],true)) return false; if($this->hasChildTag($xp,$n,'Image')) return true; $label=strtolower((string)$n->getAttribute('Label').' '.(string)$n->getAttribute('Name').' '.(string)$n->getAttribute('AppliedObjectStyle')); return Str::contains($label,['photo','foto','image','placeholder']); }
+    private function evaluatePhotoFrameCandidate(DOMXPath $xp, DOMElement $node, array $obj, array $map, array $pageBounds): array
+    {
+        $keywords = ['photo','foto','image','picture','placeholder','frame'];
+        $style = strtolower((string) $node->getAttribute('AppliedObjectStyle'));
+        $label = strtolower(trim((string) $node->getAttribute('Label').' '.(string) $node->getAttribute('Name').' '.(string) $node->getAttribute('ScriptLabel')));
+        $hasImage = $this->hasChildTag($xp, $node, 'Image');
+        $hasStory = $node->hasAttribute('ParentStory') && trim((string) $node->getAttribute('ParentStory')) !== '';
+        $w = max(0.0, $obj['bounds']['maxX'] - $obj['bounds']['minX']);
+        $h = max(0.0, $obj['bounds']['maxY'] - $obj['bounds']['minY']);
+        $page = $map['page'];
+        $pageW = max(1.0, $page['width']); $pageH = max(1.0, $page['height']);
+        $isBg = $w >= ($pageW * 0.95) && $h >= ($pageH * 0.95);
+        $isTiny = $w < ($pageW * 0.05) || $h < ($pageH * 0.05);
+        $keywordMatch = Str::contains($style, $keywords) || Str::contains($label, $keywords);
+        $largeEnough = ($w * $h) >= (($pageW * $pageH) * 0.02);
+        $accepted = $hasImage || ($keywordMatch && !$isTiny) || ($largeEnough && !$hasStory && !$isBg && !$isTiny);
+        $reason = $accepted ? null : ($hasStory ? 'has_parent_story' : ($isBg ? 'background_full_page' : ($isTiny ? 'decorative_too_small' : 'no_photo_signal')));
+        return ['accepted'=>$accepted,'debug'=>['applied_object_style'=>$style,'label'=>$label,'bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'width'=>$w,'height'=>$h,'rejection_reason'=>$reason]];
+    }
     private function hasChildTag(DOMXPath $xp, DOMElement $node, string $tag): bool { return ($xp->query('.//*[local-name()="'.$tag.'"]',$node)?->length ?? 0) > 0; }
     private function resolveCanvasSizeFromDesignSize(?string $size): array { $s=strtoupper((string)$size); if(str_contains($s,'10X10')||str_contains($s,'20X20')) return [2000,2000]; if(str_contains($s,'20X30')) return [2000,3000]; if(str_contains($s,'30X20')) return [3000,2000]; return [2000,2000]; }
     private function withExtractedIdml(PhotobookContributorDesign $design, ?string $absoluteIdmlPath, callable $callback): mixed { $relativePath=$this->normalizePublicPath($design->package_idml_file ?: $design->idml_file); $realPath=$absoluteIdmlPath ?: ($relativePath ? Storage::disk('public')->path($relativePath) : null); if(!$realPath || !is_file($realPath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.'); $tmpBase=storage_path('app/tmp/photobook/idml'); if(!is_dir($tmpBase)) mkdir($tmpBase,0775,true); $tmpDir=$tmpBase.'/design-'.$design->id.'-'.uniqid('',true); mkdir($tmpDir,0775,true); try{$zip=new ZipArchive(); if($zip->open($realPath)!==true) throw new RuntimeException('File IDML tidak valid atau corrupt'); $zip->extractTo($tmpDir); $zip->close(); return $callback($tmpDir,$relativePath ?: basename($realPath)); } finally { $this->deleteDirectory($tmpDir);} }
