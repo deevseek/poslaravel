@@ -98,6 +98,7 @@ class PhotobookDesignBuildPipelineService
             'clean_background_status' => $editorBackgroundMeta['status'] ?? 'failed',
             'clean_background_pages_count' => count($editorPages),
             'clean_background_error' => $editorBackgroundMeta['error'] ?? null,
+            'clean_background_renderer' => $editorBackgroundMeta['renderer'] ?? null,
         ]);
         if (! empty($editorBackgroundMeta['warning'])) {
             $schema['meta']['clean_background_warning'] = $editorBackgroundMeta['warning'];
@@ -213,11 +214,13 @@ class PhotobookDesignBuildPipelineService
             $archive->close();
 
             $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
-            $pdfRelative = $this->convertIdmlToPdf($cleanIdml, $tmpDir, $design);
+            $convertResult = $this->convertIdmlToPdf($cleanIdml, $tmpDir, $design);
+            $pdfRelative = $convertResult['pdf_path'];
             Log::info('Clean PDF generated for editor background.', [
                 'design_id' => $design->id,
                 'clean_pdf_generated' => ! empty($pdfRelative),
                 'clean_pdf_path' => $pdfRelative,
+                'clean_background_renderer' => $convertResult['renderer'] ?? null,
             ]);
             $pages = $this->pdfPreviewService->generateEditorPagePreviewsFromPdfPath($design, $pdfRelative, $editorDir);
             Log::info('Clean editor JPG pages generated.', [
@@ -225,7 +228,7 @@ class PhotobookDesignBuildPipelineService
                 'clean_jpg_pages_generated_count' => count($pages),
             ]);
 
-            return ['status' => 'ready', 'pages' => $pages];
+            return ['status' => 'ready', 'pages' => $pages, 'renderer' => $convertResult['renderer'] ?? null];
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
             return ['status' => 'failed', 'error' => $e->getMessage()];
@@ -234,55 +237,88 @@ class PhotobookDesignBuildPipelineService
         }
     }
 
-    private function convertIdmlToPdf(string $cleanIdmlPath, string $tmpDir, PhotobookContributorDesign $design): string
+    private function convertIdmlToPdf(string $cleanIdmlPath, string $tmpDir, PhotobookContributorDesign $design): array
     {
-        $resolvedBinary = $this->resolveLibreOfficeBinary();
         $outDir = $tmpDir.'/pdf';
         if (! is_dir($outDir)) mkdir($outDir, 0775, true);
-        $cmd = sprintf(
-            '%s --headless --convert-to pdf --outdir %s %s',
-            escapeshellarg($resolvedBinary ?? ''),
-            escapeshellarg($outDir),
-            escapeshellarg($cleanIdmlPath)
-        );
-        $fullCmd = $cmd.' 2>&1';
+        $libreOfficeUnsupportedIdml = false;
+        $resolvedBinary = $this->resolveLibreOfficeBinary();
+        if ($resolvedBinary) {
+            $cmd = sprintf(
+                '%s --headless --convert-to pdf --outdir %s %s',
+                escapeshellarg($resolvedBinary),
+                escapeshellarg($outDir),
+                escapeshellarg($cleanIdmlPath)
+            );
+            $fullCmd = $cmd.' 2>&1';
+            $lines = [];
+            $code = 0;
+            exec($fullCmd, $lines, $code);
+            $stdout = trim(implode("\n", $lines));
+            $stderr = $stdout;
+            $libreOfficeUnsupportedIdml = str_contains(strtolower($stdout.' '.$stderr), 'source file could not be loaded');
+            Log::info('LibreOffice clean IDML convert execution.', [
+                'design_id' => $design->id,
+                'resolved_libreoffice_binary' => $resolvedBinary,
+                'clean_idml_path' => $cleanIdmlPath,
+                'convert_command' => $cmd,
+                'stdout' => $stdout,
+                'stderr' => $stderr,
+                'exit_code' => $code,
+                'libreoffice_idml_supported' => ! $libreOfficeUnsupportedIdml,
+            ]);
+            if (! $libreOfficeUnsupportedIdml && $code === 0) {
+                $pdf = $outDir.'/clean.pdf';
+                if (! is_file($pdf)) $pdf = (glob($outDir.'/*.pdf') ?: [])[0] ?? '';
+                if ($pdf && is_file($pdf)) {
+                    $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
+                    Storage::disk('public')->put($target, file_get_contents($pdf));
+                    return ['renderer' => 'libreoffice', 'pdf_path' => $target];
+                }
+            }
+        }
+
+        $scribus = $this->resolveScribusBinary();
+        if (! $scribus) {
+            throw new RuntimeException('Scribus tidak ditemukan untuk convert clean.idml.');
+        }
+        $scriptPath = $tmpDir.'/scribus_export_pdf.py';
+        $outputPdf = $outDir.'/clean.pdf';
+        file_put_contents($scriptPath, implode("\n", [
+            'import scribus',
+            'input_idml = r"'.$cleanIdmlPath.'"',
+            'output_pdf = r"'.$outputPdf.'"',
+            'if not scribus.openDoc(input_idml):',
+            '    raise Exception("Scribus gagal membuka IDML")',
+            'pdf = scribus.PDFfile()',
+            'pdf.file = output_pdf',
+            'pdf.save()',
+            'scribus.closeDoc()',
+        ]));
+        $scribusCmd = sprintf('%s -g -ns -py %s 2>&1', escapeshellarg($scribus), escapeshellarg($scriptPath));
         $lines = [];
-        $code = 0;
-        exec($fullCmd, $lines, $code);
-        $stdout = trim(implode("\n", $lines));
-        $stderr = $stdout;
-
-        Log::info('LibreOffice clean IDML convert execution.', [
+        $exitCode = 0;
+        exec($scribusCmd, $lines, $exitCode);
+        $output = trim(implode("\n", $lines));
+        $outputFiles = glob($outDir.'/*') ?: [];
+        Log::info('Scribus clean IDML convert execution.', [
             'design_id' => $design->id,
-            'php_path_env' => (string) env('PATH', ''),
-            'libreoffice_binary_env' => env('LIBREOFFICE_BINARY'),
-            'resolved_libreoffice_binary' => $resolvedBinary,
-            'binary_file_exists' => $resolvedBinary ? file_exists($resolvedBinary) : false,
-            'binary_is_executable' => $resolvedBinary ? is_executable($resolvedBinary) : false,
+            'scribus_binary' => $scribus,
             'clean_idml_path' => $cleanIdmlPath,
-            'output_directory' => $outDir,
-            'convert_command' => $cmd,
-            'stdout' => $stdout,
-            'stderr' => $stderr,
-            'exit_code' => $code,
+            'script_path' => $scriptPath,
+            'command' => $scribusCmd,
+            'stdout' => $output,
+            'stderr' => $output,
+            'exit_code' => $exitCode,
+            'output_pdf_path' => $outputPdf,
+            'output_files' => $outputFiles,
         ]);
-
-        if (! $resolvedBinary) {
-            throw new RuntimeException('LibreOffice convert failed. exit_code='.$code.', stderr='.$stderr.', stdout='.$stdout);
+        if ($exitCode !== 0 || ! is_file($outputPdf)) {
+            throw new RuntimeException('Scribus convert failed. exit_code='.$exitCode.', stderr='.$output.', stdout='.$output);
         }
-
-        if ($code !== 0) {
-            throw new RuntimeException('LibreOffice convert failed. exit_code='.$code.', stderr='.$stderr.', stdout='.$stdout);
-        }
-        $pdf = $outDir.'/clean.pdf';
-        if (! is_file($pdf)) {
-            $candidates = glob($outDir.'/*.pdf') ?: [];
-            $pdf = $candidates[0] ?? '';
-        }
-        if (! $pdf || ! is_file($pdf)) throw new RuntimeException('Output PDF clean.idml tidak ditemukan.');
         $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
-        Storage::disk('public')->put($target, file_get_contents($pdf));
-        return $target;
+        Storage::disk('public')->put($target, file_get_contents($outputPdf));
+        return ['renderer' => 'scribus', 'pdf_path' => $target];
     }
 
     private function resolveLibreOfficeBinary(): ?string
@@ -315,6 +351,27 @@ class PhotobookDesignBuildPipelineService
             }
         }
 
+        return null;
+    }
+
+    private function resolveScribusBinary(): ?string
+    {
+        $envBinary = env('SCRIBUS_BINARY');
+        $candidates = [
+            is_string($envBinary) ? trim($envBinary) : '',
+            '/usr/bin/scribus',
+            '/usr/bin/scribus-ng',
+            '/usr/bin/scribus-trunk',
+            trim((string) shell_exec('command -v scribus 2>/dev/null')),
+            trim((string) shell_exec('command -v scribus-ng 2>/dev/null')),
+            trim((string) shell_exec('command -v scribus-trunk 2>/dev/null')),
+        ];
+        foreach ($candidates as $candidate) {
+            if ($candidate === '') continue;
+            $absolutePath = str_starts_with($candidate, '/') ? realpath($candidate) ?: $candidate : null;
+            if (! $absolutePath || ! str_starts_with($absolutePath, '/')) continue;
+            if (file_exists($absolutePath) && is_executable($absolutePath)) return $absolutePath;
+        }
         return null;
     }
 
