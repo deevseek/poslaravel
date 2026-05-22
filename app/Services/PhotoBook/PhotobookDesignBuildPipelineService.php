@@ -41,7 +41,7 @@ class PhotobookDesignBuildPipelineService
         }
 
         $progress && $progress(60, 'Membaca struktur IDML');
-        $schema = $this->idmlLayoutParserService->parseToSchema($design, false, $force);
+        $schema = $this->idmlLayoutParserService->parseToSchema($design, null, $pagePreviews, ['allow_out_of_bounds' => $force]);
         $progress && $progress(75, 'Membaca spread, frame, dan text dari IDML');
         $schemaPages = $schema['pages'] ?? [];
         if (count($schemaPages) < 1) {

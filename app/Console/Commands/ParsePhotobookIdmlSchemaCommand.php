@@ -28,7 +28,7 @@ class ParsePhotobookIdmlSchemaCommand extends Command
         if (empty($design->idml_file)) { $this->error('IDML tidak tersedia.'); return self::FAILURE; }
 
         try {
-            $schema = $parser->parseToSchema($design, $debug, $allowOutOfBounds);
+            $schema = $parser->parseToSchema($design, null, [], ['debug' => $debug, 'allow_out_of_bounds' => $allowOutOfBounds]);
             $pages = collect($schema['pages'] ?? []);
             $frames = $pages->sum(fn($p)=>count($p['frames'] ?? []));
             $texts = $pages->sum(fn($p)=>count($p['texts'] ?? []));

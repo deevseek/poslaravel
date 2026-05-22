@@ -8,8 +8,8 @@ use Illuminate\Console\Command;
 
 class DebugPhotobookIdmlCommand extends Command
 {
-    protected $signature = 'photobook:debug-idml-frames {--design=} {--show-points} {--show-rejected}';
-    protected $description = 'Debug frame extraction untuk parser IDML photobook';
+    protected $signature = 'photobook:debug-idml-layout {--design=} {--show-points} {--show-rejected}';
+    protected $description = 'Debug layout extraction untuk parser IDML photobook';
 
     public function handle(IdmlLayoutParserService $parser): int
     {
@@ -37,7 +37,7 @@ class DebugPhotobookIdmlCommand extends Command
             $this->line('');
             $this->line('Objects with Image child: '.((int) ($scanned['objects_with_image'] ?? 0)));
             $this->line('Photo frames accepted: '.((int) ($scanned['accepted'] ?? 0)));
-            $this->line('Text frames: '.((int) ($meta['text_frames_detected'] ?? 0)));
+            $this->line('Text frames detected: '.((int) ($meta['text_frames_detected'] ?? 0)));
             $this->line('');
             $this->line('Frame list:');
 
