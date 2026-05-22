@@ -149,14 +149,14 @@ class IdmlLayoutParserService
             }
 
             $hasImage = $this->hasChildTag($xp, $node, 'Image'); if($hasImage) $stats['containers']['objects_with_image']++;
-            $photoEval = $this->evaluatePhotoFrameCandidate($xp, $node, $obj, $map, $pageBounds);
+            $photoEval = $this->classifyGraphicContainerAsPhotoCandidate($xp, $node, $obj, $map, $pageBounds, $scaled, $abnormal);
             if(!$photoEval['accepted']) {
                 $stats['containers']['rejected'][] = array_merge(['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'has_image_child'=>$hasImage], $photoEval['debug']);
                 continue;
             }
             if($abnormal && !$allowOut){ $stats['abnormal_objects'][]=['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'canvas_bounds'=>$scaled]; continue; }
             $stats['containers']['accepted']++;
-            $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'meta'=>['has_image_child'=>$hasImage,'spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number']]];
+            $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'meta'=>['has_image_child'=>$hasImage,'spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'detection_reason'=>$photoEval['reason'],'detection_confidence'=>$photoEval['confidence'],'style_name'=>$photoEval['debug']['applied_object_style'] ?? null,'label'=>$photoEval['debug']['label'] ?? null]];
         }
 
         return ['pages'=>array_values($pages),'debug'=>['spread_file'=>basename($spreadFile),'wrapper_detected'=>$wrapper,'spread_self'=>$best->getAttribute('Self'),'page_count_attr'=>$best->getAttribute('PageCount'),'child_pages_count'=>count($pageBounds),'rectangle_count'=>$stats['containers']['Rectangle'],'polygon_count'=>$stats['containers']['Polygon'],'oval_count'=>$stats['containers']['Oval'],'text_frame_count'=>$stats['text']['raw']]];
@@ -173,24 +173,56 @@ class IdmlLayoutParserService
     private function mapBoundsToBestPage(array $obj, array $pages): ?array { $best=null; $area=0; $c=[]; foreach($pages as $p){ $a=$this->intersectionArea($obj,$p); $c[]=['page_number'=>$p['page_number'],'page_min_x'=>$p['min_x'],'page_min_y'=>$p['min_y'],'page_max_x'=>$p['max_x'],'page_max_y'=>$p['max_y'],'intersection_area'=>$a]; if($a>$area){$area=$a;$best=$p;} } return $best?['page'=>$best,'intersection'=>$area,'candidates'=>$c]:null; }
     private function scaleBoundsToCanvas(array $relativeBounds, array $pageBounds, int $canvasWidth, int $canvasHeight): array { $sx=$canvasWidth/max(1,$pageBounds['width']); $sy=$canvasHeight/max(1,$pageBounds['height']); return ['x'=>$relativeBounds['minX']*$sx,'y'=>$relativeBounds['minY']*$sy,'width'=>($relativeBounds['maxX']-$relativeBounds['minX'])*$sx,'height'=>($relativeBounds['maxY']-$relativeBounds['minY'])*$sy]; }
     private function polygonPoints(array $points, array $pageBounds, array $t, int $cw, int $ch): ?array { if(empty($points)) return null; $sx=$cw/max(1,$pageBounds['width']); $sy=$ch/max(1,$pageBounds['height']); $out=[]; foreach($points as $pt){$abs=$this->transformPoint($pt['x'],$pt['y'],$t); $out[]=['x'=>(int)round(($abs['x']-$pageBounds['min_x'])*$sx),'y'=>(int)round(($abs['y']-$pageBounds['min_y'])*$sy)];} return $out; }
-    private function evaluatePhotoFrameCandidate(DOMXPath $xp, DOMElement $node, array $obj, array $map, array $pageBounds): array
+    private function classifyGraphicContainerAsPhotoCandidate(DOMXPath $xp, DOMElement $node, array $obj, array $map, array $pageBounds, array $scaled, bool $abnormal): array
     {
-        $keywords = ['photo','foto','image','picture','placeholder','frame'];
+        $keywords = ['photo','foto','image','picture','placeholder','frame','foto utama','gambar'];
         $style = strtolower((string) $node->getAttribute('AppliedObjectStyle'));
-        $label = strtolower(trim((string) $node->getAttribute('Label').' '.(string) $node->getAttribute('Name').' '.(string) $node->getAttribute('ScriptLabel')));
+        $graphicStyle = strtolower((string) $node->getAttribute('AppliedGraphicObjectStyle'));
+        $labelRaw = trim((string) $node->getAttribute('Label'));
+        $nameRaw = trim((string) $node->getAttribute('Name'));
+        $scriptLabelRaw = trim((string) $node->getAttribute('ScriptLabel'));
+        $label = strtolower(trim($labelRaw.' '.$nameRaw.' '.$scriptLabelRaw));
         $hasImage = $this->hasChildTag($xp, $node, 'Image');
         $hasStory = $node->hasAttribute('ParentStory') && trim((string) $node->getAttribute('ParentStory')) !== '';
         $w = max(0.0, $obj['bounds']['maxX'] - $obj['bounds']['minX']);
         $h = max(0.0, $obj['bounds']['maxY'] - $obj['bounds']['minY']);
+        $area = $w * $h;
         $page = $map['page'];
         $pageW = max(1.0, $page['width']); $pageH = max(1.0, $page['height']);
         $isBg = $w >= ($pageW * 0.95) && $h >= ($pageH * 0.95);
-        $isTiny = $w < ($pageW * 0.05) || $h < ($pageH * 0.05);
-        $keywordMatch = Str::contains($style, $keywords) || Str::contains($label, $keywords);
-        $largeEnough = ($w * $h) >= (($pageW * $pageH) * 0.02);
-        $accepted = $hasImage || ($keywordMatch && !$isTiny) || ($largeEnough && !$hasStory && !$isBg && !$isTiny);
-        $reason = $accepted ? null : ($hasStory ? 'has_parent_story' : ($isBg ? 'background_full_page' : ($isTiny ? 'decorative_too_small' : 'no_photo_signal')));
-        return ['accepted'=>$accepted,'debug'=>['applied_object_style'=>$style,'label'=>$label,'bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'width'=>$w,'height'=>$h,'rejection_reason'=>$reason]];
+        $isTiny = $w < max(15.0, ($pageW * 0.04)) || $h < max(15.0, ($pageH * 0.04));
+        $isThinLine = min($w, $h) <= 5.0 || max($w, $h) / max(1, min($w, $h)) >= 15.0;
+        $keywordMatch = Str::contains($style, $keywords) || Str::contains($graphicStyle, $keywords) || Str::contains($label, $keywords);
+        $largeEnough = $scaled['width'] >= 120 && $scaled['height'] >= 120 && $area >= (($pageW * $pageH) * 0.015);
+        $isOutOfPage = $map['intersection'] <= 0;
+        $isTextBackground = $hasStory || Str::contains($style, ['text','caption']) || Str::contains($graphicStyle, ['text','caption']);
+        $nearPhotoAspect = (($scaled['width'] >= 100 && $scaled['height'] >= 100) && ((($scaled['width'] / max(1, $scaled['height'])) >= 0.45) && (($scaled['width'] / max(1, $scaled['height'])) <= 2.4)));
+
+        $accepted = false; $reason = 'decorative'; $confidence = 'low';
+        if ($abnormal || $isOutOfPage) { $reason = 'abnormal_or_outside_page'; }
+        elseif ($isBg) { $reason = 'background_full_page'; }
+        elseif ($isThinLine) { $reason = 'thin_line'; }
+        elseif ($isTiny) { $reason = 'too_small'; }
+        elseif ($hasImage) { $accepted = true; $reason = 'has_image_child'; $confidence = 'high'; }
+        elseif ($keywordMatch && !$isTextBackground) { $accepted = true; $reason = 'style_placeholder'; $confidence = 'high'; }
+        elseif ($largeEnough && !$isTextBackground) { $accepted = true; $reason = 'large_empty_placeholder'; $confidence = 'medium'; }
+        elseif ($nearPhotoAspect && !$isTextBackground && !$hasImage) { $accepted = true; $reason = 'layout_photo_like_empty_container'; $confidence = 'low'; }
+        elseif ($isTextBackground) { $reason = 'text_background_or_story_bound'; }
+        else { $reason = 'no_photo_signal'; }
+
+        return ['accepted'=>$accepted,'reason'=>$reason,'confidence'=>$confidence,'debug'=>[
+            'page_number'=>$map['page']['page_number'],
+            'applied_object_style'=>$style,
+            'applied_graphic_object_style'=>$graphicStyle,
+            'label'=>$labelRaw,
+            'name'=>$nameRaw,
+            'script_label'=>$scriptLabelRaw,
+            'geometric_bounds'=>$node->getAttribute('GeometricBounds'),
+            'path_points'=>$obj['points'],
+            'x'=>$scaled['x'],'y'=>$scaled['y'],'width'=>$scaled['width'],'height'=>$scaled['height'],
+            'area'=>$area,'page_width'=>$pageW,'page_height'=>$pageH,
+            'rejection_reason'=>$accepted ? null : $reason,
+        ]];
     }
     private function hasChildTag(DOMXPath $xp, DOMElement $node, string $tag): bool { return ($xp->query('.//*[local-name()="'.$tag.'"]',$node)?->length ?? 0) > 0; }
     private function resolveCanvasSizeFromDesignSize(?string $size): array { $s=strtoupper((string)$size); if(str_contains($s,'10X10')||str_contains($s,'20X20')) return [2000,2000]; if(str_contains($s,'20X30')) return [2000,3000]; if(str_contains($s,'30X20')) return [3000,2000]; return [2000,2000]; }
