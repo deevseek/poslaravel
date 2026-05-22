@@ -510,60 +510,66 @@ class PhotobookDesignBuildPipelineService
 
     private function normalizePageLayers(array $page): array
     {
-        $layers = [];
-        $existing = $page['layers'] ?? null;
-        if (is_array($existing)) {
-            $layers = $existing;
-        } elseif (is_array($page['elements'] ?? null)) {
-            $layers = $page['elements'];
-        } elseif (is_array($page['items'] ?? null)) {
-            $layers = $page['items'];
-        } elseif (is_array($page['objects'] ?? null)) {
-            $layers = $page['objects'];
-        }
+        $existingLayerCandidates = [
+            $page['layers'] ?? null,
+            $page['elements'] ?? null,
+            $page['items'] ?? null,
+            $page['objects'] ?? null,
+            $page['text_frames'] ?? null,
+            $page['textFrames'] ?? null,
+            $page['editable_texts'] ?? null,
+        ];
 
-        if (! empty($layers)) {
-            return array_values(array_filter($layers, fn ($item) => is_array($item)));
-        }
+        $existingLayers = collect($existingLayerCandidates)
+            ->filter(fn ($value) => is_array($value))
+            ->flatten(1)
+            ->filter(fn ($item) => is_array($item))
+            ->values();
 
-        $textLayers = collect($page['texts'] ?? [])->map(function (array $text) {
-            return [
-                'type' => 'text',
-                'id' => $text['id'] ?? null,
-                'content' => $text['text'] ?? '',
-                'x' => (int) ($text['x'] ?? 0),
-                'y' => (int) ($text['y'] ?? 0),
-                'width' => (int) ($text['width'] ?? 0),
-                'height' => (int) ($text['height'] ?? 0),
-                'rotation' => (float) ($text['rotation'] ?? 0),
-                'opacity' => 1,
-                'fontFamily' => $text['style']['font_family'] ?? null,
-                'fontSize' => isset($text['style']['font_size']) ? (float) $text['style']['font_size'] : null,
-                'fontWeight' => $text['style']['font_weight'] ?? 'normal',
-                'fontStyle' => $text['style']['font_style'] ?? 'normal',
-                'color' => $text['style']['color'] ?? '#000000',
-                'textAlign' => $text['style']['text_align'] ?? 'left',
-                'lineHeight' => isset($text['style']['line_height']) ? (float) $text['style']['line_height'] : null,
-                'letterSpacing' => isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null,
-                'source_object_id' => $text['source_object_id'] ?? null,
-            ];
-        })->all();
+        $textLayers = collect($page['texts'] ?? [])->map(fn (array $text) => [
+            'id' => $text['id'] ?? null,
+            'type' => 'text',
+            'page_number' => (int) ($text['page_number'] ?? $page['page_number'] ?? 1),
+            'content' => $text['text'] ?? ($text['content'] ?? ''),
+            'x' => (int) ($text['x'] ?? 0),
+            'y' => (int) ($text['y'] ?? 0),
+            'width' => (int) ($text['width'] ?? 0),
+            'height' => (int) ($text['height'] ?? 0),
+            'rotation' => (float) ($text['rotation'] ?? 0),
+            'opacity' => (float) ($text['opacity'] ?? 1),
+            'fontFamily' => $text['fontFamily'] ?? ($text['style']['font_family'] ?? null),
+            'fontSize' => isset($text['fontSize']) ? (float) $text['fontSize'] : (isset($text['style']['font_size']) ? (float) $text['style']['font_size'] : null),
+            'fontWeight' => $text['fontWeight'] ?? ($text['style']['font_weight'] ?? 'normal'),
+            'fontStyle' => $text['fontStyle'] ?? ($text['style']['font_style'] ?? 'normal'),
+            'color' => $text['color'] ?? ($text['style']['color'] ?? '#000000'),
+            'textAlign' => $text['textAlign'] ?? ($text['style']['text_align'] ?? 'left'),
+            'lineHeight' => isset($text['lineHeight']) ? (float) $text['lineHeight'] : (isset($text['style']['line_height']) ? (float) $text['style']['line_height'] : null),
+            'letterSpacing' => isset($text['letterSpacing']) ? (float) $text['letterSpacing'] : (isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null),
+            'meta' => (array) ($text['meta'] ?? []),
+        ]);
 
-        $photoLayers = collect($page['frames'] ?? [])->map(function (array $frame) {
-            return [
-                'type' => 'photo',
-                'id' => $frame['id'] ?? null,
-                'x' => (int) ($frame['x'] ?? 0),
-                'y' => (int) ($frame['y'] ?? 0),
-                'width' => (int) ($frame['width'] ?? 0),
-                'height' => (int) ($frame['height'] ?? 0),
-                'rotation' => (float) ($frame['rotation'] ?? 0),
-                'opacity' => 1,
-                'source_object_id' => $frame['source_object_id'] ?? null,
-            ];
-        })->all();
+        $photoLayers = collect($page['frames'] ?? [])->map(fn (array $frame) => [
+            'id' => $frame['id'] ?? null,
+            'type' => 'photo',
+            'page_number' => (int) ($frame['page_number'] ?? $page['page_number'] ?? 1),
+            'x' => (int) ($frame['x'] ?? 0),
+            'y' => (int) ($frame['y'] ?? 0),
+            'width' => (int) ($frame['width'] ?? 0),
+            'height' => (int) ($frame['height'] ?? 0),
+            'rotation' => (float) ($frame['rotation'] ?? 0),
+            'opacity' => (float) ($frame['opacity'] ?? 1),
+            'placeholder' => $frame['placeholder'] ?? 'Foto',
+            'polygon_points' => $frame['polygon_points'] ?? null,
+            'border_radius' => (float) ($frame['border_radius'] ?? 0),
+            'meta' => (array) ($frame['meta'] ?? []),
+        ]);
 
-        return array_values(array_merge($textLayers, $photoLayers));
+        return $existingLayers
+            ->concat($textLayers)
+            ->concat($photoLayers)
+            ->unique(fn (array $layer) => ($layer['id'] ?? '').'|'.($layer['type'] ?? '').'|'.($layer['page_number'] ?? ''))
+            ->values()
+            ->all();
     }
 
     private function isEditorBackgroundLikelyWhite(string $relativePath): ?bool

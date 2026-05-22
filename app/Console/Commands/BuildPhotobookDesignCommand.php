@@ -52,6 +52,7 @@ class BuildPhotobookDesignCommand extends Command
             $meta = (array) ($result->design_schema['meta'] ?? []);
             $photoFrames = $pages->sum(fn ($page) => count($page['frames'] ?? []));
             $textFrames = $pages->sum(fn ($page) => count($page['texts'] ?? []));
+            $totalLayers = $pages->sum(fn ($page) => count($page['layers'] ?? []));
 
             $this->info('Build PhotoBook design berhasil');
             $this->line('Design ID: '.$result->id);
@@ -60,6 +61,17 @@ class BuildPhotobookDesignCommand extends Command
             $this->line('Schema pages: '.$pages->count());
             $this->line('Photo frames: '.$photoFrames);
             $this->line('Text frames: '.$textFrames);
+            foreach ($pages as $page) {
+                $pageNo = (int) ($page['page_number'] ?? 0);
+                $this->line(sprintf(
+                    'Page %d => frames_count: %d, text_frames_count: %d, layers_count: %d',
+                    $pageNo,
+                    count($page['frames'] ?? []),
+                    count($page['texts'] ?? []),
+                    count($page['layers'] ?? []),
+                ));
+            }
+            $this->line('Total layers saved: '.$totalLayers);
             $this->line('Clean editor backgrounds: '.($meta['clean_background_status'] ?? 'failed'));
             $this->line('Clean editor pages: '.(int) ($meta['clean_background_pages_count'] ?? 0));
             $this->line('Clean editor renderer: '.($meta['clean_background_renderer'] ?? '-'));
