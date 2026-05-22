@@ -65,6 +65,21 @@ class PhotobookDesignBuildPipelineService
 
         $editorBackgroundMeta = $this->generateCleanEditorBackgrounds($design, $schemaPages);
         $editorPages = $editorBackgroundMeta['pages'] ?? [];
+        Log::info('Photobook IDML build summary.', [
+            'design_id' => $design->id,
+            'pages_count' => count($schemaPages),
+            'text_layers_count' => collect($schemaPages)->sum(fn (array $page) => count($page['texts'] ?? [])),
+            'photo_frames_count' => collect($schemaPages)->sum(fn (array $page) => count($page['frames'] ?? [])),
+            'image_assets_count' => (int) ($schema['meta']['graphic_containers_scanned']['objects_with_image'] ?? 0),
+            'shape_vector_count' => (int) (
+                ($schema['meta']['graphic_containers_scanned']['Rectangle'] ?? 0)
+                + ($schema['meta']['graphic_containers_scanned']['Polygon'] ?? 0)
+                + ($schema['meta']['graphic_containers_scanned']['Oval'] ?? 0)
+            ),
+            'background_generation_status' => $editorBackgroundMeta['status'] ?? 'failed',
+            'background_renderer' => $editorBackgroundMeta['renderer'] ?? null,
+            'background_paths_count' => count($editorPages),
+        ]);
 
         $schemaPagesByNumber = collect($schemaPages)
             ->filter(fn ($page) => is_array($page))
@@ -90,6 +105,10 @@ class PhotobookDesignBuildPipelineService
                 'frames' => $schemaPage['frames'] ?? [],
                 'texts' => $schemaPage['texts'] ?? [],
             ]);
+
+            if ($editorPath) {
+                $this->logBackgroundHealth($design, $pageNumber, $editorPath);
+            }
         }
 
         $progress && $progress(85, 'Menggabungkan background PDF dengan layout IDML');
@@ -155,7 +174,7 @@ class PhotobookDesignBuildPipelineService
         $textObjectIds = collect($schemaPages)->flatMap(fn (array $p) => $p['texts'] ?? [])->pluck('source_object_id')->filter()->unique()->values()->all();
         $textStoryIds = collect($schemaPages)->flatMap(fn (array $p) => $p['texts'] ?? [])->pluck('source_story')->filter()->unique()->values()->all();
         if (empty($textObjectIds) && empty($textStoryIds)) {
-            return ['status' => 'failed', 'error' => 'Text editable tidak ditemukan untuk dibersihkan.'];
+            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, 'Text editable tidak ditemukan untuk dibersihkan.');
         }
 
         $tmpBase = storage_path('app/tmp/photobook/idml-clean');
@@ -240,11 +259,11 @@ class PhotobookDesignBuildPipelineService
                     'error' => $convertError->getMessage(),
                 ]);
 
-                return $this->generateSchemaFallbackEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
+                return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
             }
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
-            return ['status' => 'failed', 'error' => $e->getMessage()];
+            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $e->getMessage());
         } finally {
             if (! $keepTemp) $this->deleteDirectory($tmpDir);
         }
@@ -400,40 +419,23 @@ class PhotobookDesignBuildPipelineService
 
 
 
-    private function generateSchemaFallbackEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null): array
+    private function generatePreviewBasedEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null): array
     {
         try {
             $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
             Storage::disk('public')->makeDirectory($editorDir);
 
-            $schema = (array) ($design->design_schema ?? []);
-            $schemaWidth = (int) ($schema['page_width'] ?? 0);
-            $schemaHeight = (int) ($schema['page_height'] ?? 0);
-
             $pages = [];
             foreach ($schemaPages as $index => $page) {
                 $pageNumber = (int) ($page['page_number'] ?? ($index + 1));
-                $width = max(1, (int) (($page['page_width'] ?? $schemaWidth) ?: $schemaWidth ?: 1200));
-                $height = max(1, (int) (($page['page_height'] ?? $schemaHeight) ?: $schemaHeight ?: 1200));
-
-                $canvas = imagecreatetruecolor($width, $height);
-                if ($canvas === false) {
-                    throw new RuntimeException('Gagal membuat canvas fallback untuk halaman '.$pageNumber);
+                $previewPath = $this->resolvePreviewPathForPage($design, $pageNumber, $page);
+                if (! $previewPath) {
+                    continue;
                 }
-
-                $white = imagecolorallocate($canvas, 255, 255, 255);
-                $fill = imagecolorallocate($canvas, 230, 230, 230);
-                $border = imagecolorallocate($canvas, 180, 180, 180);
-                imagefilledrectangle($canvas, 0, 0, $width, $height, $white);
-
-                foreach (($page['frames'] ?? []) as $frame) {
-                    $this->drawFallbackFrame($canvas, (array) $frame, $fill, $border);
-                }
-
                 $filename = sprintf('page-%d.jpg', $pageNumber);
                 $absolutePath = Storage::disk('public')->path($editorDir.'/'.$filename);
-                imagejpeg($canvas, $absolutePath, 88);
-                imagedestroy($canvas);
+                Storage::disk('public')->put($editorDir.'/'.$filename, file_get_contents($previewPath));
+                $this->logBackgroundHealth($design, $pageNumber, $editorDir.'/'.$filename);
 
                 $pages[$pageNumber] = $editorDir.'/'.$filename;
             }
@@ -441,45 +443,80 @@ class PhotobookDesignBuildPipelineService
             return [
                 'status' => 'ready',
                 'pages' => $pages,
-                'renderer' => 'laravel_schema_fallback',
+                'renderer' => 'preview_copy_fallback',
                 'error' => null,
-                'warning' => 'Generated from parsed schema fallback, not exact InDesign render',
+                'warning' => 'Generated from preview copy fallback to preserve original template visuals',
                 'previous_error' => $previousError,
             ];
         } catch (\Throwable $e) {
             return [
                 'status' => 'failed',
                 'error' => 'Fallback renderer gagal: '.$e->getMessage(),
-                'renderer' => 'laravel_schema_fallback',
+                'renderer' => 'preview_copy_fallback',
             ];
         }
     }
-
-    private function drawFallbackFrame($canvas, array $frame, int $fill, int $border): void
+    private function resolvePreviewPathForPage(PhotobookContributorDesign $design, int $pageNumber, array $page): ?string
     {
-        $polygonPoints = $frame['polygon_points'] ?? null;
-        if (is_array($polygonPoints) && count($polygonPoints) >= 3) {
-            $points = [];
-            foreach ($polygonPoints as $point) {
-                $x = (int) round((float) ($point['x'] ?? 0));
-                $y = (int) round((float) ($point['y'] ?? 0));
-                $points[] = $x;
-                $points[] = $y;
-            }
-            $pointCount = (int) floor(count($points) / 2);
-            if ($pointCount >= 3) {
-                imagefilledpolygon($canvas, $points, $pointCount, $fill);
-                imagepolygon($canvas, $points, $pointCount, $border);
-                return;
+        $candidates = [
+            $design->page_previews[$pageNumber] ?? null,
+            $page['preview_path'] ?? null,
+            $page['background_path'] ?? null,
+        ];
+        foreach ($candidates as $candidate) {
+            if (! is_string($candidate) || trim($candidate) === '') continue;
+            $relative = ltrim($candidate, '/');
+            if (Storage::disk('public')->exists($relative)) {
+                return Storage::disk('public')->path($relative);
             }
         }
+        return null;
+    }
 
-        $x = (int) round((float) ($frame['x'] ?? 0));
-        $y = (int) round((float) ($frame['y'] ?? 0));
-        $w = max(1, (int) round((float) ($frame['width'] ?? 1)));
-        $h = max(1, (int) round((float) ($frame['height'] ?? 1)));
-        imagefilledrectangle($canvas, $x, $y, $x + $w, $y + $h, $fill);
-        imagerectangle($canvas, $x, $y, $x + $w, $y + $h, $border);
+    private function logBackgroundHealth(PhotobookContributorDesign $design, int $pageNumber, string $relativePath): void
+    {
+        $absolutePath = Storage::disk('public')->path($relativePath);
+        $exists = is_file($absolutePath);
+        $size = $exists ? (int) (@filesize($absolutePath) ?: 0) : 0;
+        $dimensions = $exists ? (@getimagesize($absolutePath) ?: null) : null;
+        $isWhite = $exists ? $this->isLikelyWhiteImage($absolutePath) : null;
+        Log::info('Photobook background validation.', [
+            'design_id' => $design->id,
+            'page_number' => $pageNumber,
+            'relative_path' => $relativePath,
+            'public_url' => asset('storage/'.ltrim($relativePath, '/')),
+            'exists' => $exists,
+            'size_bytes' => $size,
+            'width' => $dimensions[0] ?? null,
+            'height' => $dimensions[1] ?? null,
+            'likely_white_canvas' => $isWhite,
+        ]);
+    }
+
+    private function isLikelyWhiteImage(string $path): ?bool
+    {
+        $img = @imagecreatefromstring((string) @file_get_contents($path));
+        if ($img === false) return null;
+        $w = imagesx($img);
+        $h = imagesy($img);
+        if ($w < 1 || $h < 1) {
+            imagedestroy($img);
+            return null;
+        }
+        $sample = 0;
+        $bright = 0;
+        for ($y = 0; $y < $h; $y += max(1, (int) floor($h / 30))) {
+            for ($x = 0; $x < $w; $x += max(1, (int) floor($w / 30))) {
+                $rgb = imagecolorat($img, $x, $y);
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+                $sample++;
+                if ($r >= 245 && $g >= 245 && $b >= 245) $bright++;
+            }
+        }
+        imagedestroy($img);
+        return $sample > 0 ? (($bright / $sample) >= 0.98) : null;
     }
 
     private function resolveLibreOfficeBinary(): ?string
