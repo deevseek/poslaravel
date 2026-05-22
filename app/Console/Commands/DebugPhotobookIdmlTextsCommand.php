@@ -19,9 +19,12 @@ class DebugPhotobookIdmlTextsCommand extends Command
         $meta = $schema['meta'] ?? [];
         $this->line('IDML valid ZIP: yes');
         $this->line('Spreads XML: '.((int) ($meta['spreads_detected'] ?? 0)));
-        $this->line('Pages detected: '.((int) ($meta['pages_detected'] ?? 0)));
+        $this->line('Pages detected: '.((int) ($meta['final_pages_count'] ?? $meta['pages_detected'] ?? 0)));
         $this->line('Stories detected: '.((int) ($meta['stories_detected'] ?? 0)));
-        $this->line('Text frames detected: '.((int) ($meta['text_frames_detected'] ?? 0)));
+        $this->line('Stories with content: '.((int) ($meta['stories_with_content'] ?? 0)));
+        $this->line('Raw text frames scanned: '.((int) ($meta['raw_text_frames_scanned'] ?? 0)));
+        $this->line('Text frames accepted: '.((int) ($meta['text_frames_accepted'] ?? 0)));
+        $this->line('Rejected empty text frames: '.count(array_filter(($meta['rejected_text_frames'] ?? []), fn($r) => (($r['reason'] ?? '') === 'empty_text'))));
         $this->line('Text list:');
         foreach (($schema['pages'] ?? []) as $page) {
             foreach (($page['texts'] ?? []) as $text) {

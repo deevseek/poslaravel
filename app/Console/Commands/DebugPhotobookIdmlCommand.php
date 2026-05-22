@@ -27,8 +27,9 @@ class DebugPhotobookIdmlCommand extends Command
 
             $this->line('IDML valid ZIP: yes');
             $this->line('Spreads XML: '.((int) ($meta['spreads_detected'] ?? 0)));
+            $this->line('Inner spreads detected: '.((int) ($meta['inner_spreads_detected'] ?? 0)));
             $this->line('Inner spreads with PageCount: '.((int) ($meta['inner_spreads_with_pagecount'] ?? 0)));
-            $this->line('Pages detected: '.((int) ($meta['pages_detected'] ?? 0)));
+            $this->line('Pages detected: '.((int) ($meta['final_pages_count'] ?? $meta['pages_detected'] ?? 0)));
             $this->line('Graphic containers scanned:');
             $scanned = $meta['graphic_containers_scanned'] ?? [];
             $this->line('- Rectangle: '.((int) ($scanned['Rectangle'] ?? 0)));
@@ -36,8 +37,9 @@ class DebugPhotobookIdmlCommand extends Command
             $this->line('- Oval: '.((int) ($scanned['Oval'] ?? 0)));
             $this->line('');
             $this->line('Objects with Image child: '.((int) ($scanned['objects_with_image'] ?? 0)));
-            $this->line('Photo frames accepted: '.((int) ($scanned['accepted'] ?? 0)));
-            $this->line('Text frames detected: '.((int) ($meta['text_frames_detected'] ?? 0)));
+            $this->line('Photo frames accepted: '.((int) ($meta['photo_frames_accepted'] ?? ($scanned['accepted'] ?? 0))));
+            $this->line('Text frames accepted: '.((int) ($meta['text_frames_accepted'] ?? 0)));
+            $this->line('abnormal objects count: '.count($meta['abnormal_objects'] ?? []));
             $this->line('');
             $this->line('Frame list:');
 
@@ -64,7 +66,7 @@ class DebugPhotobookIdmlCommand extends Command
             if ($this->option('show-rejected')) {
                 $this->line('');
                 $this->line('Rejected:');
-                foreach (($scanned['rejected'] ?? []) as $rejected) {
+                foreach ((($meta['graphic_containers_scanned']['rejected'] ?? []) ?: []) as $rejected) {
                     $this->line('- '.(($rejected['self'] ?? '-') . ' => ' . ($rejected['reason'] ?? 'unknown')));
                 }
             }
