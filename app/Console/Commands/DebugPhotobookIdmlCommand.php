@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class DebugPhotobookIdmlCommand extends Command
 {
-    protected $signature = 'photobook:debug-idml-layout {--design=} {--show-points} {--show-rejected}';
+    protected $signature = 'photobook:debug-idml-layout {--design=} {--show-points} {--show-rejected} {--include-rejected}';
     protected $description = 'Debug layout extraction untuk parser IDML photobook';
 
     public function handle(IdmlLayoutParserService $parser): int
@@ -59,11 +59,35 @@ class DebugPhotobookIdmlCommand extends Command
                 }
             }
 
-            if ($this->option('show-rejected')) {
+            if ($this->option('show-rejected') || $this->option('include-rejected')) {
                 $this->line('');
                 $this->line('Rejected photo candidates:');
                 foreach ((($meta['graphic_containers_scanned']['rejected'] ?? []) ?: []) as $rejected) {
-                    $this->line(json_encode($rejected, JSON_UNESCAPED_SLASHES));
+                    $this->line(sprintf(
+                        '%s %s page=%s has_image_child=%s style="%s" graphic_style="%s" label="%s" name="%s" script_label="%s" x=%s y=%s w=%s h=%s area=%s page_w=%s page_h=%s reason=%s spread=%s',
+                        (string) ($rejected['object_type'] ?? 'Object'),
+                        (string) ($rejected['object_self'] ?? '-'),
+                        (string) ($rejected['page_number'] ?? '-'),
+                        ! empty($rejected['has_image_child']) ? 'yes' : 'no',
+                        (string) ($rejected['applied_object_style'] ?? ''),
+                        (string) ($rejected['applied_graphic_object_style'] ?? ''),
+                        (string) ($rejected['label'] ?? ''),
+                        (string) ($rejected['name'] ?? ''),
+                        (string) ($rejected['script_label'] ?? ''),
+                        (string) ($rejected['x'] ?? '-'),
+                        (string) ($rejected['y'] ?? '-'),
+                        (string) ($rejected['width'] ?? '-'),
+                        (string) ($rejected['height'] ?? '-'),
+                        (string) ($rejected['area'] ?? '-'),
+                        (string) ($rejected['page_width'] ?? '-'),
+                        (string) ($rejected['page_height'] ?? '-'),
+                        (string) ($rejected['rejection_reason'] ?? '-'),
+                        (string) ($rejected['spread_file'] ?? '-'),
+                    ));
+                    if ($this->option('show-points')) {
+                        $this->line('  geometric_bounds='.json_encode($rejected['geometric_bounds'] ?? null, JSON_UNESCAPED_SLASHES));
+                        $this->line('  path_points='.json_encode($rejected['path_points'] ?? null, JSON_UNESCAPED_SLASHES));
+                    }
                 }
             }
         } catch (\Throwable $e) {
