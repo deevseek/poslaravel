@@ -218,21 +218,30 @@ class PhotobookDesignBuildPipelineService
             $archive->close();
 
             $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
-            $convertResult = $this->convertIdmlToPdf($cleanIdml, $tmpDir, $design);
-            $pdfRelative = $convertResult['pdf_path'];
-            Log::info('Clean PDF generated for editor background.', [
-                'design_id' => $design->id,
-                'clean_pdf_generated' => ! empty($pdfRelative),
-                'clean_pdf_path' => $pdfRelative,
-                'clean_background_renderer' => $convertResult['renderer'] ?? null,
-            ]);
-            $pages = $this->pdfPreviewService->generateEditorPagePreviewsFromPdfPath($design, $pdfRelative, $editorDir);
-            Log::info('Clean editor JPG pages generated.', [
-                'design_id' => $design->id,
-                'clean_jpg_pages_generated_count' => count($pages),
-            ]);
+            try {
+                $convertResult = $this->convertIdmlToPdf($cleanIdml, $tmpDir, $design);
+                $pdfRelative = $convertResult['pdf_path'];
+                Log::info('Clean PDF generated for editor background.', [
+                    'design_id' => $design->id,
+                    'clean_pdf_generated' => ! empty($pdfRelative),
+                    'clean_pdf_path' => $pdfRelative,
+                    'clean_background_renderer' => $convertResult['renderer'] ?? null,
+                ]);
+                $pages = $this->pdfPreviewService->generateEditorPagePreviewsFromPdfPath($design, $pdfRelative, $editorDir);
+                Log::info('Clean editor JPG pages generated.', [
+                    'design_id' => $design->id,
+                    'clean_jpg_pages_generated_count' => count($pages),
+                ]);
 
-            return ['status' => 'ready', 'pages' => $pages, 'renderer' => $convertResult['renderer'] ?? null, 'debug' => $debug ? ($convertResult['debug'] ?? []) : []];
+                return ['status' => 'ready', 'pages' => $pages, 'renderer' => $convertResult['renderer'] ?? null, 'debug' => $debug ? ($convertResult['debug'] ?? []) : []];
+            } catch (\Throwable $convertError) {
+                Log::warning('Convert clean IDML ke PDF gagal. Beralih ke laravel schema fallback.', [
+                    'design_id' => $design->id,
+                    'error' => $convertError->getMessage(),
+                ]);
+
+                return $this->generateSchemaFallbackEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
+            }
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
             return ['status' => 'failed', 'error' => $e->getMessage()];
@@ -387,6 +396,90 @@ class PhotobookDesignBuildPipelineService
         $target = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages/clean.pdf";
         Storage::disk('public')->put($target, file_get_contents($outputPdf));
         return ['renderer' => $renderer, 'pdf_path' => $target, 'debug' => ['scribus_stdout' => $output, 'scribus_stderr' => $stderr, 'scribus_exit_code' => $exitCode]];
+    }
+
+
+
+    private function generateSchemaFallbackEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null): array
+    {
+        try {
+            $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
+            Storage::disk('public')->makeDirectory($editorDir);
+
+            $schema = (array) ($design->design_schema ?? []);
+            $schemaWidth = (int) ($schema['page_width'] ?? 0);
+            $schemaHeight = (int) ($schema['page_height'] ?? 0);
+
+            $pages = [];
+            foreach ($schemaPages as $index => $page) {
+                $pageNumber = (int) ($page['page_number'] ?? ($index + 1));
+                $width = max(1, (int) (($page['page_width'] ?? $schemaWidth) ?: $schemaWidth ?: 1200));
+                $height = max(1, (int) (($page['page_height'] ?? $schemaHeight) ?: $schemaHeight ?: 1200));
+
+                $canvas = imagecreatetruecolor($width, $height);
+                if ($canvas === false) {
+                    throw new RuntimeException('Gagal membuat canvas fallback untuk halaman '.$pageNumber);
+                }
+
+                $white = imagecolorallocate($canvas, 255, 255, 255);
+                $fill = imagecolorallocate($canvas, 230, 230, 230);
+                $border = imagecolorallocate($canvas, 180, 180, 180);
+                imagefilledrectangle($canvas, 0, 0, $width, $height, $white);
+
+                foreach (($page['frames'] ?? []) as $frame) {
+                    $this->drawFallbackFrame($canvas, (array) $frame, $fill, $border);
+                }
+
+                $filename = sprintf('page-%d.jpg', $pageNumber);
+                $absolutePath = Storage::disk('public')->path($editorDir.'/'.$filename);
+                imagejpeg($canvas, $absolutePath, 88);
+                imagedestroy($canvas);
+
+                $pages[$pageNumber] = $editorDir.'/'.$filename;
+            }
+
+            return [
+                'status' => 'ready',
+                'pages' => $pages,
+                'renderer' => 'laravel_schema_fallback',
+                'error' => null,
+                'warning' => 'Generated from parsed schema fallback, not exact InDesign render',
+                'previous_error' => $previousError,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'status' => 'failed',
+                'error' => 'Fallback renderer gagal: '.$e->getMessage(),
+                'renderer' => 'laravel_schema_fallback',
+            ];
+        }
+    }
+
+    private function drawFallbackFrame($canvas, array $frame, int $fill, int $border): void
+    {
+        $polygonPoints = $frame['polygon_points'] ?? null;
+        if (is_array($polygonPoints) && count($polygonPoints) >= 3) {
+            $points = [];
+            foreach ($polygonPoints as $point) {
+                $x = (int) round((float) ($point['x'] ?? 0));
+                $y = (int) round((float) ($point['y'] ?? 0));
+                $points[] = $x;
+                $points[] = $y;
+            }
+            $pointCount = (int) floor(count($points) / 2);
+            if ($pointCount >= 3) {
+                imagefilledpolygon($canvas, $points, $pointCount, $fill);
+                imagepolygon($canvas, $points, $pointCount, $border);
+                return;
+            }
+        }
+
+        $x = (int) round((float) ($frame['x'] ?? 0));
+        $y = (int) round((float) ($frame['y'] ?? 0));
+        $w = max(1, (int) round((float) ($frame['width'] ?? 1)));
+        $h = max(1, (int) round((float) ($frame['height'] ?? 1)));
+        imagefilledrectangle($canvas, $x, $y, $x + $w, $y + $h, $fill);
+        imagerectangle($canvas, $x, $y, $x + $w, $y + $h, $border);
     }
 
     private function resolveLibreOfficeBinary(): ?string
