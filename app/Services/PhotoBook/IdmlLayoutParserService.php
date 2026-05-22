@@ -60,7 +60,8 @@ class IdmlLayoutParserService
             foreach ($pagesByNumber as $num => $page) {
                 $preview = $pagePreviews[$num] ?? ($design->page_previews[$num] ?? null);
                 $bg = $preview ? asset('storage/'.ltrim((string) $preview, '/')) : null;
-                $pages[] = ['page_number' => $num, 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts']];
+                $layers = $this->buildEditableLayers($page['texts'], $page['frames']);
+                $pages[] = ['page_number' => $num, 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts'], 'layers' => $layers];
             }
 
             return [
@@ -225,6 +226,48 @@ class IdmlLayoutParserService
         ]];
     }
     private function hasChildTag(DOMXPath $xp, DOMElement $node, string $tag): bool { return ($xp->query('.//*[local-name()="'.$tag.'"]',$node)?->length ?? 0) > 0; }
+    private function buildEditableLayers(array $texts, array $frames): array
+    {
+        $textLayers = collect($texts)->map(function (array $text) {
+            return [
+                'type' => 'text',
+                'id' => $text['id'] ?? null,
+                'content' => $text['text'] ?? '',
+                'x' => (int) ($text['x'] ?? 0),
+                'y' => (int) ($text['y'] ?? 0),
+                'width' => (int) ($text['width'] ?? 0),
+                'height' => (int) ($text['height'] ?? 0),
+                'rotation' => (float) ($text['rotation'] ?? 0),
+                'opacity' => 1,
+                'fontFamily' => $text['style']['font_family'] ?? null,
+                'fontSize' => isset($text['style']['font_size']) ? (float) $text['style']['font_size'] : null,
+                'fontWeight' => $text['style']['font_weight'] ?? 'normal',
+                'fontStyle' => $text['style']['font_style'] ?? 'normal',
+                'color' => $text['style']['color'] ?? '#000000',
+                'textAlign' => $text['style']['text_align'] ?? 'left',
+                'lineHeight' => isset($text['style']['line_height']) ? (float) $text['style']['line_height'] : null,
+                'letterSpacing' => isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null,
+                'source_object_id' => $text['source_object_id'] ?? null,
+                'source_story' => $text['source_story'] ?? null,
+            ];
+        })->all();
+
+        $photoLayers = collect($frames)->map(function (array $frame) {
+            return [
+                'type' => 'photo',
+                'id' => $frame['id'] ?? null,
+                'x' => (int) ($frame['x'] ?? 0),
+                'y' => (int) ($frame['y'] ?? 0),
+                'width' => (int) ($frame['width'] ?? 0),
+                'height' => (int) ($frame['height'] ?? 0),
+                'rotation' => (float) ($frame['rotation'] ?? 0),
+                'opacity' => 1,
+                'source_object_id' => $frame['source_object_id'] ?? null,
+            ];
+        })->all();
+
+        return array_values(array_merge($textLayers, $photoLayers));
+    }
     private function resolveCanvasSizeFromDesignSize(?string $size): array { $s=strtoupper((string)$size); if(str_contains($s,'10X10')||str_contains($s,'20X20')) return [2000,2000]; if(str_contains($s,'20X30')) return [2000,3000]; if(str_contains($s,'30X20')) return [3000,2000]; return [2000,2000]; }
     private function withExtractedIdml(PhotobookContributorDesign $design, ?string $absoluteIdmlPath, callable $callback): mixed { $relativePath=$this->normalizePublicPath($design->package_idml_file ?: $design->idml_file); $realPath=$absoluteIdmlPath ?: ($relativePath ? Storage::disk('public')->path($relativePath) : null); if(!$realPath || !is_file($realPath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.'); $tmpBase=storage_path('app/tmp/photobook/idml'); if(!is_dir($tmpBase)) mkdir($tmpBase,0775,true); $tmpDir=$tmpBase.'/design-'.$design->id.'-'.uniqid('',true); mkdir($tmpDir,0775,true); try{$zip=new ZipArchive(); if($zip->open($realPath)!==true) throw new RuntimeException('File IDML tidak valid atau corrupt'); $zip->extractTo($tmpDir); $zip->close(); return $callback($tmpDir,$relativePath ?: basename($realPath)); } finally { $this->deleteDirectory($tmpDir);} }
     private function resolveFiles(string $tmpDir, array $relativeFiles, string $fallbackGlob): array { $paths=[]; foreach($relativeFiles as $r){$f=$tmpDir.'/'.ltrim($r,'/'); if(is_file($f))$paths[]=$f;} if(empty($paths)) $paths=glob($tmpDir.'/'.$fallbackGlob) ?: []; natsort($paths); return array_values($paths); }
