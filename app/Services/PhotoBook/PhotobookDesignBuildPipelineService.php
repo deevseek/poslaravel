@@ -132,6 +132,10 @@ class PhotobookDesignBuildPipelineService
 
             $mergedPages[] = array_merge($schemaPage, [
                 'page_number' => $pageNumber,
+                'page_width' => $detectedPageSize['width'],
+                'page_height' => $detectedPageSize['height'],
+                'page_orientation' => $detectedPageSize['orientation'],
+                'page_size_source' => $detectedPageSize['source'],
                 'background_url' => $previewUrl ?? ($schemaPage['background_url'] ?? null),
                 'preview_url' => $previewUrl ?? ($schemaPage['preview_url'] ?? null),
                 'editor_background_url' => $editorUrl,
@@ -249,6 +253,14 @@ class PhotobookDesignBuildPipelineService
     }
     private function detectActualPageSize(PhotobookContributorDesign $design, array $pagePreviews, string $idmlRelative): array
     {
+        $idmlBounds = $this->extractPageBoundsFromIdml($idmlRelative);
+        if ($idmlBounds) {
+            $width = (int) round($idmlBounds['scaled_width']);
+            $height = (int) round($idmlBounds['scaled_height']);
+            $ratio = $height > 0 ? $width / $height : 1.0;
+            $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
+            return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => 'idml_page_bounds', 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => null, 'pdf_page_size' => null, 'idml_page_bounds' => $idmlBounds];
+        }
         $previewPath = $pagePreviews[1] ?? null;
         $previewSize = null;
         if ($previewPath && Storage::disk('public')->exists($previewPath)) {
@@ -266,6 +278,39 @@ class PhotobookDesignBuildPipelineService
         $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
         Log::info('Detected page size', ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'source' => $source]);
         return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => $source, 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => $previewSize ? ['width' => $previewSize[0], 'height' => $previewSize[1]] : null, 'pdf_page_size' => null, 'idml_page_bounds' => null];
+    }
+
+    private function extractPageBoundsFromIdml(string $idmlRelative): ?array
+    {
+        $idmlPath = Storage::disk('public')->path($idmlRelative);
+        if (!is_file($idmlPath)) return null;
+        $zip = new ZipArchive();
+        if ($zip->open($idmlPath) !== true) return null;
+        $tmpDir = storage_path('app/tmp/photobook/idml-size-'.uniqid('', true));
+        @mkdir($tmpDir, 0775, true);
+        $zip->extractTo($tmpDir);
+        $zip->close();
+        $files = glob($tmpDir.'/Spreads/*.xml') ?: [];
+        $width = null; $height = null; $bounds = null;
+        foreach ($files as $file) {
+            $dom = new DOMDocument();
+            $dom->load($file);
+            $xp = new DOMXPath($dom);
+            foreach (($xp->query('//*[local-name()="Spread"]/*[local-name()="Page"]') ?: []) as $pageNode) {
+                if (!$pageNode instanceof \DOMElement) continue;
+                $gb = preg_split('/\s+/', trim((string) $pageNode->getAttribute('GeometricBounds')));
+                if (count($gb) !== 4) continue;
+                $h = abs(((float) $gb[2]) - ((float) $gb[0]));
+                $w = abs(((float) $gb[3]) - ((float) $gb[1]));
+                if ($w <= 0 || $h <= 0) continue;
+                $width = $w; $height = $h; $bounds = ['geometric_bounds' => array_map('floatval', $gb), 'spread_file' => basename($file), 'page_name' => $pageNode->getAttribute('Name')];
+                break 2;
+            }
+        }
+        if (is_dir($tmpDir)) { exec('rm -rf '.escapeshellarg($tmpDir)); }
+        if ($width === null || $height === null) return null;
+        $targetW = 1241; $targetH = 1754;
+        return ['raw_width' => $width, 'raw_height' => $height, 'scaled_width' => $targetW, 'scaled_height' => $targetH, 'scale_x' => $targetW / $width, 'scale_y' => $targetH / $height, 'source' => $bounds];
     }
 
     private function normalizeSchemaCoordinates(array &$schema, int $finalWidth, int $finalHeight): array

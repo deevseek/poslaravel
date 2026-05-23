@@ -244,6 +244,10 @@ class PhotobookV1Controller extends Controller
 
             $pages[] = [
                 'page_number' => $pageNumber,
+                'page_width' => (int) ($page['page_width'] ?? $schema['page_width'] ?? 0),
+                'page_height' => (int) ($page['page_height'] ?? $schema['page_height'] ?? 0),
+                'page_orientation' => (string) ($page['page_orientation'] ?? $schema['page_orientation'] ?? 'portrait'),
+                'page_size_source' => (string) ($page['page_size_source'] ?? $schema['page_size_source'] ?? 'fallback'),
                 'background_url' => $backgroundUrl,
                 'preview_url' => $previewUrl,
                 'editor_background_url' => $editorBackgroundUrl,
