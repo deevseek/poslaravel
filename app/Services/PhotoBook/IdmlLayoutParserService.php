@@ -663,10 +663,20 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 $pageSelf = trim((string) $pageNode->getAttribute('Self'));
                 if ($pageSelf === '') continue;
                 $pageName = trim((string) $pageNode->getAttribute('Name'));
-                $bounds = $this->extractBounds($pageNode, $cw, $ch);
-                $tx = $this->parseTransform($pageNode->getAttribute('ItemTransform'))['tx'] ?? 0;
-                $side = (($bounds['x'] + ($bounds['width'] / 2.0)) < 0 || $tx < 0) ? 'left' : 'right';
-                $masterPages[$pageSelf] = ['self' => $pageSelf, 'name' => $pageName, 'side' => $side, 'bounds' => $bounds];
+                $pageObj = $this->objectBounds($xp, $pageNode);
+                if (!$pageObj || empty($pageObj['bounds'])) continue;
+                $pageRaw = $pageObj['bounds'];
+                $pageBounds = [
+                    'min_x' => $pageRaw['minX'],
+                    'min_y' => $pageRaw['minY'],
+                    'max_x' => $pageRaw['maxX'],
+                    'max_y' => $pageRaw['maxY'],
+                    'width' => $pageRaw['maxX'] - $pageRaw['minX'],
+                    'height' => $pageRaw['maxY'] - $pageRaw['minY'],
+                ];
+                $pageCenterX = (($pageRaw['minX'] ?? 0) + ($pageRaw['maxX'] ?? 0)) / 2.0;
+                $side = $pageCenterX < 0 ? 'left' : 'right';
+                $masterPages[$pageSelf] = ['self' => $pageSelf, 'name' => $pageName, 'side' => $side, 'bounds' => $pageBounds];
             }
 
             foreach (($xp->query('.//*[local-name()="TextFrame"]', $masterSpreadNode) ?: []) as $textFrameNode) {
@@ -679,8 +689,13 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 $text = trim((string) ($story['text'] ?? ''));
                 if ($text === '') continue;
 
-                $bounds = $this->extractBounds($textFrameNode, $cw, $ch);
-                $centerX = $bounds['x'] + ($bounds['width'] / 2.0);
+                $obj = $this->objectBounds($xp, $textFrameNode);
+                if (!$obj || empty($obj['bounds'])) {
+                    continue;
+                }
+
+                $rawBounds = $obj['bounds'];
+                $centerX = (($rawBounds['minX'] ?? 0) + ($rawBounds['maxX'] ?? 0)) / 2.0;
                 $targetSide = $centerX < 0 ? 'left' : 'right';
 
                 $targetPageSelf = null;
@@ -695,25 +710,44 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 }
                 if ($targetPageSelf === null) continue;
 
+                $targetPageBounds = $masterPages[$targetPageSelf]['bounds'] ?? null;
+                if (!is_array($targetPageBounds)) continue;
+
+                $relativeBounds = [
+                    'minX' => $rawBounds['minX'] - $targetPageBounds['min_x'],
+                    'minY' => $rawBounds['minY'] - $targetPageBounds['min_y'],
+                    'maxX' => $rawBounds['maxX'] - $targetPageBounds['min_x'],
+                    'maxY' => $rawBounds['maxY'] - $targetPageBounds['min_y'],
+                ];
+
+                $scaled = $this->scaleBoundsToCanvas($relativeBounds, $targetPageBounds, $cw, $ch);
+
                 $textData = [
                     'id' => 'idml_master_text_'.$textFrameNode->getAttribute('Self'),
                     'type' => 'text',
+                    'x' => (int) round($scaled['x']),
+                    'y' => (int) round($scaled['y']),
+                    'width' => (int) round($scaled['width']),
+                    'height' => (int) round($scaled['height']),
+                    'rotation' => $this->rotationFromTransform($obj['transform'] ?? []),
                     'text' => $text,
                     'content' => $text,
-                    'x' => $bounds['x'],
-                    'y' => $bounds['y'],
-                    'width' => $bounds['width'],
-                    'height' => $bounds['height'],
-                    'rotation' => $this->rotationFromTransform($this->parseTransform($textFrameNode->getAttribute('ItemTransform'))),
+                    'editable' => true,
                     'source_story' => $storyId,
-                    'source_object_id' => trim((string) $textFrameNode->getAttribute('Self')),
+                    'source_object_id' => $textFrameNode->getAttribute('Self'),
+                    'source_object' => 'TextFrame',
                     'style' => $story['style'] ?? [],
                     'meta' => [
+                        'from_master_page' => true,
                         'is_master_page_item' => true,
                         'master_spread_id' => $spreadSelf,
                         'master_page_self' => $targetPageSelf,
-                        'master_object_id' => trim((string) $textFrameNode->getAttribute('Self')),
+                        'master_object_id' => $textFrameNode->getAttribute('Self'),
                         'source_spread' => 'MasterSpreads/'.basename($masterSpreadFile),
+                        'raw_bounds' => $rawBounds,
+                        'raw_item_transform' => $textFrameNode->getAttribute('ItemTransform'),
+                        'source_story' => $storyId,
+                        'source_object_id' => $textFrameNode->getAttribute('Self'),
                     ],
                 ];
 
