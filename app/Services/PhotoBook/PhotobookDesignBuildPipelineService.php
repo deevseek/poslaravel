@@ -106,16 +106,19 @@ class PhotobookDesignBuildPipelineService
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
             $fallbackUsed = false;
-            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
+            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
             $cleanBackgroundRenderer = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
             if ($editorPath) {
-                $isWhite = $this->isEditorBackgroundLikelyWhite($editorPath);
-                if ($isWhite === true) {
-                    $fallbackUsed = true;
-                    $editorPath = $previewPath;
-                    $editorUrl = $previewUrl;
-                    $cleanBackgroundReady = false;
-                    $cleanBackgroundRenderer = 'preview_copy_fallback';
+                $shouldValidateWhiteCanvas = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb'], true);
+                if ($shouldValidateWhiteCanvas) {
+                    $isWhite = $this->isEditorBackgroundLikelyWhite($editorPath);
+                    if ($isWhite === true) {
+                        $fallbackUsed = true;
+                        $editorPath = $previewPath;
+                        $editorUrl = $previewUrl;
+                        $cleanBackgroundReady = false;
+                        $cleanBackgroundRenderer = 'preview_copy_fallback';
+                    }
                 }
             }
             if (empty($editorUrl) && ! empty($previewUrl)) {
@@ -185,7 +188,7 @@ class PhotobookDesignBuildPipelineService
         $schema['coordinate_scale_y'] = $coordinateNormalization['scale_y'];
         $schema['coordinates_normalized'] = $coordinateNormalization['normalized'];
         $schema['font_styles_normalized'] = $coordinateNormalization['font_styles_normalized'];
-        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
+        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
         $schema['clean_background_renderer'] = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
             'photo_frames_detected' => $photoFrameCount,
