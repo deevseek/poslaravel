@@ -106,7 +106,7 @@ class PhotobookDesignBuildPipelineService
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
             $fallbackUsed = false;
-            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'mask_fallback'], true);
+            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
             $cleanBackgroundRenderer = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
             if ($editorPath) {
                 $isWhite = $this->isEditorBackgroundLikelyWhite($editorPath);
@@ -181,7 +181,7 @@ class PhotobookDesignBuildPipelineService
         $schema['coordinate_scale_y'] = $coordinateNormalization['scale_y'];
         $schema['coordinates_normalized'] = $coordinateNormalization['normalized'];
         $schema['font_styles_normalized'] = $coordinateNormalization['font_styles_normalized'];
-        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'mask_fallback'], true);
+        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
         $schema['clean_background_renderer'] = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
             'photo_frames_detected' => $photoFrameCount,
@@ -463,11 +463,11 @@ class PhotobookDesignBuildPipelineService
                     'error' => $convertError->getMessage(),
                 ]);
 
-                return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $convertError->getMessage(), true);
+                return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
             }
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
-            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $e->getMessage(), true);
+            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $e->getMessage());
         } finally {
             if (! $keepTemp) $this->deleteDirectory($tmpDir);
         }
@@ -623,7 +623,7 @@ class PhotobookDesignBuildPipelineService
 
 
 
-    private function generatePreviewBasedEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null, bool $useMaskFallback = false): array
+    private function generatePreviewBasedEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null): array
     {
         try {
             $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
@@ -638,15 +638,7 @@ class PhotobookDesignBuildPipelineService
                 }
                 $filename = sprintf('page-%d.jpg', $pageNumber);
                 $absolutePath = Storage::disk('public')->path($editorDir.'/'.$filename);
-                if ($useMaskFallback) {
-                    $this->generateMaskedBackgroundFromPreview(
-                        $previewPath,
-                        Storage::disk('public')->path($editorDir.'/'.$filename),
-                        (array) ($page['texts'] ?? [])
-                    );
-                } else {
-                    Storage::disk('public')->put($editorDir.'/'.$filename, file_get_contents($previewPath));
-                }
+                Storage::disk('public')->put($editorDir.'/'.$filename, file_get_contents($previewPath));
                 $this->logBackgroundHealth($design, $pageNumber, $editorDir.'/'.$filename);
 
                 $pages[$pageNumber] = $editorDir.'/'.$filename;
@@ -655,192 +647,18 @@ class PhotobookDesignBuildPipelineService
             return [
                 'status' => 'ready',
                 'pages' => $pages,
-                'renderer' => $useMaskFallback ? 'mask_fallback' : 'preview_copy_fallback',
+                'renderer' => 'preview_copy_fallback',
                 'error' => null,
-                'warning' => $useMaskFallback ? 'Generated using text-bound masking fallback' : 'Generated from preview copy fallback to preserve original template visuals',
+                'warning' => 'Generated from preview copy fallback to preserve original template visuals',
                 'previous_error' => $previousError,
             ];
         } catch (\Throwable $e) {
             return [
                 'status' => 'failed',
                 'error' => 'Fallback renderer gagal: '.$e->getMessage(),
-                'renderer' => $useMaskFallback ? 'mask_fallback_failed' : 'preview_copy_fallback',
+                'renderer' => 'preview_copy_fallback',
             ];
         }
-    }
-
-    private function generateMaskedBackgroundFromPreview(string $previewPath, string $outputPath, array $textLayers): void
-    {
-        $imgData = @file_get_contents($previewPath);
-        if ($imgData === false) {
-            throw new RuntimeException('Preview source tidak bisa dibaca untuk mask fallback.');
-        }
-        $image = @imagecreatefromstring($imgData);
-        if (! $image) {
-            throw new RuntimeException('Preview source bukan gambar valid untuk mask fallback.');
-        }
-        $previewFileSize = (int) (@filesize($previewPath) ?: 0);
-        $imageWidth = imagesx($image);
-        $imageHeight = imagesy($image);
-        $maskedTextLayers = 0;
-        $maskRects = [];
-        $hasSuspiciousMask = false;
-        foreach ($textLayers as $text) {
-            $paddingX = 3;
-            $paddingY = 3;
-            $layerId = (string) ($text['id'] ?? '');
-            $layerText = mb_substr((string) ($text['text'] ?? $text['content'] ?? ''), 0, 120);
-            $originalX = (int) ($text['x'] ?? 0);
-            $originalY = (int) ($text['y'] ?? 0);
-            $originalW = max(0, (int) ($text['width'] ?? 0));
-            $originalH = max(0, (int) ($text['height'] ?? 0));
-            if ($originalW < 1 || $originalH < 1) {
-                Log::info('Mask fallback text layer skipped (invalid raw size).', [
-                    'id' => $layerId,
-                    'text' => $layerText,
-                    'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
-                    'skipped' => true,
-                    'reason' => 'invalid_raw_size',
-                ]);
-                continue;
-            }
-
-            $visibleX = max(0, $originalX);
-            $visibleY = max(0, $originalY);
-            $visibleRight = min($imageWidth, $originalX + $originalW);
-            $visibleBottom = min($imageHeight, $originalY + $originalH);
-            $visibleW = max(0, $visibleRight - $visibleX);
-            $visibleH = max(0, $visibleBottom - $visibleY);
-            if ($visibleW < 1 || $visibleH < 1) {
-                Log::info('Mask fallback text layer skipped (outside page bounds).', [
-                    'id' => $layerId,
-                    'text' => $layerText,
-                    'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
-                    'visible' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
-                    'skipped' => true,
-                    'reason' => 'outside_bounds',
-                ]);
-                continue;
-            }
-
-            $x = max(0, $visibleX - $paddingX);
-            $y = max(0, $visibleY - $paddingY);
-            $right = min($imageWidth, $visibleRight + $paddingX);
-            $bottom = min($imageHeight, $visibleBottom + $paddingY);
-            $w = max(0, $right - $x);
-            $h = max(0, $bottom - $y);
-            if ($w < 1 || $h < 1) {
-                Log::info('Mask fallback text layer skipped (invalid padded size).', [
-                    'id' => $layerId,
-                    'text' => $layerText,
-                    'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
-                    'visible' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
-                    'padding' => ['x' => $paddingX, 'y' => $paddingY],
-                    'skipped' => true,
-                    'reason' => 'invalid_padded_size',
-                ]);
-                continue;
-            }
-
-            $sampled = $this->sampleAverageColorAroundRect($image, $x, $y, $w, $h);
-            $r = (int) ($sampled['r'] ?? 255);
-            $g = (int) ($sampled['g'] ?? 255);
-            $b = (int) ($sampled['b'] ?? 255);
-            $color = imagecolorallocate($image, $r, $g, $b);
-            imagefilledrectangle($image, $x, $y, max($x, $x + $w - 1), max($y, $y + $h - 1), $color);
-            $maskedTextLayers++;
-            $coverageRatio = ($imageWidth * $imageHeight) > 0 ? (($w * $h) / ($imageWidth * $imageHeight)) : 0.0;
-            if ($coverageRatio > 0.20) {
-                $hasSuspiciousMask = true;
-            }
-            $maskRects[] = [
-                'id' => $layerId ?: null,
-                'content' => $layerText,
-                'original' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
-                'intersection' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
-                'x' => $x,
-                'y' => $y,
-                'width' => $w,
-                'height' => $h,
-                'fill_color' => sprintf('#%02X%02X%02X', $r, $g, $b),
-                'padding' => ['x' => $paddingX, 'y' => $paddingY],
-            ];
-            Log::info('Mask fallback text layer processed.', [
-                'id' => $layerId,
-                'text' => $layerText,
-                'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
-                'visible' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
-                'mask' => ['x' => $x, 'y' => $y, 'width' => $w, 'height' => $h],
-                'padding' => ['x' => $paddingX, 'y' => $paddingY],
-                'skipped' => false,
-            ]);
-
-            if ($layerId === 'idml_text_ud0b') {
-                Log::info('Mask fallback idml_text_ud0b diagnostics.', [
-                    'id' => 'idml_text_ud0b',
-                    'text' => $layerText,
-                    'original' => "x={$originalX} y={$originalY} w={$originalW} h={$originalH}",
-                    'intersection' => "x={$visibleX} y={$visibleY} w={$visibleW} h={$visibleH}",
-                    'fill_color' => sprintf('#%02X%02X%02X', $r, $g, $b),
-                    'padding' => 3,
-                ]);
-            }
-        }
-        imagejpeg($image, $outputPath, 92);
-        clearstatcache(true, $outputPath);
-        $cleanFileSize = (int) (@filesize($outputPath) ?: 0);
-        $ready = $previewFileSize < 1 ? false : ($cleanFileSize >= (int) floor($previewFileSize * 0.5));
-        if ($hasSuspiciousMask) {
-            $ready = false;
-        }
-        Log::info('Clean background mask fallback.', [
-            'base_preview_path' => $previewPath,
-            'output_path' => $outputPath,
-            'preview_file_size' => $previewFileSize,
-            'clean_file_size' => $cleanFileSize,
-            'text_layers_masked' => $maskedTextLayers,
-            'mask_rects' => $maskRects,
-            'ready' => $ready,
-        ]);
-        imagedestroy($image);
-
-        if (! $ready) {
-            throw new RuntimeException('Mask fallback menghasilkan output merusak/terlalu kecil (mask_fallback_failed).');
-        }
-    }
-
-    private function sampleAverageColorAroundRect(\GdImage $image, int $x, int $y, int $w, int $h): array
-    {
-        $width = imagesx($image);
-        $height = imagesy($image);
-        $points = [];
-        for ($i = 0; $i < 8; $i++) {
-            $points[] = [max(0, min($width - 1, $x - 2)), max(0, min($height - 1, $y + (int) floor(($h * $i) / 8)))];
-            $points[] = [max(0, min($width - 1, $x + $w + 2)), max(0, min($height - 1, $y + (int) floor(($h * $i) / 8)))];
-            $points[] = [max(0, min($width - 1, $x + (int) floor(($w * $i) / 8))), max(0, min($height - 1, $y - 2))];
-            $points[] = [max(0, min($width - 1, $x + (int) floor(($w * $i) / 8))), max(0, min($height - 1, $y + $h + 2))];
-        }
-
-        $totalR = 0;
-        $totalG = 0;
-        $totalB = 0;
-        $count = 0;
-        foreach ($points as [$px, $py]) {
-            $rgb = imagecolorat($image, $px, $py);
-            $totalR += ($rgb >> 16) & 0xFF;
-            $totalG += ($rgb >> 8) & 0xFF;
-            $totalB += $rgb & 0xFF;
-            $count++;
-        }
-        if ($count < 1) {
-            return ['r' => 255, 'g' => 255, 'b' => 255];
-        }
-
-        return [
-            'r' => (int) round($totalR / $count),
-            'g' => (int) round($totalG / $count),
-            'b' => (int) round($totalB / $count),
-        ];
     }
 
     private function resolvePreviewPathForPage(PhotobookContributorDesign $design, int $pageNumber, array $page): ?string
