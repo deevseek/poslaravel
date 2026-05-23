@@ -11,6 +11,7 @@ use App\Services\PhotobookMidtransPaymentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class PhotobookV1Controller extends Controller
@@ -225,6 +226,12 @@ class PhotobookV1Controller extends Controller
                 'meta' => (array) ($text['meta'] ?? []),
             ]);
 
+            $finalLayers = $this->dedupeLayersForApi(
+                $layers->concat($frameLayers)->concat($textLayers)->values()->all(),
+                $design->id,
+                $pageNumber,
+            );
+
             $pages[] = [
                 'page_number' => $pageNumber,
                 'background_url' => $backgroundUrl,
@@ -234,15 +241,79 @@ class PhotobookV1Controller extends Controller
                 'background_missing' => empty($backgroundUrl),
                 'frames' => $frames,
                 'texts' => $texts,
-                'layers' => $layers->concat($frameLayers)->concat($textLayers)
-                    ->unique(fn (array $layer) => ($layer['id'] ?? '').'|'.($layer['type'] ?? '').'|'.($layer['page_number'] ?? ''))
-                    ->values()->all(),
+                'layers' => $finalLayers,
             ];
         }
 
         $schema['pages'] = $pages;
 
         return $schema;
+    }
+
+
+    private function dedupeLayersForApi(array $layers, int $designId, int $pageNumber): array
+    {
+        $beforeCount = count($layers);
+        $seen = [];
+        $duplicateKeys = [];
+
+        $result = collect($layers)
+            ->filter(fn ($layer) => is_array($layer))
+            ->filter(function (array $layer) use (&$seen, &$duplicateKeys) {
+                $key = $this->buildLayerDedupKey($layer);
+                if (isset($seen[$key])) {
+                    $duplicateKeys[] = $key;
+                    return false;
+                }
+                $seen[$key] = true;
+                return true;
+            })
+            ->values()
+            ->all();
+
+        Log::info('Photobook API layer dedupe.', [
+            'design_id' => $designId,
+            'page_number' => $pageNumber,
+            'before_dedupe_layers_count' => $beforeCount,
+            'after_dedupe_layers_count' => count($result),
+            'duplicated_layers_removed' => $beforeCount - count($result),
+            'duplicate_keys_removed' => array_values(array_unique($duplicateKeys)),
+        ]);
+
+        return $result;
+    }
+
+    private function buildLayerDedupKey(array $layer): string
+    {
+        $type = (string) ($layer['type'] ?? '');
+        $pageNumber = (int) ($layer['page_number'] ?? 1);
+
+        if ($type === 'text') {
+            $sourceStory = trim((string) ($layer['source_story'] ?? ''));
+            $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+            $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
+
+            if ($sourceStory !== '' || $sourceObjectId !== '') {
+                return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, $content]);
+            }
+
+            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+        }
+
+        if (in_array($type, ['photo', 'image_placeholder'], true)) {
+            $id = trim((string) ($layer['id'] ?? ''));
+            $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+
+            if ($id !== '' || $sourceObjectId !== '') {
+                return implode('|', [$type, $pageNumber, $id, $sourceObjectId]);
+            }
+
+            $content = trim((string) ($layer['content'] ?? $layer['placeholder'] ?? ''));
+
+            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+        }
+
+        return implode('|', [$type, $pageNumber, trim((string) ($layer['id'] ?? '')), trim((string) ($layer['source_object_id'] ?? ''))]);
     }
 
     private function normalizeFrame(array $frame, int $pageNumber): array

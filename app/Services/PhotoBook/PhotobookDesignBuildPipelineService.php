@@ -109,7 +109,7 @@ class PhotobookDesignBuildPipelineService
                 $editorUrl = $previewUrl;
             }
 
-            $layers = $this->normalizePageLayers($schemaPage);
+            $layers = $this->normalizePageLayers($schemaPage, $design->id ?? null, $pageNumber);
             $textLayersCount = count(array_filter($layers, fn (array $layer) => ($layer['type'] ?? null) === 'text'));
             $photoLayersCount = count(array_filter($layers, fn (array $layer) => in_array(($layer['type'] ?? null), ['photo', 'image_placeholder'], true)));
 
@@ -508,7 +508,7 @@ class PhotobookDesignBuildPipelineService
         return null;
     }
 
-    private function normalizePageLayers(array $page): array
+    private function normalizePageLayers(array $page, ?int $designId = null, ?int $pageNumberForLog = null): array
     {
         $existingLayerCandidates = [
             $page['layers'] ?? null,
@@ -554,6 +554,7 @@ class PhotobookDesignBuildPipelineService
             'id' => $frame['id'] ?? null,
             'type' => 'photo',
             'page_number' => (int) ($frame['page_number'] ?? $page['page_number'] ?? 1),
+            'source_object_id' => $frame['source_object_id'] ?? null,
             'x' => (int) ($frame['x'] ?? 0),
             'y' => (int) ($frame['y'] ?? 0),
             'width' => (int) ($frame['width'] ?? 0),
@@ -566,50 +567,63 @@ class PhotobookDesignBuildPipelineService
             'meta' => (array) ($frame['meta'] ?? []),
         ]);
 
-        return $existingLayers
+        $beforeCount = $existingLayers->count() + $textLayers->count() + $photoLayers->count();
+        $duplicateKeys = [];
+        $seen = [];
+
+        $deduped = $existingLayers
             ->concat($textLayers)
             ->concat($photoLayers)
-            ->reduce(function (\Illuminate\Support\Collection $carry, array $layer) {
-                $type = (string) ($layer['type'] ?? '');
-                $pageNumber = (int) ($layer['page_number'] ?? 1);
-
-                if ($type === 'text') {
-                    $sourceStory = (string) ($layer['source_story'] ?? '');
-                    $sourceObjectId = (string) ($layer['source_object_id'] ?? '');
-                    $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
-
-                    $duplicateBySource = $carry->contains(fn (array $existing) =>
-                        ($existing['type'] ?? null) === 'text'
-                        && (int) ($existing['page_number'] ?? 0) === $pageNumber
-                        && (string) ($existing['source_story'] ?? '') === $sourceStory
-                        && (string) ($existing['source_object_id'] ?? '') === $sourceObjectId
-                    );
-
-                    $duplicateByStoryContent = $sourceStory !== '' && $content !== '' && $carry->contains(fn (array $existing) =>
-                        ($existing['type'] ?? null) === 'text'
-                        && (int) ($existing['page_number'] ?? 0) === $pageNumber
-                        && (string) ($existing['source_story'] ?? '') === $sourceStory
-                        && trim((string) ($existing['content'] ?? $existing['text'] ?? '')) === $content
-                    );
-
-                    if ($duplicateBySource || $duplicateByStoryContent) {
-                        return $carry;
-                    }
+            ->filter(function (array $layer) use (&$seen, &$duplicateKeys) {
+                $key = $this->buildLayerDedupKey($layer);
+                if (isset($seen[$key])) {
+                    $duplicateKeys[] = $key;
+                    return false;
                 }
-
-                $layerKey = $type.'|'.((string) ($layer['source_story'] ?? '')).'|'.((string) ($layer['source_object_id'] ?? '')).'|'.$pageNumber;
-                $alreadyExists = $carry->contains(fn (array $existing) =>
-                    (($existing['type'] ?? '').'|'.((string) ($existing['source_story'] ?? '')).'|'.((string) ($existing['source_object_id'] ?? '')).'|'.(int) ($existing['page_number'] ?? 1)) === $layerKey
-                );
-
-                if (! $alreadyExists) {
-                    $carry->push($layer);
-                }
-
-                return $carry;
-            }, collect())
+                $seen[$key] = true;
+                return true;
+            })
             ->values()
             ->all();
+
+        Log::info('Photobook layer dedupe before save.', [
+            'design_id' => $designId,
+            'page_number' => $pageNumberForLog ?? (int) ($page['page_number'] ?? 0),
+            'before_dedupe_layers_count' => $beforeCount,
+            'after_dedupe_layers_count' => count($deduped),
+            'duplicated_layers_removed' => $beforeCount - count($deduped),
+            'duplicate_keys_removed' => array_values(array_unique($duplicateKeys)),
+        ]);
+
+        return $deduped;
+    }
+
+    private function buildLayerDedupKey(array $layer): string
+    {
+        $type = (string) ($layer['type'] ?? '');
+        $pageNumber = (int) ($layer['page_number'] ?? 1);
+
+        if ($type === 'text') {
+            $sourceStory = trim((string) ($layer['source_story'] ?? ''));
+            $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+            $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
+            if ($sourceStory !== '' || $sourceObjectId !== '') {
+                return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, $content]);
+            }
+            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+        }
+
+        if (in_array($type, ['photo', 'image_placeholder'], true)) {
+            $id = trim((string) ($layer['id'] ?? ''));
+            $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+            if ($id !== '' || $sourceObjectId !== '') {
+                return implode('|', [$type, $pageNumber, $id, $sourceObjectId]);
+            }
+            $content = trim((string) ($layer['content'] ?? $layer['placeholder'] ?? ''));
+            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+        }
+
+        return implode('|', [$type, $pageNumber, trim((string) ($layer['id'] ?? '')), trim((string) ($layer['source_object_id'] ?? ''))]);
     }
 
     private function isEditorBackgroundLikelyWhite(string $relativePath): ?bool
