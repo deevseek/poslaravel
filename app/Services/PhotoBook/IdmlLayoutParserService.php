@@ -49,9 +49,10 @@ class IdmlLayoutParserService
                 $debugSpreads[] = $parsed['debug'];
                 foreach ($parsed['pages'] as $page) {
                     $n = (int) $page['page_number'];
-                    $pagesByNumber[$n] ??= ['page_number' => $n, 'frames' => [], 'texts' => []];
+                    $pagesByNumber[$n] ??= ['page_number' => $n, 'frames' => [], 'texts' => [], 'decorations' => []];
                     $pagesByNumber[$n]['frames'] = array_merge($pagesByNumber[$n]['frames'], $page['frames']);
                     $pagesByNumber[$n]['texts'] = array_merge($pagesByNumber[$n]['texts'], $page['texts']);
+                    $pagesByNumber[$n]['decorations'] = array_merge($pagesByNumber[$n]['decorations'], $page['decorations'] ?? []);
                 }
             }
 
@@ -60,8 +61,9 @@ class IdmlLayoutParserService
                 $debugSpreads[] = $parsed['debug'];
                 foreach ($parsed['pages'] as $page) {
                     $n = (int) $page['page_number'];
-                    $pagesByNumber[$n] ??= ['page_number' => $n, 'frames' => [], 'texts' => []];
+                    $pagesByNumber[$n] ??= ['page_number' => $n, 'frames' => [], 'texts' => [], 'decorations' => []];
                     $pagesByNumber[$n]['texts'] = array_merge($pagesByNumber[$n]['texts'], $page['texts']);
+                    $pagesByNumber[$n]['decorations'] = array_merge($pagesByNumber[$n]['decorations'], $page['decorations'] ?? []);
                 }
             }
 
@@ -69,7 +71,7 @@ class IdmlLayoutParserService
             $idmlPagesCount = count($pagesByNumber);
             $finalCount = max($previewCount, $idmlPagesCount);
             for ($i = 1; $i <= $finalCount; $i++) {
-                $pagesByNumber[$i] ??= ['page_number' => $i, 'frames' => [], 'texts' => []];
+                $pagesByNumber[$i] ??= ['page_number' => $i, 'frames' => [], 'texts' => [], 'decorations' => []];
             }
             ksort($pagesByNumber);
 
@@ -77,8 +79,8 @@ class IdmlLayoutParserService
             foreach ($pagesByNumber as $num => $page) {
                 $preview = $pagePreviews[$num] ?? ($design->page_previews[$num] ?? null);
                 $bg = $preview ? asset('storage/'.ltrim((string) $preview, '/')) : null;
-                $layers = $this->buildEditableLayers($page['texts'], $page['frames']);
-                $pages[] = ['page_number' => $num, 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts'], 'layers' => $layers];
+                $layers = $this->buildEditableLayers($page['texts'], $page['frames'], $page['decorations'] ?? []);
+                $pages[] = ['page_number' => $num, 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts'], 'decorations' => $page['decorations'] ?? [], 'layers' => $layers];
             }
 
             return [
@@ -150,7 +152,7 @@ class IdmlLayoutParserService
             $pageBounds[] = ['page_number' => $num, 'min_x' => $b['minX'], 'min_y' => $b['minY'], 'max_x' => $b['maxX'], 'max_y' => $b['maxY'], 'width' => $b['maxX'] - $b['minX'], 'height' => $b['maxY'] - $b['minY']];
             $stats['pages_from_idml'][$num] = true;
         }
-        $pages = []; foreach ($pageBounds as $pb) $pages[$pb['page_number']] = ['page_number' => $pb['page_number'], 'frames' => [], 'texts' => []];
+        $pages = []; foreach ($pageBounds as $pb) $pages[$pb['page_number']] = ['page_number' => $pb['page_number'], 'frames' => [], 'texts' => [], 'decorations' => []];
 
         $nodes = $xp->query('.//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="TextFrame"]', $best);
         foreach ($nodes ?: [] as $node) {
@@ -186,6 +188,10 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $hasImage = $this->hasChildTag($xp, $node, 'Image'); if($hasImage) $stats['containers']['objects_with_image']++;
             $photoEval = $this->classifyGraphicContainerAsPhotoCandidate($xp, $node, $obj, $map, $pageBounds, $scaled, $abnormal);
             if(!$photoEval['accepted']) {
+                if (($map['intersection'] ?? 0) > 0) {
+                    $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_shape_'.$node->getAttribute('Self'),'type'=>'shape','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>$photoEval['debug']];
+                    continue;
+                }
                 $stats['containers']['rejected'][] = array_merge(['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'has_image_child'=>$hasImage], $photoEval['debug']);
                 continue;
             }
@@ -354,7 +360,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $nearPhotoAspect = (($scaled['width'] >= 100 && $scaled['height'] >= 100) && ((($scaled['width'] / max(1, $scaled['height'])) >= 0.45) && (($scaled['width'] / max(1, $scaled['height'])) <= 2.4)));
 
         $accepted = false; $reason = 'decorative'; $confidence = 'low';
-        if ($abnormal || $isOutOfPage) { $reason = 'abnormal_or_outside_page'; }
+        if ($isOutOfPage) { $reason = 'abnormal_or_outside_page'; }
         elseif ($isBg) { $reason = 'background_full_page'; }
         elseif ($isThinLine) { $reason = 'thin_line'; }
         elseif ($isTiny) { $reason = 'too_small'; }
@@ -380,7 +386,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         ]];
     }
     private function hasChildTag(DOMXPath $xp, DOMElement $node, string $tag): bool { return ($xp->query('.//*[local-name()="'.$tag.'"]',$node)?->length ?? 0) > 0; }
-    private function buildEditableLayers(array $texts, array $frames): array
+    private function buildEditableLayers(array $texts, array $frames, array $decorations = []): array
     {
         $textLayers = collect($texts)->map(function (array $text) {
             return [
@@ -421,8 +427,22 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             ];
         })->all();
 
+        $shapeLayers = collect($decorations)->map(fn (array $shape) => [
+            'type' => 'shape',
+            'id' => $shape['id'] ?? null,
+            'editable' => false,
+            'x' => (int) ($shape['x'] ?? 0),
+            'y' => (int) ($shape['y'] ?? 0),
+            'width' => (int) ($shape['width'] ?? 0),
+            'height' => (int) ($shape['height'] ?? 0),
+            'rotation' => (float) ($shape['rotation'] ?? 0),
+            'opacity' => 1,
+            'source_object_id' => $shape['source_object_id'] ?? null,
+            'meta' => (array) ($shape['meta'] ?? []),
+        ])->all();
+
         $seen = [];
-        return collect(array_merge($textLayers, $photoLayers))
+        return collect(array_merge($textLayers, $photoLayers, $shapeLayers))
             ->filter(function (array $layer) use (&$seen) {
                 $key = $this->buildLayerDedupKey($layer);
                 if (isset($seen[$key])) {
