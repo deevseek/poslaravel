@@ -567,13 +567,15 @@ class PhotobookDesignBuildPipelineService
             'meta' => (array) ($frame['meta'] ?? []),
         ]);
 
-        $beforeCount = $existingLayers->count() + $textLayers->count() + $photoLayers->count();
+        $layersSource = $existingLayers->isNotEmpty()
+            ? $existingLayers
+            : $textLayers->concat($photoLayers);
+
+        $beforeCount = $layersSource->count();
         $duplicateKeys = [];
         $seen = [];
 
-        $deduped = $existingLayers
-            ->concat($textLayers)
-            ->concat($photoLayers)
+        $deduped = $layersSource
             ->filter(function (array $layer) use (&$seen, &$duplicateKeys) {
                 $key = $this->buildLayerDedupKey($layer);
                 if (isset($seen[$key])) {
@@ -589,6 +591,7 @@ class PhotobookDesignBuildPipelineService
         Log::info('Photobook layer dedupe before save.', [
             'design_id' => $designId,
             'page_number' => $pageNumberForLog ?? (int) ($page['page_number'] ?? 0),
+            'layers_source' => $existingLayers->isNotEmpty() ? 'existing_layers' : 'texts_plus_frames',
             'before_dedupe_layers_count' => $beforeCount,
             'after_dedupe_layers_count' => count($deduped),
             'duplicated_layers_removed' => $beforeCount - count($deduped),

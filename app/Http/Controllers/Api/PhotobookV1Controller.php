@@ -189,6 +189,8 @@ class PhotobookV1Controller extends Controller
                     $layers = $layers->concat(collect($page[$aliasKey])->filter(fn ($layer) => is_array($layer))->values());
                 }
             }
+
+            $useExistingLayers = $layers->isNotEmpty();
             $frameLayers = collect($frames)->map(fn (array $frame) => [
                 'id' => $frame['id'] ?? null,
                 'type' => 'photo',
@@ -226,8 +228,12 @@ class PhotobookV1Controller extends Controller
                 'meta' => (array) ($text['meta'] ?? []),
             ]);
 
+            $finalLayerCandidates = $useExistingLayers
+                ? $layers->values()->all()
+                : $frameLayers->concat($textLayers)->values()->all();
+
             $finalLayers = $this->dedupeLayersForApi(
-                $layers->concat($frameLayers)->concat($textLayers)->values()->all(),
+                $finalLayerCandidates,
                 $design->id,
                 $pageNumber,
             );

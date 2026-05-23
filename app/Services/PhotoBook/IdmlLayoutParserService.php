@@ -389,7 +389,48 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             ];
         })->all();
 
-        return array_values(array_merge($textLayers, $photoLayers));
+        $seen = [];
+        return collect(array_merge($textLayers, $photoLayers))
+            ->filter(function (array $layer) use (&$seen) {
+                $key = $this->buildLayerDedupKey($layer);
+                if (isset($seen[$key])) {
+                    return false;
+                }
+                $seen[$key] = true;
+                return true;
+            })
+            ->values()
+            ->all();
+    }
+
+    private function buildLayerDedupKey(array $layer): string
+    {
+        $type = (string) ($layer['type'] ?? '');
+        $pageNumber = (int) ($layer['page_number'] ?? 1);
+
+        if ($type === 'text') {
+            $sourceStory = trim((string) ($layer['source_story'] ?? ''));
+            $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+            $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
+            if ($sourceStory !== '' || $sourceObjectId !== '') {
+                return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, $content]);
+            }
+
+            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+        }
+
+        if (in_array($type, ['photo', 'image_placeholder'], true)) {
+            $id = trim((string) ($layer['id'] ?? ''));
+            $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+            if ($id !== '' || $sourceObjectId !== '') {
+                return implode('|', [$type, $pageNumber, $id, $sourceObjectId]);
+            }
+
+            $content = trim((string) ($layer['content'] ?? $layer['placeholder'] ?? ''));
+            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+        }
+
+        return implode('|', [$type, $pageNumber, trim((string) ($layer['id'] ?? '')), trim((string) ($layer['source_object_id'] ?? ''))]);
     }
 
     private function toFloatOrNull(?string $v): ?float { $v=trim((string)$v); return $v===''||!is_numeric($v) ? null : (float)$v; }
