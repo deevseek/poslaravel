@@ -423,7 +423,7 @@ class PhotobookDesignBuildPipelineService
         $textObjectIds = collect($schemaPages)->flatMap(fn (array $p) => $p['texts'] ?? [])->pluck('source_object_id')->filter()->unique()->values()->all();
         $textStoryIds = collect($schemaPages)->flatMap(fn (array $p) => $p['texts'] ?? [])->pluck('source_story')->filter()->unique()->values()->all();
         if (empty($textObjectIds) && empty($textStoryIds)) {
-            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, 'Text editable tidak ditemukan untuk dibersihkan.');
+            return $this->generateIdmlObjectEditorBackgrounds($design, $schemaPages, 'Text editable tidak ditemukan; merender background dari object IDML.');
         }
 
         $tmpBase = storage_path('app/tmp/photobook/idml-clean');
@@ -508,11 +508,11 @@ class PhotobookDesignBuildPipelineService
                     'error' => $convertError->getMessage(),
                 ]);
 
-                return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
+                return $this->generateIdmlObjectEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
             }
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
-            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $e->getMessage());
+            return $this->generateIdmlObjectEditorBackgrounds($design, $schemaPages, $e->getMessage());
         } finally {
             if (! $keepTemp) $this->deleteDirectory($tmpDir);
         }
@@ -703,6 +703,72 @@ class PhotobookDesignBuildPipelineService
                 'error' => 'Fallback renderer gagal: '.$e->getMessage(),
                 'renderer' => 'preview_copy_fallback',
             ];
+        }
+    }
+
+    private function generateIdmlObjectEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null): array
+    {
+        try {
+            $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
+            Storage::disk('public')->makeDirectory($editorDir);
+
+            $pages = [];
+            $unsupported = [];
+            foreach ($schemaPages as $index => $page) {
+                $pageNumber = (int) ($page['page_number'] ?? ($index + 1));
+                $width = max(1, (int) ($page['page_width'] ?? $page['width'] ?? 1241));
+                $height = max(1, (int) ($page['page_height'] ?? $page['height'] ?? 1754));
+
+                $im = imagecreatetruecolor($width, $height);
+                $white = imagecolorallocate($im, 255, 255, 255);
+                imagefilledrectangle($im, 0, 0, $width, $height, $white);
+
+                $rendered = 0;
+                foreach (($page['layers'] ?? []) as $layer) {
+                    if (!is_array($layer)) continue;
+                    $type = strtolower((string) ($layer['type'] ?? ''));
+                    $editable = (bool) ($layer['editable'] ?? false);
+                    if ($editable || $type === 'text' || in_array($type, ['photo','image_placeholder'], true)) {
+                        continue;
+                    }
+                    if (!in_array($type, ['shape','rectangle','path'], true)) {
+                        $unsupported[] = $layer['id'] ?? ('page_'.$pageNumber.'_unknown');
+                        continue;
+                    }
+                    $x = (int) round((float) ($layer['x'] ?? 0));
+                    $y = (int) round((float) ($layer['y'] ?? 0));
+                    $w = max(1, (int) round((float) ($layer['width'] ?? 0)));
+                    $h = max(1, (int) round((float) ($layer['height'] ?? 0)));
+                    $style = strtolower((string) (($layer['meta']['applied_object_style'] ?? '') . ' ' . ($layer['meta']['applied_graphic_object_style'] ?? '') . ' ' . ($layer['meta']['label'] ?? '')));
+                    [$r,$g,$b] = str_contains($style, 'gray') || str_contains($style, 'grey') ? [191,191,191] : [230,230,230];
+                    $fill = imagecolorallocate($im, $r, $g, $b);
+                    imagefilledrectangle($im, $x, $y, $x + $w, $y + $h, $fill);
+                    $rendered++;
+                }
+
+                $filename = sprintf('page-%d.jpg', $pageNumber);
+                $relative = $editorDir.'/'.$filename;
+                $absolute = Storage::disk('public')->path($relative);
+                imagejpeg($im, $absolute, 92);
+                imagedestroy($im);
+                $this->logBackgroundHealth($design, $pageNumber, $relative);
+                $pages[$pageNumber] = $relative;
+            }
+
+            $status = empty($unsupported) ? 'ready' : 'partial';
+            $renderer = empty($unsupported) ? 'idml_object_renderer' : 'idml_partial_renderer';
+            $warning = empty($unsupported) ? null : 'Sebagian object IDML belum dirender: '.implode(', ', array_slice($unsupported,0,10));
+
+            return [
+                'status' => $status,
+                'pages' => $pages,
+                'renderer' => $renderer,
+                'error' => null,
+                'warning' => $warning,
+                'previous_error' => $previousError,
+            ];
+        } catch (\Throwable $e) {
+            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, ($previousError ? $previousError.'; ' : '').$e->getMessage());
         }
     }
 
