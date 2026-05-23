@@ -37,6 +37,8 @@ class IdmlLayoutParserService
                 'text' => ['raw' => 0, 'with_content' => 0, 'accepted' => 0, 'rejected' => []],
                 'abnormal_objects' => [],
                 'abnormal_text_frames' => [],
+                'text_frame_debug' => [],
+                'accepted_story_ids' => [],
                 'pages_from_idml' => [],
             ];
             $debugSpreads = [];
@@ -102,6 +104,17 @@ class IdmlLayoutParserService
                     'abnormal_objects' => $stats['abnormal_objects'],
                     'spread_debug' => $debug ? $debugSpreads : null,
                     'story_debug' => $debug ? $storyMapData['debug'] : null,
+                    'text_frame_debug' => $debug ? $stats['text_frame_debug'] : null,
+                    'stories_with_content_no_accepted_text_frame' => $debug ? array_values(array_filter(array_map(function ($storyId, $story) use ($stats) {
+                        $text = trim((string) ($story['text'] ?? ''));
+                        if ($text === '') return null;
+                        if (isset($stats['accepted_story_ids'][$storyId])) return null;
+                        return [
+                            'source_story' => $storyId,
+                            'story_file' => $story['file'] ?? null,
+                            'content_preview' => mb_substr($text, 0, 120),
+                        ];
+                    }, array_keys($storyMap), array_values($storyMap)))) : null,
                     'photo_frames_detected' => $stats['containers']['accepted'],
                     'text_frames_detected' => $stats['text']['accepted'],
                     'normalization_scale_x' => null,
@@ -146,23 +159,27 @@ class IdmlLayoutParserService
             if ($node->localName === 'TextFrame') $stats['text']['raw']++;
             $obj = $this->objectBounds($xp, $node); if (!$obj) continue;
             $map = $this->mapBoundsToBestPage($obj['bounds'], $pageBounds);
-            if (!$map) { if($node->localName==='TextFrame') $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'reason'=>'mapped_page_missing']; continue; }
+            if (!$map) { if($node->localName==='TextFrame') { $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'reason'=>'mapped_page_missing']; $stats['text_frame_debug'][]=['source_object_id'=>$node->getAttribute('Self'),'source_story'=>(string)$node->getAttribute('ParentStory'),'spread_file'=>basename($spreadFile),'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>null,'accepted'=>'no','reject_reason'=>'mapped_page_missing']; } continue; }
             $rel=['minX'=>$obj['bounds']['minX']-$map['page']['min_x'],'minY'=>$obj['bounds']['minY']-$map['page']['min_y'],'maxX'=>$obj['bounds']['maxX']-$map['page']['min_x'],'maxY'=>$obj['bounds']['maxY']-$map['page']['min_y']];
             $scaled=$this->scaleBoundsToCanvas($rel,$map['page'],$cw,$ch);
             $abnormal = $scaled['x'] < -10 || $scaled['y'] < -10 || $scaled['width'] <= 0 || $scaled['height'] <= 0;
 
             if ($node->localName === 'TextFrame') {
                 $storyId=(string)$node->getAttribute('ParentStory'); $story=$storyMap[$storyId] ?? null;
-                if($storyId==='' || !$story || trim((string)($story['text']??''))==='') { $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'reason'=>!$story?'story_missing':'empty_text']; continue; }
+                if($storyId==='' || !$story || trim((string)($story['text']??''))==='') { $reason = !$story ? 'story_missing' : 'empty_text'; $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'reason'=>$reason]; $stats['text_frame_debug'][]=['source_object_id'=>$node->getAttribute('Self'),'source_story'=>$storyId,'spread_file'=>basename($spreadFile),'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'accepted'=>'no','reject_reason'=>$reason]; continue; }
                 $stats['text']['with_content']++;
-                if ($abnormal) {
+                if ($abnormal && !$allowOut) {
                     $stats['abnormal_text_frames'][] = ['spread_file'=>basename($spreadFile),'text_frame_self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'text_preview'=>mb_substr(trim((string)($story['text'] ?? '')), 0, 80),'raw_bounds_spread'=>$obj['bounds'],'page_candidates'=>$map['candidates'],'selected_page'=>$map['page']['page_number'],'relative_bounds'=>$rel,'scaled_canvas_bounds'=>$scaled,'abnormal_reason'=>'abnormal_negative_coordinate'];
                     $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'text_preview'=>mb_substr(trim((string)($story['text'] ?? '')),0,80),'page'=>$map['page']['page_number'],'bounds'=>$scaled,'reason'=>'abnormal_negative_coordinate'];
-                    if (!$allowOut) { continue; }
+                    $stats['text_frame_debug'][]=['source_object_id'=>$node->getAttribute('Self'),'source_story'=>$storyId,'spread_file'=>basename($spreadFile),'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'accepted'=>'no','reject_reason'=>'abnormal_negative_coordinate'];
+                    continue;
                 }
                 $stats['text']['accepted']++;
+                $stats['accepted_story_ids'][$storyId] = true;
                                 Log::debug('IDML text layer mapped', ['id'=>$node->getAttribute('Self'),'content'=>mb_substr(trim((string)($story['text'] ?? '')),0,60),'source_story'=>$storyId,'AppliedFont'=>$story['style']['source']['AppliedFont'] ?? null,'FontStyle'=>$story['style']['source']['FontStyle'] ?? null,'PointSize'=>$story['style']['source']['PointSize'] ?? null,'FillColor'=>$story['style']['source']['FillColor'] ?? null,'Justification'=>$story['style']['source']['Justification'] ?? null,'Leading'=>$story['style']['source']['Leading'] ?? null,'Tracking'=>$story['style']['source']['Tracking'] ?? null,'fontFamily'=>$story['style']['font_family'] ?? null,'fontSize'=>$story['style']['font_size'] ?? null,'fontWeight'=>$story['style']['font_weight'] ?? null,'color'=>$story['style']['color'] ?? null]);
-$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$map['intersection'] < (($obj['bounds']['maxX']-$obj['bounds']['minX'])*($obj['bounds']['maxY']-$obj['bounds']['minY'])),'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'is_master_page_item'=>$isMasterSpread]];
+                $partiallyOutside = $map['intersection'] < (($obj['bounds']['maxX']-$obj['bounds']['minX'])*($obj['bounds']['maxY']-$obj['bounds']['minY']));
+                $stats['text_frame_debug'][]=['source_object_id'=>$node->getAttribute('Self'),'source_story'=>$storyId,'spread_file'=>basename($spreadFile),'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'accepted'=>'yes','reject_reason'=>null];
+$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$partiallyOutside,'visible_as_clipped_text'=>$partiallyOutside || $abnormal,'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'is_master_page_item'=>$isMasterSpread]];
                 continue;
             }
 
@@ -427,11 +444,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $sourceStory = trim((string) ($layer['source_story'] ?? ''));
             $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
             $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
-            if ($sourceStory !== '' || $sourceObjectId !== '') {
-                return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, $content]);
-            }
-
-            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+            return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
         }
 
         if (in_array($type, ['photo', 'image_placeholder'], true)) {
