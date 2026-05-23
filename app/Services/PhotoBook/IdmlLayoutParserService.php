@@ -23,6 +23,7 @@ class IdmlLayoutParserService
         return $this->withExtractedIdml($design, $absoluteIdmlPath, function (string $tmpDir, string $relativePath) use ($design, $pagePreviews, $debug, $allowOut, $options) {
             $refs = $this->readDesignMapReferences($tmpDir);
             $spreadFiles = $this->resolveFiles($tmpDir, $refs['spreads'] ?? [], 'Spreads/*.xml');
+            $masterSpreadFiles = $this->resolveFiles($tmpDir, $refs['master_spreads'] ?? [], 'MasterSpreads/*.xml');
             $storyFiles = $this->resolveFiles($tmpDir, $refs['stories'] ?? [], 'Stories/*.xml');
             [$defaultW, $defaultH] = $this->resolveCanvasSizeFromDesignSize($design->size ?? null);
             $cw = max(1, (int) ($options['target_page_width'] ?? $defaultW));
@@ -42,12 +43,22 @@ class IdmlLayoutParserService
             $pagesByNumber = [];
 
             foreach ($spreadFiles as $spreadFile) {
-                $parsed = $this->parseSpread($spreadFile, $cw, $ch, $storyMap, $allowOut, $stats);
+                $parsed = $this->parseSpread($spreadFile, $cw, $ch, $storyMap, $allowOut, $stats, false);
                 $debugSpreads[] = $parsed['debug'];
                 foreach ($parsed['pages'] as $page) {
                     $n = (int) $page['page_number'];
                     $pagesByNumber[$n] ??= ['page_number' => $n, 'frames' => [], 'texts' => []];
                     $pagesByNumber[$n]['frames'] = array_merge($pagesByNumber[$n]['frames'], $page['frames']);
+                    $pagesByNumber[$n]['texts'] = array_merge($pagesByNumber[$n]['texts'], $page['texts']);
+                }
+            }
+
+            foreach ($masterSpreadFiles as $masterSpreadFile) {
+                $parsed = $this->parseSpread($masterSpreadFile, $cw, $ch, $storyMap, true, $stats, true);
+                $debugSpreads[] = $parsed['debug'];
+                foreach ($parsed['pages'] as $page) {
+                    $n = (int) $page['page_number'];
+                    $pagesByNumber[$n] ??= ['page_number' => $n, 'frames' => [], 'texts' => []];
                     $pagesByNumber[$n]['texts'] = array_merge($pagesByNumber[$n]['texts'], $page['texts']);
                 }
             }
@@ -71,7 +82,7 @@ class IdmlLayoutParserService
             return [
                 'version' => '1.0', 'source' => 'idml_package', 'parser' => 'IdmlZipLayoutParserService', 'page_width' => $cw, 'page_height' => $ch, 'pages' => $pages,
                 'meta' => [
-                    'idml_file' => $relativePath, 'generated_at' => now()->toDateTimeString(), 'spreads_detected' => count($spreadFiles),
+                    'idml_file' => $relativePath, 'generated_at' => now()->toDateTimeString(), 'spreads_detected' => count($spreadFiles), 'master_spreads_detected' => count($masterSpreadFiles),
                     'inner_spreads_detected' => count($debugSpreads),
                     'inner_spreads_with_pagecount' => count(array_filter($debugSpreads, fn ($s) => !empty($s['page_count_attr']))),
                     'pages_detected_from_idml' => $idmlPagesCount,
@@ -102,7 +113,7 @@ class IdmlLayoutParserService
 
     public function debugIdml(PhotobookContributorDesign $design, bool $debug = true): array { $schema = $this->parseToSchema($design, null, [], ['debug' => $debug, 'allow_out_of_bounds' => true]); return ['idml_zip_valid' => true, 'schema' => $schema] + ($schema['meta'] ?? []); }
 
-    private function parseSpread(string $spreadFile, int $cw, int $ch, array $storyMap, bool $allowOut, array &$stats): array
+    private function parseSpread(string $spreadFile, int $cw, int $ch, array $storyMap, bool $allowOut, array &$stats, bool $isMasterSpread = false): array
     {
         $dom = new DOMDocument(); $dom->load($spreadFile); $xp = new DOMXPath($dom);
         $spreadNodes = $xp->query('//*[local-name()="Spread"]') ?: [];
@@ -148,11 +159,10 @@ class IdmlLayoutParserService
                     $stats['abnormal_text_frames'][] = ['spread_file'=>basename($spreadFile),'text_frame_self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'text_preview'=>mb_substr(trim((string)($story['text'] ?? '')), 0, 80),'raw_bounds_spread'=>$obj['bounds'],'page_candidates'=>$map['candidates'],'selected_page'=>$map['page']['page_number'],'relative_bounds'=>$rel,'scaled_canvas_bounds'=>$scaled,'abnormal_reason'=>'abnormal_negative_coordinate'];
                     $stats['text']['rejected'][]=['self'=>$node->getAttribute('Self'),'parent_story'=>$storyId,'text_preview'=>mb_substr(trim((string)($story['text'] ?? '')),0,80),'page'=>$map['page']['page_number'],'bounds'=>$scaled,'reason'=>'abnormal_negative_coordinate'];
                     if (!$allowOut) { continue; }
-                    continue;
                 }
                 $stats['text']['accepted']++;
                                 Log::debug('IDML text layer mapped', ['id'=>$node->getAttribute('Self'),'content'=>mb_substr(trim((string)($story['text'] ?? '')),0,60),'source_story'=>$storyId,'AppliedFont'=>$story['style']['source']['AppliedFont'] ?? null,'FontStyle'=>$story['style']['source']['FontStyle'] ?? null,'PointSize'=>$story['style']['source']['PointSize'] ?? null,'FillColor'=>$story['style']['source']['FillColor'] ?? null,'Justification'=>$story['style']['source']['Justification'] ?? null,'Leading'=>$story['style']['source']['Leading'] ?? null,'Tracking'=>$story['style']['source']['Tracking'] ?? null,'fontFamily'=>$story['style']['font_family'] ?? null,'fontSize'=>$story['style']['font_size'] ?? null,'fontWeight'=>$story['style']['font_weight'] ?? null,'color'=>$story['style']['color'] ?? null]);
-$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates']]];
+$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$map['intersection'] < (($obj['bounds']['maxX']-$obj['bounds']['minX'])*($obj['bounds']['maxY']-$obj['bounds']['minY'])),'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'is_master_page_item'=>$isMasterSpread]];
                 continue;
             }
 
@@ -167,7 +177,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'meta'=>['has_image_child'=>$hasImage,'spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'detection_reason'=>$photoEval['reason'],'detection_confidence'=>$photoEval['confidence'],'style_name'=>$photoEval['debug']['applied_object_style'] ?? null,'label'=>$photoEval['debug']['label'] ?? null]];
         }
 
-        return ['pages'=>array_values($pages),'debug'=>['spread_file'=>basename($spreadFile),'wrapper_detected'=>$wrapper,'spread_self'=>$best->getAttribute('Self'),'page_count_attr'=>$best->getAttribute('PageCount'),'child_pages_count'=>count($pageBounds),'rectangle_count'=>$stats['containers']['Rectangle'],'polygon_count'=>$stats['containers']['Polygon'],'oval_count'=>$stats['containers']['Oval'],'text_frame_count'=>$stats['text']['raw']]];
+        return ['pages'=>array_values($pages),'debug'=>['spread_file'=>basename($spreadFile),'is_master_spread'=>$isMasterSpread,'wrapper_detected'=>$wrapper,'spread_self'=>$best->getAttribute('Self'),'page_count_attr'=>$best->getAttribute('PageCount'),'child_pages_count'=>count($pageBounds),'rectangle_count'=>$stats['containers']['Rectangle'],'polygon_count'=>$stats['containers']['Polygon'],'oval_count'=>$stats['containers']['Oval'],'text_frame_count'=>$stats['text']['raw']]];
     }
 
     private function buildStoryMap(array $storyFiles, array $resourceMaps, int $canvasWidth, int $canvasHeight, bool $debug = false): array
@@ -291,14 +301,14 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         if ($propertiesNode instanceof DOMElement) return trim($propertiesNode->textContent);
         return '';
     }
-    private function readDesignMapReferences(string $tmpDir): array { $f=$tmpDir.'/designmap.xml'; if(!is_file($f)) return ['spreads'=>[],'stories'=>[]]; $xml=simplexml_load_file($f); if(!$xml instanceof SimpleXMLElement) return ['spreads'=>[],'stories'=>[]]; $all=$xml->xpath('//@src') ?: []; $r=['spreads'=>[],'stories'=>[]]; foreach($all as $src){$p=trim((string)$src); if(Str::startsWith($p,'Spreads/'))$r['spreads'][]=$p; if(Str::startsWith($p,'Stories/'))$r['stories'][]=$p;} return $r; }
+    private function readDesignMapReferences(string $tmpDir): array { $f=$tmpDir.'/designmap.xml'; if(!is_file($f)) return ['spreads'=>[],'master_spreads'=>[],'stories'=>[]]; $xml=simplexml_load_file($f); if(!$xml instanceof SimpleXMLElement) return ['spreads'=>[],'master_spreads'=>[],'stories'=>[]]; $all=$xml->xpath('//@src') ?: []; $r=['spreads'=>[],'master_spreads'=>[],'stories'=>[]]; foreach($all as $src){$p=trim((string)$src); if(Str::startsWith($p,'Spreads/'))$r['spreads'][]=$p; if(Str::startsWith($p,'MasterSpreads/'))$r['master_spreads'][]=$p; if(Str::startsWith($p,'Stories/'))$r['stories'][]=$p;} return $r; }
     private function objectBounds(DOMXPath $xp, DOMElement $node): ?array { $t=$this->parseTransform($node->getAttribute('ItemTransform')); $raw=[]; foreach(($xp->query('.//*[local-name()="PathPointType"]',$node) ?: []) as $pp){ if(!$pp instanceof DOMElement) continue; $a=trim($pp->getAttribute('Anchor')); $v=preg_split('/\s+/', $a); if(count($v)<2) continue; $raw[]=['x'=>(float)$v[0],'y'=>(float)$v[1]]; } if(empty($raw)){ $b=$this->boundsFromGeometric($node->getAttribute('GeometricBounds'), $t); return $b ? ['bounds'=>$b,'points'=>[],'transform'=>$t] : null; } $abs=[]; foreach($raw as $p) $abs[]=$this->transformPoint($p['x'],$p['y'],$t); return ['bounds'=>$this->boundsFromPoints($abs),'points'=>$raw,'transform'=>$t]; }
     private function boundsFromGeometric(string $gb, array $t): ?array { $p=preg_split('/\s+/', trim($gb)); if(count($p)!==4) return null; $y1=(float)$p[0];$x1=(float)$p[1];$y2=(float)$p[2];$x2=(float)$p[3]; $pts=[[$x1,$y1],[$x2,$y1],[$x2,$y2],[$x1,$y2]]; $a=[]; foreach($pts as $pt) $a[]=$this->transformPoint($pt[0],$pt[1],$t); return $this->boundsFromPoints($a); }
     private function parseTransform(?string $transform): array { $p=preg_split('/\s+/', trim((string)$transform)); return ['a'=>(float)($p[0]??1),'b'=>(float)($p[1]??0),'c'=>(float)($p[2]??0),'d'=>(float)($p[3]??1),'tx'=>(float)($p[4]??0),'ty'=>(float)($p[5]??0)]; }
     private function transformPoint(float $x, float $y, array $m): array { return ['x'=>$m['a']*$x + $m['c']*$y + $m['tx'], 'y'=>$m['b']*$x + $m['d']*$y + $m['ty']]; }
     private function boundsFromPoints(array $points): array { $xs=array_column($points,'x'); $ys=array_column($points,'y'); return ['minX'=>min($xs),'minY'=>min($ys),'maxX'=>max($xs),'maxY'=>max($ys)]; }
     private function intersectionArea(array $a, array $b): float { $ix=max(0,min($a['maxX'],$b['max_x'])-max($a['minX'],$b['min_x'])); $iy=max(0,min($a['maxY'],$b['max_y'])-max($a['minY'],$b['min_y'])); return $ix*$iy; }
-    private function mapBoundsToBestPage(array $obj, array $pages): ?array { $best=null; $area=0; $c=[]; foreach($pages as $p){ $a=$this->intersectionArea($obj,$p); $c[]=['page_number'=>$p['page_number'],'page_min_x'=>$p['min_x'],'page_min_y'=>$p['min_y'],'page_max_x'=>$p['max_x'],'page_max_y'=>$p['max_y'],'intersection_area'=>$a]; if($a>$area){$area=$a;$best=$p;} } return $best?['page'=>$best,'intersection'=>$area,'candidates'=>$c]:null; }
+    private function mapBoundsToBestPage(array $obj, array $pages): ?array { $best=null; $area=-1; $c=[]; foreach($pages as $p){ $a=$this->intersectionArea($obj,$p); $cx=max($p['min_x'], min(($obj['minX']+$obj['maxX'])/2, $p['max_x'])); $cy=max($p['min_y'], min(($obj['minY']+$obj['maxY'])/2, $p['max_y'])); $dist=abs((($obj['minX']+$obj['maxX'])/2)-$cx)+abs((($obj['minY']+$obj['maxY'])/2)-$cy); $c[]=['page_number'=>$p['page_number'],'page_min_x'=>$p['min_x'],'page_min_y'=>$p['min_y'],'page_max_x'=>$p['max_x'],'page_max_y'=>$p['max_y'],'intersection_area'=>$a,'distance_to_page'=>$dist]; if($a>$area || ($a===$area && $dist < ($bestDist ?? INF))){$area=$a;$best=$p;$bestDist=$dist;} } return $best?['page'=>$best,'intersection'=>max(0,$area),'candidates'=>$c]:null; }
     private function scaleBoundsToCanvas(array $relativeBounds, array $pageBounds, int $canvasWidth, int $canvasHeight): array { $sx=$canvasWidth/max(1,$pageBounds['width']); $sy=$canvasHeight/max(1,$pageBounds['height']); return ['x'=>$relativeBounds['minX']*$sx,'y'=>$relativeBounds['minY']*$sy,'width'=>($relativeBounds['maxX']-$relativeBounds['minX'])*$sx,'height'=>($relativeBounds['maxY']-$relativeBounds['minY'])*$sy]; }
     private function polygonPoints(array $points, array $pageBounds, array $t, int $cw, int $ch): ?array { if(empty($points)) return null; $sx=$cw/max(1,$pageBounds['width']); $sy=$ch/max(1,$pageBounds['height']); $out=[]; foreach($points as $pt){$abs=$this->transformPoint($pt['x'],$pt['y'],$t); $out[]=['x'=>(int)round(($abs['x']-$pageBounds['min_x'])*$sx),'y'=>(int)round(($abs['y']-$pageBounds['min_y'])*$sy)];} return $out; }
     private function classifyGraphicContainerAsPhotoCandidate(DOMXPath $xp, DOMElement $node, array $obj, array $map, array $pageBounds, array $scaled, bool $abnormal): array
@@ -376,6 +386,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 'letterSpacing' => isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null,
                 'source_object_id' => $text['source_object_id'] ?? null,
                 'source_story' => $text['source_story'] ?? null,
+                'meta' => $text['meta'] ?? [],
             ];
         })->all();
 
