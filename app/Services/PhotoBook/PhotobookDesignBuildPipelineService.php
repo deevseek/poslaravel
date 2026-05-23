@@ -639,7 +639,11 @@ class PhotobookDesignBuildPipelineService
                 $filename = sprintf('page-%d.jpg', $pageNumber);
                 $absolutePath = Storage::disk('public')->path($editorDir.'/'.$filename);
                 if ($useMaskFallback) {
-                    $this->generateMaskedBackgroundFromPreview($previewPath, Storage::disk('public')->path($editorDir.'/'.$filename), (array) ($page['texts'] ?? []));
+                    $this->generateMaskedBackgroundFromPreview(
+                        $previewPath,
+                        Storage::disk('public')->path($editorDir.'/'.$filename),
+                        (array) ($page['texts'] ?? [])
+                    );
                 } else {
                     Storage::disk('public')->put($editorDir.'/'.$filename, file_get_contents($previewPath));
                 }
@@ -660,7 +664,7 @@ class PhotobookDesignBuildPipelineService
             return [
                 'status' => 'failed',
                 'error' => 'Fallback renderer gagal: '.$e->getMessage(),
-                'renderer' => $useMaskFallback ? 'mask_fallback' : 'preview_copy_fallback',
+                'renderer' => $useMaskFallback ? 'mask_fallback_failed' : 'preview_copy_fallback',
             ];
         }
     }
@@ -675,25 +679,87 @@ class PhotobookDesignBuildPipelineService
         if (! $image) {
             throw new RuntimeException('Preview source bukan gambar valid untuk mask fallback.');
         }
+        $previewFileSize = (int) (@filesize($previewPath) ?: 0);
+        $maskedTextLayers = 0;
+        $maskRects = [];
         foreach ($textLayers as $text) {
-            $x = max(0, (int) (($text['x'] ?? 0) - 6));
-            $y = max(0, (int) (($text['y'] ?? 0) - 4));
-            $w = max(0, (int) (($text['width'] ?? 0) + 12));
-            $h = max(0, (int) (($text['height'] ?? 0) + 8));
+            $paddingX = 6;
+            $paddingY = 6;
+            $x = max(0, (int) (($text['x'] ?? 0) - $paddingX));
+            $y = max(0, (int) (($text['y'] ?? 0) - $paddingY));
+            $w = max(0, (int) (($text['width'] ?? 0) + ($paddingX * 2)));
+            $h = max(0, (int) (($text['height'] ?? 0) + ($paddingY * 2)));
             if ($w < 1 || $h < 1) {
                 continue;
             }
-            $sampleX = max(0, min(imagesx($image) - 1, $x > 0 ? $x - 1 : $x + $w + 1));
-            $sampleY = max(0, min(imagesy($image) - 1, $y + (int) floor($h / 2)));
-            $rgb = imagecolorat($image, $sampleX, $sampleY);
-            $r = ($rgb >> 16) & 0xFF;
-            $g = ($rgb >> 8) & 0xFF;
-            $b = $rgb & 0xFF;
+            $sample = $this->sampleAverageColorAroundRect($image, $x, $y, $w, $h);
+            $r = $sample['r'];
+            $g = $sample['g'];
+            $b = $sample['b'];
             $color = imagecolorallocate($image, $r, $g, $b);
             imagefilledrectangle($image, $x, $y, $x + $w, $y + $h, $color);
+            $maskedTextLayers++;
+            $maskRects[] = [
+                'id' => $text['id'] ?? null,
+                'content' => mb_substr((string) ($text['text'] ?? $text['content'] ?? ''), 0, 100),
+                'x' => $x,
+                'y' => $y,
+                'width' => $w,
+                'height' => $h,
+            ];
         }
         imagejpeg($image, $outputPath, 92);
+        clearstatcache(true, $outputPath);
+        $cleanFileSize = (int) (@filesize($outputPath) ?: 0);
+        $ready = $previewFileSize < 1 ? false : ($cleanFileSize >= (int) floor($previewFileSize * 0.5));
+        Log::info('Clean background mask fallback.', [
+            'base_preview_path' => $previewPath,
+            'output_path' => $outputPath,
+            'preview_file_size' => $previewFileSize,
+            'clean_file_size' => $cleanFileSize,
+            'text_layers_masked' => $maskedTextLayers,
+            'mask_rects' => $maskRects,
+            'ready' => $ready,
+        ]);
         imagedestroy($image);
+
+        if (! $ready) {
+            throw new RuntimeException('Mask fallback menghasilkan output terlalu kecil/blank.');
+        }
+    }
+
+    private function sampleAverageColorAroundRect(\GdImage $image, int $x, int $y, int $w, int $h): array
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $points = [];
+        for ($i = 0; $i < 8; $i++) {
+            $points[] = [max(0, min($width - 1, $x - 2)), max(0, min($height - 1, $y + (int) floor(($h * $i) / 8)))];
+            $points[] = [max(0, min($width - 1, $x + $w + 2)), max(0, min($height - 1, $y + (int) floor(($h * $i) / 8)))];
+            $points[] = [max(0, min($width - 1, $x + (int) floor(($w * $i) / 8))), max(0, min($height - 1, $y - 2))];
+            $points[] = [max(0, min($width - 1, $x + (int) floor(($w * $i) / 8))), max(0, min($height - 1, $y + $h + 2))];
+        }
+
+        $totalR = 0;
+        $totalG = 0;
+        $totalB = 0;
+        $count = 0;
+        foreach ($points as [$px, $py]) {
+            $rgb = imagecolorat($image, $px, $py);
+            $totalR += ($rgb >> 16) & 0xFF;
+            $totalG += ($rgb >> 8) & 0xFF;
+            $totalB += $rgb & 0xFF;
+            $count++;
+        }
+        if ($count < 1) {
+            return ['r' => 255, 'g' => 255, 'b' => 255];
+        }
+
+        return [
+            'r' => (int) round($totalR / $count),
+            'g' => (int) round($totalG / $count),
+            'b' => (int) round($totalB / $count),
+        ];
     }
 
     private function resolvePreviewPathForPage(PhotobookContributorDesign $design, int $pageNumber, array $page): ?string
