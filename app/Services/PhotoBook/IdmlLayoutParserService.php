@@ -736,6 +736,8 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 ]);
 
                 $masterPageBounds[$side] = [
+                    'page_number' => 0,
+                    'source_page_self' => $pageSelf,
                     'page_self' => $pageSelf,
                     'page_name' => $pageName,
                     'side' => $side,
@@ -746,6 +748,13 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'width' => $b['maxX'] - $b['minX'],
                     'height' => $b['maxY'] - $b['minY'],
                 ];
+                if (($masterPageBounds[$side]['width'] ?? 0) <= 0 || ($masterPageBounds[$side]['height'] ?? 0) <= 0) {
+                    Log::warning('IDML MASTER DEBUG invalid master page bounds', [
+                        'side' => $side,
+                        'bounds' => $masterPageBounds[$side],
+                    ]);
+                    continue;
+                }
 
                 $entriesBySide[$side] = [
                     'master_spread_file' => basename($masterSpreadFile),
@@ -762,6 +771,9 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'texts' => [],
                 ];
             }
+            Log::warning('IDML MASTER DEBUG master page bounds detail', [
+                'bounds' => $masterPageBounds,
+            ]);
 
             $textFrameNodes = $xp->query('.//*[local-name()="TextFrame"]', $masterSpreadNode);
             Log::warning('IDML MASTER DEBUG master textframes', [
@@ -829,6 +841,13 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     ]);
                     continue;
                 }
+                if (! isset($targetPageBounds['width'], $targetPageBounds['height'])) {
+                    Log::warning('IDML MASTER DEBUG continue: target page bounds incomplete', [
+                        'target_side' => $targetSide,
+                        'target_page_bounds' => $targetPageBounds,
+                    ]);
+                    continue;
+                }
 
                 $relativeBounds = [
                     'minX' => $rawBounds['minX'] - $targetPageBounds['min_x'],
@@ -836,13 +855,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'maxX' => $rawBounds['maxX'] - $targetPageBounds['min_x'],
                     'maxY' => $rawBounds['maxY'] - $targetPageBounds['min_y'],
                 ];
-                $targetPageForScale = [
-                    'min_x' => $targetPageBounds['min_x'],
-                    'min_y' => $targetPageBounds['min_y'],
-                    'max_x' => $targetPageBounds['max_x'],
-                    'max_y' => $targetPageBounds['max_y'],
-                ];
-                $scaled = $this->scaleBoundsToCanvas($relativeBounds, $targetPageForScale, $cw, $ch);
+                $scaled = $this->scaleBoundsToCanvas($relativeBounds, $targetPageBounds, $cw, $ch);
                 if (!is_array($scaled) || !isset($scaled['x'], $scaled['y'], $scaled['width'], $scaled['height'])) {
                     Log::warning('IDML MASTER DEBUG continue: scaled bounds invalid', [
                         'textframe_self' => $textFrameNode->getAttribute('Self'),
