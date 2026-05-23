@@ -6,6 +6,7 @@ use App\Models\PhotobookContributorDesign;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -23,9 +24,10 @@ class IdmlLayoutParserService
             $refs = $this->readDesignMapReferences($tmpDir);
             $spreadFiles = $this->resolveFiles($tmpDir, $refs['spreads'] ?? [], 'Spreads/*.xml');
             $storyFiles = $this->resolveFiles($tmpDir, $refs['stories'] ?? [], 'Stories/*.xml');
-            $storyMapData = $this->buildStoryMap($storyFiles);
-            $storyMap = $storyMapData['map'];
             [$cw, $ch] = $this->resolveCanvasSizeFromDesignSize($design->size ?? null);
+            $resourceMaps = $this->buildResourceMaps($tmpDir);
+            $storyMapData = $this->buildStoryMap($storyFiles, $resourceMaps, $cw, $ch, $debug);
+            $storyMap = $storyMapData['map'];
 
             $stats = [
                 'containers' => ['Rectangle' => 0, 'Polygon' => 0, 'Oval' => 0, 'objects_with_image' => 0, 'accepted' => 0, 'rejected' => []],
@@ -145,7 +147,8 @@ class IdmlLayoutParserService
                     continue;
                 }
                 $stats['text']['accepted']++;
-                $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates']]];
+                                Log::debug('IDML text layer mapped', ['id'=>$node->getAttribute('Self'),'content'=>mb_substr(trim((string)($story['text'] ?? '')),0,60),'source_story'=>$storyId,'AppliedFont'=>$story['style']['source']['AppliedFont'] ?? null,'FontStyle'=>$story['style']['source']['FontStyle'] ?? null,'PointSize'=>$story['style']['source']['PointSize'] ?? null,'FillColor'=>$story['style']['source']['FillColor'] ?? null,'Justification'=>$story['style']['source']['Justification'] ?? null,'Leading'=>$story['style']['source']['Leading'] ?? null,'Tracking'=>$story['style']['source']['Tracking'] ?? null,'fontFamily'=>$story['style']['font_family'] ?? null,'fontSize'=>$story['style']['font_size'] ?? null,'fontWeight'=>$story['style']['font_weight'] ?? null,'color'=>$story['style']['color'] ?? null]);
+$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>0,'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates']]];
                 continue;
             }
 
@@ -163,7 +166,75 @@ class IdmlLayoutParserService
         return ['pages'=>array_values($pages),'debug'=>['spread_file'=>basename($spreadFile),'wrapper_detected'=>$wrapper,'spread_self'=>$best->getAttribute('Self'),'page_count_attr'=>$best->getAttribute('PageCount'),'child_pages_count'=>count($pageBounds),'rectangle_count'=>$stats['containers']['Rectangle'],'polygon_count'=>$stats['containers']['Polygon'],'oval_count'=>$stats['containers']['Oval'],'text_frame_count'=>$stats['text']['raw']]];
     }
 
-    private function buildStoryMap(array $storyFiles): array { $out=[];$dbg=[];$with=0; foreach($storyFiles as $f){$d=new DOMDocument();$d->load($f);$x=new DOMXPath($d); foreach(($x->query('//*[local-name()="Story"]')?:[]) as $s){ if(!$s instanceof DOMElement) continue; $id=$s->getAttribute('Self'); if($id==='') continue; $parts=[]; $count=0; foreach(($x->query('.//*[local-name()="Content" or local-name()="Br"]',$s)?:[]) as $n){ if(!$n instanceof DOMElement) continue; if($n->localName==='Br'){ $parts[]="\n"; continue; } $parts[]=$n->textContent; $count++; } $text=trim(preg_replace("/\n{3,}/", "\n\n", implode('', $parts))); if($text!=='') $with++; $styleNode=$x->query('.//*[local-name()="CharacterStyleRange"]',$s)->item(0); $paragraphNode=$x->query('.//*[local-name()="ParagraphStyleRange"]',$s)->item(0); $fontStyle=(string) ($styleNode instanceof DOMElement ? $styleNode->getAttribute('FontStyle') : ''); $fontStyleLower=strtolower($fontStyle); $isBold=str_contains($fontStyleLower,'bold') || str_contains($fontStyleLower,'black') || str_contains($fontStyleLower,'semibold') || str_contains($fontStyleLower,'demi'); $isItalic=str_contains($fontStyleLower,'italic') || str_contains($fontStyleLower,'oblique'); $out[$id]=['text'=>$text,'style'=>['font_family'=>$styleNode instanceof DOMElement ? (string)$styleNode->getAttribute('AppliedFont') : null,'font_size'=>$styleNode instanceof DOMElement ? (float)$styleNode->getAttribute('PointSize') : null,'font_style'=>$isItalic ? 'italic' : 'normal','font_weight'=>$isBold ? 'bold' : 'normal','color'=>$styleNode instanceof DOMElement ? (string)$styleNode->getAttribute('FillColor') : null,'text_align'=>$paragraphNode instanceof DOMElement ? (string) $paragraphNode->getAttribute('Justification') : null,'line_height'=>$styleNode instanceof DOMElement ? (float) ($styleNode->getAttribute('Leading') ?: 0) : null,'letter_spacing'=>$styleNode instanceof DOMElement ? (float) ($styleNode->getAttribute('Tracking') ?: 0) : null],'raw_content_count'=>$count,'file'=>basename($f)]; if($count===0){$dbg[]=['story'=>$id,'file'=>basename($f),'raw_content_count'=>0,'raw_snippet'=>substr(preg_replace('/\s+/', ' ', $d->saveXML($s) ?: ''),0,160)];}} } return ['map'=>$out,'stories_with_content'=>$with,'debug'=>$dbg]; }
+    private function buildStoryMap(array $storyFiles, array $resourceMaps, int $canvasWidth, int $canvasHeight, bool $debug = false): array
+    {
+        $out=[];$dbg=[];$with=0;
+        foreach($storyFiles as $f){
+            $d=new DOMDocument();$d->load($f);$x=new DOMXPath($d);
+            foreach(($x->query('//*[local-name()="Story"]')?:[]) as $s){
+                if(!$s instanceof DOMElement) continue; $id=$s->getAttribute('Self'); if($id==='') continue;
+                $parts=[]; foreach(($x->query('.//*[local-name()="Content" or local-name()="Br"]',$s)?:[]) as $n){ if(!$n instanceof DOMElement) continue; $parts[]=$n->localName==='Br' ? "
+" : $n->textContent; }
+                $text=trim(preg_replace("/
+{3,}/", "
+
+", implode('', $parts))); if($text!=='') $with++;
+                $styleNode = $x->query('.//*[local-name()="CharacterStyleRange" and .//*[local-name()="Content" and normalize-space(text())!=""]]',$s)->item(0) ?: $x->query('.//*[local-name()="CharacterStyleRange"]',$s)->item(0);
+                $paragraphNode = $x->query('.//*[local-name()="ParagraphStyleRange"]',$s)->item(0);
+                $style = $this->resolveTextStyle($styleNode instanceof DOMElement ? $styleNode : null, $paragraphNode instanceof DOMElement ? $paragraphNode : null, $resourceMaps, $canvasHeight);
+                $out[$id]=['text'=>$text,'style'=>$style,'file'=>basename($f)];
+                if($debug){
+                    $dbg[]=['story'=>$id,'text_preview'=>mb_substr($text,0,40),'AppliedFont'=>$style['source']['AppliedFont'] ?? null,'FontStyle'=>$style['source']['FontStyle'] ?? null,'PointSize'=>$style['source']['PointSize'] ?? null,'FillColor'=>$style['source']['FillColor'] ?? null,'Justification'=>$style['source']['Justification'] ?? null,'Leading'=>$style['source']['Leading'] ?? null,'Tracking'=>$style['source']['Tracking'] ?? null,'fontFamily'=>$style['font_family'],'fontSize'=>$style['font_size'],'fontWeight'=>$style['font_weight'],'color'=>$style['color']];
+                }
+            }
+        }
+        return ['map'=>$out,'stories_with_content'=>$with,'debug'=>$dbg];
+    }
+
+    private function resolveTextStyle(?DOMElement $characterNode, ?DOMElement $paragraphNode, array $resourceMaps, int $canvasHeight): array
+    {
+        $appliedFont = (string) ($characterNode?->getAttribute('AppliedFont') ?: '');
+        $fontStyleRaw = (string) ($characterNode?->getAttribute('FontStyle') ?: '');
+        $pointSize = $this->toFloatOrNull($characterNode?->getAttribute('PointSize'));
+        $fillColor = (string) ($characterNode?->getAttribute('FillColor') ?: 'Color/Black');
+        $justification = (string) ($paragraphNode?->getAttribute('Justification') ?: 'LeftAlign');
+        $leadingRaw = (string) ($characterNode?->getAttribute('Leading') ?: 'Auto');
+        $tracking = $this->toFloatOrNull($characterNode?->getAttribute('Tracking')) ?? 0.0;
+
+        $fontFamily = $this->resolveFontFamily($appliedFont, $resourceMaps['fonts'] ?? []);
+        $fontWeight = $this->mapFontWeight(($appliedFont.' '.$fontStyleRaw));
+        $fontStyle = preg_match('/italic|oblique/i', $fontStyleRaw) ? 'italic' : 'normal';
+        $fontSize = $this->pointToCanvasSize($pointSize, $canvasHeight);
+        if($fontSize <= 0){ $fontSize = 24.0; }
+        $lineHeight = null;
+        if (strcasecmp($leadingRaw, 'Auto') === 0 || $leadingRaw==='') { $lineHeight = 1.2; }
+        else { $lineHeight = max(0.1, $this->pointToCanvasSize($this->toFloatOrNull($leadingRaw) ?? ($pointSize ?? 12), $canvasHeight)); }
+
+        return [
+            'font_family'=>$fontFamily,
+            'font_size'=>$fontSize,
+            'font_weight'=>$fontWeight,
+            'font_style'=>$fontStyle,
+            'color'=>$this->resolveColorToHex($fillColor, $resourceMaps['colors'] ?? []),
+            'text_align'=>$this->mapJustification($justification),
+            'line_height'=>$lineHeight,
+            'letter_spacing'=>$tracking,
+            'source'=>['AppliedFont'=>$appliedFont,'FontStyle'=>$fontStyleRaw,'PointSize'=>$pointSize,'FillColor'=>$fillColor,'Justification'=>$justification,'Leading'=>$leadingRaw,'Tracking'=>$tracking],
+        ];
+    }
+
+    private function buildResourceMaps(string $tmpDir): array
+    {
+        $colors=['Color/Black'=>'#000000','Color/Paper'=>'#FFFFFF'];
+        $fonts=[];
+        foreach ([$tmpDir.'/Resources/Graphic.xml',$tmpDir.'/Resources/Styles.xml'] as $file) {
+            if(!is_file($file)) continue; $dom=new DOMDocument(); $dom->load($file); $xp=new DOMXPath($dom);
+            foreach(($xp->query('//*[local-name()="Color"]')?:[]) as $n){ if(!$n instanceof DOMElement) continue; $name='Color/'.$n->getAttribute('Name'); $space=$n->getAttribute('Space'); $value=trim($n->getAttribute('ColorValue')); if($value!=='') $colors[$name]=$this->colorValueToHex($space,$value); }
+        }
+        $fontFile=$tmpDir.'/Resources/Fonts.xml';
+        if(is_file($fontFile)){ $dom=new DOMDocument(); $dom->load($fontFile); $xp=new DOMXPath($dom); foreach(($xp->query('//*[local-name()="FontFamily" or local-name()="Font"]')?:[]) as $n){ if(!$n instanceof DOMElement) continue; $name=$n->getAttribute('Name') ?: $n->getAttribute('FontFamily'); if($name!=='') $fonts[strtolower($name)]=$name; }}
+        return ['colors'=>$colors,'fonts'=>$fonts];
+    }
     private function readDesignMapReferences(string $tmpDir): array { $f=$tmpDir.'/designmap.xml'; if(!is_file($f)) return ['spreads'=>[],'stories'=>[]]; $xml=simplexml_load_file($f); if(!$xml instanceof SimpleXMLElement) return ['spreads'=>[],'stories'=>[]]; $all=$xml->xpath('//@src') ?: []; $r=['spreads'=>[],'stories'=>[]]; foreach($all as $src){$p=trim((string)$src); if(Str::startsWith($p,'Spreads/'))$r['spreads'][]=$p; if(Str::startsWith($p,'Stories/'))$r['stories'][]=$p;} return $r; }
     private function objectBounds(DOMXPath $xp, DOMElement $node): ?array { $t=$this->parseTransform($node->getAttribute('ItemTransform')); $raw=[]; foreach(($xp->query('.//*[local-name()="PathPointType"]',$node) ?: []) as $pp){ if(!$pp instanceof DOMElement) continue; $a=trim($pp->getAttribute('Anchor')); $v=preg_split('/\s+/', $a); if(count($v)<2) continue; $raw[]=['x'=>(float)$v[0],'y'=>(float)$v[1]]; } if(empty($raw)){ $b=$this->boundsFromGeometric($node->getAttribute('GeometricBounds'), $t); return $b ? ['bounds'=>$b,'points'=>[],'transform'=>$t] : null; } $abs=[]; foreach($raw as $p) $abs[]=$this->transformPoint($p['x'],$p['y'],$t); return ['bounds'=>$this->boundsFromPoints($abs),'points'=>$raw,'transform'=>$t]; }
     private function boundsFromGeometric(string $gb, array $t): ?array { $p=preg_split('/\s+/', trim($gb)); if(count($p)!==4) return null; $y1=(float)$p[0];$x1=(float)$p[1];$y2=(float)$p[2];$x2=(float)$p[3]; $pts=[[$x1,$y1],[$x2,$y1],[$x2,$y2],[$x1,$y2]]; $a=[]; foreach($pts as $pt) $a[]=$this->transformPoint($pt[0],$pt[1],$t); return $this->boundsFromPoints($a); }
@@ -268,6 +339,20 @@ class IdmlLayoutParserService
 
         return array_values(array_merge($textLayers, $photoLayers));
     }
+
+    private function toFloatOrNull(?string $v): ?float { $v=trim((string)$v); return $v===''||!is_numeric($v) ? null : (float)$v; }
+    private function pointToCanvasSize(?float $pt, int $canvasHeight): float { if(!$pt||$pt<=0) return 0.0; return round($pt * ($canvasHeight / 300.0), 2); }
+    private function mapJustification(string $j): string { return match($j){ 'CenterAlign'=>'center','RightAlign'=>'right','FullyJustified'=>'justify', default=>'left' }; }
+    private function mapFontWeight(string $source): string { $s=strtolower($source); if(str_contains($s,'black')||str_contains($s,'heavy')) return 'heavy'; if(str_contains($s,'bold')) return 'bold'; if(str_contains($s,'semibold')||str_contains($s,'semi bold')||str_contains($s,'demi')) return 'semibold'; if(str_contains($s,'medium')) return 'medium'; return 'normal'; }
+    private function resolveFontFamily(string $appliedFont, array $fonts): string { $base=trim((string)$appliedFont); if($base==='') return ''; $clean=preg_replace('/^font\//i','',$base); $parts=explode('	',$clean); $name=trim($parts[0] ?? $clean); return $fonts[strtolower($name)] ?? $name; }
+    private function resolveColorToHex(string $fillColor, array $colors): string { return $colors[$fillColor] ?? '#000000'; }
+    private function colorValueToHex(string $space, string $value): string {
+        $vals=array_map('floatval', preg_split('/\s+/', trim($value)) ?: []);
+        if(strcasecmp($space,'RGB')===0 && count($vals)>=3){ return sprintf('#%02X%02X%02X', (int)round($vals[0]), (int)round($vals[1]), (int)round($vals[2])); }
+        if(strcasecmp($space,'CMYK')===0 && count($vals)>=4){ [$c,$m,$y,$k]=array_map(fn($v)=>max(0,min(100,$v))/100,$vals); $r=(int)round(255*(1-$c)*(1-$k)); $g=(int)round(255*(1-$m)*(1-$k)); $b=(int)round(255*(1-$y)*(1-$k)); return sprintf('#%02X%02X%02X',$r,$g,$b); }
+        return '#000000';
+    }
+
     private function resolveCanvasSizeFromDesignSize(?string $size): array { $s=strtoupper((string)$size); if(str_contains($s,'10X10')||str_contains($s,'20X20')) return [2000,2000]; if(str_contains($s,'20X30')) return [2000,3000]; if(str_contains($s,'30X20')) return [3000,2000]; return [2000,2000]; }
     private function withExtractedIdml(PhotobookContributorDesign $design, ?string $absoluteIdmlPath, callable $callback): mixed { $relativePath=$this->normalizePublicPath($design->package_idml_file ?: $design->idml_file); $realPath=$absoluteIdmlPath ?: ($relativePath ? Storage::disk('public')->path($relativePath) : null); if(!$realPath || !is_file($realPath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.'); $tmpBase=storage_path('app/tmp/photobook/idml'); if(!is_dir($tmpBase)) mkdir($tmpBase,0775,true); $tmpDir=$tmpBase.'/design-'.$design->id.'-'.uniqid('',true); mkdir($tmpDir,0775,true); try{$zip=new ZipArchive(); if($zip->open($realPath)!==true) throw new RuntimeException('File IDML tidak valid atau corrupt'); $zip->extractTo($tmpDir); $zip->close(); return $callback($tmpDir,$relativePath ?: basename($realPath)); } finally { $this->deleteDirectory($tmpDir);} }
     private function resolveFiles(string $tmpDir, array $relativeFiles, string $fallbackGlob): array { $paths=[]; foreach($relativeFiles as $r){$f=$tmpDir.'/'.ltrim($r,'/'); if(is_file($f))$paths[]=$f;} if(empty($paths)) $paths=glob($tmpDir.'/'.$fallbackGlob) ?: []; natsort($paths); return array_values($paths); }
