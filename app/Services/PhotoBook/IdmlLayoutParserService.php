@@ -22,8 +22,16 @@ class IdmlLayoutParserService
 
         return $this->withExtractedIdml($design, $absoluteIdmlPath, function (string $tmpDir, string $relativePath) use ($design, $pagePreviews, $debug, $allowOut, $options) {
             $refs = $this->readDesignMapReferences($tmpDir);
+            Log::warning('IDML MASTER DEBUG refs', [
+                'master_spreads_refs' => $refs['master_spreads'] ?? [],
+                'spreads_refs' => $refs['spreads'] ?? [],
+            ]);
             $spreadFiles = $this->resolveFiles($tmpDir, $refs['spreads'] ?? [], 'Spreads/*.xml');
             $masterSpreadFiles = $this->resolveFiles($tmpDir, $refs['master_spreads'] ?? [], 'MasterSpreads/*.xml');
+            Log::warning('IDML MASTER DEBUG files', [
+                'master_spread_files' => $masterSpreadFiles,
+                'spread_files' => $spreadFiles,
+            ]);
             $storyFiles = $this->resolveFiles($tmpDir, $refs['stories'] ?? [], 'Stories/*.xml');
             [$defaultW, $defaultH] = $this->resolveCanvasSizeFromDesignSize($design->size ?? null);
             $cw = max(1, (int) ($options['target_page_width'] ?? $defaultW));
@@ -46,7 +54,15 @@ class IdmlLayoutParserService
 
             $appliedMasterDebug = [];
             $appliedMastersByPage = $this->readAppliedMasterMap($spreadFiles, $appliedMasterDebug);
+            Log::warning('IDML MASTER DEBUG applied map', [
+                'appliedMastersByPage' => $appliedMastersByPage,
+                'appliedMasterDebug' => $appliedMasterDebug,
+            ]);
             $masterSpreadCatalog = $this->buildMasterSpreadCatalog($masterSpreadFiles, $storyMap, $cw, $ch, $stats, $tmpDir, $design, $debugSpreads);
+            Log::warning('IDML MASTER DEBUG catalog', [
+                'entries_count' => count($masterSpreadCatalog['entries'] ?? []),
+                'debug' => $masterSpreadCatalog['debug'] ?? null,
+            ]);
             $masterAliases = $this->buildMasterAliasMap($masterSpreadCatalog, $refs, $tmpDir);
             if ($debug) {
                 foreach (($masterSpreadCatalog['entries'] ?? []) as $entry) {
@@ -80,6 +96,19 @@ class IdmlLayoutParserService
                 $regularPageMeta = $appliedMasterDebug[$pageNum] ?? [];
                 $regularPageSide = $regularPageMeta['page_side'] ?? null;
                 $matched = $this->resolveMatchedMasterPages($appliedMasterRef, $masterSpreadCatalog, $masterAliases, $regularPageSide);
+                Log::warning('IDML MASTER DEBUG resolve page', [
+                    'page_number' => $pageNum,
+                    'applied_master_ref' => $appliedMasterRef,
+                    'regular_page_meta' => $regularPageMeta,
+                    'regular_page_side' => $regularPageSide,
+                    'matched_count' => count($matched),
+                    'matched' => array_map(fn ($m) => [
+                        'master_spread_self' => $m['master_spread_self'] ?? null,
+                        'master_page_self' => $m['master_page_self'] ?? null,
+                        'master_page_name' => $m['master_page_name'] ?? null,
+                        'texts_count' => count($m['texts'] ?? []),
+                    ], $matched),
+                ]);
                 $appliedCount = 0;
                 foreach ($matched as $master) {
                     foreach (($master['texts'] ?? []) as $t) {
@@ -102,6 +131,14 @@ class IdmlLayoutParserService
                             'is_master_page_item' => true,
                         ]);
                         $pagesByNumber[$pageNum]['texts'][] = $t;
+                        Log::warning('IDML MASTER DEBUG cloned text', [
+                            'page_number' => $pageNum,
+                            'id' => $t['id'] ?? null,
+                            'content' => $t['content'] ?? null,
+                            'source_story' => $t['source_story'] ?? null,
+                            'source_object_id' => $t['source_object_id'] ?? null,
+                            'meta' => $t['meta'] ?? null,
+                        ]);
                     }
                 }
                 if ($debug) {
