@@ -24,7 +24,9 @@ class IdmlLayoutParserService
             $refs = $this->readDesignMapReferences($tmpDir);
             $spreadFiles = $this->resolveFiles($tmpDir, $refs['spreads'] ?? [], 'Spreads/*.xml');
             $storyFiles = $this->resolveFiles($tmpDir, $refs['stories'] ?? [], 'Stories/*.xml');
-            [$cw, $ch] = $this->resolveCanvasSizeFromDesignSize($design->size ?? null);
+            [$defaultW, $defaultH] = $this->resolveCanvasSizeFromDesignSize($design->size ?? null);
+            $cw = max(1, (int) ($options['target_page_width'] ?? $defaultW));
+            $ch = max(1, (int) ($options['target_page_height'] ?? $defaultH));
             $resourceMaps = $this->buildResourceMaps($tmpDir);
             $storyMapData = $this->buildStoryMap($storyFiles, $resourceMaps, $cw, $ch, $debug);
             $storyMap = $storyMapData['map'];
@@ -91,6 +93,8 @@ class IdmlLayoutParserService
                     'story_debug' => $debug ? $storyMapData['debug'] : null,
                     'photo_frames_detected' => $stats['containers']['accepted'],
                     'text_frames_detected' => $stats['text']['accepted'],
+                    'normalization_scale_x' => null,
+                    'normalization_scale_y' => null,
                 ],
             ];
         });
