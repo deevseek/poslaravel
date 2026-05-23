@@ -106,7 +106,8 @@ class PhotobookDesignBuildPipelineService
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
             $fallbackUsed = false;
-            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
+            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true)
+                && (($editorBackgroundMeta['status'] ?? 'failed') !== 'failed');
             $cleanBackgroundRenderer = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
             if ($editorPath) {
                 $shouldValidateWhiteCanvas = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb'], true);
@@ -188,7 +189,8 @@ class PhotobookDesignBuildPipelineService
         $schema['coordinate_scale_y'] = $coordinateNormalization['scale_y'];
         $schema['coordinates_normalized'] = $coordinateNormalization['normalized'];
         $schema['font_styles_normalized'] = $coordinateNormalization['font_styles_normalized'];
-        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true);
+        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'], true)
+            && (($editorBackgroundMeta['status'] ?? 'failed') !== 'failed');
         $schema['clean_background_renderer'] = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
             'photo_frames_detected' => $photoFrameCount,
@@ -717,6 +719,8 @@ class PhotobookDesignBuildPipelineService
 
             $pages = [];
             $unsupported = [];
+            $totalRenderedObjects = 0;
+            $totalVisibleCandidates = 0;
             foreach ($schemaPages as $index => $page) {
                 $pageNumber = (int) ($page['page_number'] ?? ($index + 1));
                 $width = max(1, (int) ($page['page_width'] ?? $page['width'] ?? 1241));
@@ -727,27 +731,53 @@ class PhotobookDesignBuildPipelineService
                 imagefilledrectangle($im, 0, 0, $width, $height, $white);
 
                 $rendered = 0;
+                $skipped = 0;
+                $shapesCount = 0;
+                $pathsCount = 0;
+                $imagesCount = 0;
                 foreach (($page['layers'] ?? []) as $layer) {
                     if (!is_array($layer)) continue;
                     $type = strtolower((string) ($layer['type'] ?? ''));
                     $editable = (bool) ($layer['editable'] ?? false);
-                    if ($editable || $type === 'text' || in_array($type, ['photo','image_placeholder'], true)) {
+                    if ($editable || $type === 'text') {
+                        $skipped++;
                         continue;
                     }
-                    if (!in_array($type, ['shape','rectangle','path'], true)) {
+                    if (in_array($type, ['photo', 'image', 'image_placeholder'], true)) {
+                        $imagesCount++;
+                        $skipped++;
+                        continue;
+                    }
+                    if (in_array($type, ['shape', 'rectangle', 'polygon', 'oval'], true)) {
+                        $shapesCount++;
+                    } elseif (in_array($type, ['path', 'line'], true)) {
+                        $pathsCount++;
+                    } else {
                         $unsupported[] = $layer['id'] ?? ('page_'.$pageNumber.'_unknown');
+                        $skipped++;
                         continue;
                     }
                     $x = (int) round((float) ($layer['x'] ?? 0));
                     $y = (int) round((float) ($layer['y'] ?? 0));
                     $w = max(1, (int) round((float) ($layer['width'] ?? 0)));
                     $h = max(1, (int) round((float) ($layer['height'] ?? 0)));
-                    $style = strtolower((string) (($layer['meta']['applied_object_style'] ?? '') . ' ' . ($layer['meta']['applied_graphic_object_style'] ?? '') . ' ' . ($layer['meta']['label'] ?? '')));
-                    [$r,$g,$b] = str_contains($style, 'gray') || str_contains($style, 'grey') ? [191,191,191] : [230,230,230];
+                    $meta = (array) ($layer['meta'] ?? []);
+                    $style = strtolower((string) (($meta['applied_object_style'] ?? '') . ' ' . ($meta['applied_graphic_object_style'] ?? '') . ' ' . ($meta['label'] ?? '') . ' ' . ($meta['name'] ?? '') . ' ' . ($meta['script_label'] ?? '')));
+                    [$r,$g,$b] = $this->resolveIdmlStyleColor($style, $meta, $layer['id'] ?? null);
+                    $totalVisibleCandidates++;
                     $fill = imagecolorallocate($im, $r, $g, $b);
                     imagefilledrectangle($im, $x, $y, $x + $w, $y + $h, $fill);
+                    $strokeWidth = max(0, (int) round((float) ($meta['stroke_weight'] ?? $meta['StrokeWeight'] ?? 0)));
+                    if ($strokeWidth > 0) {
+                        [$sr, $sg, $sb] = $this->resolveIdmlStyleColor((string) ($meta['stroke_color'] ?? $meta['StrokeColor'] ?? ''), $meta, $layer['id'] ?? null, true);
+                        $stroke = imagecolorallocate($im, $sr, $sg, $sb);
+                        imagesetthickness($im, max(1, min(8, $strokeWidth)));
+                        imagerectangle($im, $x, $y, $x + $w, $y + $h, $stroke);
+                        imagesetthickness($im, 1);
+                    }
                     $rendered++;
                 }
+                $totalRenderedObjects += $rendered;
 
                 $filename = sprintf('page-%d.jpg', $pageNumber);
                 $relative = $editorDir.'/'.$filename;
@@ -756,11 +786,32 @@ class PhotobookDesignBuildPipelineService
                 imagedestroy($im);
                 $this->logBackgroundHealth($design, $pageNumber, $relative);
                 $pages[$pageNumber] = $relative;
+                Log::info('IDML object renderer page summary.', [
+                    'design_id' => $design->id,
+                    'page_number' => $pageNumber,
+                    'canvas_width' => $width,
+                    'canvas_height' => $height,
+                    'shapes_count' => $shapesCount,
+                    'images_count' => $imagesCount,
+                    'paths_count' => $pathsCount,
+                    'rendered_objects_count' => $rendered,
+                    'skipped_objects_count' => $skipped,
+                ]);
             }
 
             $status = empty($unsupported) ? 'ready' : 'partial';
             $renderer = empty($unsupported) ? 'idml_object_renderer' : 'idml_partial_renderer';
             $warning = empty($unsupported) ? null : 'Sebagian object IDML belum dirender: '.implode(', ', array_slice($unsupported,0,10));
+            if ($totalVisibleCandidates > 0 && $totalRenderedObjects === 0) {
+                return [
+                    'status' => 'failed',
+                    'pages' => $pages,
+                    'renderer' => 'idml_object_renderer',
+                    'error' => 'Renderer IDML tidak menggambar object visible apa pun.',
+                    'warning' => 'Object terdeteksi namun output kosong.',
+                    'previous_error' => $previousError,
+                ];
+            }
 
             return [
                 'status' => $status,
@@ -773,6 +824,22 @@ class PhotobookDesignBuildPipelineService
         } catch (\Throwable $e) {
             return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, ($previousError ? $previousError.'; ' : '').$e->getMessage());
         }
+    }
+
+    private function resolveIdmlStyleColor(string $style, array $meta, ?string $layerId = null, bool $forStroke = false): array
+    {
+        $haystack = strtolower(trim($style.' '.(string) ($meta['fill_color'] ?? '').' '.(string) ($meta['FillColor'] ?? '').' '.(string) ($meta['stroke_color'] ?? '').' '.(string) ($meta['StrokeColor'] ?? '')));
+        if (str_contains($haystack, 'black')) return [0, 0, 0];
+        if (str_contains($haystack, 'white')) return [255, 255, 255];
+        if (str_contains($haystack, 'gray') || str_contains($haystack, 'grey')) return [191, 191, 191];
+        if (str_contains($haystack, 'paper')) return [255, 255, 255];
+        if (str_contains($haystack, 'none')) return $forStroke ? [0, 0, 0] : [230, 230, 230];
+        if (preg_match('/cmyk\\((\\d+),(\\d+),(\\d+),(\\d+)\\)/i', $haystack, $m) === 1) {
+            $c = ((float) $m[1]) / 100; $mY = ((float) $m[2]) / 100; $y = ((float) $m[3]) / 100; $k = ((float) $m[4]) / 100;
+            return [(int) round(255 * (1 - $c) * (1 - $k)), (int) round(255 * (1 - $mY) * (1 - $k)), (int) round(255 * (1 - $y) * (1 - $k))];
+        }
+        Log::warning('IDML style color unresolved, fallback color used.', ['layer_id' => $layerId, 'style' => $style, 'meta' => $meta]);
+        return $forStroke ? [80, 80, 80] : [230, 230, 230];
     }
 
     private function resolvePreviewPathForPage(PhotobookContributorDesign $design, int $pageNumber, array $page): ?string
