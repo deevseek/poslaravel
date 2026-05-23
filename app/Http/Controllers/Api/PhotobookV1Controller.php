@@ -179,6 +179,8 @@ class PhotobookV1Controller extends Controller
             $previewUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['preview_url'] ?? null) ?? $backgroundUrl;
             $editorBackgroundUrl = $this->normalizePhotobookFileUrl($page['editor_background_url'] ?? null);
             $cleanBackgroundUrl = $this->normalizePhotobookFileUrl($page['clean_background_url'] ?? null);
+            $cleanBackgroundReady = (bool) ($page['clean_background_ready'] ?? ($schema['clean_background_ready'] ?? false));
+            $cleanBackgroundRenderer = (string) ($page['clean_background_renderer'] ?? ($schema['clean_background_renderer'] ?? 'preview_copy_fallback'));
 
             $frames = collect($page['frames'] ?? [])->map(fn (array $frame) => $this->normalizeFrame($frame, $pageNumber))->values()->all();
             $texts = collect($page['texts'] ?? [])->map(fn (array $text) => $this->normalizeText($text, $pageNumber))->values()->all();
@@ -225,6 +227,8 @@ class PhotobookV1Controller extends Controller
                 'textAlign' => $text['style']['text_align'] ?? 'left',
                 'lineHeight' => isset($text['style']['line_height']) ? (float) $text['style']['line_height'] : null,
                 'letterSpacing' => isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null,
+                'source_story' => $text['source_story'] ?? null,
+                'source_object_id' => $text['source_object_id'] ?? null,
                 'meta' => (array) ($text['meta'] ?? []),
             ]);
 
@@ -244,6 +248,8 @@ class PhotobookV1Controller extends Controller
                 'preview_url' => $previewUrl,
                 'editor_background_url' => $editorBackgroundUrl,
                 'clean_background_url' => $cleanBackgroundUrl,
+                'clean_background_ready' => $cleanBackgroundReady,
+                'clean_background_renderer' => $cleanBackgroundRenderer,
                 'background_missing' => empty($backgroundUrl),
                 'frames' => $frames,
                 'texts' => $texts,

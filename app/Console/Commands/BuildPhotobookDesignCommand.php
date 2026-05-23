@@ -59,6 +59,11 @@ class BuildPhotobookDesignCommand extends Command
             $this->line('Source: '.($result->design_schema_source ?? '-'));
             $this->line('Preview pages: '.count($result->page_previews ?? []));
             $this->line('Schema pages: '.$pages->count());
+            $this->line('Detected page size:');
+            $this->line('- width: '.($result->design_schema['page_width'] ?? '-'));
+            $this->line('- height: '.($result->design_schema['page_height'] ?? '-'));
+            $this->line('- orientation: '.($result->design_schema['page_orientation'] ?? '-'));
+            $this->line('- source: '.($result->design_schema['page_size_source'] ?? '-'));
             $this->line('Photo frames: '.$photoFrames);
             $this->line('Text frames: '.$textFrames);
             foreach ($pages as $page) {

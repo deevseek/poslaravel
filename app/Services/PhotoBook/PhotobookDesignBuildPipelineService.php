@@ -47,9 +47,14 @@ class PhotobookDesignBuildPipelineService
         if (count($pagePreviews) < 1) {
             throw new RuntimeException('Preview halaman tidak berhasil dibuat.');
         }
+        $detectedPageSize = $this->detectActualPageSize($design, $pagePreviews, $idmlFile);
 
         $progress && $progress(60, 'Membaca struktur IDML');
-        $schema = $this->idmlLayoutParserService->parseToSchema($design, null, $pagePreviews, ['allow_out_of_bounds' => $force]);
+        $schema = $this->idmlLayoutParserService->parseToSchema($design, null, $pagePreviews, [
+            'allow_out_of_bounds' => $force,
+            'target_page_width' => $detectedPageSize['width'],
+            'target_page_height' => $detectedPageSize['height'],
+        ]);
         $progress && $progress(75, 'Membaca spread, frame, dan text dari IDML');
         $schemaPages = $schema['pages'] ?? [];
         if (count($schemaPages) < 1) {
@@ -95,18 +100,24 @@ class PhotobookDesignBuildPipelineService
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
             $fallbackUsed = false;
+            $cleanBackgroundReady = ($editorBackgroundMeta['renderer'] ?? null) === 'libreoffice' || ($editorBackgroundMeta['renderer'] ?? null) === 'scribus_xvfb';
+            $cleanBackgroundRenderer = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
             if ($editorPath) {
                 $isWhite = $this->isEditorBackgroundLikelyWhite($editorPath);
                 if ($isWhite === true) {
                     $fallbackUsed = true;
                     $editorPath = $previewPath;
                     $editorUrl = $previewUrl;
+                    $cleanBackgroundReady = false;
+                    $cleanBackgroundRenderer = 'preview_copy_fallback';
                 }
             }
             if (empty($editorUrl) && ! empty($previewUrl)) {
                 $fallbackUsed = true;
                 $editorPath = $previewPath;
                 $editorUrl = $previewUrl;
+                $cleanBackgroundReady = false;
+                $cleanBackgroundRenderer = 'preview_copy_fallback';
             }
 
             $layers = $this->normalizePageLayers($schemaPage, $design->id ?? null, $pageNumber);
@@ -119,6 +130,8 @@ class PhotobookDesignBuildPipelineService
                 'preview_url' => $previewUrl ?? ($schemaPage['preview_url'] ?? null),
                 'editor_background_url' => $editorUrl,
                 'clean_background_url' => $editorUrl,
+                'clean_background_ready' => $cleanBackgroundReady,
+                'clean_background_renderer' => $cleanBackgroundRenderer,
                 'background_missing' => empty($previewUrl),
                 'frames' => $schemaPage['frames'] ?? [],
                 'texts' => $schemaPage['texts'] ?? [],
@@ -150,6 +163,14 @@ class PhotobookDesignBuildPipelineService
         $schema['pages'] = $mergedPages;
         $schema['version'] = '1.0';
         $schema['source'] = 'idml_package';
+        $schema['page_width'] = $detectedPageSize['width'];
+        $schema['page_height'] = $detectedPageSize['height'];
+        $schema['page_orientation'] = $detectedPageSize['orientation'];
+        $schema['page_aspect_ratio'] = $detectedPageSize['aspect_ratio'];
+        $schema['page_size_source'] = $detectedPageSize['source'];
+        $schema['page_size_name'] = $detectedPageSize['size_name'];
+        $schema['clean_background_ready'] = ($editorBackgroundMeta['renderer'] ?? null) !== 'preview_copy_fallback';
+        $schema['clean_background_renderer'] = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
             'photo_frames_detected' => $photoFrameCount,
             'text_frames_detected' => collect($schema['pages'] ?? [])->sum(fn (array $page) => count($page['texts'] ?? [])),
@@ -157,6 +178,15 @@ class PhotobookDesignBuildPipelineService
             'clean_background_pages_count' => count($editorPages),
             'clean_background_error' => $editorBackgroundMeta['error'] ?? null,
             'clean_background_renderer' => $editorBackgroundMeta['renderer'] ?? null,
+            'detected_page_width' => $detectedPageSize['width'],
+            'detected_page_height' => $detectedPageSize['height'],
+            'detected_orientation' => $detectedPageSize['orientation'],
+            'page_size_source' => $detectedPageSize['source'],
+            'preview_image_size' => $detectedPageSize['preview_image_size'],
+            'pdf_page_size' => $detectedPageSize['pdf_page_size'],
+            'idml_page_bounds' => $detectedPageSize['idml_page_bounds'],
+            'normalization_scale_x' => $schema['meta']['normalization_scale_x'] ?? null,
+            'normalization_scale_y' => $schema['meta']['normalization_scale_y'] ?? null,
         ]);
         if (! empty($editorBackgroundMeta['warning'])) {
             $schema['meta']['clean_background_warning'] = $editorBackgroundMeta['warning'];
@@ -196,6 +226,26 @@ class PhotobookDesignBuildPipelineService
         ]);
 
         return $design->fresh();
+    }
+    private function detectActualPageSize(PhotobookContributorDesign $design, array $pagePreviews, string $idmlRelative): array
+    {
+        $previewPath = $pagePreviews[1] ?? null;
+        $previewSize = null;
+        if ($previewPath && Storage::disk('public')->exists($previewPath)) {
+            $previewSize = @getimagesize(Storage::disk('public')->path($previewPath)) ?: null;
+        }
+        $source = 'fallback';
+        $width = (int) ($previewSize[0] ?? 0);
+        $height = (int) ($previewSize[1] ?? 0);
+        if ($width > 0 && $height > 0) $source = 'preview_image';
+        if ($width < 1 || $height < 1) {
+            $width = (int) ($design->design_schema['page_width'] ?? 2000);
+            $height = (int) ($design->design_schema['page_height'] ?? 2000);
+        }
+        $ratio = $height > 0 ? $width / $height : 1.0;
+        $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
+        Log::info('Detected page size', ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'source' => $source]);
+        return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => $source, 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => $previewSize ? ['width' => $previewSize[0], 'height' => $previewSize[1]] : null, 'pdf_page_size' => null, 'idml_page_bounds' => null];
     }
 
     private function generateCleanEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, bool $keepTemp = false, bool $debug = false): array
