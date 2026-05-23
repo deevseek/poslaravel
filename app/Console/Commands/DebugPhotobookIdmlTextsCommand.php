@@ -34,7 +34,17 @@ class DebugPhotobookIdmlTextsCommand extends Command
         foreach (($schema['pages'] ?? []) as $page) {
             foreach (($page['texts'] ?? []) as $text) {
                 $ab = !empty($text['meta']['abnormal']) ? 'yes' : 'no';
+                $source = $text['style']['source'] ?? [];
                 $this->line(sprintf('Page %d story=%s text="%s" x=%d y=%d w=%d h=%d accepted=%s abnormal=%s', (int)$page['page_number'], (string)($text['source_story'] ?? '-'), str_replace("\n", ' ', substr((string)($text['text'] ?? ''),0,60)), (int)$text['x'], (int)$text['y'], (int)$text['width'], (int)$text['height'], 'yes', $ab));
+                $this->line('  AppliedParagraphStyle: '.($source['AppliedParagraphStyle'] ?? '-'));
+                $this->line('  BasedOn chain: '.implode(' -> ', $source['BasedOnChain'] ?? []));
+                $this->line('  AppliedFont resolved: '.($source['AppliedFont'] ?? '-'));
+                $this->line('  FontStyle resolved: '.($source['FontStyle'] ?? '-'));
+                $this->line('  PointSize resolved: '.json_encode($source['PointSize'] ?? null));
+                $this->line('  FillColor resolved: '.($text['style']['color'] ?? '-').' (source '.($source['FillColor'] ?? '-').')');
+                $this->line('  Justification resolved: '.($text['style']['text_align'] ?? '-').' (source '.($source['Justification'] ?? '-').')');
+                $this->line('  Leading resolved: '.json_encode($source['Leading'] ?? null).' => lineHeight '.json_encode($text['style']['line_height'] ?? null));
+                $this->line('  Tracking resolved: '.json_encode($source['Tracking'] ?? null).' => letterSpacing '.json_encode($text['style']['letter_spacing'] ?? null));
             }
         }
 

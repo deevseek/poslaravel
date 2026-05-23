@@ -193,22 +193,30 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
 
     private function resolveTextStyle(?DOMElement $characterNode, ?DOMElement $paragraphNode, array $resourceMaps, int $canvasHeight): array
     {
-        $appliedFont = (string) ($characterNode?->getAttribute('AppliedFont') ?: '');
-        $fontStyleRaw = (string) ($characterNode?->getAttribute('FontStyle') ?: '');
+        $appliedParagraphStyle = (string) ($paragraphNode?->getAttribute('AppliedParagraphStyle') ?: '');
+        $paragraphResolved = $this->resolveParagraphStyleRecursive($appliedParagraphStyle, $resourceMaps['paragraph_styles'] ?? []);
+        $styleChain = $paragraphResolved['chain'] ?? [];
+        $resolvedParagraphStyle = $paragraphResolved['style'] ?? [];
+
+        $appliedFont = (string) ($characterNode?->getAttribute('AppliedFont') ?: ($resolvedParagraphStyle['AppliedFont'] ?? ''));
+        $fontStyleRaw = (string) ($characterNode?->getAttribute('FontStyle') ?: ($resolvedParagraphStyle['FontStyle'] ?? ''));
         $pointSize = $this->toFloatOrNull($characterNode?->getAttribute('PointSize'));
-        $fillColor = (string) ($characterNode?->getAttribute('FillColor') ?: 'Color/Black');
-        $justification = (string) ($paragraphNode?->getAttribute('Justification') ?: 'LeftAlign');
-        $leadingRaw = (string) ($characterNode?->getAttribute('Leading') ?: 'Auto');
-        $tracking = $this->toFloatOrNull($characterNode?->getAttribute('Tracking')) ?? 0.0;
+        if ($pointSize === null) $pointSize = $this->toFloatOrNull($resolvedParagraphStyle['PointSize'] ?? null);
+        $fillColor = (string) ($characterNode?->getAttribute('FillColor') ?: ($resolvedParagraphStyle['FillColor'] ?? 'Color/Black'));
+        $justification = (string) ($paragraphNode?->getAttribute('Justification') ?: ($resolvedParagraphStyle['Justification'] ?? 'LeftAlign'));
+        $leadingRaw = (string) ($characterNode?->getAttribute('Leading') ?: ($resolvedParagraphStyle['Leading'] ?? 'Auto'));
+        $tracking = $this->toFloatOrNull($characterNode?->getAttribute('Tracking'));
+        if ($tracking === null) $tracking = $this->toFloatOrNull($resolvedParagraphStyle['Tracking'] ?? null);
+        $tracking ??= 0.0;
 
         $fontFamily = $this->resolveFontFamily($appliedFont, $resourceMaps['fonts'] ?? []);
         $fontWeight = $this->mapFontWeight(($appliedFont.' '.$fontStyleRaw));
         $fontStyle = preg_match('/italic|oblique/i', $fontStyleRaw) ? 'italic' : 'normal';
-        $fontSize = $this->pointToCanvasSize($pointSize, $canvasHeight);
+        $fontSize = $pointSize ?? 24.0;
         if($fontSize <= 0){ $fontSize = 24.0; }
         $lineHeight = null;
         if (strcasecmp($leadingRaw, 'Auto') === 0 || $leadingRaw==='') { $lineHeight = 1.2; }
-        else { $lineHeight = max(0.1, $this->pointToCanvasSize($this->toFloatOrNull($leadingRaw) ?? ($pointSize ?? 12), $canvasHeight)); }
+        else { $lineHeight = max(0.1, $this->toFloatOrNull($leadingRaw) ?? ($pointSize ?? 12)); }
 
         return [
             'font_family'=>$fontFamily,
@@ -219,7 +227,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             'text_align'=>$this->mapJustification($justification),
             'line_height'=>$lineHeight,
             'letter_spacing'=>$tracking,
-            'source'=>['AppliedFont'=>$appliedFont,'FontStyle'=>$fontStyleRaw,'PointSize'=>$pointSize,'FillColor'=>$fillColor,'Justification'=>$justification,'Leading'=>$leadingRaw,'Tracking'=>$tracking],
+            'source'=>['AppliedParagraphStyle'=>$appliedParagraphStyle,'BasedOnChain'=>$styleChain,'AppliedFont'=>$appliedFont,'FontStyle'=>$fontStyleRaw,'PointSize'=>$pointSize,'FillColor'=>$fillColor,'Justification'=>$justification,'Leading'=>$leadingRaw,'Tracking'=>$tracking],
         ];
     }
 
@@ -227,13 +235,48 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
     {
         $colors=['Color/Black'=>'#000000','Color/Paper'=>'#FFFFFF'];
         $fonts=[];
+        $paragraphStyles = [];
         foreach ([$tmpDir.'/Resources/Graphic.xml',$tmpDir.'/Resources/Styles.xml'] as $file) {
             if(!is_file($file)) continue; $dom=new DOMDocument(); $dom->load($file); $xp=new DOMXPath($dom);
             foreach(($xp->query('//*[local-name()="Color"]')?:[]) as $n){ if(!$n instanceof DOMElement) continue; $name='Color/'.$n->getAttribute('Name'); $space=$n->getAttribute('Space'); $value=trim($n->getAttribute('ColorValue')); if($value!=='') $colors[$name]=$this->colorValueToHex($space,$value); }
         }
+        $stylesFile = $tmpDir.'/Resources/Styles.xml';
+        if (is_file($stylesFile)) {
+            $dom = new DOMDocument(); $dom->load($stylesFile); $xp = new DOMXPath($dom);
+            foreach (($xp->query('//*[local-name()="ParagraphStyle"]') ?: []) as $n) {
+                if (! $n instanceof DOMElement) continue;
+                $self = trim((string) $n->getAttribute('Self'));
+                if ($self === '') continue;
+                $paragraphStyles[$self] = [
+                    'Self' => $self,
+                    'BasedOn' => (string) $n->getAttribute('BasedOn'),
+                    'AppliedFont' => (string) $n->getAttribute('AppliedFont'),
+                    'FontStyle' => (string) $n->getAttribute('FontStyle'),
+                    'PointSize' => (string) $n->getAttribute('PointSize'),
+                    'FillColor' => (string) $n->getAttribute('FillColor'),
+                    'Justification' => (string) $n->getAttribute('Justification'),
+                    'Leading' => (string) $n->getAttribute('Leading'),
+                    'Tracking' => (string) $n->getAttribute('Tracking'),
+                ];
+            }
+        }
         $fontFile=$tmpDir.'/Resources/Fonts.xml';
         if(is_file($fontFile)){ $dom=new DOMDocument(); $dom->load($fontFile); $xp=new DOMXPath($dom); foreach(($xp->query('//*[local-name()="FontFamily" or local-name()="Font"]')?:[]) as $n){ if(!$n instanceof DOMElement) continue; $name=$n->getAttribute('Name') ?: $n->getAttribute('FontFamily'); if($name!=='') $fonts[strtolower($name)]=$name; }}
-        return ['colors'=>$colors,'fonts'=>$fonts];
+        return ['colors'=>$colors,'fonts'=>$fonts, 'paragraph_styles'=>$paragraphStyles];
+    }
+    private function resolveParagraphStyleRecursive(string $styleSelf, array $paragraphStyles, array $visited = []): array
+    {
+        if ($styleSelf === '' || isset($visited[$styleSelf]) || !isset($paragraphStyles[$styleSelf])) return ['style' => [], 'chain' => []];
+        $visited[$styleSelf] = true;
+        $current = $paragraphStyles[$styleSelf];
+        $baseSelf = trim((string) ($current['BasedOn'] ?? ''));
+        $base = $this->resolveParagraphStyleRecursive($baseSelf, $paragraphStyles, $visited);
+        $merged = $base['style'] ?? [];
+        foreach (['AppliedFont','FontStyle','PointSize','FillColor','Justification','Leading','Tracking'] as $key) {
+            $v = trim((string) ($current[$key] ?? ''));
+            if ($v !== '') $merged[$key] = $v;
+        }
+        return ['style' => $merged, 'chain' => array_values(array_filter(array_merge($base['chain'] ?? [], [$styleSelf])))];
     }
     private function readDesignMapReferences(string $tmpDir): array { $f=$tmpDir.'/designmap.xml'; if(!is_file($f)) return ['spreads'=>[],'stories'=>[]]; $xml=simplexml_load_file($f); if(!$xml instanceof SimpleXMLElement) return ['spreads'=>[],'stories'=>[]]; $all=$xml->xpath('//@src') ?: []; $r=['spreads'=>[],'stories'=>[]]; foreach($all as $src){$p=trim((string)$src); if(Str::startsWith($p,'Spreads/'))$r['spreads'][]=$p; if(Str::startsWith($p,'Stories/'))$r['stories'][]=$p;} return $r; }
     private function objectBounds(DOMXPath $xp, DOMElement $node): ?array { $t=$this->parseTransform($node->getAttribute('ItemTransform')); $raw=[]; foreach(($xp->query('.//*[local-name()="PathPointType"]',$node) ?: []) as $pp){ if(!$pp instanceof DOMElement) continue; $a=trim($pp->getAttribute('Anchor')); $v=preg_split('/\s+/', $a); if(count($v)<2) continue; $raw[]=['x'=>(float)$v[0],'y'=>(float)$v[1]]; } if(empty($raw)){ $b=$this->boundsFromGeometric($node->getAttribute('GeometricBounds'), $t); return $b ? ['bounds'=>$b,'points'=>[],'transform'=>$t] : null; } $abs=[]; foreach($raw as $p) $abs[]=$this->transformPoint($p['x'],$p['y'],$t); return ['bounds'=>$this->boundsFromPoints($abs),'points'=>$raw,'transform'=>$t]; }
