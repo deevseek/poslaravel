@@ -48,6 +48,15 @@ class IdmlLayoutParserService
             $appliedMastersByPage = $this->readAppliedMasterMap($spreadFiles, $appliedMasterDebug);
             $masterSpreadCatalog = $this->buildMasterSpreadCatalog($masterSpreadFiles, $storyMap, $cw, $ch, $stats, $tmpDir, $design, $debugSpreads);
             $masterAliases = $this->buildMasterAliasMap($masterSpreadCatalog, $refs, $tmpDir);
+            if ($debug) {
+                foreach (($masterSpreadCatalog['entries'] ?? []) as $entry) {
+                    Log::debug('IDML master spread parsed', [
+                        'master_spread_self' => $entry['master_spread_self'] ?? null,
+                        'master_spread_name' => $entry['master_spread_name'] ?? null,
+                        'master_page_self' => $entry['master_page_self'] ?? null,
+                    ]);
+                }
+            }
 
             foreach ($spreadFiles as $spreadFile) {
                 $parsed = $this->parseSpread($spreadFile, $cw, $ch, $storyMap, $allowOut, $stats, false, null, $tmpDir, $design);
@@ -61,10 +70,16 @@ class IdmlLayoutParserService
                 }
             }
 
+            if ($debug) {
+                Log::debug('IDML designmap master spread refs', ['master_spreads' => $refs['master_spreads'] ?? []]);
+            }
+
             $masterApplyDebug = [];
             foreach ($appliedMastersByPage as $pageNum => $appliedMasterRef) {
                 $pagesByNumber[$pageNum] ??= ['page_number' => $pageNum, 'frames' => [], 'texts' => [], 'decorations' => []];
-                $matched = $this->resolveMatchedMasterPages($appliedMasterRef, $masterSpreadCatalog, $masterAliases);
+                $regularPageMeta = $appliedMasterDebug[$pageNum] ?? [];
+                $regularPageSide = $regularPageMeta['page_side'] ?? null;
+                $matched = $this->resolveMatchedMasterPages($appliedMasterRef, $masterSpreadCatalog, $masterAliases, $regularPageSide);
                 $appliedCount = 0;
                 foreach ($matched as $master) {
                     foreach (($master['texts'] ?? []) as $t) {
@@ -83,9 +98,19 @@ class IdmlLayoutParserService
                             'source_story' => $t['source_story'] ?? null,
                             'applied_to_page_number' => $pageNum,
                             'applied_master_ref' => $appliedMasterRef,
+                            'source_spread' => $master['source_spread'] ?? null,
+                            'is_master_page_item' => true,
                         ]);
                         $pagesByNumber[$pageNum]['texts'][] = $t;
                     }
+                }
+                if ($debug) {
+                    Log::debug('IDML master applied to page', [
+                        'page_number' => $pageNum,
+                        'applied_master' => $appliedMasterRef,
+                        'master_side' => $regularPageSide,
+                        'cloned_master_texts' => $appliedCount,
+                    ]);
                 }
                 $masterApplyDebug[] = [
                     'page_number' => $pageNum,
@@ -567,12 +592,11 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
     private function normalizePublicPath(?string $path): ?string { if(empty($path)) return null; $n=trim($path); $n=preg_replace('#^https?://[^/]+/#','',$n); $n=preg_replace('#^/?public/storage/#','',$n); $n=preg_replace('#^/?storage/app/public/#','',$n); $n=preg_replace('#^/?storage/#','',$n); return ltrim((string)$n,'/'); }
     private function deleteDirectory(string $directory): void { if(!is_dir($directory)) return; foreach(scandir($directory) ?: [] as $i){ if(in_array($i,['.','..'],true)) continue; $p=$directory.'/'.$i; is_dir($p)?$this->deleteDirectory($p):@unlink($p);} @rmdir($directory); }
     private function replacePageNumberVariable(string $text, int $pageNumber): string {
-        $normalized = preg_replace('/<\?ACE\s+18\?>/i', (string) $pageNumber, $text) ?? $text;
-        return str_replace(['<?ace 18?>'], (string) $pageNumber, $normalized);
+        return preg_replace('/<\?\s*ACE\s*18\s*\?>/i', (string) $pageNumber, $text) ?? $text;
     }
-    private function readAppliedMasterMap(array $spreadFiles, array &$debug = []): array { $out=[]; foreach($spreadFiles as $f){ $d=new DOMDocument(); $d->load($f); $x=new DOMXPath($d); foreach(($x->query('//*[local-name()="Page"]')?:[]) as $p){ if(!$p instanceof DOMElement) continue; $n=(int)$p->getAttribute('Name'); $self=trim((string)$p->getAttribute('Self')); $name=trim((string)$p->getAttribute('Name')); $m=trim((string)$p->getAttribute('AppliedMaster')); $debug[]=['spread_file'=>basename($f),'page_number'=>$n,'page_self'=>$self,'page_name'=>$name,'applied_master'=>$m]; if($n>0&&$m!==''&&$m!=='n') $out[$n]=$m; }} return $out; }
-    private function buildMasterSpreadCatalog(array $masterSpreadFiles, array $storyMap, int $cw, int $ch, array &$stats, ?string $tmpDir, ?PhotobookContributorDesign $design, array &$debugSpreads): array { $entries=[]; $dbg=[]; foreach($masterSpreadFiles as $masterSpreadFile){ $parsed=$this->parseSpread($masterSpreadFile,$cw,$ch,$storyMap,true,$stats,true,null,$tmpDir,$design); $debugSpreads[]=$parsed['debug']; $dom=new DOMDocument(); $dom->load($masterSpreadFile); $xp=new DOMXPath($dom); $spreadNode=$xp->query('//*[local-name()="Spread"]')->item(0); $spreadSelf=$spreadNode instanceof DOMElement ? trim((string)$spreadNode->getAttribute('Self')) : ''; $pageNodes=$xp->query('//*[local-name()="Spread"]/*[local-name()="Page"]') ?: []; foreach($parsed['pages'] as $masterPage){ $pageSelf=(string)($masterPage['source_page_self'] ?? ''); $pageName=''; foreach($pageNodes as $pn){ if(!$pn instanceof DOMElement) continue; if(trim((string)$pn->getAttribute('Self'))===$pageSelf){ $pageName=trim((string)$pn->getAttribute('Name')); break; } } $texts=$masterPage['texts'] ?? []; $preview=array_values(array_filter(array_map(fn($t)=>mb_substr(trim((string)($t['text'] ?? '')),0,80), $texts))); $entries[]=['master_spread_file'=>basename($masterSpreadFile),'master_spread_self'=>$spreadSelf,'master_page_self'=>$pageSelf,'master_page_name'=>$pageName,'texts'=>$texts]; $dbg[]=['master_spread_file'=>basename($masterSpreadFile),'master_spread_self'=>$spreadSelf,'master_page_self'=>$pageSelf,'master_page_name'=>$pageName,'master_text_frame_count'=>count($texts),'master_text_preview'=>$preview,'master_texts'=>$preview]; }} return ['entries'=>$entries,'debug'=>$dbg]; }
+    private function readAppliedMasterMap(array $spreadFiles, array &$debug = []): array { $out=[]; foreach($spreadFiles as $f){ $d=new DOMDocument(); $d->load($f); $x=new DOMXPath($d); foreach(($x->query('//*[local-name()="Page"]')?:[]) as $p){ if(!$p instanceof DOMElement) continue; $n=(int)$p->getAttribute('Name'); $self=trim((string)$p->getAttribute('Self')); $name=trim((string)$p->getAttribute('Name')); $m=trim((string)$p->getAttribute('AppliedMaster')); $transform=$this->parseTransform($p->getAttribute('ItemTransform')); $side=($transform['tx'] < 0) ? 'left' : 'right'; $debug[$n]=['spread_file'=>basename($f),'page_number'=>$n,'page_self'=>$self,'page_name'=>$name,'applied_master'=>$m,'page_side'=>$side,'page_item_transform'=>$p->getAttribute('ItemTransform')]; if($n>0&&$m!==''&&$m!=='n') $out[$n]=$m; }} return $out; }
+    private function buildMasterSpreadCatalog(array $masterSpreadFiles, array $storyMap, int $cw, int $ch, array &$stats, ?string $tmpDir, ?PhotobookContributorDesign $design, array &$debugSpreads): array { $entries=[]; $dbg=[]; foreach($masterSpreadFiles as $masterSpreadFile){ $parsed=$this->parseSpread($masterSpreadFile,$cw,$ch,$storyMap,true,$stats,true,null,$tmpDir,$design); $debugSpreads[]=$parsed['debug']; $dom=new DOMDocument(); $dom->load($masterSpreadFile); $xp=new DOMXPath($dom); $spreadNode=$xp->query('//*[local-name()="Spread"]')->item(0); $spreadSelf=$spreadNode instanceof DOMElement ? trim((string)$spreadNode->getAttribute('Self')) : ''; $spreadName=$spreadNode instanceof DOMElement ? trim((string)$spreadNode->getAttribute('Name')) : ''; $pageNodes=$xp->query('//*[local-name()="Spread"]/*[local-name()="Page"]') ?: []; foreach($parsed['pages'] as $masterPage){ $pageSelf=(string)($masterPage['source_page_self'] ?? ''); $pageName=''; $pageSide='right'; foreach($pageNodes as $pn){ if(!$pn instanceof DOMElement) continue; if(trim((string)$pn->getAttribute('Self'))===$pageSelf){ $pageName=trim((string)$pn->getAttribute('Name')); $tx=$this->parseTransform($pn->getAttribute('ItemTransform'))['tx'] ?? 0; $pageSide=($tx < 0) ? 'left' : 'right'; break; } } $texts=$masterPage['texts'] ?? []; $preview=array_values(array_filter(array_map(fn($t)=>mb_substr(trim((string)($t['text'] ?? '')),0,80), $texts))); $entries[]=['master_spread_file'=>basename($masterSpreadFile),'source_spread'=>'MasterSpreads/'.basename($masterSpreadFile),'master_spread_self'=>$spreadSelf,'master_spread_name'=>$spreadName,'master_page_self'=>$pageSelf,'master_page_name'=>$pageName,'master_page_side'=>$pageSide,'texts'=>$texts]; $dbg[]=['master_spread_file'=>basename($masterSpreadFile),'master_spread_self'=>$spreadSelf,'master_spread_name'=>$spreadName,'master_page_self'=>$pageSelf,'master_page_name'=>$pageName,'master_page_side'=>$pageSide,'master_text_frame_count'=>count($texts),'master_text_preview'=>$preview,'master_texts'=>$preview]; }} return ['entries'=>$entries,'debug'=>$dbg]; }
     private function buildMasterAliasMap(array $masterSpreadCatalog, array $refs, string $tmpDir): array { $aliases=[]; foreach(($masterSpreadCatalog['entries'] ?? []) as $e){ foreach(['master_spread_self','master_page_self','master_page_name','master_spread_file'] as $k){ $v=trim((string)($e[$k] ?? '')); if($v!=='') $aliases[$v][]=$e; } } foreach(($refs['master_spreads'] ?? []) as $p){ $base=basename((string)$p); foreach(($masterSpreadCatalog['entries'] ?? []) as $e){ if(trim((string)($e['master_spread_file'] ?? ''))===$base){ $aliases[$p][]=$e; $aliases[$base][]=$e; } } } return $aliases; }
-    private function resolveMatchedMasterPages(string $appliedMasterRef, array $masterSpreadCatalog, array $masterAliases = []): array { $ref=trim($appliedMasterRef); if($ref===''||$ref==='n') return []; $entries=$masterSpreadCatalog['entries'] ?? []; if(isset($masterAliases[$ref])) return array_values($masterAliases[$ref]); $refBase=basename(parse_url($ref, PHP_URL_PATH) ?: $ref); if(isset($masterAliases[$refBase])) return array_values($masterAliases[$refBase]); $matched=array_values(array_filter($entries, fn($e)=>in_array($ref,[trim((string)($e['master_spread_self'] ?? '')),trim((string)($e['master_page_self'] ?? '')),trim((string)($e['master_page_name'] ?? '')),trim((string)($e['master_spread_file'] ?? ''))], true))); if(!empty($matched)) return $matched; return array_values(array_filter($entries, fn($e)=>str_contains((string)($e['master_spread_self'] ?? ''),$ref)||str_contains((string)($e['master_page_self'] ?? ''),$ref)||str_contains((string)($e['master_page_name'] ?? ''),$ref)||str_contains((string)($e['master_spread_file'] ?? ''),$refBase))); }
+    private function resolveMatchedMasterPages(string $appliedMasterRef, array $masterSpreadCatalog, array $masterAliases = [], ?string $targetSide = null): array { $ref=trim($appliedMasterRef); if($ref===''||$ref==='n') return []; $entries=$masterSpreadCatalog['entries'] ?? []; if(isset($masterAliases[$ref])) $entries=array_values($masterAliases[$ref]); $refBase=basename(parse_url($ref, PHP_URL_PATH) ?: $ref); if(isset($masterAliases[$refBase])) $entries=array_values($masterAliases[$refBase]); if(empty($entries)){$entries=array_values(array_filter(($masterSpreadCatalog['entries'] ?? []), fn($e)=>in_array($ref,[trim((string)($e['master_spread_self'] ?? '')),trim((string)($e['master_page_self'] ?? '')),trim((string)($e['master_page_name'] ?? '')),trim((string)($e['master_spread_file'] ?? ''))], true)));} if(empty($entries)){$entries=array_values(array_filter(($masterSpreadCatalog['entries'] ?? []), fn($e)=>str_contains((string)($e['master_spread_self'] ?? ''),$ref)||str_contains((string)($e['master_page_self'] ?? ''),$ref)||str_contains((string)($e['master_page_name'] ?? ''),$ref)||str_contains((string)($e['master_spread_file'] ?? ''),$refBase)));} if($targetSide){$sideMatched=array_values(array_filter($entries, fn($e)=>(string)($e['master_page_side'] ?? '')===$targetSide)); if(!empty($sideMatched)) return $sideMatched;} return $entries; }
     private function resolveImageLinkMetadata(DOMXPath $xp, DOMElement $node, ?string $tmpDir, ?PhotobookContributorDesign $design): array { $meta=[]; $link=$xp->query('.//*[local-name()="Link"]', $node)->item(0); if(!$link instanceof DOMElement){ return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>['image_missing'=>true,'reason'=>'no_link_in_idml']]; } $uri=trim((string)$link->getAttribute('LinkResourceURI')); $name=basename(parse_url($uri, PHP_URL_PATH) ?: $uri); $meta=['link_resource_uri'=>$uri,'linked_filename'=>$name,'expected_link_path'=>'Links/'.$name]; if(!$tmpDir||!$design){ $meta['image_missing']=true; return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>$meta]; } $candidate=$tmpDir.'/Links/'.$name; if(!is_file($candidate)){ $meta['image_missing']=true; $meta['reason']='linked_file_not_packaged'; return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>$meta]; } $dest="photobook/contributors/{$design->contributor_id}/designs/{$design->id}/linked-assets/".$name; Storage::disk('public')->put($dest, file_get_contents($candidate)); $url=asset('storage/'.$dest); return ['image_url'=>$url,'original_image_url'=>$url,'asset_url'=>$url,'media_url'=>$url,'preview_url'=>$url,'meta'=>array_merge($meta,['image_missing'=>false])]; }
 }
