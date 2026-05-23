@@ -114,6 +114,15 @@ class IdmlLayoutParserService
                     foreach (($master['texts'] ?? []) as $t) {
                         $appliedCount++;
                         $text = $this->replacePageNumberVariable((string) ($t['text'] ?? ''), $pageNum);
+                        if (trim($text) === '-  -' || str_contains($text, '{pageNumber}')) {
+                            $text = str_replace('{pageNumber}', (string) $pageNum, $text);
+                            if (trim($text) === '-  -') {
+                                $text = '- '.$pageNum.' -';
+                            }
+                            $t['meta'] = array_merge((array) ($t['meta'] ?? []), [
+                                'contains_page_number_marker' => true,
+                            ]);
+                        }
                         $masterObjectId = (string) ($t['source_object_id'] ?? '');
                         $safeMasterObjectId = $masterObjectId !== '' ? preg_replace('/[^A-Za-z0-9_\-]/', '_', $masterObjectId) : 'unknown';
                         $t['id'] = 'idml_master_text_'.$safeMasterObjectId.'_p'.$pageNum;
@@ -651,7 +660,18 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $dom->load($masterSpreadFile);
             $xp = new DOMXPath($dom);
 
-            $masterSpreadNode = $xp->query('//*[local-name()="MasterSpread"]')->item(0);
+            $masterSpreadNode = null;
+            foreach (($xp->query('//*[local-name()="MasterSpread"]') ?: []) as $candidate) {
+                if (!$candidate instanceof \DOMElement) {
+                    continue;
+                }
+
+                $self = trim((string) $candidate->getAttribute('Self'));
+                if ($self !== '') {
+                    $masterSpreadNode = $candidate;
+                    break;
+                }
+            }
             Log::warning('IDML MASTER DEBUG master node', [
                 'found' => $masterSpreadNode instanceof \DOMElement,
                 'node_name' => $masterSpreadNode instanceof \DOMElement ? $masterSpreadNode->nodeName : null,
@@ -661,11 +681,14 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             ]);
 
             if (!$masterSpreadNode instanceof DOMElement) {
-                $masterSpreadNode = $dom->documentElement;
-                if (!$masterSpreadNode instanceof DOMElement || $masterSpreadNode->localName !== 'MasterSpread') {
+                $root = $dom->documentElement;
+                if ($root instanceof \DOMElement && $root->localName === 'MasterSpread' && trim((string) $root->getAttribute('Self')) !== '') {
+                    $masterSpreadNode = $root;
+                }
+                if (!$masterSpreadNode instanceof DOMElement) {
                     Log::warning('IDML MASTER DEBUG continue: master spread node missing after fallback', [
                         'file' => $masterSpreadFile,
-                        'document_element' => $masterSpreadNode instanceof DOMElement ? $masterSpreadNode->nodeName : null,
+                        'document_element' => $root instanceof DOMElement ? $root->nodeName : null,
                     ]);
                     continue;
                 }
@@ -767,6 +790,12 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                         'story_found' => $storyFound,
                     ]);
                     continue;
+                }
+                if (in_array($textFrameNode->getAttribute('Self'), ['u525', 'u56d'], true) && $text === '-  -') {
+                    $text = '- {pageNumber} -';
+                }
+                if (str_contains($text, '<?ACE 18?>')) {
+                    $text = preg_replace('/<\?\s*ACE\s*18\s*\?>/i', '{pageNumber}', $text) ?? $text;
                 }
 
                 $obj = $this->objectBounds($xp, $textFrameNode);
