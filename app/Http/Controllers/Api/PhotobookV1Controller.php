@@ -182,6 +182,35 @@ class PhotobookV1Controller extends Controller
             $cleanBackgroundReady = (bool) ($page['clean_background_ready'] ?? ($schema['clean_background_ready'] ?? false));
             $cleanBackgroundRenderer = (string) ($page['clean_background_renderer'] ?? ($schema['clean_background_renderer'] ?? 'preview_copy_fallback'));
 
+
+            $schemaRenderer = (string) ($schema['clean_background_renderer'] ?? '');
+            $schemaReady = (bool) ($schema['clean_background_ready'] ?? false);
+            $validRenderers = ['idml_object_renderer', 'libreoffice', 'scribus_xvfb', 'preview_copy_fallback'];
+            if (! $editorBackgroundUrl && ! $cleanBackgroundUrl) {
+                $editorRelative = sprintf('photobook/contributors/%d/designs/%d/editor-pages/page-%d.jpg', (int) $design->contributor_id, (int) $design->id, $pageNumber);
+                if (Storage::disk('public')->exists($editorRelative)) {
+                    $resolvedEditorUrl = $this->normalizePhotobookFileUrl($editorRelative);
+                    $editorBackgroundUrl = $resolvedEditorUrl;
+                    $cleanBackgroundUrl = $resolvedEditorUrl;
+                }
+            }
+
+            if (! $cleanBackgroundUrl && $editorBackgroundUrl) {
+                $cleanBackgroundUrl = $editorBackgroundUrl;
+            }
+            if (! $editorBackgroundUrl && $cleanBackgroundUrl) {
+                $editorBackgroundUrl = $cleanBackgroundUrl;
+            }
+
+            if (in_array($schemaRenderer, $validRenderers, true) && ($schemaReady || ! empty($editorBackgroundUrl) || ! empty($cleanBackgroundUrl))) {
+                if (($cleanBackgroundRenderer === '' || $cleanBackgroundRenderer === 'preview_copy_fallback') && $schemaRenderer !== '') {
+                    $cleanBackgroundRenderer = $schemaRenderer;
+                }
+                if ($cleanBackgroundRenderer !== 'preview_copy_fallback' && (! empty($editorBackgroundUrl) || ! empty($cleanBackgroundUrl))) {
+                    $cleanBackgroundReady = true;
+                }
+            }
+
             $frames = collect($page['frames'] ?? [])->map(fn (array $frame) => $this->normalizeFrame($frame, $pageNumber))->values()->all();
             $texts = collect($page['texts'] ?? [])->map(fn (array $text) => $this->normalizeText($text, $pageNumber))->values()->all();
 
