@@ -106,7 +106,7 @@ class PhotobookDesignBuildPipelineService
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
             $fallbackUsed = false;
-            $cleanBackgroundReady = ($editorBackgroundMeta['renderer'] ?? null) === 'libreoffice' || ($editorBackgroundMeta['renderer'] ?? null) === 'scribus_xvfb';
+            $cleanBackgroundReady = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'mask_fallback'], true);
             $cleanBackgroundRenderer = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
             if ($editorPath) {
                 $isWhite = $this->isEditorBackgroundLikelyWhite($editorPath);
@@ -180,7 +180,8 @@ class PhotobookDesignBuildPipelineService
         $schema['coordinate_scale_x'] = $coordinateNormalization['scale_x'];
         $schema['coordinate_scale_y'] = $coordinateNormalization['scale_y'];
         $schema['coordinates_normalized'] = $coordinateNormalization['normalized'];
-        $schema['clean_background_ready'] = ($editorBackgroundMeta['renderer'] ?? null) !== 'preview_copy_fallback';
+        $schema['font_styles_normalized'] = $coordinateNormalization['font_styles_normalized'];
+        $schema['clean_background_ready'] = in_array(($editorBackgroundMeta['renderer'] ?? null), ['libreoffice', 'scribus_xvfb', 'mask_fallback'], true);
         $schema['clean_background_renderer'] = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
             'photo_frames_detected' => $photoFrameCount,
@@ -203,6 +204,7 @@ class PhotobookDesignBuildPipelineService
             'coordinate_scale_x' => $coordinateNormalization['scale_x'],
             'coordinate_scale_y' => $coordinateNormalization['scale_y'],
             'coordinates_normalized' => $coordinateNormalization['normalized'],
+            'font_styles_normalized' => $coordinateNormalization['font_styles_normalized'],
             'normalized_frames_count' => $coordinateNormalization['normalized_frames'],
             'normalized_text_layers_count' => $coordinateNormalization['normalized_texts'],
         ]);
@@ -330,6 +332,12 @@ class PhotobookDesignBuildPipelineService
             'normalized_text_layers' => $normalizedTexts,
             'coordinates_normalized' => $normalized,
         ]);
+        Log::info('Font style normalization', [
+            'fontSize_scaled' => 'yes',
+            'absolute_lineHeight_scaled' => 'yes',
+            'tracking_letterSpacing_kept' => 'yes',
+            'scale_y' => round($scaleY, 6),
+        ]);
 
         return [
             'source_width' => $sourceWidth,
@@ -339,6 +347,7 @@ class PhotobookDesignBuildPipelineService
             'normalized' => $normalized,
             'normalized_frames' => $normalizedFrames,
             'normalized_texts' => $normalizedTexts,
+            'font_styles_normalized' => $normalized,
         ];
     }
 
@@ -454,11 +463,11 @@ class PhotobookDesignBuildPipelineService
                     'error' => $convertError->getMessage(),
                 ]);
 
-                return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $convertError->getMessage());
+                return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $convertError->getMessage(), true);
             }
         } catch (\Throwable $e) {
             Log::warning('Generate clean editor background gagal.', ['design_id' => $design->id, 'error' => $e->getMessage()]);
-            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $e->getMessage());
+            return $this->generatePreviewBasedEditorBackgrounds($design, $schemaPages, $e->getMessage(), true);
         } finally {
             if (! $keepTemp) $this->deleteDirectory($tmpDir);
         }
@@ -614,7 +623,7 @@ class PhotobookDesignBuildPipelineService
 
 
 
-    private function generatePreviewBasedEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null): array
+    private function generatePreviewBasedEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, ?string $previousError = null, bool $useMaskFallback = false): array
     {
         try {
             $editorDir = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/editor-pages";
@@ -629,7 +638,11 @@ class PhotobookDesignBuildPipelineService
                 }
                 $filename = sprintf('page-%d.jpg', $pageNumber);
                 $absolutePath = Storage::disk('public')->path($editorDir.'/'.$filename);
-                Storage::disk('public')->put($editorDir.'/'.$filename, file_get_contents($previewPath));
+                if ($useMaskFallback) {
+                    $this->generateMaskedBackgroundFromPreview($previewPath, Storage::disk('public')->path($editorDir.'/'.$filename), (array) ($page['texts'] ?? []));
+                } else {
+                    Storage::disk('public')->put($editorDir.'/'.$filename, file_get_contents($previewPath));
+                }
                 $this->logBackgroundHealth($design, $pageNumber, $editorDir.'/'.$filename);
 
                 $pages[$pageNumber] = $editorDir.'/'.$filename;
@@ -638,19 +651,51 @@ class PhotobookDesignBuildPipelineService
             return [
                 'status' => 'ready',
                 'pages' => $pages,
-                'renderer' => 'preview_copy_fallback',
+                'renderer' => $useMaskFallback ? 'mask_fallback' : 'preview_copy_fallback',
                 'error' => null,
-                'warning' => 'Generated from preview copy fallback to preserve original template visuals',
+                'warning' => $useMaskFallback ? 'Generated using text-bound masking fallback' : 'Generated from preview copy fallback to preserve original template visuals',
                 'previous_error' => $previousError,
             ];
         } catch (\Throwable $e) {
             return [
                 'status' => 'failed',
                 'error' => 'Fallback renderer gagal: '.$e->getMessage(),
-                'renderer' => 'preview_copy_fallback',
+                'renderer' => $useMaskFallback ? 'mask_fallback' : 'preview_copy_fallback',
             ];
         }
     }
+
+    private function generateMaskedBackgroundFromPreview(string $previewPath, string $outputPath, array $textLayers): void
+    {
+        $imgData = @file_get_contents($previewPath);
+        if ($imgData === false) {
+            throw new RuntimeException('Preview source tidak bisa dibaca untuk mask fallback.');
+        }
+        $image = @imagecreatefromstring($imgData);
+        if (! $image) {
+            throw new RuntimeException('Preview source bukan gambar valid untuk mask fallback.');
+        }
+        foreach ($textLayers as $text) {
+            $x = max(0, (int) (($text['x'] ?? 0) - 6));
+            $y = max(0, (int) (($text['y'] ?? 0) - 4));
+            $w = max(0, (int) (($text['width'] ?? 0) + 12));
+            $h = max(0, (int) (($text['height'] ?? 0) + 8));
+            if ($w < 1 || $h < 1) {
+                continue;
+            }
+            $sampleX = max(0, min(imagesx($image) - 1, $x > 0 ? $x - 1 : $x + $w + 1));
+            $sampleY = max(0, min(imagesy($image) - 1, $y + (int) floor($h / 2)));
+            $rgb = imagecolorat($image, $sampleX, $sampleY);
+            $r = ($rgb >> 16) & 0xFF;
+            $g = ($rgb >> 8) & 0xFF;
+            $b = $rgb & 0xFF;
+            $color = imagecolorallocate($image, $r, $g, $b);
+            imagefilledrectangle($image, $x, $y, $x + $w, $y + $h, $color);
+        }
+        imagejpeg($image, $outputPath, 92);
+        imagedestroy($image);
+    }
+
     private function resolvePreviewPathForPage(PhotobookContributorDesign $design, int $pageNumber, array $page): ?string
     {
         $candidates = [
