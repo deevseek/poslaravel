@@ -680,38 +680,84 @@ class PhotobookDesignBuildPipelineService
             throw new RuntimeException('Preview source bukan gambar valid untuk mask fallback.');
         }
         $previewFileSize = (int) (@filesize($previewPath) ?: 0);
+        $imageWidth = imagesx($image);
+        $imageHeight = imagesy($image);
         $maskedTextLayers = 0;
         $maskRects = [];
+        $hasSuspiciousMask = false;
         foreach ($textLayers as $text) {
-            $paddingX = 6;
-            $paddingY = 6;
-            $x = max(0, (int) (($text['x'] ?? 0) - $paddingX));
-            $y = max(0, (int) (($text['y'] ?? 0) - $paddingY));
-            $w = max(0, (int) (($text['width'] ?? 0) + ($paddingX * 2)));
-            $h = max(0, (int) (($text['height'] ?? 0) + ($paddingY * 2)));
+            $paddingX = 4;
+            $paddingY = 4;
+            $originalX = (int) ($text['x'] ?? 0);
+            $originalY = (int) ($text['y'] ?? 0);
+            $originalW = max(0, (int) ($text['width'] ?? 0));
+            $originalH = max(0, (int) ($text['height'] ?? 0));
+            if ($originalW < 1 || $originalH < 1) {
+                continue;
+            }
+
+            $visibleX = max(0, $originalX);
+            $visibleY = max(0, $originalY);
+            $visibleRight = min($imageWidth, $originalX + $originalW);
+            $visibleBottom = min($imageHeight, $originalY + $originalH);
+            $visibleW = max(0, $visibleRight - $visibleX);
+            $visibleH = max(0, $visibleBottom - $visibleY);
+            if ($visibleW < 1 || $visibleH < 1) {
+                continue;
+            }
+
+            $x = max(0, $visibleX - $paddingX);
+            $y = max(0, $visibleY - $paddingY);
+            $right = min($imageWidth, $visibleRight + $paddingX);
+            $bottom = min($imageHeight, $visibleBottom + $paddingY);
+            $w = max(0, $right - $x);
+            $h = max(0, $bottom - $y);
             if ($w < 1 || $h < 1) {
                 continue;
             }
-            $sample = $this->sampleAverageColorAroundRect($image, $x, $y, $w, $h);
+
+            $isLargeTitleText = in_array((string) ($text['id'] ?? ''), ['idml_text_u437', 'idml_text_ud0b'], true);
+            $sample = $isLargeTitleText ? ['r' => 255, 'g' => 255, 'b' => 255] : $this->sampleAverageColorAroundRect($image, $x, $y, $w, $h);
             $r = $sample['r'];
             $g = $sample['g'];
             $b = $sample['b'];
             $color = imagecolorallocate($image, $r, $g, $b);
-            imagefilledrectangle($image, $x, $y, $x + $w, $y + $h, $color);
+            imagefilledrectangle($image, $x, $y, max($x, $x + $w - 1), max($y, $y + $h - 1), $color);
             $maskedTextLayers++;
+            $coverageRatio = ($imageWidth * $imageHeight) > 0 ? (($w * $h) / ($imageWidth * $imageHeight)) : 0.0;
+            if ($coverageRatio > 0.25) {
+                $hasSuspiciousMask = true;
+            }
             $maskRects[] = [
                 'id' => $text['id'] ?? null,
                 'content' => mb_substr((string) ($text['text'] ?? $text['content'] ?? ''), 0, 100),
+                'original' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
+                'intersection' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
                 'x' => $x,
                 'y' => $y,
                 'width' => $w,
                 'height' => $h,
+                'fill_color' => sprintf('#%02X%02X%02X', $r, $g, $b),
+                'padding' => ['x' => $paddingX, 'y' => $paddingY],
             ];
+
+            if (($text['id'] ?? null) === 'idml_text_ud0b') {
+                Log::info('Mask text rect:', [
+                    'id' => 'idml_text_ud0b',
+                    'original' => "x={$originalX} y={$originalY} w={$originalW} h={$originalH}",
+                    'intersection' => "x={$visibleX} y={$visibleY} w={$visibleW} h={$visibleH}",
+                    'fill_color' => '#FFFFFF',
+                    'padding' => 4,
+                ]);
+            }
         }
         imagejpeg($image, $outputPath, 92);
         clearstatcache(true, $outputPath);
         $cleanFileSize = (int) (@filesize($outputPath) ?: 0);
         $ready = $previewFileSize < 1 ? false : ($cleanFileSize >= (int) floor($previewFileSize * 0.5));
+        if ($hasSuspiciousMask) {
+            $ready = false;
+        }
         Log::info('Clean background mask fallback.', [
             'base_preview_path' => $previewPath,
             'output_path' => $outputPath,
@@ -724,7 +770,7 @@ class PhotobookDesignBuildPipelineService
         imagedestroy($image);
 
         if (! $ready) {
-            throw new RuntimeException('Mask fallback menghasilkan output terlalu kecil/blank.');
+            throw new RuntimeException('Mask fallback menghasilkan output merusak/terlalu kecil (mask_fallback_failed).');
         }
     }
 
