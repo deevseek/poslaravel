@@ -20,7 +20,7 @@ class IdmlLayoutParserService
         $debug = (bool) ($options['debug'] ?? false);
         $allowOut = (bool) ($options['allow_out_of_bounds'] ?? false);
 
-        return $this->withExtractedIdml($design, $absoluteIdmlPath, function (string $tmpDir, string $relativePath) use ($design, $pagePreviews, $debug, $allowOut) {
+        return $this->withExtractedIdml($design, $absoluteIdmlPath, function (string $tmpDir, string $relativePath) use ($design, $pagePreviews, $debug, $allowOut, $options) {
             $refs = $this->readDesignMapReferences($tmpDir);
             $spreadFiles = $this->resolveFiles($tmpDir, $refs['spreads'] ?? [], 'Spreads/*.xml');
             $storyFiles = $this->resolveFiles($tmpDir, $refs['stories'] ?? [], 'Stories/*.xml');

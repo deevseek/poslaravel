@@ -60,6 +60,12 @@ class PhotobookDesignBuildPipelineService
         if (count($schemaPages) < 1) {
             throw new RuntimeException('Schema desain tidak memiliki halaman.');
         }
+        $coordinateNormalization = $this->normalizeSchemaCoordinates(
+            $schema,
+            $detectedPageSize['width'],
+            $detectedPageSize['height']
+        );
+        $schemaPages = $schema['pages'] ?? [];
 
         $photoFrameCount = collect($schemaPages)->sum(fn (array $page) => count($page['frames'] ?? []));
         if ($photoFrameCount < 1) {
@@ -169,6 +175,11 @@ class PhotobookDesignBuildPipelineService
         $schema['page_aspect_ratio'] = $detectedPageSize['aspect_ratio'];
         $schema['page_size_source'] = $detectedPageSize['source'];
         $schema['page_size_name'] = $detectedPageSize['size_name'];
+        $schema['coordinate_source_width'] = $coordinateNormalization['source_width'];
+        $schema['coordinate_source_height'] = $coordinateNormalization['source_height'];
+        $schema['coordinate_scale_x'] = $coordinateNormalization['scale_x'];
+        $schema['coordinate_scale_y'] = $coordinateNormalization['scale_y'];
+        $schema['coordinates_normalized'] = $coordinateNormalization['normalized'];
         $schema['clean_background_ready'] = ($editorBackgroundMeta['renderer'] ?? null) !== 'preview_copy_fallback';
         $schema['clean_background_renderer'] = $editorBackgroundMeta['renderer'] ?? 'preview_copy_fallback';
         $schema['meta'] = array_merge($schema['meta'] ?? [], [
@@ -187,6 +198,13 @@ class PhotobookDesignBuildPipelineService
             'idml_page_bounds' => $detectedPageSize['idml_page_bounds'],
             'normalization_scale_x' => $schema['meta']['normalization_scale_x'] ?? null,
             'normalization_scale_y' => $schema['meta']['normalization_scale_y'] ?? null,
+            'coordinate_source_width' => $coordinateNormalization['source_width'],
+            'coordinate_source_height' => $coordinateNormalization['source_height'],
+            'coordinate_scale_x' => $coordinateNormalization['scale_x'],
+            'coordinate_scale_y' => $coordinateNormalization['scale_y'],
+            'coordinates_normalized' => $coordinateNormalization['normalized'],
+            'normalized_frames_count' => $coordinateNormalization['normalized_frames'],
+            'normalized_text_layers_count' => $coordinateNormalization['normalized_texts'],
         ]);
         if (! empty($editorBackgroundMeta['warning'])) {
             $schema['meta']['clean_background_warning'] = $editorBackgroundMeta['warning'];
@@ -246,6 +264,98 @@ class PhotobookDesignBuildPipelineService
         $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
         Log::info('Detected page size', ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'source' => $source]);
         return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => $source, 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => $previewSize ? ['width' => $previewSize[0], 'height' => $previewSize[1]] : null, 'pdf_page_size' => null, 'idml_page_bounds' => null];
+    }
+
+    private function normalizeSchemaCoordinates(array &$schema, int $finalWidth, int $finalHeight): array
+    {
+        $sourceWidth = max(1, (int) ($schema['page_width'] ?? 2000));
+        $sourceHeight = max(1, (int) ($schema['page_height'] ?? 2000));
+        $scaleX = $finalWidth / $sourceWidth;
+        $scaleY = $finalHeight / $sourceHeight;
+        $normalized = abs($scaleX - 1.0) > 0.000001 || abs($scaleY - 1.0) > 0.000001;
+        $normalizedFrames = 0;
+        $normalizedTexts = 0;
+
+        $schema['pages'] = array_map(function (array $page) use ($scaleX, $scaleY, &$normalizedFrames, &$normalizedTexts) {
+            if (! empty($page['frames']) && is_array($page['frames'])) {
+                $page['frames'] = array_map(function (array $frame) use ($scaleX, $scaleY, &$normalizedFrames) {
+                    $normalizedFrames++;
+                    return $this->scaleLayoutRect($frame, $scaleX, $scaleY);
+                }, $page['frames']);
+            }
+            if (! empty($page['texts']) && is_array($page['texts'])) {
+                $page['texts'] = array_map(function (array $text) use ($scaleX, $scaleY, &$normalizedTexts) {
+                    $normalizedTexts++;
+                    $text = $this->scaleLayoutRect($text, $scaleX, $scaleY);
+                    if (isset($text['style']) && is_array($text['style'])) {
+                        if (isset($text['style']['font_size']) && is_numeric($text['style']['font_size'])) {
+                            $text['style']['font_size'] = round(((float) $text['style']['font_size']) * $scaleY, 4);
+                        }
+                        if (isset($text['style']['line_height']) && is_numeric($text['style']['line_height'])) {
+                            $lineHeight = (float) $text['style']['line_height'];
+                            if ($lineHeight > 10) {
+                                $text['style']['line_height'] = round($lineHeight * $scaleY, 4);
+                            }
+                        }
+                    }
+                    return $text;
+                }, $page['texts']);
+            }
+            if (! empty($page['layers']) && is_array($page['layers'])) {
+                $page['layers'] = array_map(function (array $layer) use ($scaleX, $scaleY) {
+                    $layer = $this->scaleLayoutRect($layer, $scaleX, $scaleY);
+                    if (($layer['type'] ?? null) === 'text') {
+                        if (isset($layer['fontSize']) && is_numeric($layer['fontSize'])) {
+                            $layer['fontSize'] = round(((float) $layer['fontSize']) * $scaleY, 4);
+                        }
+                        if (isset($layer['lineHeight']) && is_numeric($layer['lineHeight']) && (float) $layer['lineHeight'] > 10) {
+                            $layer['lineHeight'] = round(((float) $layer['lineHeight']) * $scaleY, 4);
+                        }
+                    }
+                    return $layer;
+                }, $page['layers']);
+            }
+
+            return $page;
+        }, $schema['pages'] ?? []);
+
+        Log::info('Coordinate normalization', [
+            'source_width' => $sourceWidth,
+            'source_height' => $sourceHeight,
+            'final_width' => $finalWidth,
+            'final_height' => $finalHeight,
+            'scale_x' => round($scaleX, 6),
+            'scale_y' => round($scaleY, 6),
+            'normalized_frames' => $normalizedFrames,
+            'normalized_text_layers' => $normalizedTexts,
+            'coordinates_normalized' => $normalized,
+        ]);
+
+        return [
+            'source_width' => $sourceWidth,
+            'source_height' => $sourceHeight,
+            'scale_x' => round($scaleX, 6),
+            'scale_y' => round($scaleY, 6),
+            'normalized' => $normalized,
+            'normalized_frames' => $normalizedFrames,
+            'normalized_texts' => $normalizedTexts,
+        ];
+    }
+
+    private function scaleLayoutRect(array $shape, float $scaleX, float $scaleY): array
+    {
+        foreach (['x', 'width'] as $key) {
+            if (isset($shape[$key]) && is_numeric($shape[$key])) {
+                $shape[$key] = (int) round(((float) $shape[$key]) * $scaleX);
+            }
+        }
+        foreach (['y', 'height'] as $key) {
+            if (isset($shape[$key]) && is_numeric($shape[$key])) {
+                $shape[$key] = (int) round(((float) $shape[$key]) * $scaleY);
+            }
+        }
+
+        return $shape;
     }
 
     private function generateCleanEditorBackgrounds(PhotobookContributorDesign $design, array $schemaPages, bool $keepTemp = false, bool $debug = false): array
