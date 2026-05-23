@@ -881,10 +881,7 @@ class PhotobookDesignBuildPipelineService
             $sourceStory = trim((string) ($layer['source_story'] ?? ''));
             $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
             $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
-            if ($sourceStory !== '' || $sourceObjectId !== '') {
-                return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, $content]);
-            }
-            return implode('|', [$type, $pageNumber, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
+            return implode('|', [$type, $pageNumber, $sourceStory, $sourceObjectId, (string) ($layer['x'] ?? 0), (string) ($layer['y'] ?? 0), (string) ($layer['width'] ?? 0), (string) ($layer['height'] ?? 0), $content]);
         }
 
         if (in_array($type, ['photo', 'image_placeholder'], true)) {

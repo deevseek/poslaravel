@@ -34,8 +34,15 @@ class DebugPhotobookIdmlTextsCommand extends Command
         foreach (($schema['pages'] ?? []) as $page) {
             foreach (($page['texts'] ?? []) as $text) {
                 $ab = !empty($text['meta']['abnormal']) ? 'yes' : 'no';
+                $meta = (array) ($text['meta'] ?? []);
                 $source = $text['style']['source'] ?? [];
-                $this->line(sprintf('Page %d story=%s text="%s" x=%d y=%d w=%d h=%d accepted=%s abnormal=%s', (int)$page['page_number'], (string)($text['source_story'] ?? '-'), str_replace("\n", ' ', substr((string)($text['text'] ?? ''),0,60)), (int)$text['x'], (int)$text['y'], (int)$text['width'], (int)$text['height'], 'yes', $ab));
+                $this->line(sprintf('Page %d story=%s object=%s text="%s" x=%d y=%d w=%d h=%d accepted=%s abnormal=%s', (int)$page['page_number'], (string)($text['source_story'] ?? '-'), (string)($text['source_object_id'] ?? '-'), str_replace("\n", ' ', substr((string)($text['text'] ?? ''),0,60)), (int)$text['x'], (int)$text['y'], (int)$text['width'], (int)$text['height'], 'yes', $ab));
+                $this->line('  spread_file: '.($meta['spread_file'] ?? '-'));
+                $this->line('  raw ItemTransform: '.($meta['raw_item_transform'] ?? '-'));
+                $this->line('  raw geometric bounds: '.($meta['raw_geometric_bounds'] ?? '-'));
+                $this->line('  mapped_page: '.json_encode($meta['mapped_page'] ?? null));
+                $this->line('  partially_outside_page: '.json_encode($meta['partially_outside_page'] ?? null));
+                $this->line('  visible_as_clipped_text: '.json_encode($meta['visible_as_clipped_text'] ?? null));
                 $this->line('  AppliedParagraphStyle: '.($source['AppliedParagraphStyle'] ?? '-'));
                 $this->line('  BasedOn chain: '.implode(' -> ', $source['BasedOnChain'] ?? []));
                 $this->line('  AppliedFont resolved: '.($source['AppliedFont'] ?? '-'));
@@ -49,6 +56,10 @@ class DebugPhotobookIdmlTextsCommand extends Command
         }
 
         if ($this->option('include-rejected')) {
+            $this->line('TextFrame decision log:');
+            foreach (($meta['text_frame_debug'] ?? []) as $item) {
+                $this->line(json_encode($item, JSON_UNESCAPED_SLASHES));
+            }
             $this->line('Rejected text frames:');
             foreach ($rejected as $item) {
                 $this->line(json_encode($item, JSON_UNESCAPED_SLASHES));
@@ -57,6 +68,11 @@ class DebugPhotobookIdmlTextsCommand extends Command
             foreach (($meta['abnormal_text_frames'] ?? []) as $item) {
                 $this->line(json_encode($item, JSON_UNESCAPED_SLASHES));
             }
+        }
+
+        $this->line('Stories with content but no accepted TextFrame:');
+        foreach (($meta['stories_with_content_no_accepted_text_frame'] ?? []) as $item) {
+            $this->line(json_encode($item, JSON_UNESCAPED_SLASHES));
         }
         return self::SUCCESS;
     }
