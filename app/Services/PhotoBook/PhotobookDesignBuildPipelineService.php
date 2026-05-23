@@ -686,13 +686,22 @@ class PhotobookDesignBuildPipelineService
         $maskRects = [];
         $hasSuspiciousMask = false;
         foreach ($textLayers as $text) {
-            $paddingX = 4;
-            $paddingY = 4;
+            $paddingX = 3;
+            $paddingY = 3;
+            $layerId = (string) ($text['id'] ?? '');
+            $layerText = mb_substr((string) ($text['text'] ?? $text['content'] ?? ''), 0, 120);
             $originalX = (int) ($text['x'] ?? 0);
             $originalY = (int) ($text['y'] ?? 0);
             $originalW = max(0, (int) ($text['width'] ?? 0));
             $originalH = max(0, (int) ($text['height'] ?? 0));
             if ($originalW < 1 || $originalH < 1) {
+                Log::info('Mask fallback text layer skipped (invalid raw size).', [
+                    'id' => $layerId,
+                    'text' => $layerText,
+                    'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
+                    'skipped' => true,
+                    'reason' => 'invalid_raw_size',
+                ]);
                 continue;
             }
 
@@ -703,6 +712,14 @@ class PhotobookDesignBuildPipelineService
             $visibleW = max(0, $visibleRight - $visibleX);
             $visibleH = max(0, $visibleBottom - $visibleY);
             if ($visibleW < 1 || $visibleH < 1) {
+                Log::info('Mask fallback text layer skipped (outside page bounds).', [
+                    'id' => $layerId,
+                    'text' => $layerText,
+                    'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
+                    'visible' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
+                    'skipped' => true,
+                    'reason' => 'outside_bounds',
+                ]);
                 continue;
             }
 
@@ -713,24 +730,31 @@ class PhotobookDesignBuildPipelineService
             $w = max(0, $right - $x);
             $h = max(0, $bottom - $y);
             if ($w < 1 || $h < 1) {
+                Log::info('Mask fallback text layer skipped (invalid padded size).', [
+                    'id' => $layerId,
+                    'text' => $layerText,
+                    'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
+                    'visible' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
+                    'padding' => ['x' => $paddingX, 'y' => $paddingY],
+                    'skipped' => true,
+                    'reason' => 'invalid_padded_size',
+                ]);
                 continue;
             }
 
-            $isLargeTitleText = in_array((string) ($text['id'] ?? ''), ['idml_text_u437', 'idml_text_ud0b'], true);
-            $sample = $isLargeTitleText ? ['r' => 255, 'g' => 255, 'b' => 255] : $this->sampleAverageColorAroundRect($image, $x, $y, $w, $h);
-            $r = $sample['r'];
-            $g = $sample['g'];
-            $b = $sample['b'];
+            $r = 255;
+            $g = 255;
+            $b = 255;
             $color = imagecolorallocate($image, $r, $g, $b);
             imagefilledrectangle($image, $x, $y, max($x, $x + $w - 1), max($y, $y + $h - 1), $color);
             $maskedTextLayers++;
             $coverageRatio = ($imageWidth * $imageHeight) > 0 ? (($w * $h) / ($imageWidth * $imageHeight)) : 0.0;
-            if ($coverageRatio > 0.25) {
+            if ($coverageRatio > 0.20) {
                 $hasSuspiciousMask = true;
             }
             $maskRects[] = [
-                'id' => $text['id'] ?? null,
-                'content' => mb_substr((string) ($text['text'] ?? $text['content'] ?? ''), 0, 100),
+                'id' => $layerId ?: null,
+                'content' => $layerText,
                 'original' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
                 'intersection' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
                 'x' => $x,
@@ -740,14 +764,24 @@ class PhotobookDesignBuildPipelineService
                 'fill_color' => sprintf('#%02X%02X%02X', $r, $g, $b),
                 'padding' => ['x' => $paddingX, 'y' => $paddingY],
             ];
+            Log::info('Mask fallback text layer processed.', [
+                'id' => $layerId,
+                'text' => $layerText,
+                'raw' => ['x' => $originalX, 'y' => $originalY, 'width' => $originalW, 'height' => $originalH],
+                'visible' => ['x' => $visibleX, 'y' => $visibleY, 'width' => $visibleW, 'height' => $visibleH],
+                'mask' => ['x' => $x, 'y' => $y, 'width' => $w, 'height' => $h],
+                'padding' => ['x' => $paddingX, 'y' => $paddingY],
+                'skipped' => false,
+            ]);
 
-            if (($text['id'] ?? null) === 'idml_text_ud0b') {
-                Log::info('Mask text rect:', [
+            if ($layerId === 'idml_text_ud0b') {
+                Log::info('Mask fallback idml_text_ud0b diagnostics.', [
                     'id' => 'idml_text_ud0b',
+                    'text' => $layerText,
                     'original' => "x={$originalX} y={$originalY} w={$originalW} h={$originalH}",
                     'intersection' => "x={$visibleX} y={$visibleY} w={$visibleW} h={$visibleH}",
                     'fill_color' => '#FFFFFF',
-                    'padding' => 4,
+                    'padding' => 3,
                 ]);
             }
         }
