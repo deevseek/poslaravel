@@ -742,9 +742,10 @@ class PhotobookDesignBuildPipelineService
                 continue;
             }
 
-            $r = 255;
-            $g = 255;
-            $b = 255;
+            $sampled = $this->sampleAverageColorAroundRect($image, $x, $y, $w, $h);
+            $r = (int) ($sampled['r'] ?? 255);
+            $g = (int) ($sampled['g'] ?? 255);
+            $b = (int) ($sampled['b'] ?? 255);
             $color = imagecolorallocate($image, $r, $g, $b);
             imagefilledrectangle($image, $x, $y, max($x, $x + $w - 1), max($y, $y + $h - 1), $color);
             $maskedTextLayers++;
@@ -780,7 +781,7 @@ class PhotobookDesignBuildPipelineService
                     'text' => $layerText,
                     'original' => "x={$originalX} y={$originalY} w={$originalW} h={$originalH}",
                     'intersection' => "x={$visibleX} y={$visibleY} w={$visibleW} h={$visibleH}",
-                    'fill_color' => '#FFFFFF',
+                    'fill_color' => sprintf('#%02X%02X%02X', $r, $g, $b),
                     'padding' => 3,
                 ]);
             }
@@ -882,6 +883,7 @@ class PhotobookDesignBuildPipelineService
             'type' => 'text',
             'page_number' => (int) ($text['page_number'] ?? $page['page_number'] ?? 1),
             'content' => $text['text'] ?? ($text['content'] ?? ''),
+            'text' => $text['text'] ?? ($text['content'] ?? ''),
             'x' => (int) ($text['x'] ?? 0),
             'y' => (int) ($text['y'] ?? 0),
             'width' => (int) ($text['width'] ?? 0),
@@ -917,6 +919,41 @@ class PhotobookDesignBuildPipelineService
             'border_radius' => (float) ($frame['border_radius'] ?? 0),
             'meta' => (array) ($frame['meta'] ?? []),
         ]);
+
+        if ($existingLayers->isNotEmpty()) {
+            $textsByStory = collect($page['texts'] ?? [])->filter(fn (array $t) => trim((string) ($t['source_story'] ?? '')) !== '')
+                ->mapWithKeys(fn (array $t) => [trim((string) $t['source_story']) => (string) ($t['text'] ?? $t['content'] ?? '')]);
+            $textsByObject = collect($page['texts'] ?? [])->filter(fn (array $t) => trim((string) ($t['source_object_id'] ?? '')) !== '')
+                ->mapWithKeys(fn (array $t) => [trim((string) $t['source_object_id']) => (string) ($t['text'] ?? $t['content'] ?? '')]);
+
+            $existingLayers = $existingLayers->map(function (array $layer) use ($textsByStory, $textsByObject) {
+                if (($layer['type'] ?? null) !== 'text') {
+                    return $layer;
+                }
+
+                $content = (string) ($layer['content'] ?? $layer['text'] ?? '');
+                if (trim($content) !== '') {
+                    $layer['content'] = $content;
+                    $layer['text'] = $content;
+                    return $layer;
+                }
+
+                $sourceStory = trim((string) ($layer['source_story'] ?? ''));
+                $sourceObjectId = trim((string) ($layer['source_object_id'] ?? ''));
+                $resolved = '';
+                if ($sourceStory !== '') {
+                    $resolved = (string) ($textsByStory->get($sourceStory, ''));
+                }
+                if ($resolved === '' && $sourceObjectId !== '') {
+                    $resolved = (string) ($textsByObject->get($sourceObjectId, ''));
+                }
+
+                $layer['content'] = $resolved;
+                $layer['text'] = $resolved;
+
+                return $layer;
+            });
+        }
 
         $layersSource = $existingLayers->isNotEmpty()
             ? $existingLayers
