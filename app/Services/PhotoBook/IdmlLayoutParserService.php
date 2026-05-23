@@ -22,13 +22,13 @@ class IdmlLayoutParserService
 
         return $this->withExtractedIdml($design, $absoluteIdmlPath, function (string $tmpDir, string $relativePath) use ($design, $pagePreviews, $debug, $allowOut, $options) {
             $refs = $this->readDesignMapReferences($tmpDir);
-            Log::warning('IDML MASTER DEBUG refs', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG refs', [
                 'master_spreads_refs' => $refs['master_spreads'] ?? [],
                 'spreads_refs' => $refs['spreads'] ?? [],
             ]);
             $spreadFiles = $this->resolveFiles($tmpDir, $refs['spreads'] ?? [], 'Spreads/*.xml');
             $masterSpreadFiles = $this->resolveFiles($tmpDir, $refs['master_spreads'] ?? [], 'MasterSpreads/*.xml');
-            Log::warning('IDML MASTER DEBUG files', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG files', [
                 'master_spread_files' => $masterSpreadFiles,
                 'spread_files' => $spreadFiles,
             ]);
@@ -54,12 +54,12 @@ class IdmlLayoutParserService
 
             $appliedMasterDebug = [];
             $appliedMastersByPage = $this->readAppliedMasterMap($spreadFiles, $appliedMasterDebug);
-            Log::warning('IDML MASTER DEBUG applied map', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG applied map', [
                 'appliedMastersByPage' => $appliedMastersByPage,
                 'appliedMasterDebug' => $appliedMasterDebug,
             ]);
-            $masterSpreadCatalog = $this->buildMasterSpreadCatalog($masterSpreadFiles, $storyMap, $cw, $ch, $stats, $tmpDir, $design, $debugSpreads);
-            Log::warning('IDML MASTER DEBUG catalog', [
+            $masterSpreadCatalog = $this->buildMasterSpreadCatalog($masterSpreadFiles, $storyMap, $cw, $ch, $stats, $tmpDir, $design, $debugSpreads, $debug);
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG catalog', [
                 'entries_count' => count($masterSpreadCatalog['entries'] ?? []),
                 'debug' => $masterSpreadCatalog['debug'] ?? null,
             ]);
@@ -96,7 +96,7 @@ class IdmlLayoutParserService
                 $regularPageMeta = $appliedMasterDebug[$pageNum] ?? [];
                 $regularPageSide = $regularPageMeta['page_side'] ?? null;
                 $matched = $this->resolveMatchedMasterPages($appliedMasterRef, $masterSpreadCatalog, $masterAliases, $regularPageSide);
-                Log::warning('IDML MASTER DEBUG resolve page', [
+                $this->logMasterDebug($debug, 'IDML MASTER DEBUG resolve page', [
                     'page_number' => $pageNum,
                     'applied_master_ref' => $appliedMasterRef,
                     'regular_page_meta' => $regularPageMeta,
@@ -140,7 +140,7 @@ class IdmlLayoutParserService
                             'is_master_page_item' => true,
                         ]);
                         $pagesByNumber[$pageNum]['texts'][] = $t;
-                        Log::warning('IDML MASTER DEBUG cloned text', [
+                        $this->logMasterDebug($debug, 'IDML MASTER DEBUG cloned text', [
                             'page_number' => $pageNum,
                             'id' => $t['id'] ?? null,
                             'content' => $t['content'] ?? null,
@@ -641,13 +641,13 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         return preg_replace('/<\?\s*ACE\s*18\s*\?>/i', (string) $pageNumber, $text) ?? $text;
     }
     private function readAppliedMasterMap(array $spreadFiles, array &$debug = []): array { $out=[]; foreach($spreadFiles as $f){ $d=new DOMDocument(); $d->load($f); $x=new DOMXPath($d); foreach(($x->query('//*[local-name()="Page"]')?:[]) as $p){ if(!$p instanceof DOMElement) continue; $n=(int)$p->getAttribute('Name'); $self=trim((string)$p->getAttribute('Self')); $name=trim((string)$p->getAttribute('Name')); $m=trim((string)$p->getAttribute('AppliedMaster')); $transform=$this->parseTransform($p->getAttribute('ItemTransform')); $side=($transform['tx'] < 0) ? 'left' : 'right'; $debug[$n]=['spread_file'=>basename($f),'page_number'=>$n,'page_self'=>$self,'page_name'=>$name,'applied_master'=>$m,'page_side'=>$side,'page_item_transform'=>$p->getAttribute('ItemTransform')]; if($n>0&&$m!==''&&$m!=='n') $out[$n]=$m; }} return $out; }
-    private function buildMasterSpreadCatalog(array $masterSpreadFiles, array $storyMap, int $cw, int $ch, array &$stats, ?string $tmpDir, ?PhotobookContributorDesign $design, array &$debugSpreads): array
+    private function buildMasterSpreadCatalog(array $masterSpreadFiles, array $storyMap, int $cw, int $ch, array &$stats, ?string $tmpDir, ?PhotobookContributorDesign $design, array &$debugSpreads, bool $debug = false): array
     {
         $entries = [];
         $debugRows = [];
 
         foreach ($masterSpreadFiles as $masterSpreadFile) {
-            Log::warning('IDML MASTER DEBUG catalog file start', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG catalog file start', [
                 'file' => $masterSpreadFile,
                 'exists' => is_file($masterSpreadFile),
                 'size' => is_file($masterSpreadFile) ? filesize($masterSpreadFile) : null,
@@ -672,7 +672,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     break;
                 }
             }
-            Log::warning('IDML MASTER DEBUG master node', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG master node', [
                 'found' => $masterSpreadNode instanceof \DOMElement,
                 'node_name' => $masterSpreadNode instanceof \DOMElement ? $masterSpreadNode->nodeName : null,
                 'self' => $masterSpreadNode instanceof \DOMElement ? $masterSpreadNode->getAttribute('Self') : null,
@@ -686,7 +686,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     $masterSpreadNode = $root;
                 }
                 if (!$masterSpreadNode instanceof DOMElement) {
-                    Log::warning('IDML MASTER DEBUG continue: master spread node missing after fallback', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: master spread node missing after fallback', [
                         'file' => $masterSpreadFile,
                         'document_element' => $root instanceof DOMElement ? $root->nodeName : null,
                     ]);
@@ -701,20 +701,20 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $masterPageBounds = [];
             $entriesBySide = [];
             $pageNodes = $xp->query('./*[local-name()="Page"]', $masterSpreadNode);
-            Log::warning('IDML MASTER DEBUG master pages', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG master pages', [
                 'count' => $pageNodes?->length ?? 0,
             ]);
 
             foreach (($pageNodes ?: []) as $pageNode) {
                 if (!$pageNode instanceof DOMElement) {
-                    Log::warning('IDML MASTER DEBUG continue: page node invalid type', ['file' => $masterSpreadFile]);
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: page node invalid type', ['file' => $masterSpreadFile]);
                     continue;
                 }
 
                 $transform = $this->parseTransform($pageNode->getAttribute('ItemTransform'));
                 $b = $this->boundsFromGeometric($pageNode->getAttribute('GeometricBounds'), $transform);
                 if (!is_array($b)) {
-                    Log::warning('IDML MASTER DEBUG continue: page bounds invalid', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: page bounds invalid', [
                         'page_self' => $pageNode->getAttribute('Self'),
                         'geometric' => $pageNode->getAttribute('GeometricBounds'),
                         'transform' => $pageNode->getAttribute('ItemTransform'),
@@ -727,7 +727,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 $pageSelf = trim((string) $pageNode->getAttribute('Self'));
                 $pageName = trim((string) $pageNode->getAttribute('Name'));
 
-                Log::warning('IDML MASTER DEBUG master page detail', [
+                $this->logMasterDebug($debug, 'IDML MASTER DEBUG master page detail', [
                     'page_self' => $pageSelf,
                     'page_name' => $pageName,
                     'item_transform' => $pageNode->getAttribute('ItemTransform'),
@@ -749,7 +749,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'height' => $b['maxY'] - $b['minY'],
                 ];
                 if (($masterPageBounds[$side]['width'] ?? 0) <= 0 || ($masterPageBounds[$side]['height'] ?? 0) <= 0) {
-                    Log::warning('IDML MASTER DEBUG invalid master page bounds', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG invalid master page bounds', [
                         'side' => $side,
                         'bounds' => $masterPageBounds[$side],
                     ]);
@@ -771,24 +771,24 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'texts' => [],
                 ];
             }
-            Log::warning('IDML MASTER DEBUG master page bounds detail', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG master page bounds detail', [
                 'bounds' => $masterPageBounds,
             ]);
 
             $textFrameNodes = $xp->query('.//*[local-name()="TextFrame"]', $masterSpreadNode);
-            Log::warning('IDML MASTER DEBUG master textframes', [
+            $this->logMasterDebug($debug, 'IDML MASTER DEBUG master textframes', [
                 'count' => $textFrameNodes?->length ?? 0,
             ]);
 
             foreach (($textFrameNodes ?: []) as $textFrameNode) {
                 if (!$textFrameNode instanceof DOMElement) {
-                    Log::warning('IDML MASTER DEBUG continue: textframe node invalid type', ['file' => $masterSpreadFile]);
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: textframe node invalid type', ['file' => $masterSpreadFile]);
                     continue;
                 }
 
                 $storyId = trim((string) $textFrameNode->getAttribute('ParentStory'));
                 if ($storyId === '') {
-                    Log::warning('IDML MASTER DEBUG continue: story kosong', ['textframe_self' => $textFrameNode->getAttribute('Self')]);
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: story kosong', ['textframe_self' => $textFrameNode->getAttribute('Self')]);
                     continue;
                 }
 
@@ -796,7 +796,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 $text = trim((string) ($story['text'] ?? ''));
                 $storyFound = is_array($story);
                 if ($text === '') {
-                    Log::warning('IDML MASTER DEBUG continue: story kosong', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: story kosong', [
                         'textframe_self' => $textFrameNode->getAttribute('Self'),
                         'story_id' => $storyId,
                         'story_found' => $storyFound,
@@ -812,7 +812,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
 
                 $obj = $this->objectBounds($xp, $textFrameNode);
                 if (!$obj || empty($obj['bounds'])) {
-                    Log::warning('IDML MASTER DEBUG continue: objectBounds gagal', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: objectBounds gagal', [
                         'textframe_self' => $textFrameNode->getAttribute('Self'),
                         'story_id' => $storyId,
                     ]);
@@ -823,7 +823,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 $centerX = (($rawBounds['minX'] ?? 0) + ($rawBounds['maxX'] ?? 0)) / 2.0;
                 $targetSide = $centerX < 0 ? 'left' : 'right';
 
-                Log::warning('IDML MASTER DEBUG master textframe detail', [
+                $this->logMasterDebug($debug, 'IDML MASTER DEBUG master textframe detail', [
                     'self' => $textFrameNode->getAttribute('Self'),
                     'parent_story' => $storyId,
                     'story_found' => $storyFound,
@@ -835,14 +835,14 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
 
                 $targetPageBounds = $masterPageBounds[$targetSide] ?? null;
                 if (!is_array($targetPageBounds)) {
-                    Log::warning('IDML MASTER DEBUG continue: target page bounds tidak ketemu', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: target page bounds tidak ketemu', [
                         'target_side' => $targetSide,
                         'available_sides' => array_keys($masterPageBounds),
                     ]);
                     continue;
                 }
                 if (! isset($targetPageBounds['width'], $targetPageBounds['height'])) {
-                    Log::warning('IDML MASTER DEBUG continue: target page bounds incomplete', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: target page bounds incomplete', [
                         'target_side' => $targetSide,
                         'target_page_bounds' => $targetPageBounds,
                     ]);
@@ -857,7 +857,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 ];
                 $scaled = $this->scaleBoundsToCanvas($relativeBounds, $targetPageBounds, $cw, $ch);
                 if (!is_array($scaled) || !isset($scaled['x'], $scaled['y'], $scaled['width'], $scaled['height'])) {
-                    Log::warning('IDML MASTER DEBUG continue: scaled bounds invalid', [
+                    $this->logMasterDebug($debug, 'IDML MASTER DEBUG continue: scaled bounds invalid', [
                         'textframe_self' => $textFrameNode->getAttribute('Self'),
                         'target_side' => $targetSide,
                         'scaled' => $scaled,
@@ -934,7 +934,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             }
         }
 
-        Log::warning('IDML MASTER DEBUG catalog entries detail', [
+        $this->logMasterDebug($debug, 'IDML MASTER DEBUG catalog entries detail', [
             'entries' => array_map(fn($e) => [
                 'master_spread_self' => $e['master_spread_self'] ?? null,
                 'master_page_self' => $e['master_page_self'] ?? null,
@@ -953,6 +953,14 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             'debug' => $debugRows,
         ];
     }
+
+    private function logMasterDebug(bool $debug, string $message, array $context = []): void
+    {
+        if ($debug) {
+            Log::debug($message, $context);
+        }
+    }
+
     private function buildMasterAliasMap(array $masterSpreadCatalog, array $refs, string $tmpDir): array { $aliases=[]; foreach(($masterSpreadCatalog['entries'] ?? []) as $e){ foreach(['master_spread_self','master_page_self','master_page_name','master_spread_file'] as $k){ $v=trim((string)($e[$k] ?? '')); if($v!=='') $aliases[$v][]=$e; } } foreach(($refs['master_spreads'] ?? []) as $p){ $base=basename((string)$p); foreach(($masterSpreadCatalog['entries'] ?? []) as $e){ if(trim((string)($e['master_spread_file'] ?? ''))===$base){ $aliases[$p][]=$e; $aliases[$base][]=$e; } } } return $aliases; }
     private function resolveMatchedMasterPages(string $appliedMasterRef, array $masterSpreadCatalog, array $masterAliases = [], ?string $targetSide = null): array { $ref=trim($appliedMasterRef); if($ref===''||$ref==='n') return []; $entries=$masterSpreadCatalog['entries'] ?? []; if(isset($masterAliases[$ref])) $entries=array_values($masterAliases[$ref]); $refBase=basename(parse_url($ref, PHP_URL_PATH) ?: $ref); if(isset($masterAliases[$refBase])) $entries=array_values($masterAliases[$refBase]); if(empty($entries)){$entries=array_values(array_filter(($masterSpreadCatalog['entries'] ?? []), fn($e)=>in_array($ref,[trim((string)($e['master_spread_self'] ?? '')),trim((string)($e['master_page_self'] ?? '')),trim((string)($e['master_page_name'] ?? '')),trim((string)($e['master_spread_file'] ?? ''))], true)));} if(empty($entries)){$entries=array_values(array_filter(($masterSpreadCatalog['entries'] ?? []), fn($e)=>str_contains((string)($e['master_spread_self'] ?? ''),$ref)||str_contains((string)($e['master_page_self'] ?? ''),$ref)||str_contains((string)($e['master_page_name'] ?? ''),$ref)||str_contains((string)($e['master_spread_file'] ?? ''),$refBase)));} if($targetSide){$sideMatched=array_values(array_filter($entries, fn($e)=>(string)($e['master_page_side'] ?? '')===$targetSide)); if(!empty($sideMatched)) return $sideMatched;} return $entries; }
     private function resolveImageLinkMetadata(DOMXPath $xp, DOMElement $node, ?string $tmpDir, ?PhotobookContributorDesign $design): array { $meta=[]; $link=$xp->query('.//*[local-name()="Link"]', $node)->item(0); if(!$link instanceof DOMElement){ return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>['image_missing'=>true,'reason'=>'no_link_in_idml']]; } $uri=trim((string)$link->getAttribute('LinkResourceURI')); $name=basename(parse_url($uri, PHP_URL_PATH) ?: $uri); $meta=['link_resource_uri'=>$uri,'linked_filename'=>$name,'expected_link_path'=>'Links/'.$name]; if(!$tmpDir||!$design){ $meta['image_missing']=true; return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>$meta]; } $candidate=$tmpDir.'/Links/'.$name; if(!is_file($candidate)){ $meta['image_missing']=true; $meta['reason']='linked_file_not_packaged'; return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>$meta]; } $dest="photobook/contributors/{$design->contributor_id}/designs/{$design->id}/linked-assets/".$name; Storage::disk('public')->put($dest, file_get_contents($candidate)); $url=asset('storage/'.$dest); return ['image_url'=>$url,'original_image_url'=>$url,'asset_url'=>$url,'media_url'=>$url,'preview_url'=>$url,'meta'=>array_merge($meta,['image_missing'=>false])]; }
