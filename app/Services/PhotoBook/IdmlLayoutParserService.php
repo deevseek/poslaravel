@@ -249,14 +249,14 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 if ($self === '') continue;
                 $paragraphStyles[$self] = [
                     'Self' => $self,
-                    'BasedOn' => (string) $n->getAttribute('BasedOn'),
-                    'AppliedFont' => (string) $n->getAttribute('AppliedFont'),
-                    'FontStyle' => (string) $n->getAttribute('FontStyle'),
-                    'PointSize' => (string) $n->getAttribute('PointSize'),
-                    'FillColor' => (string) $n->getAttribute('FillColor'),
-                    'Justification' => (string) $n->getAttribute('Justification'),
-                    'Leading' => (string) $n->getAttribute('Leading'),
-                    'Tracking' => (string) $n->getAttribute('Tracking'),
+                    'BasedOn' => $this->readStyleValueFromNode($xp, $n, 'BasedOn'),
+                    'AppliedFont' => $this->readStyleValueFromNode($xp, $n, 'AppliedFont'),
+                    'FontStyle' => $this->readStyleValueFromNode($xp, $n, 'FontStyle'),
+                    'PointSize' => $this->readStyleValueFromNode($xp, $n, 'PointSize'),
+                    'FillColor' => $this->readStyleValueFromNode($xp, $n, 'FillColor'),
+                    'Justification' => $this->readStyleValueFromNode($xp, $n, 'Justification'),
+                    'Leading' => $this->readStyleValueFromNode($xp, $n, 'Leading'),
+                    'Tracking' => $this->readStyleValueFromNode($xp, $n, 'Tracking'),
                 ];
             }
         }
@@ -270,13 +270,22 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $visited[$styleSelf] = true;
         $current = $paragraphStyles[$styleSelf];
         $baseSelf = trim((string) ($current['BasedOn'] ?? ''));
-        $base = $this->resolveParagraphStyleRecursive($baseSelf, $paragraphStyles, $visited);
+        $hasParent = $baseSelf !== '' && $baseSelf !== 'n' && $baseSelf !== '$ID/[No paragraph style]';
+        $base = $hasParent ? $this->resolveParagraphStyleRecursive($baseSelf, $paragraphStyles, $visited) : ['style' => [], 'chain' => []];
         $merged = $base['style'] ?? [];
         foreach (['AppliedFont','FontStyle','PointSize','FillColor','Justification','Leading','Tracking'] as $key) {
             $v = trim((string) ($current[$key] ?? ''));
             if ($v !== '') $merged[$key] = $v;
         }
         return ['style' => $merged, 'chain' => array_values(array_filter(array_merge($base['chain'] ?? [], [$styleSelf])))];
+    }
+    private function readStyleValueFromNode(DOMXPath $xp, DOMElement $node, string $key): string
+    {
+        $attr = trim((string) $node->getAttribute($key));
+        if ($attr !== '') return $attr;
+        $propertiesNode = $xp->query('./*[local-name()="Properties"]/*[local-name()="'.$key.'"]', $node)->item(0);
+        if ($propertiesNode instanceof DOMElement) return trim($propertiesNode->textContent);
+        return '';
     }
     private function readDesignMapReferences(string $tmpDir): array { $f=$tmpDir.'/designmap.xml'; if(!is_file($f)) return ['spreads'=>[],'stories'=>[]]; $xml=simplexml_load_file($f); if(!$xml instanceof SimpleXMLElement) return ['spreads'=>[],'stories'=>[]]; $all=$xml->xpath('//@src') ?: []; $r=['spreads'=>[],'stories'=>[]]; foreach($all as $src){$p=trim((string)$src); if(Str::startsWith($p,'Spreads/'))$r['spreads'][]=$p; if(Str::startsWith($p,'Stories/'))$r['stories'][]=$p;} return $r; }
     private function objectBounds(DOMXPath $xp, DOMElement $node): ?array { $t=$this->parseTransform($node->getAttribute('ItemTransform')); $raw=[]; foreach(($xp->query('.//*[local-name()="PathPointType"]',$node) ?: []) as $pp){ if(!$pp instanceof DOMElement) continue; $a=trim($pp->getAttribute('Anchor')); $v=preg_split('/\s+/', $a); if(count($v)<2) continue; $raw[]=['x'=>(float)$v[0],'y'=>(float)$v[1]]; } if(empty($raw)){ $b=$this->boundsFromGeometric($node->getAttribute('GeometricBounds'), $t); return $b ? ['bounds'=>$b,'points'=>[],'transform'=>$t] : null; } $abs=[]; foreach($raw as $p) $abs[]=$this->transformPoint($p['x'],$p['y'],$t); return ['bounds'=>$this->boundsFromPoints($abs),'points'=>$raw,'transform'=>$t]; }
