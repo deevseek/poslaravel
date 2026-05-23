@@ -545,6 +545,8 @@ class PhotobookDesignBuildPipelineService
             'textAlign' => $text['textAlign'] ?? ($text['style']['text_align'] ?? 'left'),
             'lineHeight' => isset($text['lineHeight']) ? (float) $text['lineHeight'] : (isset($text['style']['line_height']) ? (float) $text['style']['line_height'] : null),
             'letterSpacing' => isset($text['letterSpacing']) ? (float) $text['letterSpacing'] : (isset($text['style']['letter_spacing']) ? (float) $text['style']['letter_spacing'] : null),
+            'source_story' => $text['source_story'] ?? null,
+            'source_object_id' => $text['source_object_id'] ?? null,
             'meta' => (array) ($text['meta'] ?? []),
         ]);
 
@@ -567,7 +569,45 @@ class PhotobookDesignBuildPipelineService
         return $existingLayers
             ->concat($textLayers)
             ->concat($photoLayers)
-            ->unique(fn (array $layer) => ($layer['id'] ?? '').'|'.($layer['type'] ?? '').'|'.($layer['page_number'] ?? ''))
+            ->reduce(function (\Illuminate\Support\Collection $carry, array $layer) {
+                $type = (string) ($layer['type'] ?? '');
+                $pageNumber = (int) ($layer['page_number'] ?? 1);
+
+                if ($type === 'text') {
+                    $sourceStory = (string) ($layer['source_story'] ?? '');
+                    $sourceObjectId = (string) ($layer['source_object_id'] ?? '');
+                    $content = trim((string) ($layer['content'] ?? $layer['text'] ?? ''));
+
+                    $duplicateBySource = $carry->contains(fn (array $existing) =>
+                        ($existing['type'] ?? null) === 'text'
+                        && (int) ($existing['page_number'] ?? 0) === $pageNumber
+                        && (string) ($existing['source_story'] ?? '') === $sourceStory
+                        && (string) ($existing['source_object_id'] ?? '') === $sourceObjectId
+                    );
+
+                    $duplicateByStoryContent = $sourceStory !== '' && $content !== '' && $carry->contains(fn (array $existing) =>
+                        ($existing['type'] ?? null) === 'text'
+                        && (int) ($existing['page_number'] ?? 0) === $pageNumber
+                        && (string) ($existing['source_story'] ?? '') === $sourceStory
+                        && trim((string) ($existing['content'] ?? $existing['text'] ?? '')) === $content
+                    );
+
+                    if ($duplicateBySource || $duplicateByStoryContent) {
+                        return $carry;
+                    }
+                }
+
+                $layerKey = $type.'|'.((string) ($layer['source_story'] ?? '')).'|'.((string) ($layer['source_object_id'] ?? '')).'|'.$pageNumber;
+                $alreadyExists = $carry->contains(fn (array $existing) =>
+                    (($existing['type'] ?? '').'|'.((string) ($existing['source_story'] ?? '')).'|'.((string) ($existing['source_object_id'] ?? '')).'|'.(int) ($existing['page_number'] ?? 1)) === $layerKey
+                );
+
+                if (! $alreadyExists) {
+                    $carry->push($layer);
+                }
+
+                return $carry;
+            }, collect())
             ->values()
             ->all();
     }
