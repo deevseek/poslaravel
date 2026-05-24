@@ -179,6 +179,8 @@ class PhotobookV1Controller extends Controller
             $previewUrl = $previews[(string) $pageNumber] ?? $this->normalizePhotobookFileUrl($page['preview_url'] ?? null) ?? $backgroundUrl;
             $editorBackgroundUrl = $this->normalizePhotobookFileUrl($page['editor_background_url'] ?? null);
             $cleanBackgroundUrl = $this->normalizePhotobookFileUrl($page['clean_background_url'] ?? null);
+            $visualBackgroundUrl = $this->normalizePhotobookFileUrl($page['visual_background_url'] ?? null) ?? $backgroundUrl;
+            $originalPreviewUrl = $this->normalizePhotobookFileUrl($page['original_preview_url'] ?? null) ?? $backgroundUrl;
             $cleanBackgroundReady = (bool) ($page['clean_background_ready'] ?? ($schema['clean_background_ready'] ?? false));
             $cleanBackgroundRenderer = (string) ($page['clean_background_renderer'] ?? ($schema['clean_background_renderer'] ?? 'preview_copy_fallback'));
 
@@ -281,12 +283,17 @@ class PhotobookV1Controller extends Controller
                 'preview_url' => $previewUrl,
                 'editor_background_url' => $editorBackgroundUrl,
                 'clean_background_url' => $cleanBackgroundUrl,
+                'visual_background_url' => $visualBackgroundUrl,
+                'original_preview_url' => $originalPreviewUrl,
                 'clean_background_ready' => $cleanBackgroundReady,
                 'clean_background_renderer' => $cleanBackgroundRenderer,
                 'background_missing' => empty($backgroundUrl),
                 'frames' => $frames,
                 'texts' => $texts,
                 'layers' => $finalLayers,
+                'meta' => array_merge((array) ($page['meta'] ?? []), [
+                    'visual_background_available' => ! empty($visualBackgroundUrl),
+                ]),
             ];
         }
 
