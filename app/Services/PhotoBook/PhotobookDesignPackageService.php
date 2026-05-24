@@ -52,8 +52,8 @@ class PhotobookDesignPackageService
         $idml = $scan->first(fn($f)=>str_ends_with(Str::lower($f), '.idml'));
         $pdf = $scan->first(fn($f)=>str_ends_with(Str::lower($f), '.pdf'));
         $indd = $scan->first(fn($f)=>str_ends_with(Str::lower($f), '.indd'));
-        $links = $scan->first(fn($f)=>str_contains(Str::lower($f), 'links/'));
-        $fonts = $scan->first(fn($f)=>str_contains(Str::lower($f), 'document fonts/'));
+        $linksDir = $this->findPackageDirectory($files, 'Links');
+        $fontsDir = $this->findPackageDirectory($files, 'Document fonts');
 
         if (! $idml) $errors[] = 'Package tidak valid: file IDML tidak ditemukan.';
         if (! $pdf) $errors[] = 'Package tidak valid: file PDF preview tidak ditemukan.';
@@ -62,18 +62,23 @@ class PhotobookDesignPackageService
 
         $pdfPagesCount = $pdf ? $this->pdfPreviewService->countPdfPages($extractRel.'/'.$pdf) : 0;
 
+        $embeddedLinksCount = 0;
+        if ($idml && $linksDir) {
+            $embeddedLinksCount = $this->embedPackageLinksIntoIdml($extractAbs.'/'.$idml, $extractAbs.'/'.$linksDir);
+        }
+
         $payload = [
             'design_package_zip' => $zipPath,
             'package_extract_path' => $extractRel,
             'package_idml_file' => $idml ? $extractRel.'/'.$idml : null,
             'package_pdf_file' => $pdf ? $extractRel.'/'.$pdf : null,
             'package_indd_file' => $indd ? $extractRel.'/'.$indd : null,
-            'package_links_path' => $links ? $extractRel.'/'.explode('/', $links)[0] : null,
-            'package_fonts_path' => $fonts ? $extractRel.'/'.explode('/', $fonts)[0].'/'.explode('/', $fonts)[1] : null,
+            'package_links_path' => $linksDir ? $extractRel.'/'.$linksDir : null,
+            'package_fonts_path' => $fontsDir ? $extractRel.'/'.$fontsDir : null,
             'package_status' => ($idml && $pdf && !collect($errors)->contains(fn($e)=>str_contains($e,'tidak valid'))) ? 'extracted' : 'invalid',
             'package_error' => empty($errors) ? null : implode("
 ", $errors),
-            'package_files' => $files,
+            'package_files' => array_merge($files, ['__embedded_idml_links_count='.$embeddedLinksCount]),
             'package_extracted_at' => now(),
             'schema_status' => 'pending',
             'schema_error' => null,
@@ -115,5 +120,62 @@ class PhotobookDesignPackageService
             \is_dir($path) ? $this->rrmdir($path) : @unlink($path);
         }
         @rmdir($dir);
+    }
+
+    private function findPackageDirectory(array $files, string $directoryName): ?string
+    {
+        foreach ($files as $file) {
+            $normalized = trim(str_replace('\\', '/', (string) $file), '/');
+            if ($normalized === '') continue;
+            $segments = explode('/', $normalized);
+            foreach ($segments as $index => $segment) {
+                if (strcasecmp($segment, $directoryName) !== 0) continue;
+                return implode('/', array_slice($segments, 0, $index + 1));
+            }
+        }
+
+        return null;
+    }
+
+    private function listFilesRecursive(string $directory): array
+    {
+        if (!is_dir($directory)) return [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)
+        );
+        $files = [];
+        foreach ($iterator as $item) {
+            if (! $item->isFile()) continue;
+            $files[] = $item->getPathname();
+        }
+
+        return $files;
+    }
+
+    private function embedPackageLinksIntoIdml(string $idmlPath, string $linksPath): int
+    {
+        if (!is_file($idmlPath) || !is_dir($linksPath)) return 0;
+
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'tif', 'tiff', 'psd', 'ai', 'eps', 'pdf'];
+        $zip = new ZipArchive();
+        if ($zip->open($idmlPath) !== true) return 0;
+
+        $embedded = 0;
+        foreach ($this->listFilesRecursive($linksPath) as $absoluteFile) {
+            $ext = Str::lower(pathinfo($absoluteFile, PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowedExtensions, true)) continue;
+
+            $entryName = 'Links/'.basename($absoluteFile);
+            $existingIndex = $zip->locateName($entryName, ZipArchive::FL_NOCASE);
+            if ($existingIndex !== false) {
+                $zip->deleteIndex($existingIndex);
+            }
+            if ($zip->addFile($absoluteFile, $entryName)) {
+                $embedded++;
+            }
+        }
+        $zip->close();
+
+        return $embedded;
     }
 }

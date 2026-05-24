@@ -206,11 +206,11 @@ class IdmlLayoutParserService
                 if ($debug) {
                     Log::debug('IDML page text layers debug', ['page_number' => $num, 'texts' => $pageTextDebug]);
                 }
-                $pages[] = ['page_number' => $num, 'background_url' => $bg, 'preview_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts'], 'decorations' => $page['decorations'] ?? [], 'layers' => $layers];
+                $pages[] = ['page_number' => $num, 'width' => $cw, 'height' => $ch, 'orientation' => $cw >= $ch ? 'landscape' : 'portrait', 'unit' => 'px', 'background_url' => $bg, 'preview_url' => $bg, 'editor_background_url' => $bg, 'clean_background_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts'], 'decorations' => $page['decorations'] ?? [], 'layers' => $layers];
             }
 
             return [
-                'version' => '1.0', 'source' => 'idml_package', 'parser' => 'IdmlZipLayoutParserService', 'page_width' => $cw, 'page_height' => $ch, 'pages' => $pages,
+                'version' => '1.0', 'source' => 'idml_package', 'parser' => 'IdmlZipLayoutParserService', 'page_width' => $cw, 'page_height' => $ch, 'orientation' => $cw >= $ch ? 'landscape' : 'portrait', 'unit' => 'px', 'pages' => $pages,
                 'meta' => [
                     'idml_file' => $relativePath, 'generated_at' => now()->toDateTimeString(), 'spreads_detected' => count($spreadFiles), 'master_spreads_detected' => count($masterSpreadFiles),
                     'inner_spreads_detected' => count($debugSpreads),
@@ -249,6 +249,11 @@ class IdmlLayoutParserService
                     }, array_keys($storyMap), array_values($storyMap)))) : null,
                     'photo_frames_detected' => $stats['containers']['accepted'],
                     'text_frames_detected' => $stats['text']['accepted'],
+                    'shape_layers_detected' => collect($pages)->sum(fn ($p) => collect($p['layers'] ?? [])->where('type', 'shape')->count()),
+                    'line_layers_detected' => collect($pages)->sum(fn ($p) => collect($p['layers'] ?? [])->where('type', 'line')->count()),
+                    'master_text_applied_count' => collect($pages)->sum(fn ($p) => collect($p['layers'] ?? [])->filter(fn ($l) => ($l['type'] ?? null) === 'text' && (bool) data_get($l, 'meta.from_master_page'))->count()),
+                    'linked_images_found' => collect($pages)->sum(fn ($p) => collect($p['layers'] ?? [])->filter(fn ($l) => ($l['type'] ?? null) === 'photo' && !((bool) data_get($l, 'meta.image_missing')))->count()),
+                    'linked_images_missing' => collect($pages)->sum(fn ($p) => collect($p['layers'] ?? [])->filter(fn ($l) => ($l['type'] ?? null) === 'photo' && (bool) data_get($l, 'meta.image_missing'))->count()),
                     'normalization_scale_x' => null,
                     'normalization_scale_y' => null,
                 ],
@@ -284,7 +289,7 @@ class IdmlLayoutParserService
         }
         $pages = []; foreach ($pageBounds as $pb) $pages[$pb['page_number']] = ['page_number' => $pb['page_number'], 'source_page_self' => $pb['source_page_self'] ?? null, 'frames' => [], 'texts' => [], 'decorations' => []];
 
-        $nodes = $xp->query('.//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="TextFrame"]', $best);
+        $nodes = $xp->query('.//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="GraphicLine" or local-name()="TextFrame"]', $best);
         foreach ($nodes ?: [] as $node) {
             if (!$node instanceof DOMElement) continue;
             if (in_array($node->localName, ['Rectangle','Polygon','Oval'], true)) $stats['containers'][$node->localName]++;
@@ -295,6 +300,10 @@ class IdmlLayoutParserService
             $rel=['minX'=>$obj['bounds']['minX']-$map['page']['min_x'],'minY'=>$obj['bounds']['minY']-$map['page']['min_y'],'maxX'=>$obj['bounds']['maxX']-$map['page']['min_x'],'maxY'=>$obj['bounds']['maxY']-$map['page']['min_y']];
             $scaled=$this->scaleBoundsToCanvas($rel,$map['page'],$cw,$ch);
             $abnormal = $scaled['x'] < -10 || $scaled['y'] < -10 || $scaled['width'] <= 0 || $scaled['height'] <= 0;
+            if ($node->localName === 'GraphicLine') {
+                $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_line_'.$node->getAttribute('Self'),'type'=>'line','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>max(1,(int)round($scaled['width'])),'height'=>max(1,(int)round($scaled['height'])),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>['spread_file'=>basename($spreadFile),'source_type'=>'GraphicLine']];
+                continue;
+            }
 
             if ($node->localName === 'TextFrame') {
                 $storyId=(string)$node->getAttribute('ParentStory'); $story=$storyMap[$storyId] ?? null;
@@ -618,8 +627,9 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $color = '#808080';
             if (str_contains($styleName, 'black')) $color = '#000000';
             if (str_contains($styleName, 'gray') || str_contains($styleName, 'grey')) $color = '#808080';
+            $layerType = ($shape['type'] ?? 'shape') === 'line' ? 'line' : 'shape';
             return [
-                'type' => 'shape',
+                'type' => $layerType,
                 'id' => $shape['id'] ?? null,
                 'editable' => false,
                 'x' => (int) ($shape['x'] ?? 0),
@@ -636,7 +646,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         })->all();
 
         $seen = [];
-        return collect(array_merge($textLayers, $photoLayers, $shapeLayers))
+        $deduped = collect(array_merge($shapeLayers, $photoLayers, $textLayers))
             ->filter(function (array $layer) use (&$seen) {
                 $key = $this->buildLayerDedupKey($layer);
                 if (isset($seen[$key])) {
@@ -647,6 +657,12 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             })
             ->values()
             ->all();
+
+        foreach ($deduped as $index => &$layer) {
+            $layer['z_index'] = $index;
+        }
+
+        return $deduped;
     }
 
     private function buildLayerDedupKey(array $layer): string

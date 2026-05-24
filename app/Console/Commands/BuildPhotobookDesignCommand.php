@@ -53,6 +53,8 @@ class BuildPhotobookDesignCommand extends Command
             $photoFrames = $pages->sum(fn ($page) => count($page['frames'] ?? []));
             $textFrames = $pages->sum(fn ($page) => count($page['texts'] ?? []));
             $totalLayers = $pages->sum(fn ($page) => count($page['layers'] ?? []));
+            $shapeLayers = $pages->sum(fn ($page) => collect($page['layers'] ?? [])->where('type', 'shape')->count());
+            $lineLayers = $pages->sum(fn ($page) => collect($page['layers'] ?? [])->where('type', 'line')->count());
 
             $this->info('Build PhotoBook design berhasil');
             $this->line('Design ID: '.$result->id);
@@ -66,6 +68,8 @@ class BuildPhotobookDesignCommand extends Command
             $this->line('- source: '.($result->design_schema['page_size_source'] ?? '-'));
             $this->line('Photo frames: '.$photoFrames);
             $this->line('Text frames: '.$textFrames);
+            $this->line('Shape layers: '.$shapeLayers);
+            $this->line('Line layers: '.$lineLayers);
             foreach ($pages as $page) {
                 $pageNo = (int) ($page['page_number'] ?? 0);
                 $this->line(sprintf(
@@ -77,6 +81,15 @@ class BuildPhotobookDesignCommand extends Command
                 ));
             }
             $this->line('Total layers saved: '.$totalLayers);
+            $this->line('Stories detected: '.(int) ($meta['stories_detected'] ?? 0));
+            $this->line('Stories with content: '.(int) ($meta['stories_with_content'] ?? 0));
+            $this->line('TextFrame raw scanned: '.(int) ($meta['raw_text_frames_scanned'] ?? 0));
+            $this->line('TextFrame accepted: '.(int) ($meta['text_frames_accepted'] ?? 0));
+            $this->line('TextFrame rejected count: '.count((array) ($meta['rejected_text_frames'] ?? [])));
+            $this->line('Master spreads detected: '.(int) ($meta['master_spreads_detected'] ?? 0));
+            $this->line('Master text applied count: '.(int) ($meta['master_text_applied_count'] ?? 0));
+            $this->line('Linked images found: '.(int) ($meta['linked_images_found'] ?? 0));
+            $this->line('Linked images missing: '.(int) ($meta['linked_images_missing'] ?? 0));
             $this->line('Clean editor backgrounds: '.($meta['clean_background_status'] ?? 'failed'));
             $this->line('Clean editor pages: '.(int) ($meta['clean_background_pages_count'] ?? 0));
             $this->line('Clean editor renderer: '.($meta['clean_background_renderer'] ?? '-'));
