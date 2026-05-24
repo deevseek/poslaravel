@@ -70,6 +70,32 @@ class BuildPhotobookDesignCommand extends Command
             $this->line('Text frames: '.$textFrames);
             $this->line('Shape layers: '.$shapeLayers);
             $this->line('Line layers: '.$lineLayers);
+            $firstPageLayers = (array) (($pages->first()['layers'] ?? []));
+            $shapeSamples = collect($firstPageLayers)->where('type', 'shape')->take(5)->values();
+            $lineSamples = collect($firstPageLayers)->where('type', 'line')->take(5)->values();
+            $this->line('Shape color samples page 1:');
+            foreach ($shapeSamples as $sample) {
+                $this->line(sprintf(
+                    '- %s fill=%s stroke=%s opacity=%s source_fill=%s fill_tint=%s',
+                    (string) ($sample['id'] ?? '-'),
+                    (string) (($sample['fill_color'] ?? 'null')),
+                    (string) (($sample['stroke_color'] ?? 'null')),
+                    (string) (($sample['opacity'] ?? 1)),
+                    (string) (data_get($sample, 'meta.source_fill_color') ?? 'null'),
+                    (string) (data_get($sample, 'meta.fill_tint') ?? 'null'),
+                ));
+            }
+            $this->line('Line samples page 1:');
+            foreach ($lineSamples as $sample) {
+                $this->line(sprintf(
+                    '- %s stroke=%s width=%s opacity=%s source_stroke=%s',
+                    (string) ($sample['id'] ?? '-'),
+                    (string) (($sample['stroke_color'] ?? 'null')),
+                    (string) (($sample['stroke_width'] ?? 'null')),
+                    (string) (($sample['opacity'] ?? 1)),
+                    (string) (data_get($sample, 'meta.source_stroke_color') ?? 'null'),
+                ));
+            }
             foreach ($pages as $page) {
                 $pageNo = (int) ($page['page_number'] ?? 0);
                 $this->line(sprintf(
