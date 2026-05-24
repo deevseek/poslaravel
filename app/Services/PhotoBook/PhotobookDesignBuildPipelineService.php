@@ -271,33 +271,6 @@ class PhotobookDesignBuildPipelineService
             $schema['meta']['warning'] = 'Tidak ada frame foto terdeteksi; template diproses sebagai background-only.';
         }
 
-        $pageWidth = (float) ($schema['page_width'] ?? 0);
-        $pageHeight = (float) ($schema['page_height'] ?? 0);
-        $orientation = $schema['orientation'] ?? ($pageWidth > $pageHeight ? 'landscape' : 'portrait');
-        $unit = $schema['unit'] ?? 'pt';
-        $pageSizeSource = $schema['page_size_source'] ?? 'idml_document_preferences';
-
-        $schema['page_width'] = $pageWidth;
-        $schema['page_height'] = $pageHeight;
-        $schema['orientation'] = $orientation;
-        $schema['unit'] = $unit;
-        $schema['page_size_source'] = $pageSizeSource;
-
-        if (! empty($schema['pages']) && is_array($schema['pages'])) {
-            foreach ($schema['pages'] as $index => &$page) {
-                $page['width'] = $pageWidth;
-                $page['height'] = $pageHeight;
-                $page['orientation'] = $orientation;
-                $page['unit'] = $unit;
-                $page['page_size_source'] = $pageSizeSource;
-
-                if (empty($page['page_number'])) {
-                    $page['page_number'] = $index + 1;
-                }
-            }
-            unset($page);
-        }
-
         $previewPagesCount = count($pagePreviews);
         $schemaPagesCount = count($schema['pages'] ?? []);
 
@@ -310,6 +283,20 @@ class PhotobookDesignBuildPipelineService
             $totalPages = $schemaPagesCount;
             $pagesCountSource = 'idml';
         }
+
+        $schema = $this->normalizeDesignSchemaPageMetadata($schema);
+        logger()->info('PhotoBook schema page metadata normalized', [
+            'page_width' => $schema['page_width'] ?? null,
+            'page_height' => $schema['page_height'] ?? null,
+            'orientation' => $schema['orientation'] ?? null,
+            'unit' => $schema['unit'] ?? null,
+            'pages_count' => count($schema['pages'] ?? []),
+            'first_page_width' => $schema['pages'][0]['width'] ?? null,
+            'first_page_height' => $schema['pages'][0]['height'] ?? null,
+            'first_page_orientation' => $schema['pages'][0]['orientation'] ?? null,
+            'first_page_unit' => $schema['pages'][0]['unit'] ?? null,
+        ]);
+        $schemaPagesCount = count($schema['pages'] ?? []);
 
         $progress && $progress(95, 'Menyimpan design schema');
         $design->update([
@@ -330,6 +317,57 @@ class PhotobookDesignBuildPipelineService
         ]);
 
         return $design->fresh();
+    }
+
+    private function normalizeDesignSchemaPageMetadata(array $designSchema): array
+    {
+        $pageWidth = isset($designSchema['page_width'])
+            ? (float) $designSchema['page_width']
+            : 0.0;
+
+        $pageHeight = isset($designSchema['page_height'])
+            ? (float) $designSchema['page_height']
+            : 0.0;
+
+        if ($pageWidth <= 0 || $pageHeight <= 0) {
+            return $designSchema;
+        }
+
+        $orientation = $designSchema['orientation']
+            ?? ($pageWidth > $pageHeight ? 'landscape' : 'portrait');
+
+        $unit = $designSchema['unit'] ?? 'pt';
+        $pageSizeSource = $designSchema['page_size_source'] ?? 'idml_document_preferences';
+
+        $designSchema['page_width'] = $pageWidth;
+        $designSchema['page_height'] = $pageHeight;
+        $designSchema['orientation'] = $orientation;
+        $designSchema['unit'] = $unit;
+        $designSchema['page_size_source'] = $pageSizeSource;
+
+        if (! isset($designSchema['pages']) || ! is_array($designSchema['pages'])) {
+            return $designSchema;
+        }
+
+        foreach ($designSchema['pages'] as $index => $page) {
+            if (! is_array($page)) {
+                continue;
+            }
+
+            $page['width'] = $pageWidth;
+            $page['height'] = $pageHeight;
+            $page['orientation'] = $orientation;
+            $page['unit'] = $unit;
+            $page['page_size_source'] = $pageSizeSource;
+
+            if (empty($page['page_number'])) {
+                $page['page_number'] = $index + 1;
+            }
+
+            $designSchema['pages'][$index] = $page;
+        }
+
+        return $designSchema;
     }
     private function detectActualPageSize(PhotobookContributorDesign $design, array $pagePreviews, string $idmlRelative): array
     {
