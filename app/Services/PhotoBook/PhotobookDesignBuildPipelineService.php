@@ -131,6 +131,7 @@ class PhotobookDesignBuildPipelineService
             }
 
             $layers = $this->normalizePageLayers($schemaPage, $design->id ?? null, $pageNumber);
+            $layers = $this->hydrateMissingPhotoPreviewLayers($design, $pageNumber, $layers, $previewPath, $detectedPageSize['width'], $detectedPageSize['height']);
             $textLayersCount = count(array_filter($layers, fn (array $layer) => ($layer['type'] ?? null) === 'text'));
             $photoLayersCount = count(array_filter($layers, fn (array $layer) => in_array(($layer['type'] ?? null), ['photo', 'image_placeholder'], true)));
 
@@ -144,12 +145,17 @@ class PhotobookDesignBuildPipelineService
                 'preview_url' => $previewUrl ?? ($schemaPage['preview_url'] ?? null),
                 'editor_background_url' => $editorUrl,
                 'clean_background_url' => $editorUrl,
+                'visual_background_url' => $previewUrl ?? ($schemaPage['background_url'] ?? null),
+                'original_preview_url' => $previewUrl ?? ($schemaPage['background_url'] ?? null),
                 'clean_background_ready' => $cleanBackgroundReady,
                 'clean_background_renderer' => $cleanBackgroundRenderer,
                 'background_missing' => empty($previewUrl),
                 'frames' => $schemaPage['frames'] ?? [],
                 'texts' => $schemaPage['texts'] ?? [],
                 'layers' => $layers,
+                'meta' => array_merge((array) ($schemaPage['meta'] ?? []), [
+                    'visual_background_available' => ! empty($previewUrl),
+                ]),
             ]);
 
             if ($editorPath) {
@@ -913,6 +919,11 @@ class PhotobookDesignBuildPipelineService
             'height' => (int) ($frame['height'] ?? 0),
             'rotation' => (float) ($frame['rotation'] ?? 0),
             'opacity' => (float) ($frame['opacity'] ?? 1),
+            'image_url' => $frame['image_url'] ?? null,
+            'original_image_url' => $frame['original_image_url'] ?? null,
+            'asset_url' => $frame['asset_url'] ?? null,
+            'media_url' => $frame['media_url'] ?? null,
+            'preview_url' => $frame['preview_url'] ?? null,
             'placeholder' => $frame['placeholder'] ?? 'Foto',
             'polygon_points' => $frame['polygon_points'] ?? null,
             'border_radius' => (float) ($frame['border_radius'] ?? 0),
@@ -986,6 +997,66 @@ class PhotobookDesignBuildPipelineService
         ]);
 
         return $deduped;
+    }
+
+    private function hydrateMissingPhotoPreviewLayers(
+        PhotobookContributorDesign $design,
+        int $pageNumber,
+        array $layers,
+        ?string $previewPath,
+        int $pageWidth,
+        int $pageHeight
+    ): array {
+        if (! is_string($previewPath) || $previewPath === '' || ! is_file($previewPath)) {
+            return $layers;
+        }
+
+        [$previewW, $previewH] = @getimagesize($previewPath) ?: [0, 0];
+        if ($previewW < 1 || $previewH < 1) return $layers;
+        $imageData = @file_get_contents($previewPath);
+        $src = $imageData ? @imagecreatefromstring((string) $imageData) : false;
+        if ($src === false) return $layers;
+
+        foreach ($layers as &$layer) {
+            if (($layer['type'] ?? null) !== 'photo') continue;
+            $meta = (array) ($layer['meta'] ?? []);
+            $allNull = empty($layer['image_url']) && empty($layer['original_image_url']) && empty($layer['asset_url']) && empty($layer['media_url']);
+            if (! $allNull || !($meta['image_missing'] ?? false)) continue;
+
+            $x = (float) ($layer['x'] ?? 0); $y = (float) ($layer['y'] ?? 0);
+            $w = max(1.0, (float) ($layer['width'] ?? 1)); $h = max(1.0, (float) ($layer['height'] ?? 1));
+            $cropX = (int) floor(($x / $pageWidth) * $previewW);
+            $cropY = (int) floor(($y / $pageHeight) * $previewH);
+            $cropW = (int) ceil(($w / $pageWidth) * $previewW);
+            $cropH = (int) ceil(($h / $pageHeight) * $previewH);
+            $clamped = false;
+            if ($cropX < 0) { $cropW += $cropX; $cropX = 0; $clamped = true; }
+            if ($cropY < 0) { $cropH += $cropY; $cropY = 0; $clamped = true; }
+            if ($cropX + $cropW > $previewW) { $cropW = $previewW - $cropX; $clamped = true; }
+            if ($cropY + $cropH > $previewH) { $cropH = $previewH - $cropY; $clamped = true; }
+            if ($cropW < 1 || $cropH < 1) continue;
+
+            $destRelative = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/frame-previews/page-{$pageNumber}/".($layer['id'] ?? uniqid('frame_', true)).'.jpg';
+            $destAbsolute = Storage::disk('public')->path($destRelative);
+            if (! is_dir(dirname($destAbsolute))) @mkdir(dirname($destAbsolute), 0775, true);
+
+            $crop = imagecrop($src, ['x' => $cropX, 'y' => $cropY, 'width' => $cropW, 'height' => $cropH]);
+            if ($crop === false) continue;
+            imagejpeg($crop, $destAbsolute, 90);
+            imagedestroy($crop);
+
+            $layer['preview_url'] = asset('storage/'.ltrim($destRelative, '/'));
+            $meta['preview_from_pdf_crop'] = true;
+            $meta['preview_crop_source'] = 'pdf_page_preview';
+            $meta['preview_crop_reason'] = $meta['reason'] ?? 'linked_file_not_packaged';
+            $meta['preview_crop_path'] = $destRelative;
+            if ($clamped) $meta['preview_crop_clamped'] = true;
+            if (abs((float) ($layer['rotation'] ?? 0)) > 0.01) $meta['preview_crop_rotation_warning'] = true;
+            $layer['meta'] = $meta;
+        }
+        unset($layer);
+        imagedestroy($src);
+        return $layers;
     }
 
     private function buildLayerDedupKey(array $layer): string

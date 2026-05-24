@@ -565,19 +565,28 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             ];
         })->all();
 
-        $shapeLayers = collect($decorations)->map(fn (array $shape) => [
-            'type' => 'shape',
-            'id' => $shape['id'] ?? null,
-            'editable' => false,
-            'x' => (int) ($shape['x'] ?? 0),
-            'y' => (int) ($shape['y'] ?? 0),
-            'width' => (int) ($shape['width'] ?? 0),
-            'height' => (int) ($shape['height'] ?? 0),
-            'rotation' => (float) ($shape['rotation'] ?? 0),
-            'opacity' => 1,
-            'source_object_id' => $shape['source_object_id'] ?? null,
-            'meta' => (array) ($shape['meta'] ?? []),
-        ])->all();
+        $shapeLayers = collect($decorations)->map(function (array $shape) {
+            $meta = (array) ($shape['meta'] ?? []);
+            $styleName = strtolower((string) ($meta['applied_object_style'] ?? $meta['style_name'] ?? ''));
+            $color = '#808080';
+            if (str_contains($styleName, 'black')) $color = '#000000';
+            if (str_contains($styleName, 'gray') || str_contains($styleName, 'grey')) $color = '#808080';
+            return [
+                'type' => 'shape',
+                'id' => $shape['id'] ?? null,
+                'editable' => false,
+                'x' => (int) ($shape['x'] ?? 0),
+                'y' => (int) ($shape['y'] ?? 0),
+                'width' => (int) ($shape['width'] ?? 0),
+                'height' => (int) ($shape['height'] ?? 0),
+                'rotation' => (float) ($shape['rotation'] ?? 0),
+                'opacity' => isset($shape['opacity']) ? (float) $shape['opacity'] : 1,
+                'color' => $color,
+                'backgroundColor' => $color,
+                'source_object_id' => $shape['source_object_id'] ?? null,
+                'meta' => $meta,
+            ];
+        })->all();
 
         $seen = [];
         return collect(array_merge($textLayers, $photoLayers, $shapeLayers))
