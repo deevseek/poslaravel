@@ -102,6 +102,14 @@ class PhotobookDesignBuildPipelineService
         for ($pageNumber = 1; $pageNumber <= $totalPageCount; $pageNumber++) {
             $schemaPage = $schemaPagesByNumber->get($pageNumber, []);
             $previewPath = $pagePreviews[$pageNumber] ?? null;
+            $schemaPage = $this->attachPdfCropPreviewsToPhotoFrames(
+                $design,
+                $schemaPage,
+                $pageNumber,
+                $previewPath,
+                $detectedPageSize['width'],
+                $detectedPageSize['height']
+            );
             $previewUrl = $previewPath ? asset('storage/'.ltrim((string) $previewPath, '/')) : null;
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
@@ -131,7 +139,6 @@ class PhotobookDesignBuildPipelineService
             }
 
             $layers = $this->normalizePageLayers($schemaPage, $design->id ?? null, $pageNumber);
-            $layers = $this->hydrateMissingPhotoPreviewLayers($design, $pageNumber, $layers, $previewPath, $detectedPageSize['width'], $detectedPageSize['height']);
             $textLayersCount = count(array_filter($layers, fn (array $layer) => ($layer['type'] ?? null) === 'text'));
             $photoLayersCount = count(array_filter($layers, fn (array $layer) => in_array(($layer['type'] ?? null), ['photo', 'image_placeholder'], true)));
 
@@ -289,6 +296,137 @@ class PhotobookDesignBuildPipelineService
         $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
         Log::info('Detected page size', ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'source' => $source]);
         return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => $source, 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => $previewSize ? ['width' => $previewSize[0], 'height' => $previewSize[1]] : null, 'pdf_page_size' => null, 'idml_page_bounds' => null];
+    }
+
+    private function attachPdfCropPreviewsToPhotoFrames(
+        PhotobookContributorDesign $design,
+        array $schemaPage,
+        int $pageNumber,
+        ?string $previewPath,
+        int $pageWidth,
+        int $pageHeight
+    ): array {
+        $frames = is_array($schemaPage['frames'] ?? null) ? $schemaPage['frames'] : [];
+        $exists = is_string($previewPath) && $previewPath !== '' && Storage::disk('public')->exists($previewPath);
+        Log::warning('PHOTOBOOK PDF CROP DEBUG start', [
+            'design_id' => $design->id,
+            'page' => $pageNumber,
+            'preview_path' => $previewPath,
+            'exists' => $exists,
+            'frames_count' => count($frames),
+        ]);
+
+        if (! $exists || $pageWidth < 1 || $pageHeight < 1 || count($frames) === 0) {
+            return $schemaPage;
+        }
+
+        $previewAbs = Storage::disk('public')->path($previewPath);
+        $previewSize = @getimagesize($previewAbs) ?: null;
+        if (! is_array($previewSize) || (int) ($previewSize[0] ?? 0) < 1 || (int) ($previewSize[1] ?? 0) < 1) {
+            return $schemaPage;
+        }
+        $imgW = (int) $previewSize[0];
+        $imgH = (int) $previewSize[1];
+        $mime = strtolower((string) ($previewSize['mime'] ?? ''));
+        $src = match ($mime) {
+            'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($previewAbs),
+            'image/png' => @imagecreatefrompng($previewAbs),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($previewAbs) : false,
+            default => @imagecreatefromstring((string) @file_get_contents($previewAbs)),
+        };
+        if (! is_resource($src) && ! ($src instanceof \GdImage)) {
+            return $schemaPage;
+        }
+
+        foreach ($frames as &$frame) {
+            Log::warning('PHOTOBOOK PDF CROP DEBUG frame', [
+                'page' => $pageNumber,
+                'id' => $frame['id'] ?? null,
+                'missing' => data_get($frame, 'meta.image_missing'),
+                'reason' => data_get($frame, 'meta.reason'),
+                'has_preview_before' => ! empty($frame['preview_url']),
+            ]);
+
+            $type = strtolower((string) ($frame['type'] ?? 'photo'));
+            $meta = (array) ($frame['meta'] ?? []);
+            $allImageNull = empty($frame['image_url']) && empty($frame['original_image_url']) && empty($frame['asset_url']) && empty($frame['media_url']);
+            if (! in_array($type, ['photo', 'image_placeholder'], true)) {
+                Log::warning('PHOTOBOOK PDF CROP DEBUG skipped', ['page' => $pageNumber, 'id' => $frame['id'] ?? null, 'reason' => 'not_photo_type']);
+                continue;
+            }
+            if (! $allImageNull || ! empty($frame['preview_url']) || ! ($meta['image_missing'] ?? false)) {
+                Log::warning('PHOTOBOOK PDF CROP DEBUG skipped', ['page' => $pageNumber, 'id' => $frame['id'] ?? null, 'reason' => 'frame_not_missing_or_already_has_preview']);
+                continue;
+            }
+
+            $x = (float) ($frame['x'] ?? 0);
+            $y = (float) ($frame['y'] ?? 0);
+            $w = (float) ($frame['width'] ?? 0);
+            $h = (float) ($frame['height'] ?? 0);
+            $rawX = ($x / $pageWidth) * $imgW;
+            $rawY = ($y / $pageHeight) * $imgH;
+            $rawW = ($w / $pageWidth) * $imgW;
+            $rawH = ($h / $pageHeight) * $imgH;
+
+            $cropX = (int) floor($rawX);
+            $cropY = (int) floor($rawY);
+            $cropW = max(2, (int) round($rawW));
+            $cropH = max(2, (int) round($rawH));
+            $clamped = false;
+
+            if ($cropX < 0) { $cropW += $cropX; $cropX = 0; $clamped = true; }
+            if ($cropY < 0) { $cropH += $cropY; $cropY = 0; $clamped = true; }
+            if ($cropX + $cropW > $imgW) { $cropW = $imgW - $cropX; $clamped = true; }
+            if ($cropY + $cropH > $imgH) { $cropH = $imgH - $cropY; $clamped = true; }
+            $cropW = max(2, min($cropW, $imgW - $cropX));
+            $cropH = max(2, min($cropH, $imgH - $cropY));
+            if ($cropW < 2 || $cropH < 2) {
+                Log::warning('PHOTOBOOK PDF CROP DEBUG skipped', ['page' => $pageNumber, 'id' => $frame['id'] ?? null, 'reason' => 'invalid_crop_rect']);
+                continue;
+            }
+
+            $crop = @imagecrop($src, ['x' => $cropX, 'y' => $cropY, 'width' => $cropW, 'height' => $cropH]);
+            if ($crop === false) {
+                Log::warning('PHOTOBOOK PDF CROP DEBUG skipped', ['page' => $pageNumber, 'id' => $frame['id'] ?? null, 'reason' => 'imagecrop_failed']);
+                continue;
+            }
+
+            $safeFrameId = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($frame['id'] ?? uniqid('frame_', true)));
+            $cropRelativePath = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/frame-previews/page-{$pageNumber}/{$safeFrameId}.jpg";
+            $cropAbsolutePath = Storage::disk('public')->path($cropRelativePath);
+            if (! is_dir(dirname($cropAbsolutePath))) {
+                @mkdir(dirname($cropAbsolutePath), 0775, true);
+            }
+            imagejpeg($crop, $cropAbsolutePath, 90);
+            imagedestroy($crop);
+
+            $frame['preview_url'] = asset('storage/'.$cropRelativePath);
+            $frame['meta'] = array_merge($meta, [
+                'preview_from_pdf_crop' => true,
+                'preview_crop_source' => 'pdf_page_preview',
+                'preview_crop_reason' => $meta['reason'] ?? null,
+                'preview_crop_path' => $cropRelativePath,
+                'preview_crop_clamped' => $clamped,
+                'preview_crop_rect' => [
+                    'x' => $cropX,
+                    'y' => $cropY,
+                    'width' => $cropW,
+                    'height' => $cropH,
+                ],
+            ]);
+
+            Log::warning('PHOTOBOOK PDF CROP DEBUG created', [
+                'page' => $pageNumber,
+                'id' => $frame['id'] ?? null,
+                'crop_path' => $cropRelativePath,
+                'url' => $frame['preview_url'],
+            ]);
+        }
+        unset($frame);
+        imagedestroy($src);
+        $schemaPage['frames'] = $frames;
+
+        return $schemaPage;
     }
 
     private function extractPageBoundsFromIdml(string $idmlRelative): ?array
