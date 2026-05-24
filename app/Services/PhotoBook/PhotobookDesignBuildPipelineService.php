@@ -110,6 +110,14 @@ class PhotobookDesignBuildPipelineService
                 $detectedPageSize['width'],
                 $detectedPageSize['height']
             );
+            Log::warning('PHOTOBOOK PDF CROP DEBUG after attach', [
+                'page' => $pageNumber,
+                'frames' => array_map(fn ($f) => [
+                    'id' => $f['id'] ?? null,
+                    'preview_url' => $f['preview_url'] ?? null,
+                    'preview_from_pdf_crop' => data_get($f, 'meta.preview_from_pdf_crop'),
+                ], $schemaPage['frames'] ?? []),
+            ]);
             $previewUrl = $previewPath ? asset('storage/'.ltrim((string) $previewPath, '/')) : null;
             $editorPath = $editorPages[$pageNumber] ?? null;
             $editorUrl = $editorPath ? asset('storage/'.ltrim((string) $editorPath, '/')) : null;
@@ -139,6 +147,14 @@ class PhotobookDesignBuildPipelineService
             }
 
             $layers = $this->normalizePageLayers($schemaPage, $design->id ?? null, $pageNumber);
+            Log::warning('PHOTOBOOK PDF CROP DEBUG layers after normalize', [
+                'page' => $pageNumber,
+                'photo_layers' => array_map(fn ($l) => [
+                    'id' => $l['id'] ?? null,
+                    'preview_url' => $l['preview_url'] ?? null,
+                    'preview_from_pdf_crop' => data_get($l, 'meta.preview_from_pdf_crop'),
+                ], array_values(array_filter($layers, fn ($l) => ($l['type'] ?? null) === 'photo'))),
+            ]);
             $textLayersCount = count(array_filter($layers, fn (array $layer) => ($layer['type'] ?? null) === 'text'));
             $photoLayersCount = count(array_filter($layers, fn (array $layer) => in_array(($layer['type'] ?? null), ['photo', 'image_placeholder'], true)));
 
@@ -1067,6 +1083,14 @@ class PhotobookDesignBuildPipelineService
             'border_radius' => (float) ($frame['border_radius'] ?? 0),
             'meta' => (array) ($frame['meta'] ?? []),
         ]);
+        $framesById = collect($page['frames'] ?? [])
+            ->filter(fn ($f) => is_array($f))
+            ->filter(fn ($f) => trim((string) ($f['id'] ?? '')) !== '')
+            ->keyBy(fn ($f) => (string) ($f['id'] ?? ''));
+        $framesBySourceObjectId = collect($page['frames'] ?? [])
+            ->filter(fn ($f) => is_array($f))
+            ->filter(fn ($f) => trim((string) ($f['source_object_id'] ?? '')) !== '')
+            ->keyBy(fn ($f) => (string) ($f['source_object_id'] ?? ''));
 
         if ($existingLayers->isNotEmpty()) {
             $textsByStory = collect($page['texts'] ?? [])->filter(fn (array $t) => trim((string) ($t['source_story'] ?? '')) !== '')
@@ -1074,8 +1098,28 @@ class PhotobookDesignBuildPipelineService
             $textsByObject = collect($page['texts'] ?? [])->filter(fn (array $t) => trim((string) ($t['source_object_id'] ?? '')) !== '')
                 ->mapWithKeys(fn (array $t) => [trim((string) $t['source_object_id']) => (string) ($t['text'] ?? $t['content'] ?? '')]);
 
-            $existingLayers = $existingLayers->map(function (array $layer) use ($textsByStory, $textsByObject) {
+            $existingLayers = $existingLayers->map(function (array $layer) use ($textsByStory, $textsByObject, $framesById, $framesBySourceObjectId) {
                 if (($layer['type'] ?? null) !== 'text') {
+                    $layerType = strtolower((string) ($layer['type'] ?? ''));
+                    if (! in_array($layerType, ['photo', 'image_placeholder'], true)) {
+                        return $layer;
+                    }
+
+                    $layerId = trim((string) ($layer['id'] ?? ''));
+                    $sourceObjectId = trim((string) ($layer['source_object_id'] ?? data_get($layer, 'meta.source_object_id') ?? ''));
+                    $frame = ($layerId !== '' ? $framesById->get($layerId) : null)
+                        ?? ($sourceObjectId !== '' ? $framesBySourceObjectId->get($sourceObjectId) : null);
+                    if (! is_array($frame)) {
+                        return $layer;
+                    }
+
+                    foreach (['image_url', 'original_image_url', 'asset_url', 'media_url', 'preview_url'] as $key) {
+                        if (! empty($frame[$key])) {
+                            $layer[$key] = $frame[$key];
+                        }
+                    }
+                    $layer['meta'] = array_merge((array) ($layer['meta'] ?? []), (array) ($frame['meta'] ?? []));
+
                     return $layer;
                 }
 
