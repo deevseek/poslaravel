@@ -58,7 +58,7 @@ class IdmlLayoutParserService
                 'appliedMastersByPage' => $appliedMastersByPage,
                 'appliedMasterDebug' => $appliedMasterDebug,
             ]);
-            $masterSpreadCatalog = $this->buildMasterSpreadCatalog($masterSpreadFiles, $storyMap, $cw, $ch, $stats, $tmpDir, $design, $debugSpreads, $debug);
+            $masterSpreadCatalog = $this->buildMasterSpreadCatalog($masterSpreadFiles, $storyMap, $resourceMaps, $cw, $ch, $stats, $tmpDir, $design, $debugSpreads, $debug);
             $this->logMasterDebug($debug, 'IDML MASTER DEBUG catalog', [
                 'entries_count' => count($masterSpreadCatalog['entries'] ?? []),
                 'debug' => $masterSpreadCatalog['debug'] ?? null,
@@ -75,7 +75,7 @@ class IdmlLayoutParserService
             }
 
             foreach ($spreadFiles as $spreadFile) {
-                $parsed = $this->parseSpread($spreadFile, $cw, $ch, $storyMap, $allowOut, $stats, false, null, $tmpDir, $design);
+                $parsed = $this->parseSpread($spreadFile, $cw, $ch, $storyMap, $resourceMaps, $allowOut, $stats, false, null, $tmpDir, $design);
                 $debugSpreads[] = $parsed['debug'];
                 foreach ($parsed['pages'] as $page) {
                     $n = (int) $page['page_number'];
@@ -205,6 +205,18 @@ class IdmlLayoutParserService
                 }, array_values(array_filter($layers, fn (array $l) => ($l['type'] ?? null) === 'text')));
                 if ($debug) {
                     Log::debug('IDML page text layers debug', ['page_number' => $num, 'texts' => $pageTextDebug]);
+                    $shapeDebug = array_values(array_map(function (array $layer) use ($num) {
+                        return [
+                            'page_number' => $num,
+                            'id' => $layer['id'] ?? null,
+                            'fill_color' => $layer['fill_color'] ?? null,
+                            'stroke_color' => $layer['stroke_color'] ?? null,
+                            'opacity' => $layer['opacity'] ?? 1,
+                            'source_fill_color' => data_get($layer, 'meta.source_fill_color'),
+                            'source_tint' => data_get($layer, 'meta.fill_tint'),
+                        ];
+                    }, array_values(array_filter($layers, fn (array $l) => ($l['type'] ?? null) === 'shape'))));
+                    Log::debug('IDML sample shape color debug', ['page_number' => $num, 'shapes' => array_slice($shapeDebug, 0, 5)]);
                 }
                 $pages[] = ['page_number' => $num, 'width' => $cw, 'height' => $ch, 'orientation' => $cw >= $ch ? 'landscape' : 'portrait', 'unit' => 'px', 'background_url' => $bg, 'preview_url' => $bg, 'editor_background_url' => $bg, 'clean_background_url' => $bg, 'background_missing' => empty($bg), 'frames' => $page['frames'], 'texts' => $page['texts'], 'decorations' => $page['decorations'] ?? [], 'layers' => $layers];
             }
@@ -263,7 +275,7 @@ class IdmlLayoutParserService
 
     public function debugIdml(PhotobookContributorDesign $design, bool $debug = true): array { $schema = $this->parseToSchema($design, null, [], ['debug' => $debug, 'allow_out_of_bounds' => true]); return ['idml_zip_valid' => true, 'schema' => $schema] + ($schema['meta'] ?? []); }
 
-    private function parseSpread(string $spreadFile, int $cw, int $ch, array $storyMap, bool $allowOut, array &$stats, bool $isMasterSpread = false, ?int $forcedPageNumber = null, ?string $tmpDir = null, ?PhotobookContributorDesign $design = null): array
+    private function parseSpread(string $spreadFile, int $cw, int $ch, array $storyMap, array $resourceMaps, bool $allowOut, array &$stats, bool $isMasterSpread = false, ?int $forcedPageNumber = null, ?string $tmpDir = null, ?PhotobookContributorDesign $design = null): array
     {
         $dom = new DOMDocument(); $dom->load($spreadFile); $xp = new DOMXPath($dom);
         $spreadNodes = $xp->query('//*[local-name()="Spread"]') ?: [];
@@ -301,7 +313,10 @@ class IdmlLayoutParserService
             $scaled=$this->scaleBoundsToCanvas($rel,$map['page'],$cw,$ch);
             $abnormal = $scaled['x'] < -10 || $scaled['y'] < -10 || $scaled['width'] <= 0 || $scaled['height'] <= 0;
             if ($node->localName === 'GraphicLine') {
-                $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_line_'.$node->getAttribute('Self'),'type'=>'line','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>max(1,(int)round($scaled['width'])),'height'=>max(1,(int)round($scaled['height'])),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>['spread_file'=>basename($spreadFile),'source_type'=>'GraphicLine']];
+                $strokeColor = $this->resolveObjectStrokeColor($node, $resourceMaps ?? []);
+                $strokeWeight = $this->toFloatOrNull($node->getAttribute('StrokeWeight')) ?? 1.0;
+                $opacity = $this->resolveObjectOpacity($node);
+                $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_line_'.$node->getAttribute('Self'),'type'=>'line','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>max(1,(int)round($scaled['width'])),'height'=>max(1,(int)round($scaled['height'])),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'stroke_color'=>$strokeColor,'stroke_width'=>$strokeWeight,'opacity'=>$opacity,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>['spread_file'=>basename($spreadFile),'source_type'=>'GraphicLine','source_stroke_color'=>$node->getAttribute('StrokeColor') ?: null,'stroke_tint'=>$node->getAttribute('StrokeTint') ?: null]];
                 continue;
             }
 
@@ -365,7 +380,10 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $photoEval = $this->classifyGraphicContainerAsPhotoCandidate($xp, $node, $obj, $map, $pageBounds, $scaled, $abnormal);
             if(!$photoEval['accepted']) {
                 if (($map['intersection'] ?? 0) > 0) {
-                    $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_shape_'.$node->getAttribute('Self'),'type'=>'shape','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>$photoEval['debug']];
+                    $fillColor = $this->resolveObjectFillColor($node, $resourceMaps ?? []);
+                    $strokeColor = $this->resolveObjectStrokeColor($node, $resourceMaps ?? []);
+                    $opacity = $this->resolveObjectOpacity($node);
+                    $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_shape_'.$node->getAttribute('Self'),'type'=>'shape','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'fill_color'=>$fillColor,'stroke_color'=>$strokeColor,'opacity'=>$opacity,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>array_merge($photoEval['debug'], ['source_fill_color'=>$node->getAttribute('FillColor') ?: null,'source_stroke_color'=>$node->getAttribute('StrokeColor') ?: null,'fill_tint'=>$node->getAttribute('FillTint') ?: null,'stroke_tint'=>$node->getAttribute('StrokeTint') ?: null])];
                     continue;
                 }
                 $stats['containers']['rejected'][] = array_merge(['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'has_image_child'=>$hasImage], $photoEval['debug']);
@@ -450,6 +468,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $colors=['Color/Black'=>'#000000','Color/Paper'=>'#FFFFFF'];
         $fonts=[];
         $paragraphStyles = [];
+        $objectStyles = [];
         foreach ([$tmpDir.'/Resources/Graphic.xml',$tmpDir.'/Resources/Styles.xml'] as $file) {
             if(!is_file($file)) continue; $dom=new DOMDocument(); $dom->load($file); $xp=new DOMXPath($dom);
             foreach(($xp->query('//*[local-name()="Color"]')?:[]) as $n){ if(!$n instanceof DOMElement) continue; $name='Color/'.$n->getAttribute('Name'); $space=$n->getAttribute('Space'); $value=trim($n->getAttribute('ColorValue')); if($value!=='') $colors[$name]=$this->colorValueToHex($space,$value); }
@@ -473,10 +492,24 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'Tracking' => $this->readStyleValueFromNode($xp, $n, 'Tracking'),
                 ];
             }
+            foreach (($xp->query('//*[local-name()="ObjectStyle"]') ?: []) as $n) {
+                if (! $n instanceof DOMElement) continue;
+                $self = trim((string) $n->getAttribute('Self'));
+                if ($self === '') continue;
+                $objectStyles[$self] = [
+                    'Self' => $self,
+                    'BasedOn' => $this->readStyleValueFromNode($xp, $n, 'BasedOn'),
+                    'FillColor' => $this->readStyleValueFromNode($xp, $n, 'FillColor'),
+                    'StrokeColor' => $this->readStyleValueFromNode($xp, $n, 'StrokeColor'),
+                    'FillTint' => $this->readStyleValueFromNode($xp, $n, 'FillTint'),
+                    'StrokeTint' => $this->readStyleValueFromNode($xp, $n, 'StrokeTint'),
+                    'Opacity' => $this->readStyleValueFromNode($xp, $n, 'Opacity'),
+                ];
+            }
         }
         $fontFile=$tmpDir.'/Resources/Fonts.xml';
         if(is_file($fontFile)){ $dom=new DOMDocument(); $dom->load($fontFile); $xp=new DOMXPath($dom); foreach(($xp->query('//*[local-name()="FontFamily" or local-name()="Font"]')?:[]) as $n){ if(!$n instanceof DOMElement) continue; $name=$n->getAttribute('Name') ?: $n->getAttribute('FontFamily'); if($name!=='') $fonts[strtolower($name)]=$name; }}
-        return ['colors'=>$colors,'fonts'=>$fonts, 'paragraph_styles'=>$paragraphStyles];
+        return ['colors'=>$colors,'fonts'=>$fonts, 'paragraph_styles'=>$paragraphStyles, 'object_styles' => $objectStyles];
     }
     private function resolveParagraphStyleRecursive(string $styleSelf, array $paragraphStyles, array $visited = []): array
     {
@@ -623,12 +656,10 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
 
         $shapeLayers = collect($decorations)->map(function (array $shape) {
             $meta = (array) ($shape['meta'] ?? []);
-            $styleName = strtolower((string) ($meta['applied_object_style'] ?? $meta['style_name'] ?? ''));
-            $color = '#808080';
-            if (str_contains($styleName, 'black')) $color = '#000000';
-            if (str_contains($styleName, 'gray') || str_contains($styleName, 'grey')) $color = '#808080';
             $layerType = ($shape['type'] ?? 'shape') === 'line' ? 'line' : 'shape';
-            return [
+            $fillColor = $shape['fill_color'] ?? $shape['backgroundColor'] ?? $shape['color'] ?? null;
+            $strokeColor = $shape['stroke_color'] ?? null;
+            $layer = [
                 'type' => $layerType,
                 'id' => $shape['id'] ?? null,
                 'editable' => false,
@@ -638,11 +669,20 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 'height' => (int) ($shape['height'] ?? 0),
                 'rotation' => (float) ($shape['rotation'] ?? 0),
                 'opacity' => isset($shape['opacity']) ? (float) $shape['opacity'] : 1,
-                'color' => $color,
-                'backgroundColor' => $color,
                 'source_object_id' => $shape['source_object_id'] ?? null,
                 'meta' => $meta,
             ];
+            if ($layerType === 'line') {
+                $layer['stroke_color'] = $strokeColor;
+                $layer['stroke_width'] = isset($shape['stroke_width']) ? (float) $shape['stroke_width'] : 1.0;
+                $layer['color'] = $strokeColor;
+            } else {
+                $layer['fill_color'] = $fillColor;
+                $layer['stroke_color'] = $strokeColor;
+                $layer['backgroundColor'] = $fillColor;
+                $layer['color'] = $fillColor;
+            }
+            return $layer;
         })->all();
 
         $seen = [];
@@ -703,6 +743,70 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         if(strcasecmp($space,'CMYK')===0 && count($vals)>=4){ [$c,$m,$y,$k]=array_map(fn($v)=>max(0,min(100,$v))/100,$vals); $r=(int)round(255*(1-$c)*(1-$k)); $g=(int)round(255*(1-$m)*(1-$k)); $b=(int)round(255*(1-$y)*(1-$k)); return sprintf('#%02X%02X%02X',$r,$g,$b); }
         return '#000000';
     }
+    private function resolveObjectFillColor(DOMElement $node, array $resourceMaps): ?string
+    {
+        $source = trim((string) $node->getAttribute('FillColor'));
+        $tint = $this->toFloatOrNull($node->getAttribute('FillTint'));
+        if ($source === '' || $source === 'n') {
+            $style = $this->resolveObjectStyleRecursive((string) ($node->getAttribute('AppliedObjectStyle') ?: $node->getAttribute('AppliedGraphicObjectStyle')), $resourceMaps['object_styles'] ?? []);
+            $source = trim((string) ($style['FillColor'] ?? ''));
+            $tint ??= $this->toFloatOrNull($style['FillTint'] ?? null);
+        }
+        $hex = $this->resolveColorRefToHex($source, $resourceMaps['colors'] ?? []);
+        return $hex ? $this->applyTintToHex($hex, $tint) : null;
+    }
+    private function resolveObjectStrokeColor(DOMElement $node, array $resourceMaps): ?string
+    {
+        $source = trim((string) $node->getAttribute('StrokeColor'));
+        $tint = $this->toFloatOrNull($node->getAttribute('StrokeTint'));
+        if ($source === '' || $source === 'n') {
+            $style = $this->resolveObjectStyleRecursive((string) ($node->getAttribute('AppliedObjectStyle') ?: $node->getAttribute('AppliedGraphicObjectStyle')), $resourceMaps['object_styles'] ?? []);
+            $source = trim((string) ($style['StrokeColor'] ?? ''));
+            $tint ??= $this->toFloatOrNull($style['StrokeTint'] ?? null);
+        }
+        $hex = $this->resolveColorRefToHex($source, $resourceMaps['colors'] ?? []);
+        return $hex ? $this->applyTintToHex($hex, $tint) : null;
+    }
+    private function applyTintToHex(string $hex, ?float $tint): string
+    {
+        if ($tint === null) return $hex;
+        $t = max(0.0, min(100.0, $tint)) / 100.0;
+        $h = ltrim($hex, '#');
+        if (strlen($h) !== 6) return $hex;
+        $r = hexdec(substr($h, 0, 2)); $g = hexdec(substr($h, 2, 2)); $b = hexdec(substr($h, 4, 2));
+        $r = (int) round((255 * (1 - $t)) + ($r * $t));
+        $g = (int) round((255 * (1 - $t)) + ($g * $t));
+        $b = (int) round((255 * (1 - $t)) + ($b * $t));
+        return sprintf('#%02X%02X%02X', $r, $g, $b);
+    }
+    private function resolveObjectOpacity(DOMElement $node): float
+    {
+        $value = $this->toFloatOrNull($node->getAttribute('Opacity')) ?? 100.0;
+        return max(0.0, min(1.0, $value > 1 ? $value / 100 : $value));
+    }
+    private function resolveColorRefToHex(?string $colorRef, array $colors): ?string
+    {
+        $ref = trim((string) $colorRef);
+        if ($ref === '' || $ref === 'n') return null;
+        if ($ref === 'Color/Paper') return '#FFFFFF';
+        if ($ref === 'Color/Black') return '#000000';
+        if (isset($colors[$ref])) return $colors[$ref];
+        if (str_starts_with($ref, 'Color/') && isset($colors['Color/'.basename($ref)])) return $colors['Color/'.basename($ref)];
+        return null;
+    }
+    private function resolveObjectStyleRecursive(string $styleSelf, array $styles, array $visited = []): array
+    {
+        $styleSelf = trim($styleSelf);
+        if ($styleSelf === '' || $styleSelf === 'n' || isset($visited[$styleSelf]) || !isset($styles[$styleSelf])) return [];
+        $visited[$styleSelf] = true;
+        $current = $styles[$styleSelf];
+        $base = $this->resolveObjectStyleRecursive((string) ($current['BasedOn'] ?? ''), $styles, $visited);
+        foreach (['FillColor','StrokeColor','FillTint','StrokeTint','Opacity'] as $key) {
+            $v = trim((string) ($current[$key] ?? ''));
+            if ($v !== '') $base[$key] = $v;
+        }
+        return $base;
+    }
 
     private function resolveCanvasSizeFromDesignSize(?string $size): array { $s=strtoupper((string)$size); if(str_contains($s,'10X10')||str_contains($s,'20X20')) return [2000,2000]; if(str_contains($s,'20X30')) return [2000,3000]; if(str_contains($s,'30X20')) return [3000,2000]; return [2000,2000]; }
     private function withExtractedIdml(PhotobookContributorDesign $design, ?string $absoluteIdmlPath, callable $callback): mixed { $relativePath=$this->normalizePublicPath($design->package_idml_file ?: $design->idml_file); $realPath=$absoluteIdmlPath ?: ($relativePath ? Storage::disk('public')->path($relativePath) : null); if(!$realPath || !is_file($realPath)) throw new RuntimeException('File IDML tidak ditemukan di storage public.'); $tmpBase=storage_path('app/tmp/photobook/idml'); if(!is_dir($tmpBase)) mkdir($tmpBase,0775,true); $tmpDir=$tmpBase.'/design-'.$design->id.'-'.uniqid('',true); mkdir($tmpDir,0775,true); try{$zip=new ZipArchive(); if($zip->open($realPath)!==true) throw new RuntimeException('File IDML tidak valid atau corrupt'); $zip->extractTo($tmpDir); $zip->close(); return $callback($tmpDir,$relativePath ?: basename($realPath)); } finally { $this->deleteDirectory($tmpDir);} }
@@ -713,7 +817,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         return preg_replace('/<\?\s*ACE\s*18\s*\?>/i', (string) $pageNumber, $text) ?? $text;
     }
     private function readAppliedMasterMap(array $spreadFiles, array &$debug = []): array { $out=[]; foreach($spreadFiles as $f){ $d=new DOMDocument(); $d->load($f); $x=new DOMXPath($d); foreach(($x->query('//*[local-name()="Page"]')?:[]) as $p){ if(!$p instanceof DOMElement) continue; $n=(int)$p->getAttribute('Name'); $self=trim((string)$p->getAttribute('Self')); $name=trim((string)$p->getAttribute('Name')); $m=trim((string)$p->getAttribute('AppliedMaster')); $transform=$this->parseTransform($p->getAttribute('ItemTransform')); $side=($transform['tx'] < 0) ? 'left' : 'right'; $debug[$n]=['spread_file'=>basename($f),'page_number'=>$n,'page_self'=>$self,'page_name'=>$name,'applied_master'=>$m,'page_side'=>$side,'page_item_transform'=>$p->getAttribute('ItemTransform')]; if($n>0&&$m!==''&&$m!=='n') $out[$n]=$m; }} return $out; }
-    private function buildMasterSpreadCatalog(array $masterSpreadFiles, array $storyMap, int $cw, int $ch, array &$stats, ?string $tmpDir, ?PhotobookContributorDesign $design, array &$debugSpreads, bool $debug = false): array
+    private function buildMasterSpreadCatalog(array $masterSpreadFiles, array $storyMap, array $resourceMaps, int $cw, int $ch, array &$stats, ?string $tmpDir, ?PhotobookContributorDesign $design, array &$debugSpreads, bool $debug = false): array
     {
         $entries = [];
         $debugRows = [];
@@ -725,7 +829,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                 'size' => is_file($masterSpreadFile) ? filesize($masterSpreadFile) : null,
             ]);
 
-            $parsed = $this->parseSpread($masterSpreadFile, $cw, $ch, $storyMap, true, $stats, true, null, $tmpDir, $design);
+            $parsed = $this->parseSpread($masterSpreadFile, $cw, $ch, $storyMap, $resourceMaps, true, $stats, true, null, $tmpDir, $design);
             $debugSpreads[] = $parsed['debug'];
 
             $dom = new DOMDocument();
