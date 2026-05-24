@@ -301,7 +301,8 @@ class IdmlLayoutParserService
         }
         $pages = []; foreach ($pageBounds as $pb) $pages[$pb['page_number']] = ['page_number' => $pb['page_number'], 'source_page_self' => $pb['source_page_self'] ?? null, 'frames' => [], 'texts' => [], 'decorations' => []];
 
-        $nodes = $xp->query('.//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="GraphicLine" or local-name()="TextFrame"]', $best);
+        $nodes = $xp->query('.//*[local-name()="Rectangle" or local-name()="Polygon" or local-name()="Oval" or local-name()="TextFrame" or local-name()="GraphicLine"]', $best);
+        $zIndex = 0;
         foreach ($nodes ?: [] as $node) {
             if (!$node instanceof DOMElement) continue;
             if (in_array($node->localName, ['Rectangle','Polygon','Oval'], true)) $stats['containers'][$node->localName]++;
@@ -313,10 +314,8 @@ class IdmlLayoutParserService
             $scaled=$this->scaleBoundsToCanvas($rel,$map['page'],$cw,$ch);
             $abnormal = $scaled['x'] < -10 || $scaled['y'] < -10 || $scaled['width'] <= 0 || $scaled['height'] <= 0;
             if ($node->localName === 'GraphicLine') {
-                $strokeColor = $this->resolveObjectStrokeColor($node, $resourceMaps ?? []);
-                $strokeWeight = $this->toFloatOrNull($node->getAttribute('StrokeWeight')) ?? 1.0;
-                $opacity = $this->resolveObjectOpacity($node);
-                $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_line_'.$node->getAttribute('Self'),'type'=>'line','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>max(1,(int)round($scaled['width'])),'height'=>max(1,(int)round($scaled['height'])),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'stroke_color'=>$strokeColor,'stroke_width'=>$strokeWeight,'opacity'=>$opacity,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>['spread_file'=>basename($spreadFile),'source_type'=>'GraphicLine','source_stroke_color'=>$node->getAttribute('StrokeColor') ?: null,'stroke_tint'=>$node->getAttribute('StrokeTint') ?: null]];
+                $style = $this->resolveObjectVisualStyle($xp, $node, $resourceMaps ?? []);
+                $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_line_'.$node->getAttribute('Self'),'type'=>'line','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>max(1,(int)round($scaled['width'])),'height'=>max(1,(int)round($scaled['height'])),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'stroke_color'=>$style['stroke_color'],'stroke_width'=>$style['stroke_width'] ?? 1.0,'color'=>$style['stroke_color'],'opacity'=>$style['opacity'] ?? 1.0,'z_index'=>$zIndex++,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>array_merge(['spread_file'=>basename($spreadFile),'source_type'=>'GraphicLine'], $style)];
                 continue;
             }
 
@@ -335,7 +334,7 @@ class IdmlLayoutParserService
                                 Log::debug('IDML text layer mapped', ['id'=>$node->getAttribute('Self'),'content'=>mb_substr(trim((string)($story['text'] ?? '')),0,60),'source_story'=>$storyId,'AppliedFont'=>$story['style']['source']['AppliedFont'] ?? null,'FontStyle'=>$story['style']['source']['FontStyle'] ?? null,'PointSize'=>$story['style']['source']['PointSize'] ?? null,'FillColor'=>$story['style']['source']['FillColor'] ?? null,'Justification'=>$story['style']['source']['Justification'] ?? null,'Leading'=>$story['style']['source']['Leading'] ?? null,'Tracking'=>$story['style']['source']['Tracking'] ?? null,'fontFamily'=>$story['style']['font_family'] ?? null,'fontSize'=>$story['style']['font_size'] ?? null,'fontWeight'=>$story['style']['font_weight'] ?? null,'color'=>$story['style']['color'] ?? null]);
                 $partiallyOutside = $map['intersection'] < (($obj['bounds']['maxX']-$obj['bounds']['minX'])*($obj['bounds']['maxY']-$obj['bounds']['minY']));
                 $stats['text_frame_debug'][]=['source_object_id'=>$node->getAttribute('Self'),'source_story'=>$storyId,'spread_file'=>basename($spreadFile),'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'accepted'=>'yes','reject_reason'=>null];
-$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$partiallyOutside,'visible_as_clipped_text'=>$partiallyOutside || $abnormal,'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_self_id'=>$node->getAttribute('Self'),'source_type'=>'TextFrame','classification_reason'=>'text_frame_parent_story','has_image_child'=>false,'has_link_resource_uri'=>false,'link_resource_uri'=>null,'is_master_page_item'=>$isMasterSpread]];
+$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'text'=>$story['text'],'editable'=>true,'z_index'=>$zIndex++,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$partiallyOutside,'visible_as_clipped_text'=>$partiallyOutside || $abnormal,'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_self_id'=>$node->getAttribute('Self'),'source_type'=>'TextFrame','classification_reason'=>'text_frame_parent_story','has_image_child'=>false,'has_link_resource_uri'=>false,'link_resource_uri'=>null,'is_master_page_item'=>$isMasterSpread]];
                 continue;
             }
 
@@ -356,7 +355,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'rotation' => $this->rotationFromTransform($obj['transform'] ?? []),
                     'text' => $containerStory['text'],
                     'editable' => true,
-                    'source_story' => $containerStoryId,
+                    'source_story' => $containerStoryId,'z_index'=>$zIndex++,
                     'source_object_id' => $node->getAttribute('Self'),
                     'source_object' => $node->localName,
                     'style' => $containerStory['style'] ?? [],
@@ -380,10 +379,8 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             $photoEval = $this->classifyGraphicContainerAsPhotoCandidate($xp, $node, $obj, $map, $pageBounds, $scaled, $abnormal);
             if(!$photoEval['accepted']) {
                 if (($map['intersection'] ?? 0) > 0) {
-                    $fillColor = $this->resolveObjectFillColor($node, $resourceMaps ?? []);
-                    $strokeColor = $this->resolveObjectStrokeColor($node, $resourceMaps ?? []);
-                    $opacity = $this->resolveObjectOpacity($node);
-                    $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_shape_'.$node->getAttribute('Self'),'type'=>'shape','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'fill_color'=>$fillColor,'stroke_color'=>$strokeColor,'opacity'=>$opacity,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>array_merge($photoEval['debug'], ['source_fill_color'=>$node->getAttribute('FillColor') ?: null,'source_stroke_color'=>$node->getAttribute('StrokeColor') ?: null,'fill_tint'=>$node->getAttribute('FillTint') ?: null,'stroke_tint'=>$node->getAttribute('StrokeTint') ?: null])];
+                    $style = $this->resolveObjectVisualStyle($xp, $node, $resourceMaps ?? []);
+                    $pages[$map['page']['page_number']]['decorations'][] = ['id'=>'idml_shape_'.$node->getAttribute('Self'),'type'=>'shape','editable'=>false,'page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'fill_color'=>$style['fill_color'],'stroke_color'=>$style['stroke_color'],'stroke_width'=>$style['stroke_width'] ?? null,'opacity'=>$style['opacity'] ?? 1.0,'z_index'=>$zIndex++,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'meta'=>array_merge($photoEval['debug'], $style)];
                     continue;
                 }
                 $stats['containers']['rejected'][] = array_merge(['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'has_image_child'=>$hasImage], $photoEval['debug']);
@@ -392,7 +389,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             if($abnormal && !$allowOut){ $stats['abnormal_objects'][]=['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'canvas_bounds'=>$scaled]; continue; }
             $stats['containers']['accepted']++;
             $imageMeta = $this->resolveImageLinkMetadata($xp, $node, $tmpDir, $design);
-            $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'image_url'=>$imageMeta['image_url'],'original_image_url'=>$imageMeta['original_image_url'],'asset_url'=>$imageMeta['asset_url'],'media_url'=>$imageMeta['media_url'],'preview_url'=>$imageMeta['preview_url'],'meta'=>array_merge(['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'detection_reason'=>$photoEval['reason'],'detection_confidence'=>$photoEval['confidence'],'style_name'=>$photoEval['debug']['applied_object_style'] ?? null,'label'=>$photoEval['debug']['label'] ?? null],$photoEval['debug'],$imageMeta['meta'])];
+            $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'z_index'=>$zIndex++,'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'image_url'=>$imageMeta['image_url'],'original_image_url'=>$imageMeta['original_image_url'],'asset_url'=>$imageMeta['asset_url'],'media_url'=>$imageMeta['media_url'],'preview_url'=>$imageMeta['preview_url'],'meta'=>array_merge(['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'detection_reason'=>$photoEval['reason'],'detection_confidence'=>$photoEval['confidence'],'style_name'=>$photoEval['debug']['applied_object_style'] ?? null,'label'=>$photoEval['debug']['label'] ?? null],$photoEval['debug'],$imageMeta['meta'])];
         }
 
         return ['pages'=>array_values($pages),'debug'=>['spread_file'=>basename($spreadFile),'is_master_spread'=>$isMasterSpread,'wrapper_detected'=>$wrapper,'spread_self'=>$best->getAttribute('Self'),'page_count_attr'=>$best->getAttribute('PageCount'),'child_pages_count'=>count($pageBounds),'rectangle_count'=>$stats['containers']['Rectangle'],'polygon_count'=>$stats['containers']['Polygon'],'oval_count'=>$stats['containers']['Oval'],'text_frame_count'=>$stats['text']['raw']]];
@@ -503,7 +500,9 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
                     'StrokeColor' => $this->readStyleValueFromNode($xp, $n, 'StrokeColor'),
                     'FillTint' => $this->readStyleValueFromNode($xp, $n, 'FillTint'),
                     'StrokeTint' => $this->readStyleValueFromNode($xp, $n, 'StrokeTint'),
+                    'StrokeWeight' => $this->readStyleValueFromNode($xp, $n, 'StrokeWeight'),
                     'Opacity' => $this->readStyleValueFromNode($xp, $n, 'Opacity'),
+                    'TransparencySetting' => $this->readStyleValueFromNode($xp, $n, 'TransparencySetting'),
                 ];
             }
         }
@@ -679,9 +678,11 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             } else {
                 $layer['fill_color'] = $fillColor;
                 $layer['stroke_color'] = $strokeColor;
+                $layer['stroke_width'] = isset($shape['stroke_width']) ? (float) $shape['stroke_width'] : null;
                 $layer['backgroundColor'] = $fillColor;
                 $layer['color'] = $fillColor;
             }
+            $layer['z_index'] = isset($shape['z_index']) ? (int) $shape['z_index'] : null;
             return $layer;
         })->all();
 
@@ -698,8 +699,9 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             ->values()
             ->all();
 
+        usort($deduped, fn (array $a, array $b) => ((int) ($a['z_index'] ?? PHP_INT_MAX)) <=> ((int) ($b['z_index'] ?? PHP_INT_MAX)));
         foreach ($deduped as $index => &$layer) {
-            $layer['z_index'] = $index;
+            $layer['z_index'] = isset($layer['z_index']) ? (int) $layer['z_index'] : $index;
         }
 
         return $deduped;
@@ -801,11 +803,38 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $visited[$styleSelf] = true;
         $current = $styles[$styleSelf];
         $base = $this->resolveObjectStyleRecursive((string) ($current['BasedOn'] ?? ''), $styles, $visited);
-        foreach (['FillColor','StrokeColor','FillTint','StrokeTint','Opacity'] as $key) {
+        foreach (['FillColor','StrokeColor','FillTint','StrokeTint','StrokeWeight','Opacity','TransparencySetting'] as $key) {
             $v = trim((string) ($current[$key] ?? ''));
             if ($v !== '') $base[$key] = $v;
         }
         return $base;
+    }
+    private function resolveObjectVisualStyle(DOMXPath $xp, DOMElement $node, array $resourceMaps): array
+    {
+        $appliedObjectStyle = (string) $node->getAttribute('AppliedObjectStyle');
+        $appliedGraphicObjectStyle = (string) $node->getAttribute('AppliedGraphicObjectStyle');
+        $style = $this->resolveObjectStyleRecursive((string) ($appliedObjectStyle ?: $appliedGraphicObjectStyle), $resourceMaps['object_styles'] ?? []);
+        $fillSource = $this->readStyleValueFromNode($xp, $node, 'FillColor') ?: ($style['FillColor'] ?? '');
+        $strokeSource = $this->readStyleValueFromNode($xp, $node, 'StrokeColor') ?: ($style['StrokeColor'] ?? '');
+        $fillTint = $this->toFloatOrNull($this->readStyleValueFromNode($xp, $node, 'FillTint') ?: ($style['FillTint'] ?? null));
+        $strokeTint = $this->toFloatOrNull($this->readStyleValueFromNode($xp, $node, 'StrokeTint') ?: ($style['StrokeTint'] ?? null));
+        $strokeWidth = $this->toFloatOrNull($this->readStyleValueFromNode($xp, $node, 'StrokeWeight') ?: ($style['StrokeWeight'] ?? null)) ?? 1.0;
+        $fillHex = $this->resolveColorRefToHex($fillSource, $resourceMaps['colors'] ?? []);
+        $strokeHex = $this->resolveColorRefToHex($strokeSource, $resourceMaps['colors'] ?? []);
+        $opacity = $this->toFloatOrNull($this->readStyleValueFromNode($xp, $node, 'Opacity') ?: ($style['Opacity'] ?? null));
+        $opacity = $opacity === null ? $this->resolveObjectOpacity($node) : max(0.0, min(1.0, $opacity > 1 ? $opacity / 100 : $opacity));
+        return [
+            'fill_color' => $fillHex ? $this->applyTintToHex($fillHex, $fillTint) : null,
+            'stroke_color' => $strokeHex ? $this->applyTintToHex($strokeHex, $strokeTint) : null,
+            'stroke_width' => $strokeWidth,
+            'opacity' => $opacity,
+            'source_fill_color' => $fillSource !== '' ? $fillSource : null,
+            'source_stroke_color' => $strokeSource !== '' ? $strokeSource : null,
+            'fill_tint' => $fillTint,
+            'stroke_tint' => $strokeTint,
+            'applied_object_style' => $appliedObjectStyle ?: null,
+            'applied_graphic_object_style' => $appliedGraphicObjectStyle ?: null,
+        ];
     }
 
     private function resolveCanvasSizeFromDesignSize(?string $size): array { $s=strtoupper((string)$size); if(str_contains($s,'10X10')||str_contains($s,'20X20')) return [2000,2000]; if(str_contains($s,'20X30')) return [2000,3000]; if(str_contains($s,'30X20')) return [3000,2000]; return [2000,2000]; }
