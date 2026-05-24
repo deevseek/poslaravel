@@ -270,6 +270,34 @@ class PhotobookDesignBuildPipelineService
         if ($photoFrameCount < 1) {
             $schema['meta']['warning'] = 'Tidak ada frame foto terdeteksi; template diproses sebagai background-only.';
         }
+
+        $pageWidth = (float) ($schema['page_width'] ?? 0);
+        $pageHeight = (float) ($schema['page_height'] ?? 0);
+        $orientation = $schema['orientation'] ?? ($pageWidth > $pageHeight ? 'landscape' : 'portrait');
+        $unit = $schema['unit'] ?? 'pt';
+        $pageSizeSource = $schema['page_size_source'] ?? 'idml_document_preferences';
+
+        $schema['page_width'] = $pageWidth;
+        $schema['page_height'] = $pageHeight;
+        $schema['orientation'] = $orientation;
+        $schema['unit'] = $unit;
+        $schema['page_size_source'] = $pageSizeSource;
+
+        if (! empty($schema['pages']) && is_array($schema['pages'])) {
+            foreach ($schema['pages'] as $index => &$page) {
+                $page['width'] = $pageWidth;
+                $page['height'] = $pageHeight;
+                $page['orientation'] = $orientation;
+                $page['unit'] = $unit;
+                $page['page_size_source'] = $pageSizeSource;
+
+                if (empty($page['page_number'])) {
+                    $page['page_number'] = $index + 1;
+                }
+            }
+            unset($page);
+        }
+
         $previewPagesCount = count($pagePreviews);
         $schemaPagesCount = count($schema['pages'] ?? []);
 
