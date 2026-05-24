@@ -1035,5 +1035,141 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
 
     private function buildMasterAliasMap(array $masterSpreadCatalog, array $refs, string $tmpDir): array { $aliases=[]; foreach(($masterSpreadCatalog['entries'] ?? []) as $e){ foreach(['master_spread_self','master_page_self','master_page_name','master_spread_file'] as $k){ $v=trim((string)($e[$k] ?? '')); if($v!=='') $aliases[$v][]=$e; } } foreach(($refs['master_spreads'] ?? []) as $p){ $base=basename((string)$p); foreach(($masterSpreadCatalog['entries'] ?? []) as $e){ if(trim((string)($e['master_spread_file'] ?? ''))===$base){ $aliases[$p][]=$e; $aliases[$base][]=$e; } } } return $aliases; }
     private function resolveMatchedMasterPages(string $appliedMasterRef, array $masterSpreadCatalog, array $masterAliases = [], ?string $targetSide = null): array { $ref=trim($appliedMasterRef); if($ref===''||$ref==='n') return []; $entries=$masterSpreadCatalog['entries'] ?? []; if(isset($masterAliases[$ref])) $entries=array_values($masterAliases[$ref]); $refBase=basename(parse_url($ref, PHP_URL_PATH) ?: $ref); if(isset($masterAliases[$refBase])) $entries=array_values($masterAliases[$refBase]); if(empty($entries)){$entries=array_values(array_filter(($masterSpreadCatalog['entries'] ?? []), fn($e)=>in_array($ref,[trim((string)($e['master_spread_self'] ?? '')),trim((string)($e['master_page_self'] ?? '')),trim((string)($e['master_page_name'] ?? '')),trim((string)($e['master_spread_file'] ?? ''))], true)));} if(empty($entries)){$entries=array_values(array_filter(($masterSpreadCatalog['entries'] ?? []), fn($e)=>str_contains((string)($e['master_spread_self'] ?? ''),$ref)||str_contains((string)($e['master_page_self'] ?? ''),$ref)||str_contains((string)($e['master_page_name'] ?? ''),$ref)||str_contains((string)($e['master_spread_file'] ?? ''),$refBase)));} if($targetSide){$sideMatched=array_values(array_filter($entries, fn($e)=>(string)($e['master_page_side'] ?? '')===$targetSide)); if(!empty($sideMatched)) return $sideMatched;} return $entries; }
-    private function resolveImageLinkMetadata(DOMXPath $xp, DOMElement $node, ?string $tmpDir, ?PhotobookContributorDesign $design): array { $meta=[]; $link=$xp->query('.//*[local-name()="Link"]', $node)->item(0); if(!$link instanceof DOMElement){ return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>['image_missing'=>true,'reason'=>'no_link_in_idml']]; } $uri=trim((string)$link->getAttribute('LinkResourceURI')); $name=basename(parse_url($uri, PHP_URL_PATH) ?: $uri); $meta=['link_resource_uri'=>$uri,'linked_filename'=>$name,'expected_link_path'=>'Links/'.$name]; if(!$tmpDir||!$design){ $meta['image_missing']=true; return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>$meta]; } $candidate=$tmpDir.'/Links/'.$name; if(!is_file($candidate)){ $meta['image_missing']=true; $meta['reason']='linked_file_not_packaged'; return ['image_url'=>null,'original_image_url'=>null,'asset_url'=>null,'media_url'=>null,'preview_url'=>null,'meta'=>$meta]; } $dest="photobook/contributors/{$design->contributor_id}/designs/{$design->id}/linked-assets/".$name; Storage::disk('public')->put($dest, file_get_contents($candidate)); $url=asset('storage/'.$dest); return ['image_url'=>$url,'original_image_url'=>$url,'asset_url'=>$url,'media_url'=>$url,'preview_url'=>$url,'meta'=>array_merge($meta,['image_missing'=>false])]; }
+    private function resolveImageLinkMetadata(DOMXPath $xp, DOMElement $node, ?string $tmpDir, ?PhotobookContributorDesign $design): array
+    {
+        $link = $xp->query('.//*[local-name()="Link"]', $node)->item(0);
+        if (! $link instanceof DOMElement) {
+            return [
+                'image_url' => null, 'original_image_url' => null, 'asset_url' => null, 'media_url' => null, 'preview_url' => null,
+                'meta' => ['image_missing' => true, 'reason' => 'no_link_in_idml'],
+            ];
+        }
+
+        $uri = trim((string) $link->getAttribute('LinkResourceURI'));
+        $decoded = rawurldecode($uri);
+        $decoded = urldecode($decoded);
+        $filename = basename(parse_url($decoded, PHP_URL_PATH) ?: $decoded);
+        $meta = [
+            'link_resource_uri' => $uri,
+            'linked_filename' => $filename,
+            'expected_link_path' => 'Links/'.$filename,
+            'package_links_path' => $design?->package_links_path,
+        ];
+
+        if ($filename === '' || ! $design) {
+            return [
+                'image_url' => null, 'original_image_url' => null, 'asset_url' => null, 'media_url' => null, 'preview_url' => null,
+                'meta' => array_merge($meta, ['image_missing' => true, 'reason' => 'linked_file_not_packaged']),
+            ];
+        }
+
+        $candidate = $this->findLinkedAssetCandidate($tmpDir, $design, $filename);
+        if (! $candidate) {
+            return [
+                'image_url' => null, 'original_image_url' => null, 'asset_url' => null, 'media_url' => null, 'preview_url' => null,
+                'meta' => array_merge($meta, ['image_missing' => true, 'reason' => 'linked_file_not_packaged']),
+            ];
+        }
+
+        $dest = "photobook/contributors/{$design->contributor_id}/designs/{$design->id}/linked-assets/".$filename;
+        Storage::disk('public')->put($dest, file_get_contents($candidate['path']));
+        $url = asset('storage/'.$dest);
+
+        return [
+            'image_url' => $url, 'original_image_url' => $url, 'asset_url' => $url, 'media_url' => $url, 'preview_url' => $url,
+            'meta' => array_merge($meta, [
+                'image_missing' => false,
+                'reason' => null,
+                'resolved_from' => $candidate['resolved_from'],
+                'resolved_source_path' => $candidate['relative_hint'] ?? $candidate['path'],
+            ]),
+        ];
+    }
+
+    private function findLinkedAssetCandidate(?string $tmpDir, ?PhotobookContributorDesign $design, string $filename): ?array
+    {
+        if ($tmpDir) {
+            $idmlPath = rtrim($tmpDir, '/').'/Links/'.$filename;
+            if (is_file($idmlPath)) {
+                return [
+                    'path' => $idmlPath,
+                    'resolved_from' => 'idml_internal_links',
+                    'relative_hint' => 'Links/'.$filename,
+                ];
+            }
+        }
+
+        $packageLinksPath = trim((string) ($design?->package_links_path ?? ''), '/');
+        if ($packageLinksPath === '') {
+            return null;
+        }
+
+        $baseDir = Storage::disk('public')->path($packageLinksPath);
+        if (! is_dir($baseDir)) {
+            return null;
+        }
+
+        $packageDirect = rtrim($baseDir, '/').'/'.$filename;
+        if (is_file($packageDirect)) {
+            return [
+                'path' => $packageDirect,
+                'resolved_from' => 'package_links_path',
+                'relative_hint' => $packageLinksPath.'/'.$filename,
+            ];
+        }
+
+        $recursive = $this->findFileRecursiveByBasename($baseDir, $filename);
+        if (! $recursive) {
+            return null;
+        }
+
+        $relative = ltrim(str_replace(rtrim($baseDir, '/'), '', $recursive), '/');
+
+        return [
+            'path' => $recursive,
+            'resolved_from' => 'package_links_path',
+            'relative_hint' => $packageLinksPath.($relative !== '' ? '/'.$relative : ''),
+        ];
+    }
+
+    private function findFileRecursiveByBasename(string $directory, string $filename): ?string
+    {
+        if (! is_dir($directory)) {
+            return null;
+        }
+
+        $stack = [$directory];
+        $insensitiveMatches = [];
+        $targetLower = mb_strtolower($filename);
+
+        while (! empty($stack)) {
+            $current = array_pop($stack);
+            $entries = scandir($current);
+            if ($entries === false) {
+                continue;
+            }
+
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                $path = $current.DIRECTORY_SEPARATOR.$entry;
+                if (is_dir($path)) {
+                    $stack[] = $path;
+                    continue;
+                }
+                if (! is_file($path)) {
+                    continue;
+                }
+                if (basename($path) === $filename) {
+                    return $path;
+                }
+                if (mb_strtolower(basename($path)) === $targetLower) {
+                    $insensitiveMatches[] = $path;
+                }
+            }
+        }
+
+        return $insensitiveMatches[0] ?? null;
+    }
 }
