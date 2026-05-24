@@ -311,7 +311,44 @@ class IdmlLayoutParserService
                                 Log::debug('IDML text layer mapped', ['id'=>$node->getAttribute('Self'),'content'=>mb_substr(trim((string)($story['text'] ?? '')),0,60),'source_story'=>$storyId,'AppliedFont'=>$story['style']['source']['AppliedFont'] ?? null,'FontStyle'=>$story['style']['source']['FontStyle'] ?? null,'PointSize'=>$story['style']['source']['PointSize'] ?? null,'FillColor'=>$story['style']['source']['FillColor'] ?? null,'Justification'=>$story['style']['source']['Justification'] ?? null,'Leading'=>$story['style']['source']['Leading'] ?? null,'Tracking'=>$story['style']['source']['Tracking'] ?? null,'fontFamily'=>$story['style']['font_family'] ?? null,'fontSize'=>$story['style']['font_size'] ?? null,'fontWeight'=>$story['style']['font_weight'] ?? null,'color'=>$story['style']['color'] ?? null]);
                 $partiallyOutside = $map['intersection'] < (($obj['bounds']['maxX']-$obj['bounds']['minX'])*($obj['bounds']['maxY']-$obj['bounds']['minY']));
                 $stats['text_frame_debug'][]=['source_object_id'=>$node->getAttribute('Self'),'source_story'=>$storyId,'spread_file'=>basename($spreadFile),'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'accepted'=>'yes','reject_reason'=>null];
-$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$partiallyOutside,'visible_as_clipped_text'=>$partiallyOutside || $abnormal,'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'is_master_page_item'=>$isMasterSpread]];
+$pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !== '' ? $storyId : $node->getAttribute('Self')),'type'=>'text','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'text'=>$story['text'],'editable'=>true,'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_object'=>'TextFrame','style'=>$story['style'] ?? [],'meta'=>['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'raw_item_transform'=>$node->getAttribute('ItemTransform'),'raw_geometric_bounds'=>$node->getAttribute('GeometricBounds'),'mapped_page'=>$map['page']['page_number'],'raw_path_points'=>$obj['points'],'abnormal'=>$abnormal,'page_candidates'=>$map['candidates'],'partially_outside_page'=>$partiallyOutside,'visible_as_clipped_text'=>$partiallyOutside || $abnormal,'outside_reason'=>$abnormal ? 'bounds_outside_or_negative' : ($map['intersection'] <= 0 ? 'outside_page_no_intersection' : null),'source_spread'=>basename($spreadFile),'source_story'=>$storyId,'source_object_id'=>$node->getAttribute('Self'),'source_self_id'=>$node->getAttribute('Self'),'source_type'=>'TextFrame','classification_reason'=>'text_frame_parent_story','has_image_child'=>false,'has_link_resource_uri'=>false,'link_resource_uri'=>null,'is_master_page_item'=>$isMasterSpread]];
+                continue;
+            }
+
+            $containerStoryId = trim((string) $node->getAttribute('ParentStory'));
+            $containerStory = $containerStoryId !== '' ? ($storyMap[$containerStoryId] ?? null) : null;
+            if ($containerStoryId !== '' && $containerStory && trim((string) ($containerStory['text'] ?? '')) !== '') {
+                $stats['text']['with_content']++;
+                $stats['text']['accepted']++;
+                $stats['accepted_story_ids'][$containerStoryId] = true;
+                $pages[$map['page']['page_number']]['texts'][] = [
+                    'id' => 'idml_text_'.$containerStoryId,
+                    'type' => 'text',
+                    'page_number' => $map['page']['page_number'],
+                    'x' => (int) round($scaled['x']),
+                    'y' => (int) round($scaled['y']),
+                    'width' => (int) round($scaled['width']),
+                    'height' => (int) round($scaled['height']),
+                    'rotation' => $this->rotationFromTransform($obj['transform'] ?? []),
+                    'text' => $containerStory['text'],
+                    'editable' => true,
+                    'source_story' => $containerStoryId,
+                    'source_object_id' => $node->getAttribute('Self'),
+                    'source_object' => $node->localName,
+                    'style' => $containerStory['style'] ?? [],
+                    'meta' => [
+                        'spread_file' => basename($spreadFile),
+                        'source_story' => $containerStoryId,
+                        'source_object_id' => $node->getAttribute('Self'),
+                        'source_type' => $node->localName,
+                        'source_self_id' => $node->getAttribute('Self'),
+                        'classification_reason' => 'parent_story_text_container',
+                        'has_image_child' => false,
+                        'has_link_resource_uri' => false,
+                        'link_resource_uri' => null,
+                        'is_master_page_item' => $isMasterSpread,
+                    ],
+                ];
                 continue;
             }
 
@@ -328,7 +365,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
             if($abnormal && !$allowOut){ $stats['abnormal_objects'][]=['spread_file'=>basename($spreadFile),'object_self'=>$node->getAttribute('Self'),'object_type'=>$node->localName,'canvas_bounds'=>$scaled]; continue; }
             $stats['containers']['accepted']++;
             $imageMeta = $this->resolveImageLinkMetadata($xp, $node, $tmpDir, $design);
-            $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'image_url'=>$imageMeta['image_url'],'original_image_url'=>$imageMeta['original_image_url'],'asset_url'=>$imageMeta['asset_url'],'media_url'=>$imageMeta['media_url'],'preview_url'=>$imageMeta['preview_url'],'meta'=>array_merge(['has_image_child'=>$hasImage,'spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'detection_reason'=>$photoEval['reason'],'detection_confidence'=>$photoEval['confidence'],'style_name'=>$photoEval['debug']['applied_object_style'] ?? null,'label'=>$photoEval['debug']['label'] ?? null],$imageMeta['meta'])];
+            $pages[$map['page']['page_number']]['frames'][]=['id'=>'idml_frame_'.$node->getAttribute('Self'),'type'=>'photo','page_number'=>$map['page']['page_number'],'x'=>(int)round($scaled['x']),'y'=>(int)round($scaled['y']),'width'=>(int)round($scaled['width']),'height'=>(int)round($scaled['height']),'rotation'=>$this->rotationFromTransform($obj['transform'] ?? []),'source_object'=>$node->localName,'source_object_id'=>$node->getAttribute('Self'),'placeholder'=>'Foto','polygon_points'=>$this->polygonPoints($obj['points'],$map['page'],$obj['transform'],$cw,$ch),'image_url'=>$imageMeta['image_url'],'original_image_url'=>$imageMeta['original_image_url'],'asset_url'=>$imageMeta['asset_url'],'media_url'=>$imageMeta['media_url'],'preview_url'=>$imageMeta['preview_url'],'meta'=>array_merge(['spread_file'=>basename($spreadFile),'raw_bounds'=>$obj['bounds'],'mapped_page'=>$map['page']['page_number'],'detection_reason'=>$photoEval['reason'],'detection_confidence'=>$photoEval['confidence'],'style_name'=>$photoEval['debug']['applied_object_style'] ?? null,'label'=>$photoEval['debug']['label'] ?? null],$photoEval['debug'],$imageMeta['meta'])];
         }
 
         return ['pages'=>array_values($pages),'debug'=>['spread_file'=>basename($spreadFile),'is_master_spread'=>$isMasterSpread,'wrapper_detected'=>$wrapper,'spread_self'=>$best->getAttribute('Self'),'page_count_attr'=>$best->getAttribute('PageCount'),'child_pages_count'=>count($pageBounds),'rectangle_count'=>$stats['containers']['Rectangle'],'polygon_count'=>$stats['containers']['Polygon'],'oval_count'=>$stats['containers']['Oval'],'text_frame_count'=>$stats['text']['raw']]];
@@ -476,7 +513,11 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $scriptLabelRaw = trim((string) $node->getAttribute('ScriptLabel'));
         $label = strtolower(trim($labelRaw.' '.$nameRaw.' '.$scriptLabelRaw));
         $hasImage = $this->hasChildTag($xp, $node, 'Image');
+        $linkNode = $xp->query('.//*[local-name()="Link"]', $node)->item(0);
+        $linkUri = $linkNode instanceof DOMElement ? trim((string) $linkNode->getAttribute('LinkResourceURI')) : '';
+        $hasLinkResourceUri = $linkUri !== '';
         $hasStory = $node->hasAttribute('ParentStory') && trim((string) $node->getAttribute('ParentStory')) !== '';
+        $sourceSelfId = (string) $node->getAttribute('Self');
         $w = max(0.0, $obj['bounds']['maxX'] - $obj['bounds']['minX']);
         $h = max(0.0, $obj['bounds']['maxY'] - $obj['bounds']['minY']);
         $area = $w * $h;
@@ -491,20 +532,26 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $isTextBackground = $hasStory || Str::contains($style, ['text','caption']) || Str::contains($graphicStyle, ['text','caption']);
         $nearPhotoAspect = (($scaled['width'] >= 100 && $scaled['height'] >= 100) && ((($scaled['width'] / max(1, $scaled['height'])) >= 0.45) && (($scaled['width'] / max(1, $scaled['height'])) <= 2.4)));
 
-        $accepted = false; $reason = 'decorative'; $confidence = 'low';
+        $accepted = false; $reason = 'decoration_shape'; $confidence = 'low';
         if ($isOutOfPage) { $reason = 'abnormal_or_outside_page'; }
-        elseif ($isBg) { $reason = 'background_full_page'; }
-        elseif ($isThinLine) { $reason = 'thin_line'; }
+        elseif ($isBg) { $reason = 'background_full_page_shape'; }
+        elseif ($isThinLine) { $reason = 'graphic_line'; }
         elseif ($isTiny) { $reason = 'too_small'; }
-        elseif ($hasImage) { $accepted = true; $reason = 'has_image_child'; $confidence = 'high'; }
-        elseif ($keywordMatch && !$isTextBackground) { $accepted = true; $reason = 'style_placeholder'; $confidence = 'high'; }
-        elseif ($largeEnough && !$isTextBackground) { $accepted = true; $reason = 'large_empty_placeholder'; $confidence = 'medium'; }
-        elseif ($nearPhotoAspect && !$isTextBackground && !$hasImage) { $accepted = true; $reason = 'layout_photo_like_empty_container'; $confidence = 'low'; }
         elseif ($isTextBackground) { $reason = 'text_background_or_story_bound'; }
-        else { $reason = 'no_photo_signal'; }
+        elseif ($hasImage && $hasLinkResourceUri) { $accepted = true; $reason = 'has_image_child_and_link_resource_uri'; $confidence = 'high'; }
+        elseif ($hasImage) { $accepted = true; $reason = 'has_image_child'; $confidence = 'high'; }
+        elseif ($hasLinkResourceUri) { $accepted = true; $reason = 'has_link_resource_uri'; $confidence = 'high'; }
+        elseif ($keywordMatch || $largeEnough || $nearPhotoAspect) { $reason = 'layout_photo_like_empty_container'; }
+        else { $reason = 'no_image_or_link_resource_uri'; }
 
         return ['accepted'=>$accepted,'reason'=>$reason,'confidence'=>$confidence,'debug'=>[
             'page_number'=>$map['page']['page_number'],
+            'classification_reason' => $reason,
+            'has_image_child' => $hasImage,
+            'has_link_resource_uri' => $hasLinkResourceUri,
+            'link_resource_uri' => $linkUri !== '' ? $linkUri : null,
+            'source_self_id' => $sourceSelfId,
+            'source_type' => $node->localName,
             'applied_object_style'=>$style,
             'applied_graphic_object_style'=>$graphicStyle,
             'label'=>$labelRaw,
