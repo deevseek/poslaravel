@@ -738,11 +738,33 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
     private function mapJustification(string $j): string { return match($j){ 'CenterAlign'=>'center','RightAlign'=>'right','FullyJustified'=>'justify', default=>'left' }; }
     private function mapFontWeight(string $source): string { $s=strtolower($source); if(str_contains($s,'black')||str_contains($s,'heavy')) return 'heavy'; if(str_contains($s,'bold')) return 'bold'; if(str_contains($s,'semibold')||str_contains($s,'semi bold')||str_contains($s,'demi')) return 'semibold'; if(str_contains($s,'medium')) return 'medium'; return 'normal'; }
     private function resolveFontFamily(string $appliedFont, array $fonts): string { $base=trim((string)$appliedFont); if($base==='') return ''; $clean=preg_replace('/^font\//i','',$base); $parts=explode('	',$clean); $name=trim($parts[0] ?? $clean); return $fonts[strtolower($name)] ?? $name; }
-    private function resolveColorToHex(string $fillColor, array $colors): string { return $colors[$fillColor] ?? '#000000'; }
+    private function resolveColorToHex(string $fillColor, array $colors): string
+    {
+        $ref = trim($fillColor);
+        if ($ref === '') return '#000000';
+        if ($ref === 'Color/Black') return '#000000';
+        if ($ref === 'Color/Paper') return '#FFFFFF';
+        if ($ref === 'Color/Gray') return $colors[$ref] ?? '#F0F0F0';
+        if ($ref === 'Color/Placeholder Images') return $colors[$ref] ?? '#CCCCCC';
+        if (isset($colors[$ref])) return $colors[$ref];
+        if (str_starts_with($ref, 'Color/') && isset($colors['Color/'.basename($ref)])) return $colors['Color/'.basename($ref)];
+
+        return '#000000';
+    }
     private function colorValueToHex(string $space, string $value): string {
         $vals=array_map('floatval', preg_split('/\s+/', trim($value)) ?: []);
         if(strcasecmp($space,'RGB')===0 && count($vals)>=3){ return sprintf('#%02X%02X%02X', (int)round($vals[0]), (int)round($vals[1]), (int)round($vals[2])); }
-        if(strcasecmp($space,'CMYK')===0 && count($vals)>=4){ [$c,$m,$y,$k]=array_map(fn($v)=>max(0,min(100,$v))/100,$vals); $r=(int)round(255*(1-$c)*(1-$k)); $g=(int)round(255*(1-$m)*(1-$k)); $b=(int)round(255*(1-$y)*(1-$k)); return sprintf('#%02X%02X%02X',$r,$g,$b); }
+        if(strcasecmp($space,'CMYK')===0 && count($vals)>=4){
+            [$cRaw,$mRaw,$yRaw,$kRaw] = array_slice($vals, 0, 4);
+            $c=max(0,min(100,$cRaw))/100;
+            $m=max(0,min(100,$mRaw))/100;
+            $y=max(0,min(100,$yRaw))/100;
+            $k=max(0,min(100,$kRaw))/100;
+            $r=(int)round(255*(1-$c)*(1-$k));
+            $g=(int)round(255*(1-$m)*(1-$k));
+            $b=(int)round(255*(1-$y)*(1-$k));
+            return sprintf('#%02X%02X%02X',$r,$g,$b);
+        }
         return '#000000';
     }
     private function resolveObjectFillColor(DOMElement $node, array $resourceMaps): ?string
@@ -771,7 +793,7 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
     }
     private function applyTintToHex(string $hex, ?float $tint): string
     {
-        if ($tint === null) return $hex;
+        if ($tint === null || $tint < 0 || $tint >= 100) return $hex;
         $t = max(0.0, min(100.0, $tint)) / 100.0;
         $h = ltrim($hex, '#');
         if (strlen($h) !== 6) return $hex;
@@ -792,6 +814,8 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         if ($ref === '' || $ref === 'n') return null;
         if ($ref === 'Color/Paper') return '#FFFFFF';
         if ($ref === 'Color/Black') return '#000000';
+        if ($ref === 'Color/Gray') return $colors[$ref] ?? '#F0F0F0';
+        if ($ref === 'Color/Placeholder Images') return $colors[$ref] ?? '#CCCCCC';
         if (isset($colors[$ref])) return $colors[$ref];
         if (str_starts_with($ref, 'Color/') && isset($colors['Color/'.basename($ref)])) return $colors['Color/'.basename($ref)];
         return null;
@@ -823,15 +847,22 @@ $pages[$map['page']['page_number']]['texts'][]=['id'=>'idml_text_'.($storyId !==
         $strokeHex = $this->resolveColorRefToHex($strokeSource, $resourceMaps['colors'] ?? []);
         $opacity = $this->toFloatOrNull($this->readStyleValueFromNode($xp, $node, 'Opacity') ?: ($style['Opacity'] ?? null));
         $opacity = $opacity === null ? $this->resolveObjectOpacity($node) : max(0.0, min(1.0, $opacity > 1 ? $opacity / 100 : $opacity));
+        $finalFillColor = $fillHex ? $this->applyTintToHex($fillHex, $fillTint) : null;
+        $finalStrokeColor = $strokeHex ? $this->applyTintToHex($strokeHex, $strokeTint) : null;
+
         return [
-            'fill_color' => $fillHex ? $this->applyTintToHex($fillHex, $fillTint) : null,
-            'stroke_color' => $strokeHex ? $this->applyTintToHex($strokeHex, $strokeTint) : null,
+            'fill_color' => $finalFillColor,
+            'stroke_color' => $finalStrokeColor,
             'stroke_width' => $strokeWidth,
             'opacity' => $opacity,
             'source_fill_color' => $fillSource !== '' ? $fillSource : null,
             'source_stroke_color' => $strokeSource !== '' ? $strokeSource : null,
             'fill_tint' => $fillTint,
             'stroke_tint' => $strokeTint,
+            'base_fill_color_before_tint' => $fillHex,
+            'base_stroke_color_before_tint' => $strokeHex,
+            'final_fill_color' => $finalFillColor,
+            'final_stroke_color' => $finalStrokeColor,
             'applied_object_style' => $appliedObjectStyle ?: null,
             'applied_graphic_object_style' => $appliedGraphicObjectStyle ?: null,
         ];
