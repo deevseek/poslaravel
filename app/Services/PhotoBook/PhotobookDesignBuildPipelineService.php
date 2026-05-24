@@ -11,6 +11,7 @@ use ZipArchive;
 use DOMDocument;
 use DOMXPath;
 use RuntimeException;
+use SimpleXMLElement;
 
 class PhotobookDesignBuildPipelineService
 {
@@ -163,6 +164,10 @@ class PhotobookDesignBuildPipelineService
                 'page_width' => $detectedPageSize['width'],
                 'page_height' => $detectedPageSize['height'],
                 'page_orientation' => $detectedPageSize['orientation'],
+                'orientation' => $detectedPageSize['orientation'],
+                'unit' => $detectedPageSize['unit'],
+                'width' => $detectedPageSize['width'],
+                'height' => $detectedPageSize['height'],
                 'page_size_source' => $detectedPageSize['source'],
                 'background_url' => $previewUrl ?? ($schemaPage['background_url'] ?? null),
                 'preview_url' => $previewUrl ?? ($schemaPage['preview_url'] ?? null),
@@ -209,9 +214,22 @@ class PhotobookDesignBuildPipelineService
         $schema['page_width'] = $detectedPageSize['width'];
         $schema['page_height'] = $detectedPageSize['height'];
         $schema['page_orientation'] = $detectedPageSize['orientation'];
+        $schema['orientation'] = $detectedPageSize['orientation'];
+        $schema['unit'] = $detectedPageSize['unit'];
         $schema['page_aspect_ratio'] = $detectedPageSize['aspect_ratio'];
         $schema['page_size_source'] = $detectedPageSize['source'];
         $schema['page_size_name'] = $detectedPageSize['size_name'];
+        $schema['preview_width'] = data_get($detectedPageSize, 'preview_image_size.width');
+        $schema['preview_height'] = data_get($detectedPageSize, 'preview_image_size.height');
+        $schema['preview_unit'] = $detectedPageSize['preview_unit'] ?? 'px';
+        $schema['render_width'] = data_get($detectedPageSize, 'preview_image_size.width');
+        $schema['render_height'] = data_get($detectedPageSize, 'preview_image_size.height');
+        if (($schema['preview_width'] ?? 0) > 0 && ($schema['preview_height'] ?? 0) > 0) {
+            $schema['render_scale'] = [
+                'x' => $schema['preview_width'] / max(1e-9, (float) $detectedPageSize['width']),
+                'y' => $schema['preview_height'] / max(1e-9, (float) $detectedPageSize['height']),
+            ];
+        }
         $schema['coordinate_source_width'] = $coordinateNormalization['source_width'];
         $schema['coordinate_source_height'] = $coordinateNormalization['source_height'];
         $schema['coordinate_scale_x'] = $coordinateNormalization['scale_x'];
@@ -287,31 +305,105 @@ class PhotobookDesignBuildPipelineService
     }
     private function detectActualPageSize(PhotobookContributorDesign $design, array $pagePreviews, string $idmlRelative): array
     {
-        $idmlBounds = $this->extractPageBoundsFromIdml($idmlRelative);
-        if ($idmlBounds) {
-            $width = (int) round($idmlBounds['scaled_width']);
-            $height = (int) round($idmlBounds['scaled_height']);
-            $ratio = $height > 0 ? $width / $height : 1.0;
-            $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
-            return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => 'idml_page_bounds', 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => null, 'pdf_page_size' => null, 'idml_page_bounds' => $idmlBounds];
-        }
+        $documentPageSize = $this->detectDocumentPageSize($idmlRelative);
+
         $previewPath = $pagePreviews[1] ?? null;
         $previewSize = null;
         if ($previewPath && Storage::disk('public')->exists($previewPath)) {
             $previewSize = @getimagesize(Storage::disk('public')->path($previewPath)) ?: null;
         }
-        $source = 'fallback';
-        $width = (int) ($previewSize[0] ?? 0);
-        $height = (int) ($previewSize[1] ?? 0);
-        if ($width > 0 && $height > 0) $source = 'preview_image';
-        if ($width < 1 || $height < 1) {
-            $width = (int) ($design->design_schema['page_width'] ?? 2000);
-            $height = (int) ($design->design_schema['page_height'] ?? 2000);
+
+        $previewWidth = (int) ($previewSize[0] ?? 0);
+        $previewHeight = (int) ($previewSize[1] ?? 0);
+
+        Log::info('Detected layout page size', [
+            'width' => $documentPageSize['width'],
+            'height' => $documentPageSize['height'],
+            'orientation' => $documentPageSize['orientation'],
+            'unit' => $documentPageSize['unit'],
+            'source' => $documentPageSize['source'],
+        ]);
+        if ($previewWidth > 0 && $previewHeight > 0) {
+            Log::info('Detected preview/render size', [
+                'width' => $previewWidth,
+                'height' => $previewHeight,
+                'unit' => 'px',
+                'source' => 'rendered_preview_image',
+            ]);
         }
-        $ratio = $height > 0 ? $width / $height : 1.0;
-        $orientation = abs($ratio - 1.0) <= 0.02 ? 'square' : ($ratio > 1 ? 'landscape' : 'portrait');
-        Log::info('Detected page size', ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'source' => $source]);
-        return ['width' => $width, 'height' => $height, 'orientation' => $orientation, 'aspect_ratio' => round($ratio, 6), 'source' => $source, 'size_name' => $orientation === 'square' ? 'square' : 'custom', 'preview_image_size' => $previewSize ? ['width' => $previewSize[0], 'height' => $previewSize[1]] : null, 'pdf_page_size' => null, 'idml_page_bounds' => null];
+
+        $ratio = $documentPageSize['height'] > 0 ? $documentPageSize['width'] / $documentPageSize['height'] : 1.0;
+
+        return [
+            'width' => $documentPageSize['width'],
+            'height' => $documentPageSize['height'],
+            'orientation' => $documentPageSize['orientation'],
+            'unit' => $documentPageSize['unit'],
+            'aspect_ratio' => round($ratio, 6),
+            'source' => $documentPageSize['source'],
+            'size_name' => $documentPageSize['orientation'] === 'square' ? 'square' : 'custom',
+            'preview_image_size' => $previewSize ? ['width' => $previewWidth, 'height' => $previewHeight] : null,
+            'preview_unit' => 'px',
+            'pdf_page_size' => null,
+            'idml_page_bounds' => null,
+        ];
+    }
+
+    private function detectDocumentPageSize(string $idmlRelative): array
+    {
+        $idmlPath = Storage::disk('public')->path($idmlRelative);
+        if (! is_file($idmlPath)) {
+            return [
+                'width' => 595.275590551,
+                'height' => 841.889763778,
+                'orientation' => 'portrait',
+                'unit' => 'pt',
+                'source' => 'fallback_a4_point',
+            ];
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($idmlPath) !== true) {
+            return [
+                'width' => 595.275590551,
+                'height' => 841.889763778,
+                'orientation' => 'portrait',
+                'unit' => 'pt',
+                'source' => 'fallback_a4_point',
+            ];
+        }
+
+        $preferencesXml = $zip->getFromName('Resources/Preferences.xml');
+        $zip->close();
+
+        if (is_string($preferencesXml) && $preferencesXml !== '') {
+            $xml = @simplexml_load_string($preferencesXml);
+            if ($xml instanceof SimpleXMLElement) {
+                $nodes = $xml->xpath('//*[local-name()="DocumentPreference" or local-name()="DocumentPreferences"]');
+                if (! empty($nodes)) {
+                    $attrs = $nodes[0]->attributes();
+                    $width = isset($attrs['PageWidth']) ? (float) $attrs['PageWidth'] : null;
+                    $height = isset($attrs['PageHeight']) ? (float) $attrs['PageHeight'] : null;
+                    if (($width ?? 0) > 0 && ($height ?? 0) > 0) {
+                        return [
+                            'width' => $width,
+                            'height' => $height,
+                            'orientation' => $width > $height ? 'landscape' : 'portrait',
+                            'unit' => 'pt',
+                            'source' => 'idml_document_preferences',
+                        ];
+                    }
+                }
+            }
+        }
+
+        return [
+            'width' => 595.275590551,
+            'height' => 841.889763778,
+            'orientation' => 'portrait',
+            'unit' => 'pt',
+            'source' => 'fallback_a4_point',
+        ];
     }
 
     private function attachPdfCropPreviewsToPhotoFrames(
@@ -478,10 +570,10 @@ class PhotobookDesignBuildPipelineService
         return ['raw_width' => $width, 'raw_height' => $height, 'scaled_width' => $targetW, 'scaled_height' => $targetH, 'scale_x' => $targetW / $width, 'scale_y' => $targetH / $height, 'source' => $bounds];
     }
 
-    private function normalizeSchemaCoordinates(array &$schema, int $finalWidth, int $finalHeight): array
+    private function normalizeSchemaCoordinates(array &$schema, float $finalWidth, float $finalHeight): array
     {
-        $sourceWidth = max(1, (int) ($schema['page_width'] ?? 2000));
-        $sourceHeight = max(1, (int) ($schema['page_height'] ?? 2000));
+        $sourceWidth = max(1.0, (float) ($schema['page_width'] ?? 2000));
+        $sourceHeight = max(1.0, (float) ($schema['page_height'] ?? 2000));
         $scaleX = $finalWidth / $sourceWidth;
         $scaleY = $finalHeight / $sourceHeight;
         $normalized = abs($scaleX - 1.0) > 0.000001 || abs($scaleY - 1.0) > 0.000001;
