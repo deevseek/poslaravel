@@ -8,6 +8,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class PhotobookProductController extends Controller
@@ -71,8 +73,23 @@ class PhotobookProductController extends Controller
 
     public function destroy(PhotobookProduct $product): RedirectResponse
     {
-        if ($product->orders()->exists()) return back()->withErrors(['delete' => 'Produk sudah dipakai order dan tidak bisa dihapus.']);
-        $product->delete();
+        if ($product->orders()->exists()) {
+            return back()->withErrors(['delete' => 'Produk sudah dipakai order dan tidak bisa dihapus.']);
+        }
+
+        try {
+            $product->delete();
+        } catch (QueryException $e) {
+            Log::warning('Photobook product delete blocked by database constraints.', [
+                'product_id' => $product->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->withErrors([
+                'delete' => 'Produk tidak bisa dihapus karena masih terhubung ke data lain. Lepaskan relasi desain/order terlebih dahulu.',
+            ]);
+        }
+
         return redirect()->route('photobook.products.index')->with('success', 'Produk PhotoBook berhasil dihapus.');
     }
 
