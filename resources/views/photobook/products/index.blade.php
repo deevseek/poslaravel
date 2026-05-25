@@ -1,5 +1,11 @@
 @extends('layouts.app')
 @section('content')
+@if ($errors->has('delete'))
+<div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    {{ $errors->first('delete') }}
+</div>
+@endif
+
 @if($products->count()===0)
 <div class="bg-white border rounded-xl p-8 text-center"><h2 class="text-xl font-semibold">Belum ada Produk PhotoBook</h2><p class="text-slate-500 mt-2">Buat produk PhotoBook khusus agar desain contributor yang sudah approved bisa dikaitkan dan muncul di aplikasi customer.</p><a href="{{ route('photobook.products.create') }}" class="inline-block mt-4 rounded-xl bg-blue-600 text-white px-4 py-2">Tambah Produk PhotoBook</a></div>
 @else
