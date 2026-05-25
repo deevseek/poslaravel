@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class PhotobookAdminController extends Controller
 {
@@ -104,6 +105,47 @@ class PhotobookAdminController extends Controller
         if ($request->filled('date_to')) $q->whereDate('created_at', '<=', $request->date_to);
 
         return view('photobook.orders', ['orders' => $q->latest()->paginate(15)->withQueryString(), 'products' => PhotobookProduct::orderBy('name')->get()]);
+    }
+
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $order = PhotobookOrder::with(['files', 'photos', 'shipping', 'statusHistories', 'designReviews', 'project'])->findOrFail($id);
+
+        if ($order->payment_status === 'paid') {
+            return back()->withErrors('Order yang sudah dibayar tidak dapat dihapus.');
+        }
+
+        DB::transaction(function () use ($order): void {
+            $storagePaths = collect([
+                $order->final_pdf_path,
+                optional($order->project)->final_pdf,
+            ])->filter();
+
+            $storagePaths = $storagePaths
+                ->merge($order->files->pluck('file_path'))
+                ->merge($order->photos->pluck('photo_path'))
+                ->filter()
+                ->unique()
+                ->values();
+
+            foreach ($storagePaths as $path) {
+                Storage::disk('local')->delete($path);
+                Storage::disk('public')->delete($path);
+            }
+
+            $order->files()->delete();
+            $order->photos()->delete();
+            $order->designReviews()->delete();
+            $order->statusHistories()->delete();
+            $order->shipping()->delete();
+            $order->project()->delete();
+            $order->finances()->delete();
+
+            $order->delete();
+        });
+
+        return redirect()->route('photobook.orders.index')->with('success', 'Order PhotoBook berhasil dihapus.');
     }
 
     public function show($id): View

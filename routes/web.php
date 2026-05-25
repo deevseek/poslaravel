@@ -503,6 +503,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::controller(\App\Http\Controllers\PhotobookAdminController::class)->group(function () {
             Route::get('/', 'dashboard')->name('dashboard');
             Route::get('/orders', 'orders')->name('orders.index');
+        Route::delete('/orders/{id}', 'destroy')->name('orders.destroy');
         Route::get('/orders/{id}', 'show')->name('orders.show');
         Route::get('/orders/{id}/download-final-pdf', 'downloadFinalPdf')->name('orders.download-final-pdf');
         Route::get('/design-revisions', 'design')->name('design.index');
