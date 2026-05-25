@@ -99,3 +99,8 @@ Script Penting
 - composer run test — menjalankan test suite.
 
 Profesional Servis dibuat untuk mempercepat operasional toko servis/retail dengan workflow yang terintegrasi dari penjualan hingga laporan.
+
+## Troubleshooting Upload 413 (Nginx)
+
+Jika upload gagal dengan `413 Request Entity Too Large`, lihat panduan: `docs/troubleshooting-413-nginx.md`.
+
