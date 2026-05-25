@@ -102,5 +102,5 @@ Profesional Servis dibuat untuk mempercepat operasional toko servis/retail denga
 
 ## Troubleshooting Upload 413 (Nginx)
 
-Jika upload gagal dengan `413 Request Entity Too Large`, lihat panduan: `docs/troubleshooting-413-nginx.md`.
+Jika upload gagal dengan `413 Request Entity Too Large` (terutama di aaPanel/BT Panel), lihat panduan: `docs/troubleshooting-413-nginx.md`.
 
