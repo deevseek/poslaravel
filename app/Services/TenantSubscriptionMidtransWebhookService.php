@@ -4,12 +4,17 @@ namespace App\Services;
 
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Models\TenantSubscriptionPayment;
+use App\Tenancy\Services\TenantRegistrationActivationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 
 class TenantSubscriptionMidtransWebhookService
 {
+    public function __construct(private TenantRegistrationActivationService $activationService)
+    {
+    }
+
     public function handle(array $payload): JsonResponse
     {
         $orderId = (string) ($payload['order_id'] ?? '');
@@ -38,6 +43,7 @@ class TenantSubscriptionMidtransWebhookService
                 'failed' => 'failed',
                 default => 'pending_payment',
             };
+            $shouldActivate = $isPaid && $registration->status !== 'active';
 
             $registration->update([
                 'payment_status' => $paymentStatus,
@@ -50,9 +56,20 @@ class TenantSubscriptionMidtransWebhookService
                 'status' => $newStatus,
             ]);
 
+            if ($shouldActivate) {
+                $activated = $this->activationService->activate($registration->fresh());
+
+                if (! $activated) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Tenant payment paid, but automatic activation failed.',
+                    ], 422);
+                }
+            }
+
             return response()->json([
                 'success' => true,
-                'message' => $paymentStatus === 'paid' ? 'Tenant payment paid processed' : 'Tenant payment pending processed',
+                'message' => $paymentStatus === 'paid' ? 'Tenant payment paid and tenant activated' : 'Tenant payment pending processed',
             ]);
         }
 
