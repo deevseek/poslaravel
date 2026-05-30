@@ -73,6 +73,29 @@
                 </div>
             </div>
 
+
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-base font-semibold text-gray-900">Foto Dokumentasi Barang</h2>
+                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{{ $service->photos->count() }} foto</span>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    @forelse ($service->photos as $photo)
+                        <a href="{{ $photo->url }}" target="_blank" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+                            <img src="{{ $photo->url }}" alt="Foto service {{ $photo->original_name }}" class="h-32 w-full object-cover" loading="lazy">
+                            <div class="p-2">
+                                <p class="truncate text-xs font-semibold text-gray-700">{{ $photo->original_name }}</p>
+                                <p class="text-[11px] text-gray-400">{{ $photo->created_at?->format('d M Y H:i') }}</p>
+                            </div>
+                        </a>
+                    @empty
+                        <p class="col-span-full rounded-xl border border-dashed border-slate-200 p-4 text-center text-sm text-gray-500">Belum ada foto dokumentasi barang.</p>
+                    @endforelse
+                </div>
+            </div>
+
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-base font-semibold text-gray-900">Riwayat Progress</h2>
                 <div class="mt-4 space-y-4">

@@ -164,6 +164,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:service', 'can:service.delete']);
         Route::post('services/{service}/status', 'updateStatus')->name('services.status')->middleware(['feature:service', 'can:service.update_status']);
         Route::post('services/{service}/settle-debt', 'settleDebt')->name('services.settle-debt')->middleware(['feature:service', 'can:service.update_status']);
+        Route::post('services/{service}/photos', 'uploadPhotos')->name('services.photos.store')->middleware(['feature:service', 'can:service.access']);
+        Route::delete('services/{service}/photos/{photo}', 'deletePhoto')->name('services.photos.destroy')->middleware(['feature:service', 'can:service.access']);
         Route::post('services/{service}/items', 'addItem')->name('services.items.store')->middleware(['feature:service', 'can:service.add_sparepart']);
         Route::delete('services/{service}/items/{item}', 'deleteItem')
             ->name('services.items.destroy')

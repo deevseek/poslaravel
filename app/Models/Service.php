@@ -19,6 +19,11 @@ class Service extends Model
     public const STATUS_DIAMBIL = 'diambil';
     public const STATUS_BATAL = 'batal';
 
+    public const PHOTO_EDITABLE_STATUSES = [
+        self::STATUS_MENUNGGU,
+        self::STATUS_DIKERJAKAN,
+    ];
+
     public const STATUSES = [
         self::STATUS_MENUNGGU,
         self::STATUS_DIKERJAKAN,
@@ -82,6 +87,16 @@ class Service extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(ServiceLog::class)->latest();
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ServicePhoto::class)->latest();
+    }
+
+    public function canManagePhotos(): bool
+    {
+        return in_array($this->status, self::PHOTO_EDITABLE_STATUSES, true);
     }
 
     public function totalItems(): float

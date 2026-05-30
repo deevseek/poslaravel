@@ -12,6 +12,7 @@ use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\ServiceItem;
+use App\Models\ServicePhoto;
 use App\Models\ServiceJob;
 use App\Models\Setting;
 use App\Services\ServiceWhatsAppNotification;
@@ -24,9 +25,12 @@ use App\Models\WarrantyClaim;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -248,6 +252,7 @@ class ServiceController extends Controller
             'customer',
             'items.product',
             'logs.user',
+            'photos',
             'transaction',
         ]);
 
@@ -260,6 +265,66 @@ class ServiceController extends Controller
             'statuses' => Service::STATUSES,
             'whatsappNotifications' => $whatsappNotifications,
         ]);
+    }
+
+
+    public function uploadPhotos(Request $request, Service $service): RedirectResponse
+    {
+        if (! $service->canManagePhotos()) {
+            return back()->with('error', 'Foto hanya dapat diupload ketika status service Menunggu atau Dikerjakan.');
+        }
+
+        $existingPhotos = $service->photos()->count();
+        $remainingSlots = max(10 - $existingPhotos, 0);
+
+        if ($remainingSlots <= 0) {
+            return back()->with('error', 'Maksimal 10 foto untuk setiap service sudah tercapai.');
+        }
+
+        $validated = $request->validate([
+            'photos' => ['required', 'array', 'max:' . $remainingSlots],
+            'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:51200'],
+        ], [
+            'photos.required' => 'Pilih minimal satu foto untuk diupload.',
+            'photos.max' => 'Jumlah foto melebihi batas. Sisa slot foto untuk service ini: ' . $remainingSlots . '.',
+            'photos.*.image' => 'File harus berupa gambar jpg, jpeg, png, atau webp.',
+            'photos.*.mimes' => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'photos.*.max' => 'Ukuran file terlalu besar dan berpotensi gagal diproses server. Upload foto dengan ukuran maksimal 50 MB per file.',
+        ]);
+
+        $uploadedCount = 0;
+
+        foreach ($validated['photos'] as $photo) {
+            $servicePhoto = $this->storeCompressedServicePhoto($service, $photo);
+            if ($servicePhoto) {
+                $uploadedCount++;
+            }
+        }
+
+        if ($uploadedCount === 0) {
+            return back()->with('error', 'Foto gagal diproses. Pastikan file gambar valid dan tidak rusak.');
+        }
+
+        $service->addLog($uploadedCount . ' foto dokumentasi service diupload');
+
+        return back()->with('success', $uploadedCount . ' foto service berhasil diupload dan dikompres.');
+    }
+
+    public function deletePhoto(Service $service, ServicePhoto $photo): RedirectResponse
+    {
+        if ((int) $photo->service_id !== (int) $service->id) {
+            abort(404);
+        }
+
+        if (! $service->canManagePhotos()) {
+            return back()->with('error', 'Foto hanya dapat dihapus ketika status service Menunggu atau Dikerjakan.');
+        }
+
+        Storage::disk('public')->delete($photo->photo_path);
+        $photo->delete();
+        $service->addLog('Foto dokumentasi service dihapus');
+
+        return back()->with('success', 'Foto service berhasil dihapus.');
     }
 
     public function update(Request $request, Service $service): RedirectResponse
@@ -855,6 +920,12 @@ class ServiceController extends Controller
         return max(0, min($requestedQty, $previousQty - $alreadyRefundedQty));
     }
 
+
+    protected function removeServicePhotoFiles(Service $service): void
+    {
+        Storage::disk('public')->deleteDirectory('service-photos/' . $service->id);
+    }
+
     protected function removeServiceFinanceRecords(Service $service): void
     {
         Finance::where('reference_type', 'service')
@@ -1414,7 +1485,7 @@ class ServiceController extends Controller
 
     public function progress(Service $service): View
     {
-        $service->load(['customer', 'logs.user']);
+        $service->load(['customer', 'logs.user', 'photos']);
 
         $store = [
             'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
@@ -1502,6 +1573,80 @@ class ServiceController extends Controller
         return view('documents.print-template', [
             'title' => 'Invoice Service ' . $service->service_number,
             'renderedHtml' => $renderedHtml,
+        ]);
+    }
+
+
+
+    protected function trackingPayload(Service $service): array
+    {
+        $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
+        $progressUrl = URL::to($progressPath);
+
+        return [
+            'service_number' => $service->service_number,
+            'progress_url' => $progressUrl,
+            'qr_url' => 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($progressUrl),
+        ];
+    }
+
+    protected function storeCompressedServicePhoto(Service $service, UploadedFile $photo): ServicePhoto
+    {
+        $imageInfo = @getimagesize($photo->getRealPath());
+
+        if (! $imageInfo) {
+            throw ValidationException::withMessages([
+                'photos' => 'Foto gagal diproses. Pastikan file gambar valid dan tidak rusak.',
+            ]);
+        }
+
+        [$width, $height] = $imageInfo;
+        $mime = $imageInfo['mime'] ?? $photo->getMimeType();
+        $source = match ($mime) {
+            'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($photo->getRealPath()),
+            'image/png' => @imagecreatefrompng($photo->getRealPath()),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($photo->getRealPath()) : false,
+            default => false,
+        };
+
+        if (! $source) {
+            throw ValidationException::withMessages([
+                'photos' => 'Foto gagal diproses server. Format gambar tidak didukung atau file rusak.',
+            ]);
+        }
+
+        $maxDimension = 1600;
+        $ratio = min(1, $maxDimension / max($width, $height));
+        $targetWidth = max(1, (int) round($width * $ratio));
+        $targetHeight = max(1, (int) round($height * $ratio));
+        $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+        $background = imagecolorallocate($canvas, 255, 255, 255);
+        imagefilledrectangle($canvas, 0, 0, $targetWidth, $targetHeight, $background);
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+
+        $directory = 'service-photos/' . $service->id;
+        Storage::disk('public')->makeDirectory($directory);
+
+        $filename = Str::uuid() . '.jpg';
+        $relativePath = $directory . '/' . $filename;
+        $absolutePath = Storage::disk('public')->path($relativePath);
+
+        if (! @imagejpeg($canvas, $absolutePath, 75)) {
+            imagedestroy($source);
+            imagedestroy($canvas);
+
+            throw ValidationException::withMessages([
+                'photos' => 'Foto gagal disimpan setelah kompresi. Coba upload ulang atau gunakan file lain.',
+            ]);
+        }
+
+        imagedestroy($source);
+        imagedestroy($canvas);
+
+        return $service->photos()->create([
+            'photo_path' => $relativePath,
+            'original_name' => $photo->getClientOriginalName(),
+            'file_size' => Storage::disk('public')->size($relativePath),
         ]);
     }
 
