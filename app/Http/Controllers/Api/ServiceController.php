@@ -17,6 +17,7 @@ use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\ServiceItem;
+use App\Models\ServicePhoto;
 use App\Models\User;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
@@ -27,6 +28,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ServiceController extends BaseApiResourceController
@@ -169,7 +171,7 @@ class ServiceController extends BaseApiResourceController
 
         $service->addLog('Service dibuat');
 
-        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+        $service->load(['customer', 'items.product', 'logs.user', 'photos', 'transaction']);
 
         return response()->json([
             'data' => $service,
@@ -179,12 +181,13 @@ class ServiceController extends BaseApiResourceController
     public function show(Request $request): JsonResponse
     {
         $service = $this->findModel($request);
-        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+        $service->load(['customer', 'items.product', 'logs.user', 'photos', 'transaction']);
 
         return response()->json([
             'data' => $service,
             'meta' => [
                 'tracking' => $this->trackingPayload($service),
+                'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
             ],
         ]);
     }
@@ -192,12 +195,13 @@ class ServiceController extends BaseApiResourceController
     public function tracking(Request $request): JsonResponse
     {
         $service = $this->findModel($request);
-        $service->loadMissing('customer');
+        $service->loadMissing(['customer', 'photos']);
 
         return response()->json([
             'data' => [
                 'service' => $service,
                 'tracking' => $this->trackingPayload($service),
+                'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
             ],
         ]);
     }
@@ -255,13 +259,14 @@ class ServiceController extends BaseApiResourceController
     public function receipt(Request $request): JsonResponse
     {
         $service = $this->findModel($request);
-        $service->load(['customer']);
+        $service->load(['customer', 'photos']);
 
         return response()->json([
             'data' => [
                 'service' => $service,
                 'store' => $this->storeProfile(),
                 'tracking' => $this->trackingPayload($service),
+                'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
             ],
         ]);
     }
@@ -376,7 +381,7 @@ class ServiceController extends BaseApiResourceController
         $service->save();
         $this->syncPostedServiceTransaction($service);
 
-        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+        $service->load(['customer', 'items.product', 'logs.user', 'photos', 'transaction']);
 
         return response()->json([
             'data' => $service,
@@ -444,7 +449,7 @@ class ServiceController extends BaseApiResourceController
             }
         }
 
-        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+        $service->load(['customer', 'items.product', 'logs.user', 'photos', 'transaction']);
 
         return response()->json([
             'message' => $statusChanged ? 'Status service diperbarui.' : 'Status service tidak berubah.',
@@ -658,7 +663,7 @@ class ServiceController extends BaseApiResourceController
         $service->tax_amount = $this->calculateInclusiveTaxAmount($service->subtotalBeforeTax(), (float) $service->tax_rate);
         $service->save();
         $this->syncPostedServiceTransaction($service);
-        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+        $service->load(['customer', 'items.product', 'logs.user', 'photos', 'transaction']);
 
         return response()->json([
             'message' => 'Sparepart berhasil ditambahkan.',
@@ -703,7 +708,7 @@ class ServiceController extends BaseApiResourceController
             $service->addLog('Menghapus sparepart: ' . $product->name . ' x ' . $item->quantity);
         });
 
-        $service->load(['customer', 'items.product', 'logs.user', 'transaction']);
+        $service->load(['customer', 'items.product', 'logs.user', 'photos', 'transaction']);
 
         return response()->json([
             'message' => 'Sparepart berhasil dihapus.',
@@ -722,6 +727,7 @@ class ServiceController extends BaseApiResourceController
                 $this->removeServiceTransaction($service);
                 $this->removeServiceWarranty($service);
                 $this->removeServiceStockMovements($service);
+                $this->removeServicePhotoFiles($service);
                 $service->delete();
             });
         } catch (QueryException $exception) {
@@ -750,6 +756,12 @@ class ServiceController extends BaseApiResourceController
             'hours' => Setting::getValue(Setting::STORE_HOURS),
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
+    }
+
+
+    protected function removeServicePhotoFiles(Service $service): void
+    {
+        Storage::disk('public')->deleteDirectory('service-photos/' . $service->id);
     }
 
     protected function removeServiceFinanceRecords(Service $service): void
@@ -1310,6 +1322,21 @@ class ServiceController extends BaseApiResourceController
         } while ($exists);
 
         return $invoiceNumber;
+    }
+
+
+    protected function servicePhotoPayload(ServicePhoto $photo): array
+    {
+        return [
+            'id' => $photo->id,
+            'service_id' => $photo->service_id,
+            'photo_path' => $photo->photo_path,
+            'original_name' => $photo->original_name,
+            'file_size' => $photo->file_size,
+            'url' => $photo->url,
+            'created_at' => $photo->created_at,
+            'updated_at' => $photo->updated_at,
+        ];
     }
 
     protected function trackingPayload(Service $service): array

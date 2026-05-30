@@ -13,6 +13,11 @@
                 {{ session('success') }}
             </div>
         @endif
+        @if (session('error'))
+            <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 border border-red-200">
+                {{ session('error') }}
+            </div>
+        @endif
         @if (session('wa_notification_link'))
             <script>
                 window.addEventListener('load', () => {
@@ -129,6 +134,64 @@
                         </div>
                     </dl>
                 </div>
+
+                @php
+                    $canManageServicePhotos = $service->canManagePhotos();
+                    $remainingPhotoSlots = max(10 - $service->photos->count(), 0);
+                @endphp
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
+                    <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">Foto Barang Service</h2>
+                            <p class="mt-1 text-xs text-gray-500">Dokumentasi opsional. Maksimal 10 foto, otomatis dikompres server ke ukuran ringan.</p>
+                        </div>
+                        <span class="inline-flex w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                            {{ $service->photos->count() }}/10 foto
+                        </span>
+                    </div>
+
+                    @if ($canManageServicePhotos)
+                        @if ($remainingPhotoSlots > 0)
+                            <form action="{{ route('services.photos.store', $service) }}" method="POST" enctype="multipart/form-data" class="mt-4 rounded-lg border border-dashed border-blue-200 bg-blue-50 p-4">
+                                @csrf
+                                <label class="block text-xs font-bold uppercase tracking-wide text-blue-700">Upload Foto</label>
+                                <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700" />
+                                <p class="mt-2 text-xs text-blue-700">Sisa slot: {{ $remainingPhotoSlots }} foto. Format: jpg, jpeg, png, webp. Jika file sangat besar dan gagal diproses, sistem akan menampilkan pesan error.</p>
+                                <button type="submit" class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700">
+                                    Upload & Kompres Foto
+                                </button>
+                            </form>
+                        @else
+                            <p class="mt-4 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-700 border border-amber-100">Batas maksimal 10 foto untuk service ini sudah tercapai.</p>
+                        @endif
+                    @else
+                        <p class="mt-4 rounded-lg bg-gray-50 p-3 text-xs font-semibold text-gray-500 border border-gray-100">Upload dan hapus foto dinonaktifkan karena status service sudah {{ ucfirst($service->status) }}.</p>
+                    @endif
+
+                    <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                        @forelse ($service->photos as $photo)
+                            <div class="group overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                                <a href="{{ $photo->url }}" target="_blank" class="block">
+                                    <img src="{{ $photo->url }}" alt="Foto {{ $photo->original_name }}" class="h-32 w-full object-cover transition group-hover:scale-105" loading="lazy">
+                                </a>
+                                <div class="space-y-2 p-2">
+                                    <p class="truncate text-[11px] font-semibold text-gray-700" title="{{ $photo->original_name }}">{{ $photo->original_name }}</p>
+                                    <p class="text-[10px] text-gray-400">{{ number_format($photo->file_size / 1024, 1, ',', '.') }} KB</p>
+                                    @if ($canManageServicePhotos)
+                                        <form action="{{ route('services.photos.destroy', [$service, $photo]) }}" method="POST" data-confirm="Hapus foto service ini?">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="w-full rounded-lg bg-red-50 px-2 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-100">Hapus</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <p class="col-span-full rounded-lg border border-dashed border-gray-200 p-4 text-center text-sm text-gray-500">Belum ada foto barang service.</p>
+                        @endforelse
+                    </div>
+                </div>
+
 
                 {{-- Card WhatsApp Notifikasi (POSISI BARU & UI SIMPEL) --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
