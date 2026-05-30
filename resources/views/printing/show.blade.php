@@ -159,7 +159,7 @@
                 @endif
             </div>
 
-            @if(! auth()->user()?->hasRole('customer-support'))
+            @can('print.order.view')
                 <div class="rounded-xl border bg-white p-5">
                     <h3 class="font-semibold">Update Alur Order</h3>
                     <p class="mt-1 text-xs text-gray-500">Status produksi ditampilkan di halaman ini. Update status produksi hanya dari modul Produksi. Jika order selesai, Anda bisa tandai sudah diambil dari sini.</p>
@@ -203,7 +203,7 @@
                         @endforeach
                     </ul>
                 </div>
-            @endif
+            @endcan
 
         </div>
     </div>
