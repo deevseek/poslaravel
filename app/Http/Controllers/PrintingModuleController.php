@@ -562,7 +562,9 @@ class PrintingModuleController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
-        PrintFinishing::create($validated + ['extra_price' => $validated['extra_price'] ?? 0]);
+        $validated['extra_price'] = $validated['extra_price'] ?? 0;
+
+        PrintFinishing::create($validated);
 
         return back()->with('success', 'Finishing percetakan berhasil ditambahkan.');
     }
@@ -574,6 +576,8 @@ class PrintingModuleController extends Controller
             'extra_price' => ['nullable', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
         ]);
+
+        $validated['extra_price'] = $validated['extra_price'] ?? 0;
 
         $finishing->update($validated);
 
