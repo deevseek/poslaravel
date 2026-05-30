@@ -142,7 +142,7 @@
                 <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-6">
                     <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                         <div>
-                            <h2 class="text-lg font-bold text-gray-900">Foto Barang Service</h2>
+                            <h2 class="text-lg font-bold text-gray-900">Dokumentasi Service</h2>
                             <p class="mt-1 text-xs text-gray-500">Dokumentasi opsional. Maksimal 10 foto, otomatis dikompres server ke ukuran ringan.</p>
                         </div>
                         <span class="inline-flex w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
