@@ -302,6 +302,31 @@
                             <p class="mt-1 text-xs text-gray-500">Sisa kasbon cair yang belum dilunasi.</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">Pendapatan Bon Sparepart Karyawan</p>
+                            <p class="text-base font-semibold text-green-700 sm:text-xl">Rp {{ number_format($employeePartLoanIncome ?? 0, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Diakui akrual saat barang keluar.</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">HPP Bon Sparepart Karyawan</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($employeePartLoanHpp ?? 0, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Masuk kelompok HPP, bukan biaya operasional.</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">Piutang Bon Sparepart Karyawan</p>
+                            <p class="text-base font-semibold text-blue-700 sm:text-xl">Rp {{ number_format($employeePartLoanReceivable ?? 0, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Outstanding setelah pembayaran manual/payroll.</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">Pembayaran Piutang Bon Sparepart Karyawan</p>
+                            <p class="text-base font-semibold text-blue-700 sm:text-xl">Rp {{ number_format($employeePartLoanPayment ?? 0, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Kas masuk pelunasan, tidak menambah pendapatan laba rugi.</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">Laba Kotor Bon Sparepart Karyawan</p>
+                            <p class="text-base font-semibold text-green-700 sm:text-xl">Rp {{ number_format($employeePartLoanGrossProfit ?? 0, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Pendapatan bon sparepart dikurangi HPP bon sparepart.</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Utang PPN Keluaran</p>
                             <p class="text-base font-semibold text-amber-700 sm:text-xl">Rp {{ number_format($outstandingTaxPayable, 0, ',', '.') }}</p>
                         </div>
@@ -320,6 +345,10 @@
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">HPP Garansi Service</p>
                             <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">HPP Bon Sparepart Karyawan</p>
+                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($employeePartLoanHpp ?? 0, 0, ',', '.') }}</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">PPN Keluaran</p>

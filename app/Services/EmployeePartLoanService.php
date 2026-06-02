@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashAccount;
 use App\Models\CashSession;
 use App\Models\EmployeePartLoan;
 use App\Models\EmployeePartLoanPayment;
@@ -85,24 +86,113 @@ class EmployeePartLoanService
             }
 
             $loan->update(['status' => EmployeePartLoan::STATUS_ISSUED, 'issued_date' => $date, 'issued_by' => $userId ?? auth()->id(), 'remaining_amount' => $loan->total_charge_price]);
-            $session = CashSession::active()->latest('opened_at')->first();
-            Finance::create([
-                'cash_session_id' => $session?->id,
-                'type' => 'expense',
-                'category' => 'Bon Sparepart Karyawan',
-                'nominal' => $loan->total_charge_price,
-                'note' => $note,
-                'recorded_at' => $date,
-                'impact_cash' => false,
-                'source' => 'employee_part_loan',
-                'reference_type' => 'employee_part_loan',
-                'reference_id' => $loan->id,
-                'debt_direction' => 'in',
-                'created_by' => $userId ?? auth()->id(),
-            ]);
+            $this->postIssuedFinance($loan->refresh(), $date, $userId ?? auth()->id());
 
             return $loan->refresh();
         });
+    }
+
+    private function postIssuedFinance(EmployeePartLoan $loan, string $date, ?int $userId = null): void
+    {
+        $loan->loadMissing('employee');
+        $employeeName = $loan->employee?->name ?? 'Karyawan';
+        $session = CashSession::active()->latest('opened_at')->first();
+
+        $this->updateOrCreateFinancePosting([
+            'source' => 'employee_part_loan',
+            'reference_type' => 'employee_part_loan',
+            'reference_id' => $loan->id,
+            'category' => 'Pendapatan Bon Sparepart Karyawan',
+        ], [
+            'cash_session_id' => $session?->id,
+            'type' => 'income',
+            'nominal' => $loan->total_charge_price,
+            'note' => 'Pendapatan bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number,
+            'recorded_at' => $date,
+            'impact_cash' => false,
+            'debt_direction' => null,
+            'created_by' => $userId,
+        ]);
+
+        $this->updateOrCreateFinancePosting([
+            'source' => 'employee_part_loan_hpp',
+            'reference_type' => 'employee_part_loan',
+            'reference_id' => $loan->id,
+            'category' => 'HPP Bon Sparepart Karyawan',
+        ], [
+            'cash_session_id' => $session?->id,
+            'type' => 'expense',
+            'nominal' => $loan->total_cost_price,
+            'note' => 'HPP bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number,
+            'recorded_at' => $date,
+            'impact_cash' => false,
+            'debt_direction' => null,
+            'created_by' => $userId,
+        ]);
+
+        $this->updateOrCreateFinancePosting([
+            'source' => 'employee_part_loan_receivable',
+            'reference_type' => 'employee_part_loan',
+            'reference_id' => $loan->id,
+            'category' => 'Piutang Bon Sparepart Karyawan',
+        ], [
+            'cash_session_id' => $session?->id,
+            'type' => 'income',
+            'nominal' => $loan->total_charge_price,
+            'note' => 'Piutang bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number,
+            'recorded_at' => $date,
+            'impact_cash' => false,
+            'debt_direction' => 'in',
+            'created_by' => $userId,
+        ]);
+    }
+
+    private function postReturnFinanceReversal(EmployeePartLoan $loan, string $date, ?int $userId = null): void
+    {
+        $loan->loadMissing('employee');
+        $employeeName = $loan->employee?->name ?? 'Karyawan';
+        $session = CashSession::active()->latest('opened_at')->first();
+        $prefix = 'Reversal pengembalian bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number;
+
+        foreach ([
+            ['employee_part_loan_return_revenue', 'Pendapatan Bon Sparepart Karyawan', 'income', -(float) $loan->total_charge_price, null],
+            ['employee_part_loan_return_hpp', 'HPP Bon Sparepart Karyawan', 'expense', -(float) $loan->total_cost_price, null],
+            ['employee_part_loan_return_receivable', 'Piutang Bon Sparepart Karyawan', 'income', -(float) $loan->remaining_amount, 'in'],
+        ] as [$source, $category, $type, $nominal, $debtDirection]) {
+            if (abs($nominal) <= 0.00001) {
+                continue;
+            }
+
+            $this->updateOrCreateFinancePosting([
+                'source' => $source,
+                'reference_type' => 'employee_part_loan',
+                'reference_id' => $loan->id,
+                'category' => $category,
+            ], [
+                'cash_session_id' => $session?->id,
+                'type' => $type,
+                'nominal' => $nominal,
+                'note' => $prefix,
+                'recorded_at' => $date,
+                'impact_cash' => false,
+                'debt_direction' => $debtDirection,
+                'created_by' => $userId,
+            ]);
+        }
+    }
+
+    private function updateOrCreateFinancePosting(array $identity, array $values): Finance
+    {
+        $finance = Finance::query()->where($identity)->first();
+        $payload = $identity + $values;
+
+        if ($finance) {
+            $finance->update($values);
+
+            return $finance->refresh();
+        }
+
+        return Finance::create($payload);
     }
 
     public function returnItems(EmployeePartLoan $loan, ?int $userId = null): EmployeePartLoan
@@ -125,8 +215,10 @@ class EmployeePartLoanService
                     'note' => $note,
                 ]);
             }
-            $paid = $loan->payments()->sum('amount');
-            $loan->update(['status' => EmployeePartLoan::STATUS_RETURNED, 'returned_date' => now()->toDateString(), 'returned_by' => $userId ?? auth()->id(), 'remaining_amount' => $paid > 0 ? max(0, (float) $loan->total_charge_price - (float) $paid) : 0]);
+            $paid = (float) $loan->payments()->sum('amount');
+            $returnDate = now()->toDateString();
+            $this->postReturnFinanceReversal($loan, $returnDate, $userId ?? auth()->id());
+            $loan->update(['status' => EmployeePartLoan::STATUS_RETURNED, 'returned_date' => $returnDate, 'returned_by' => $userId ?? auth()->id(), 'remaining_amount' => $paid > 0 ? max(0, (float) $loan->total_charge_price - $paid) : 0]);
             return $loan->refresh();
         });
     }
@@ -150,9 +242,9 @@ class EmployeePartLoanService
             $finance = Finance::create([
                 'cash_session_id' => $session?->id,
                 'type' => 'income',
-                'category' => 'Pembayaran Bon Sparepart Karyawan',
+                'category' => 'Pembayaran Piutang Bon Sparepart Karyawan',
                 'nominal' => $amount,
-                'note' => 'Pembayaran bon sparepart '.$loan->employee->name.' - '.$loan->loan_number,
+                'note' => 'Pembayaran piutang bon sparepart '.$loan->employee->name.' - '.$loan->loan_number,
                 'recorded_at' => $data['payment_date'],
                 'impact_cash' => true,
                 'source' => 'employee_part_loan_payment',
@@ -161,6 +253,8 @@ class EmployeePartLoanService
                 'created_by' => $userId ?? auth()->id(),
             ]);
             $payment->update(['finance_id' => $finance->id]);
+            $cashAccount = CashAccount::query()->firstOrCreate(['name' => 'Kas Toko'], ['balance' => 0]);
+            $cashAccount->increment('balance', $amount);
             $this->recalculateStatus($loan->refresh());
             return $payment->refresh();
         });
@@ -194,6 +288,8 @@ class EmployeePartLoanService
 
     public function applyPayrollDeduction(Payroll $payroll): void
     {
+        $this->rollbackPayrollDeduction($payroll);
+
         foreach ($this->activePayrollDeductionLoans($payroll->employee_id, $payroll->pay_date) as $loan) {
             $amount = $this->deductionAmountForLoan($loan);
             if ($amount <= 0) continue;

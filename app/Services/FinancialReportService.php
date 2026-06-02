@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CashAccount;
 use App\Models\EmployeeCashAdvance;
+use App\Models\EmployeePartLoan;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Setting;
@@ -12,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class FinancialReportService
 {
-    private const HPP_CATEGORIES = ['HPP', 'HPP Garansi'];
-    private const NON_OPERATIONAL_EXPENSE_CATEGORIES = ['PPN Keluaran'];
+    private const HPP_CATEGORIES = ['HPP', 'HPP Garansi', 'HPP Bon Sparepart Karyawan'];
+    private const NON_OPERATIONAL_EXPENSE_CATEGORIES = ['PPN Keluaran', 'Bon Sparepart Karyawan'];
 
     public function buildPdfData(Carbon $start, Carbon $end): array
     {
@@ -37,16 +38,28 @@ class FinancialReportService
             ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_payment', 'employee_part_loan_receivable']);
             })
-            ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
+            ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan', 'Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan', 'Piutang Bon Sparepart Karyawan'])
             ->sum('nominal');
         $omsetPrinting = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->whereIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->where('source', 'printing')
             ->sum('nominal');
-        $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
+        $employeePartLoanIncome = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('category', 'Pendapatan Bon Sparepart Karyawan')
+            ->where('source', 'employee_part_loan')
+            ->sum('nominal');
+
+        $employeePartLoanPayment = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->whereIn('category', ['Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan'])
+            ->where('source', 'employee_part_loan_payment')
+            ->sum('nominal');
+
+        $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome + $employeePartLoanIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -68,7 +81,13 @@ class FinancialReportService
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty;
+        $employeePartLoanHpp = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP Bon Sparepart Karyawan')
+            ->where('source', 'employee_part_loan_hpp')
+            ->sum('nominal');
+
+        $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty + $employeePartLoanHpp;
 
         $taxExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -81,7 +100,7 @@ class FinancialReportService
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_hpp', 'employee_part_loan_receivable', 'employee_part_loan_payment']);
             })
             ->sum('nominal');
 
@@ -114,7 +133,7 @@ class FinancialReportService
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_hpp', 'employee_part_loan_receivable', 'employee_part_loan_payment']);
             })
             ->sum('nominal');
         $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash + $cashAdvanceDisbursement);
@@ -126,6 +145,12 @@ class FinancialReportService
         $cashAdvanceReceivable = (float) EmployeeCashAdvance::query()
             ->whereIn('status', [EmployeeCashAdvance::STATUS_DISBURSED, EmployeeCashAdvance::STATUS_PARTIALLY_PAID])
             ->sum('remaining_amount');
+
+        $employeePartLoanReceivable = (float) EmployeePartLoan::query()
+            ->whereIn('status', [EmployeePartLoan::STATUS_ISSUED, EmployeePartLoan::STATUS_PARTIALLY_PAID])
+            ->sum('remaining_amount');
+
+        $employeePartLoanGrossProfit = $employeePartLoanIncome - $employeePartLoanHpp;
         $customerDebt = (float) Finance::where('category', 'Hutang')
             ->where('debt_direction', 'in')
             ->sum('nominal');
@@ -134,7 +159,7 @@ class FinancialReportService
             ->sum('nominal');
         $taxPayable = (float) Finance::where('category', 'PPN Keluaran')->sum('nominal');
 
-        $totalAssets = $cashAccountBalance + $inventoryValue + $customerDebt + $cashAdvanceReceivable;
+        $totalAssets = $cashAccountBalance + $inventoryValue + $customerDebt + $cashAdvanceReceivable + $employeePartLoanReceivable;
         $totalLiabilities = $supplierDebt + $taxPayable;
         $equity = $totalAssets - $totalLiabilities;
 
@@ -151,6 +176,11 @@ class FinancialReportService
             'hppService' => $hppService,
             'hppPrinting' => $hppPrinting,
             'hppWarranty' => $hppWarranty,
+            'employeePartLoanIncome' => $employeePartLoanIncome,
+            'employeePartLoanHpp' => $employeePartLoanHpp,
+            'employeePartLoanReceivable' => $employeePartLoanReceivable,
+            'employeePartLoanPayment' => $employeePartLoanPayment,
+            'employeePartLoanGrossProfit' => $employeePartLoanGrossProfit,
             'totalHpp' => $totalHpp,
             'taxExpense' => $taxExpense,
             'operationalExpense' => $operationalExpense,
