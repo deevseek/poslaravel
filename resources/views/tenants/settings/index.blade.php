@@ -162,6 +162,38 @@
         </form>
     </div>
 
+    <div class="mt-6 rounded-lg border border-emerald-100 bg-emerald-50 p-6 shadow-sm">
+        <div class="mb-4">
+            <h2 class="text-lg font-semibold text-emerald-900">Sinkronisasi Modul Paket ke Tenant</h2>
+            <p class="mt-1 text-sm text-emerald-800">
+                Gunakan fitur ini setelah modul pada paket langganan ditambah. Sistem akan menambahkan modul paket yang belum ada
+                ke tenant yang memakai paket tersebut tanpa menghapus modul custom yang sudah aktif di tenant.
+            </p>
+        </div>
+        <form action="{{ route('tenant-settings.sync-plan-modules') }}" method="POST" class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
+            @csrf
+            <div>
+                <label class="block text-sm font-medium text-emerald-900" for="sync_plan_id">Paket yang Disinkronkan</label>
+                <select id="sync_plan_id" name="plan_id"
+                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                    <option value="">Semua paket tenant</option>
+                    @foreach ($plans as $plan)
+                        <option value="{{ $plan->id }}" @selected(old('plan_id') == $plan->id)>
+                            {{ $plan->name }} - {{ $plan->feature_labels ? count($plan->feature_labels) : 0 }} modul
+                        </option>
+                    @endforeach
+                </select>
+                @error('plan_id')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+            <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-700"
+                data-confirm="Sinkronkan modul paket ke tenant yang memakai paket terpilih?">
+                Sinkronkan Modul
+            </button>
+        </form>
+    </div>
+
     <div class="mt-6 rounded-lg border border-blue-100 bg-blue-50 p-6 shadow-sm">
         <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
