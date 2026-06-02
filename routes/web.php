@@ -13,6 +13,7 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeCashAdvanceController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\WarrantyClaimController;
@@ -217,6 +218,22 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('finances/export', 'export')->name('finances.export')->middleware(['feature:finance', 'can:finance.report']);
         Route::get('finances/export-xlsx', 'exportXlsx')->name('finances.export.xlsx')->middleware(['feature:finance', 'can:finance.report']);
         Route::get('finances/export-pdf', 'exportPdf')->name('finances.export.pdf')->middleware(['feature:finance', 'can:finance.report']);
+    });
+
+
+    Route::controller(EmployeeCashAdvanceController::class)->group(function () {
+        Route::get('kasbon', 'index')->name('kasbon.index')->middleware(['feature:kasbon', 'can:kasbon.view']);
+        Route::get('kasbon/create', 'create')->name('kasbon.create')->middleware(['feature:kasbon', 'can:kasbon.create']);
+        Route::post('kasbon', 'store')->name('kasbon.store')->middleware(['feature:kasbon', 'can:kasbon.create']);
+        Route::get('kasbon-report', 'report')->name('kasbon.report')->middleware(['feature:kasbon', 'can:kasbon.report']);
+        Route::get('kasbon/{kasbon}', 'show')->name('kasbon.show')->middleware(['feature:kasbon', 'can:kasbon.view']);
+        Route::get('kasbon/{kasbon}/edit', 'edit')->name('kasbon.edit')->middleware(['feature:kasbon', 'can:kasbon.create']);
+        Route::put('kasbon/{kasbon}', 'update')->name('kasbon.update')->middleware(['feature:kasbon', 'can:kasbon.create']);
+        Route::post('kasbon/{kasbon}/approve', 'approve')->name('kasbon.approve')->middleware(['feature:kasbon', 'can:kasbon.approve']);
+        Route::post('kasbon/{kasbon}/reject', 'reject')->name('kasbon.reject')->middleware(['feature:kasbon', 'can:kasbon.approve']);
+        Route::post('kasbon/{kasbon}/disburse', 'disburse')->name('kasbon.disburse')->middleware(['feature:kasbon', 'can:kasbon.disburse']);
+        Route::post('kasbon/{kasbon}/payments', 'storePayment')->name('kasbon.payments.store')->middleware(['feature:kasbon', 'can:kasbon.pay']);
+        Route::delete('kasbon/{kasbon}', 'destroy')->name('kasbon.destroy')->middleware(['feature:kasbon', 'can:kasbon.delete']);
     });
 
     Route::get('employees/{employee}/identity', [EmployeeController::class, 'identity'])

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payroll extends Model
 {
@@ -18,6 +19,7 @@ class Payroll extends Model
         'base_salary',
         'allowance',
         'deduction',
+        'cash_advance_deduction',
         'total',
         'note',
         'created_by',
@@ -30,11 +32,17 @@ class Payroll extends Model
         'base_salary' => 'decimal:2',
         'allowance' => 'decimal:2',
         'deduction' => 'decimal:2',
+        'cash_advance_deduction' => 'decimal:2',
         'total' => 'decimal:2',
     ];
 
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function cashAdvancePayments(): HasMany
+    {
+        return $this->hasMany(EmployeeCashAdvancePayment::class);
     }
 }

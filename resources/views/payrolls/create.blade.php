@@ -111,6 +111,42 @@
                 </div>
             </div>
 
+
+            <div class="rounded-lg border border-amber-100 bg-amber-50 p-4">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-semibold text-amber-900">Potongan Kasbon</p>
+                        <p class="mt-1 text-xs text-amber-700">{{ $useCashAdvanceDeduction ? 'Aktif: sistem otomatis memotong kasbon aktif sesuai installment_amount.' : 'Nonaktif dari Pengaturan HRD: payroll tidak memotong kasbon.' }}</p>
+                    </div>
+                    <div class="text-right">
+                        <label class="block text-xs font-semibold text-amber-800" for="cash_advance_deduction">Total Potongan Kasbon</label>
+                        <input type="number" id="cash_advance_deduction" name="cash_advance_deduction" min="0" step="0.01" value="{{ old('cash_advance_deduction', $defaultCashAdvanceDeduction) }}" {{ $useCashAdvanceDeduction ? 'readonly' : 'readonly' }}
+                            class="mt-1 w-44 rounded-lg border border-amber-200 bg-white px-3 py-2 text-right text-sm font-semibold text-amber-900">
+                    </div>
+                </div>
+                <div class="mt-3 overflow-hidden rounded-lg border border-amber-100 bg-white">
+                    <table class="min-w-full divide-y divide-amber-100 text-sm">
+                        <thead class="bg-amber-50 text-xs uppercase text-amber-700">
+                            <tr><th class="px-3 py-2 text-left">Nomor</th><th class="px-3 py-2 text-right">Sisa</th><th class="px-3 py-2 text-right">Cicilan</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-amber-50">
+                            @forelse ($activeCashAdvances as $advance)
+                                <tr>
+                                    <td class="px-3 py-2 text-gray-700">{{ $advance->kasbon_number }}</td>
+                                    <td class="px-3 py-2 text-right text-gray-700">Rp {{ number_format($advance->remaining_amount, 0, ',', '.') }}</td>
+                                    <td class="px-3 py-2 text-right font-semibold text-gray-900">Rp {{ number_format(min($advance->installment_amount ?: $advance->remaining_amount, $advance->remaining_amount), 0, ',', '.') }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3" class="px-3 py-3 text-center text-gray-500">Tidak ada kasbon aktif untuk karyawan ini.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @error('cash_advance_deduction')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div>
                 <label class="block text-sm font-semibold text-gray-700" for="note">Catatan</label>
                 <textarea id="note" name="note" rows="2"
