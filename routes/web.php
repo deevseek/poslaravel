@@ -289,6 +289,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('payrolls/attendance-summary', [PayrollController::class, 'attendanceSummary'])
         ->middleware(['feature:payroll', 'can:payroll.manage'])
         ->name('payrolls.attendance-summary');
+    Route::get('payrolls/cash-advances', [PayrollController::class, 'cashAdvances'])
+        ->middleware(['feature:payroll', 'can:payroll.manage'])
+        ->name('payrolls.cash-advances');
     Route::resource('payrolls', PayrollController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
         ->middleware(['feature:payroll', 'can:payroll.manage']);
