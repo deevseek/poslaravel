@@ -8,6 +8,7 @@ use App\Console\Commands\TenantMigrateCommand;
 use App\Console\Commands\TenantRegistrationMidtransSyncCommand;
 use App\Console\Commands\TenantSeedCommand;
 use App\Console\Commands\FaceApiCheckCommand;
+use App\Console\Commands\CorrectEmployeePartLoanFinanceCommand;
 use App\Console\Commands\CreatePhotobookTestOrderCommand;
 use App\Console\Commands\DebugPhotobookPackageCommand;
 use App\Console\Commands\DebugPhotobookCleanBackgroundCommand;
@@ -22,6 +23,7 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 class Kernel extends ConsoleKernel
 {
     protected $commands = [
+        CorrectEmployeePartLoanFinanceCommand::class,
         CreatePhotobookTestOrderCommand::class,
         CreatePhotobookTestPaymentCommand::class,
         GeneratePhotobookDesignSchemaCommand::class,
