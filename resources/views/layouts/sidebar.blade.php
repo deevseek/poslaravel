@@ -158,11 +158,14 @@
             @php
                 $hasHrdFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('hrd');
                 $hasPayrollFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll');
+                $hasKasbonFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('kasbon');
                 $canManageHrd = auth()->user()->can('hrd.manage');
                 $canViewAttendance = auth()->user()->can('attendance.manage') || auth()->user()->can('hrd.manage');
                 $canRequestLeave = auth()->user()->can('leave.request');
                 $canApproveLeave = auth()->user()->can('leave.approve');
                 $canManagePayroll = auth()->user()->can('payroll.manage');
+                $canViewKasbon = auth()->user()->can('kasbon.view');
+                $canReportKasbon = auth()->user()->can('kasbon.report');
                 $hasPrintingFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('printing');
                 $canAccessPrinting = auth()->user()->can('printing.access');
             @endphp
@@ -280,6 +283,7 @@
             @if(
                 ($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave))
                 || ($hasPayrollFeature && $canManagePayroll)
+                || ($hasKasbonFeature && $canViewKasbon)
             )
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">HRD</p>
@@ -310,6 +314,20 @@
                                 </a>
                             @endif
 
+
+                            @if($hasKasbonFeature && $canViewKasbon)
+                                <a href="{{ route('kasbon.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('kasbon.index') || request()->routeIs('kasbon.create') || request()->routeIs('kasbon.show') || request()->routeIs('kasbon.edit') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-hand-holding-usd text-base"></i>
+                                    <span>Data Kasbon</span>
+                                </a>
+                                @if($canReportKasbon)
+                                    <a href="{{ route('kasbon.report') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('kasbon.report') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                        <i class="fas fa-chart-pie text-base"></i>
+                                        <span>Laporan Kasbon</span>
+                                    </a>
+                                @endif
+                            @endif
+
                             @if($canRequestLeave || $canApproveLeave)
                                 <a href="{{ route('leave-requests.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('leave-requests.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-file-signature text-base"></i>
@@ -323,6 +341,13 @@
                                     <span>Pengaturan HRD</span>
                                 </a>
                             @endif
+                        @endif
+
+                        @if($hasKasbonFeature && $canViewKasbon && ! $hasHrdFeature)
+                            <a href="{{ route('kasbon.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('kasbon.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <i class="fas fa-hand-holding-usd text-base"></i>
+                                <span>Kasbon</span>
+                            </a>
                         @endif
 
                         @if(! $hasHrdFeature && $hasPayrollFeature && $canManagePayroll)

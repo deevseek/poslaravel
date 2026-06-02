@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\CashSession;
 use App\Models\Employee;
+use App\Models\EmployeeCashAdvance;
 use App\Models\Finance;
 use App\Models\Payroll;
 use App\Models\Setting;
+use App\Services\EmployeeCashAdvanceService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +19,10 @@ use Illuminate\View\View;
 
 class PayrollController extends Controller
 {
+    public function __construct(private readonly EmployeeCashAdvanceService $cashAdvanceService)
+    {
+    }
+
     private const PRESENT_STATUSES = ['Hadir', 'Izin Sakit'];
 
     public function index(): View
@@ -34,9 +41,12 @@ class PayrollController extends Controller
         $selectedEmployeeId = request('employee_id');
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
         $useAutoDeduction = Setting::payrollAutoDeductionEnabled();
+        $useCashAdvanceDeduction = Setting::payrollAutoCashAdvanceDeductionEnabled();
         $defaultDailySalary = 0;
+        $activeCashAdvances = $this->activeCashAdvancesForEmployee($selectedEmployeeId);
+        $defaultCashAdvanceDeduction = $useCashAdvanceDeduction ? $this->calculateCashAdvanceDeduction($selectedEmployeeId) : 0;
 
-        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'useAutoDeduction', 'defaultDailySalary'));
+        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'useAttendancePayroll', 'useAutoDeduction', 'useCashAdvanceDeduction', 'defaultDailySalary', 'activeCashAdvances', 'defaultCashAdvanceDeduction'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -50,17 +60,28 @@ class PayrollController extends Controller
             'daily_salary' => ['nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
+            'cash_advance_deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $validated['base_salary'] = $this->resolvePayrollBaseSalary($validated);
         $validated['allowance'] = $validated['allowance'] ?? 0;
         $validated['deduction'] = $validated['deduction'] ?? 0;
-        $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'];
+        $validated['cash_advance_deduction'] = Setting::payrollAutoCashAdvanceDeductionEnabled()
+            ? $this->calculateCashAdvanceDeduction($validated['employee_id'])
+            : 0;
+        $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'] - $validated['cash_advance_deduction'];
         $validated['created_by'] = auth()->id();
         unset($validated['daily_salary']);
 
-        $payroll = Payroll::create($validated);
+        $payroll = DB::transaction(function () use ($validated) {
+            $payroll = Payroll::create($validated);
+            if ($validated['cash_advance_deduction'] > 0) {
+                $this->cashAdvanceService->applyPayrollDeduction($payroll, (float) $validated['cash_advance_deduction']);
+            }
+
+            return $payroll->refresh();
+        });
 
         $employee = $payroll->employee;
         $session = CashSession::active()->latest('opened_at')->first();
@@ -114,9 +135,12 @@ class PayrollController extends Controller
 
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
         $useAutoDeduction = Setting::payrollAutoDeductionEnabled();
+        $useCashAdvanceDeduction = Setting::payrollAutoCashAdvanceDeductionEnabled();
         $defaultDailySalary = 0;
+        $activeCashAdvances = $this->activeCashAdvancesForEmployee($payroll->employee_id, $payroll->id);
+        $defaultCashAdvanceDeduction = $useCashAdvanceDeduction ? $this->calculateCashAdvanceDeduction($payroll->employee_id) : 0;
 
-        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'useAutoDeduction', 'defaultDailySalary'));
+        return view('payrolls.edit', compact('payroll', 'employees', 'useAttendancePayroll', 'useAutoDeduction', 'useCashAdvanceDeduction', 'defaultDailySalary', 'activeCashAdvances', 'defaultCashAdvanceDeduction'));
     }
 
     public function update(Request $request, Payroll $payroll): RedirectResponse
@@ -130,16 +154,29 @@ class PayrollController extends Controller
             'daily_salary' => ['nullable', 'numeric', 'min:0'],
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
+            'cash_advance_deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $validated['base_salary'] = $this->resolvePayrollBaseSalary($validated);
         $validated['allowance'] = $validated['allowance'] ?? 0;
         $validated['deduction'] = $validated['deduction'] ?? 0;
+        $validated['cash_advance_deduction'] = 0;
         $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'];
         unset($validated['daily_salary']);
 
-        $payroll->update($validated);
+        DB::transaction(function () use ($payroll, &$validated): void {
+            $this->cashAdvanceService->rollbackPayrollDeduction($payroll);
+            $validated['cash_advance_deduction'] = Setting::payrollAutoCashAdvanceDeductionEnabled()
+                ? $this->calculateCashAdvanceDeduction($validated['employee_id'])
+                : 0;
+            $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'] - $validated['cash_advance_deduction'];
+            $payroll->update($validated);
+            if ($validated['cash_advance_deduction'] > 0) {
+                $this->cashAdvanceService->applyPayrollDeduction($payroll, (float) $validated['cash_advance_deduction']);
+            }
+        });
+        $payroll->refresh();
 
         $payroll->load('employee');
         $employee = $payroll->employee;
@@ -173,11 +210,15 @@ class PayrollController extends Controller
 
     public function destroy(Payroll $payroll): RedirectResponse
     {
-        Finance::where('reference_type', 'payroll')
-            ->where('reference_id', $payroll->id)
-            ->delete();
+        DB::transaction(function () use ($payroll): void {
+            $this->cashAdvanceService->rollbackPayrollDeduction($payroll);
 
-        $payroll->delete();
+            Finance::where('reference_type', 'payroll')
+                ->where('reference_id', $payroll->id)
+                ->delete();
+
+            $payroll->delete();
+        });
 
         return redirect()->route('payrolls.index')->with('success', 'Payroll berhasil dihapus.');
     }
@@ -197,6 +238,8 @@ class PayrollController extends Controller
             'daily_salary' => $dailySalary,
             'late_deduction' => $this->calculateLateDeduction($validated, $dailySalary),
             'auto_deduction_enabled' => Setting::payrollAutoDeductionEnabled(),
+            'cash_advance_deduction_enabled' => Setting::payrollAutoCashAdvanceDeductionEnabled(),
+            'cash_advance_deduction' => Setting::payrollAutoCashAdvanceDeductionEnabled() ? $this->calculateCashAdvanceDeduction($validated['employee_id']) : 0,
         ]);
     }
 
@@ -291,6 +334,45 @@ class PayrollController extends Controller
             31 => 27,
             default => max(1, $date->daysInMonth),
         };
+    }
+
+    private function activeCashAdvancesForEmployee($employeeId, ?int $payrollId = null)
+    {
+        if (! $employeeId) {
+            return collect();
+        }
+
+        return EmployeeCashAdvance::query()
+            ->activeForPayroll()
+            ->where('employee_id', $employeeId)
+            ->with(['payments' => fn ($query) => $query->when($payrollId, fn ($paymentQuery) => $paymentQuery->where('payroll_id', $payrollId))])
+            ->orderBy('disbursement_date')
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function calculateCashAdvanceDeduction($employeeId, ?float $requestedAmount = null): float
+    {
+        if (! $employeeId) {
+            return 0;
+        }
+
+        $target = $requestedAmount;
+        $total = 0.0;
+
+        foreach ($this->activeCashAdvancesForEmployee($employeeId) as $advance) {
+            $amount = min((float) ($advance->installment_amount ?: $advance->remaining_amount), (float) $advance->remaining_amount);
+            if ($target !== null) {
+                if ($target <= 0) {
+                    break;
+                }
+                $amount = min($amount, $target);
+                $target -= $amount;
+            }
+            $total += max(0, $amount);
+        }
+
+        return $total;
     }
 
     private function countAttendanceDays(array $validated): int
