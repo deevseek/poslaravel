@@ -5,11 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Setting;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Services\DatabaseBackupService;
+use App\Tenancy\Services\TenantPlanModuleSynchronizer;
 use Illuminate\Http\RedirectResponse;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Http\Request;
-use Throwable;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class TenantSettingController extends Controller
 {
@@ -105,6 +106,32 @@ class TenantSettingController extends Controller
         return back()->with('success', 'Pengaturan tenant berhasil diperbarui.');
     }
 
+    public function syncPlanModules(Request $request, TenantPlanModuleSynchronizer $synchronizer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'plan_id' => ['nullable', 'exists:subscription_plans,id'],
+        ]);
+
+        $plan = null;
+        if (! empty($validated['plan_id'])) {
+            $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
+        }
+
+        $summary = $synchronizer->sync($plan);
+        $scope = $plan ? " untuk paket {$plan->name}" : ' untuk semua paket';
+
+        return back()->with(
+            'success',
+            sprintf(
+                'Sinkronisasi modul%s selesai. %d paket diproses, %d tenant diperiksa, %d tenant diperbarui, dan %d modul ditambahkan.',
+                $scope,
+                $summary['plans_processed'],
+                $summary['tenants_checked'],
+                $summary['tenants_updated'],
+                $summary['modules_added'],
+            )
+        );
+    }
 
     public function import(Request $request, DatabaseBackupService $databaseBackupService): RedirectResponse
     {
