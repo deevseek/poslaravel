@@ -20,6 +20,7 @@ class Payroll extends Model
         'allowance',
         'deduction',
         'cash_advance_deduction',
+        'part_loan_deduction',
         'total',
         'note',
         'created_by',
@@ -33,8 +34,14 @@ class Payroll extends Model
         'allowance' => 'decimal:2',
         'deduction' => 'decimal:2',
         'cash_advance_deduction' => 'decimal:2',
+        'part_loan_deduction' => 'decimal:2',
         'total' => 'decimal:2',
     ];
+
+    public function partLoanPayments()
+    {
+        return $this->hasMany(EmployeePartLoanPayment::class);
+    }
 
     public function employee(): BelongsTo
     {

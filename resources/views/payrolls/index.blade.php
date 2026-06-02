@@ -26,6 +26,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Periode</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Tanggal Bayar</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Potongan Kasbon</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Potongan Bon Sparepart</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Total</th>
                     @permission('payroll.manage')
                         <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
@@ -42,6 +43,7 @@
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $payroll->period_start->format('d M Y') }} - {{ $payroll->period_end->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $payroll->pay_date->format('d M Y') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($payroll->cash_advance_deduction ?? 0, 0, ',', '.') }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($payroll->part_loan_deduction ?? 0, 0, ',', '.') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-900 font-semibold">Rp {{ number_format($payroll->total, 0, ',', '.') }}</td>
                         @permission('payroll.manage')
                             <td class="px-6 py-4 text-sm text-gray-600">

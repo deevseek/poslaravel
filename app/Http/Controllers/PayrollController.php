@@ -6,10 +6,12 @@ use App\Models\Attendance;
 use App\Models\CashSession;
 use App\Models\Employee;
 use App\Models\EmployeeCashAdvance;
+use App\Models\EmployeePartLoan;
 use App\Models\Finance;
 use App\Models\Payroll;
 use App\Models\Setting;
 use App\Services\EmployeeCashAdvanceService;
+use App\Services\EmployeePartLoanService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
@@ -19,8 +21,10 @@ use Illuminate\View\View;
 
 class PayrollController extends Controller
 {
-    public function __construct(private readonly EmployeeCashAdvanceService $cashAdvanceService)
-    {
+    public function __construct(
+        private readonly EmployeeCashAdvanceService $cashAdvanceService,
+        private readonly EmployeePartLoanService $partLoanService,
+    ) {
     }
 
     private const PRESENT_STATUSES = ['Hadir', 'Izin Sakit'];
@@ -43,12 +47,16 @@ class PayrollController extends Controller
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
         $useAutoDeduction = Setting::payrollAutoDeductionEnabled();
         $useCashAdvanceDeduction = Setting::payrollAutoCashAdvanceDeductionEnabled();
+        $usePartLoanDeduction = Setting::payrollAutoPartLoanDeductionEnabled();
         $defaultDailySalary = 0;
+        $activePartLoans = $this->activePartLoansForEmployee($selectedEmployeeId, $defaultPayDate);
+        $defaultPartLoanDeduction = $usePartLoanDeduction ? $this->calculatePartLoanDeduction($selectedEmployeeId, $defaultPayDate) : 0;
+        $partLoanDebug = $this->partLoanDebugPayload($selectedEmployeeId, $defaultPayDate, $activePartLoans->count());
         $activeCashAdvances = $this->activeCashAdvancesForEmployee($selectedEmployeeId, $defaultPayDate);
         $defaultCashAdvanceDeduction = $useCashAdvanceDeduction ? $this->calculateCashAdvanceDeduction($selectedEmployeeId, $defaultPayDate) : 0;
         $cashAdvanceDebug = $this->cashAdvanceDebugPayload($selectedEmployeeId, $defaultPayDate, $activeCashAdvances->count());
 
-        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'defaultPayDate', 'useAttendancePayroll', 'useAutoDeduction', 'useCashAdvanceDeduction', 'defaultDailySalary', 'activeCashAdvances', 'defaultCashAdvanceDeduction', 'cashAdvanceDebug'));
+        return view('payrolls.create', compact('employees', 'selectedEmployeeId', 'defaultPayDate', 'useAttendancePayroll', 'useAutoDeduction', 'useCashAdvanceDeduction', 'usePartLoanDeduction', 'defaultDailySalary', 'activeCashAdvances', 'defaultCashAdvanceDeduction', 'cashAdvanceDebug', 'activePartLoans', 'defaultPartLoanDeduction', 'partLoanDebug'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -63,6 +71,7 @@ class PayrollController extends Controller
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'cash_advance_deduction' => ['nullable', 'numeric', 'min:0'],
+            'part_loan_deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -72,7 +81,10 @@ class PayrollController extends Controller
         $validated['cash_advance_deduction'] = Setting::payrollAutoCashAdvanceDeductionEnabled()
             ? $this->calculateCashAdvanceDeduction($validated['employee_id'], $validated['pay_date'])
             : 0;
-        $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'] - $validated['cash_advance_deduction'];
+        $validated['part_loan_deduction'] = Setting::payrollAutoPartLoanDeductionEnabled()
+            ? $this->calculatePartLoanDeduction($validated['employee_id'], $validated['pay_date'])
+            : 0;
+        $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'] - $validated['cash_advance_deduction'] - $validated['part_loan_deduction'];
         $validated['created_by'] = auth()->id();
         unset($validated['daily_salary']);
 
@@ -80,6 +92,9 @@ class PayrollController extends Controller
             $payroll = Payroll::create($validated);
             if ($validated['cash_advance_deduction'] > 0) {
                 $this->cashAdvanceService->applyPayrollDeduction($payroll, (float) $validated['cash_advance_deduction']);
+            }
+            if ($validated['part_loan_deduction'] > 0) {
+                $this->partLoanService->applyPayrollDeduction($payroll);
             }
 
             return $payroll->refresh();
@@ -138,13 +153,17 @@ class PayrollController extends Controller
         $useAttendancePayroll = Setting::payrollByAttendanceEnabled();
         $useAutoDeduction = Setting::payrollAutoDeductionEnabled();
         $useCashAdvanceDeduction = Setting::payrollAutoCashAdvanceDeductionEnabled();
+        $usePartLoanDeduction = Setting::payrollAutoPartLoanDeductionEnabled();
         $defaultDailySalary = 0;
         $defaultPayDate = old('pay_date', $payroll->pay_date->toDateString());
+        $activePartLoans = $this->activePartLoansForEmployee($payroll->employee_id, $defaultPayDate, $payroll->id);
+        $defaultPartLoanDeduction = $usePartLoanDeduction ? $this->calculatePartLoanDeduction($payroll->employee_id, $defaultPayDate) : 0;
+        $partLoanDebug = $this->partLoanDebugPayload($payroll->employee_id, $defaultPayDate, $activePartLoans->count());
         $activeCashAdvances = $this->activeCashAdvancesForEmployee($payroll->employee_id, $defaultPayDate, $payroll->id);
         $defaultCashAdvanceDeduction = $useCashAdvanceDeduction ? $this->calculateCashAdvanceDeduction($payroll->employee_id, $defaultPayDate) : 0;
         $cashAdvanceDebug = $this->cashAdvanceDebugPayload($payroll->employee_id, $defaultPayDate, $activeCashAdvances->count());
 
-        return view('payrolls.edit', compact('payroll', 'employees', 'defaultPayDate', 'useAttendancePayroll', 'useAutoDeduction', 'useCashAdvanceDeduction', 'defaultDailySalary', 'activeCashAdvances', 'defaultCashAdvanceDeduction', 'cashAdvanceDebug'));
+        return view('payrolls.edit', compact('payroll', 'employees', 'defaultPayDate', 'useAttendancePayroll', 'useAutoDeduction', 'useCashAdvanceDeduction', 'usePartLoanDeduction', 'defaultDailySalary', 'activeCashAdvances', 'defaultCashAdvanceDeduction', 'cashAdvanceDebug', 'activePartLoans', 'defaultPartLoanDeduction', 'partLoanDebug'));
     }
 
     public function update(Request $request, Payroll $payroll): RedirectResponse
@@ -159,6 +178,7 @@ class PayrollController extends Controller
             'allowance' => ['nullable', 'numeric', 'min:0'],
             'deduction' => ['nullable', 'numeric', 'min:0'],
             'cash_advance_deduction' => ['nullable', 'numeric', 'min:0'],
+            'part_loan_deduction' => ['nullable', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -166,18 +186,26 @@ class PayrollController extends Controller
         $validated['allowance'] = $validated['allowance'] ?? 0;
         $validated['deduction'] = $validated['deduction'] ?? 0;
         $validated['cash_advance_deduction'] = 0;
+        $validated['part_loan_deduction'] = 0;
         $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'];
         unset($validated['daily_salary']);
 
         DB::transaction(function () use ($payroll, &$validated): void {
             $this->cashAdvanceService->rollbackPayrollDeduction($payroll);
+            $this->partLoanService->rollbackPayrollDeduction($payroll);
             $validated['cash_advance_deduction'] = Setting::payrollAutoCashAdvanceDeductionEnabled()
                 ? $this->calculateCashAdvanceDeduction($validated['employee_id'], $validated['pay_date'])
                 : 0;
-            $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'] - $validated['cash_advance_deduction'];
+            $validated['part_loan_deduction'] = Setting::payrollAutoPartLoanDeductionEnabled()
+                ? $this->calculatePartLoanDeduction($validated['employee_id'], $validated['pay_date'])
+                : 0;
+            $validated['total'] = $validated['base_salary'] + $validated['allowance'] - $validated['deduction'] - $validated['cash_advance_deduction'] - $validated['part_loan_deduction'];
             $payroll->update($validated);
             if ($validated['cash_advance_deduction'] > 0) {
                 $this->cashAdvanceService->applyPayrollDeduction($payroll, (float) $validated['cash_advance_deduction']);
+            }
+            if ($validated['part_loan_deduction'] > 0) {
+                $this->partLoanService->applyPayrollDeduction($payroll);
             }
         });
         $payroll->refresh();
@@ -216,6 +244,7 @@ class PayrollController extends Controller
     {
         DB::transaction(function () use ($payroll): void {
             $this->cashAdvanceService->rollbackPayrollDeduction($payroll);
+            $this->partLoanService->rollbackPayrollDeduction($payroll);
 
             Finance::where('reference_type', 'payroll')
                 ->where('reference_id', $payroll->id)
@@ -243,6 +272,8 @@ class PayrollController extends Controller
             'late_deduction' => $this->calculateLateDeduction($validated, $dailySalary),
             'auto_deduction_enabled' => Setting::payrollAutoDeductionEnabled(),
             'cash_advance_deduction_enabled' => Setting::payrollAutoCashAdvanceDeductionEnabled(),
+            'part_loan_deduction_enabled' => Setting::payrollAutoPartLoanDeductionEnabled(),
+            'part_loan_deduction' => Setting::payrollAutoPartLoanDeductionEnabled() ? $this->calculatePartLoanDeduction($validated['employee_id'], now()->toDateString()) : 0,
             'cash_advance_deduction' => Setting::payrollAutoCashAdvanceDeductionEnabled() ? $this->calculateCashAdvanceDeduction($validated['employee_id'], now()->toDateString()) : 0,
         ]);
     }
@@ -374,6 +405,40 @@ class PayrollController extends Controller
         return response()->json($response);
     }
 
+    public function partLoans(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'employee_id' => ['required', 'exists:employees,id'],
+            'pay_date' => ['required', 'date'],
+        ]);
+
+        $payDate = Carbon::parse($validated['pay_date'])->toDateString();
+        $loans = $this->activePartLoansForEmployee($validated['employee_id'], $payDate);
+        $payloadLoans = $loans->map(function (EmployeePartLoan $loan): array {
+            $deductionAmount = $this->partLoanService->deductionAmountForLoan($loan);
+            return [
+                'id' => $loan->id,
+                'loan_number' => $loan->loan_number,
+                'issued_date' => $loan->issued_date?->toDateString(),
+                'remaining_amount' => (float) $loan->remaining_amount,
+                'installment_amount' => (float) $loan->installment_amount,
+                'deduction_amount' => $deductionAmount,
+                'warning' => $deductionAmount <= 0 ? 'Nominal cicilan bon sparepart belum diisi' : null,
+            ];
+        })->values();
+
+        $response = [
+            'loans' => $payloadLoans,
+            'total_part_loan_deduction' => $payloadLoans->sum('deduction_amount'),
+        ];
+
+        if (config('app.debug')) {
+            $response['debug'] = $this->partLoanDebugPayload($validated['employee_id'], $payDate, $payloadLoans->count());
+        }
+
+        return response()->json($response);
+    }
+
     private function activeCashAdvancesForEmployee($employeeId, string|Carbon|null $payDate, ?int $payrollId = null)
     {
         return $this->cashAdvanceService->activePayrollDeductionAdvances($employeeId, $payDate, $payrollId);
@@ -396,6 +461,32 @@ class PayrollController extends Controller
                 'remaining_amount' => '> 0',
                 'installment_type' => EmployeeCashAdvance::INSTALLMENT_TYPE_PAYROLL_DEDUCTION,
                 'disbursement_date' => '<= '.$payDate,
+            ],
+        ];
+    }
+
+    private function activePartLoansForEmployee($employeeId, string|Carbon|null $payDate, ?int $payrollId = null)
+    {
+        return $this->partLoanService->activePayrollDeductionLoans($employeeId, $payDate, $payrollId);
+    }
+
+    private function calculatePartLoanDeduction($employeeId, string|Carbon|null $payDate): float
+    {
+        return $this->partLoanService->calculatePayrollDeduction($employeeId, $payDate);
+    }
+
+    private function partLoanDebugPayload($employeeId, ?string $payDate, int $count): array
+    {
+        return [
+            'employee_id' => $employeeId,
+            'pay_date' => $payDate,
+            'jumlah_bon_aktif_ditemukan' => $count,
+            'query_filter' => [
+                'employee_id' => $employeeId,
+                'status_in' => [EmployeePartLoan::STATUS_ISSUED, EmployeePartLoan::STATUS_PARTIALLY_PAID],
+                'remaining_amount' => '> 0',
+                'installment_type' => EmployeePartLoan::INSTALLMENT_PAYROLL,
+                'issued_date' => '<= '.$payDate,
             ],
         ];
     }

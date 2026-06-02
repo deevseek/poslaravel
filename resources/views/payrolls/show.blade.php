@@ -66,6 +66,10 @@
                 <p class="text-sm text-gray-500">Potongan Kasbon</p>
                 <p class="text-gray-700">Rp {{ number_format($payroll->cash_advance_deduction ?? 0, 0, ',', '.') }}</p>
             </div>
+            <div>
+                <p class="text-sm text-gray-500">Potongan Bon Sparepart</p>
+                <p class="text-gray-700">Rp {{ number_format($payroll->part_loan_deduction ?? 0, 0, ',', '.') }}</p>
+            </div>
         </div>
 
         <div>

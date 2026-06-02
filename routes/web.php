@@ -14,6 +14,7 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeCashAdvanceController;
+use App\Http\Controllers\EmployeePartLoanController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\WarrantyClaimController;
@@ -236,6 +237,24 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::delete('kasbon/{kasbon}', 'destroy')->name('kasbon.destroy')->middleware(['feature:kasbon', 'can:kasbon.delete']);
     });
 
+
+
+    Route::controller(EmployeePartLoanController::class)->group(function () {
+        Route::get('employee-part-loans', 'index')->name('employee-part-loans.index')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.view']);
+        Route::get('employee-part-loans/create', 'create')->name('employee-part-loans.create')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.create']);
+        Route::post('employee-part-loans', 'store')->name('employee-part-loans.store')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.create']);
+        Route::get('employee-part-loan-report', 'report')->name('employee-part-loans.report')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.report']);
+        Route::get('employee-part-loans/{employeePartLoan}', 'show')->name('employee-part-loans.show')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.view']);
+        Route::get('employee-part-loans/{employeePartLoan}/edit', 'edit')->name('employee-part-loans.edit')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.create']);
+        Route::put('employee-part-loans/{employeePartLoan}', 'update')->name('employee-part-loans.update')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.create']);
+        Route::post('employee-part-loans/{employeePartLoan}/approve', 'approve')->name('employee-part-loans.approve')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.approve']);
+        Route::post('employee-part-loans/{employeePartLoan}/reject', 'reject')->name('employee-part-loans.reject')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.approve']);
+        Route::post('employee-part-loans/{employeePartLoan}/issue', 'issue')->name('employee-part-loans.issue')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.issue']);
+        Route::post('employee-part-loans/{employeePartLoan}/payments', 'storePayment')->name('employee-part-loans.payments.store')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.pay']);
+        Route::post('employee-part-loans/{employeePartLoan}/return', 'returnItems')->name('employee-part-loans.return')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.return']);
+        Route::delete('employee-part-loans/{employeePartLoan}', 'destroy')->name('employee-part-loans.destroy')->middleware(['feature:employee_part_loan', 'can:employee_part_loan.delete']);
+    });
+
     Route::get('employees/{employee}/identity', [EmployeeController::class, 'identity'])
         ->middleware(['feature:hrd', 'can:hrd.manage', 'signed:relative'])
         ->name('employees.identity');
@@ -292,6 +311,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('payrolls/cash-advances', [PayrollController::class, 'cashAdvances'])
         ->middleware(['feature:payroll', 'can:payroll.manage'])
         ->name('payrolls.cash-advances');
+    Route::get('payrolls/part-loans', [PayrollController::class, 'partLoans'])
+        ->middleware(['feature:payroll', 'can:payroll.manage'])
+        ->name('payrolls.part-loans');
     Route::resource('payrolls', PayrollController::class)
         ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
         ->middleware(['feature:payroll', 'can:payroll.manage']);
