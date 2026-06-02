@@ -143,6 +143,10 @@
             <td class="indent">Omset Service</td>
             <td class="text-right">{{ $formatRupiah($omsetService) }}</td>
         </tr>
+        <tr>
+            <td class="indent">Omset Percetakan</td>
+            <td class="text-right">{{ $formatRupiah($omsetPrinting ?? 0) }}</td>
+        </tr>
         <tr class="subtotal">
             <td class="indent">Total Pendapatan</td>
             <td class="text-right">{{ $formatRupiah($totalIncome) }}</td>
@@ -159,6 +163,10 @@
         <tr>
             <td class="indent">HPP Service</td>
             <td class="text-right">{{ $formatRupiah($hppService) }}</td>
+        </tr>
+        <tr>
+            <td class="indent">HPP Percetakan</td>
+            <td class="text-right">{{ $formatRupiah($hppPrinting ?? 0) }}</td>
         </tr>
         <tr>
             <td class="indent">HPP Garansi Service</td>
@@ -189,7 +197,7 @@
         </tr>
         </tbody>
     </table>
-    <div class="note">Pembelian stok tidak mengurangi laba, hanya mengubah kas menjadi persediaan.</div>
+    <div class="note">Pembelian stok dan kasbon tidak mengurangi laba, hanya mengubah kas menjadi persediaan/piutang kasbon.</div>
 </div>
 
 <div class="section">
@@ -206,6 +214,10 @@
             <td>Kas Masuk</td>
             <td class="text-right">{{ $formatRupiah($cashIn) }}</td>
         </tr>
+        <tr>
+            <td class="indent">Pembayaran Kasbon</td>
+            <td class="text-right">{{ $formatRupiah($cashAdvanceRepayment ?? 0) }}</td>
+        </tr>
         <tr class="section-row">
             <td>Kas Keluar</td>
             <td></td>
@@ -218,9 +230,13 @@
             <td class="indent">Biaya Operasional Kas</td>
             <td class="text-right">{{ $formatRupiah($operationalCash) }}</td>
         </tr>
+        <tr>
+            <td class="indent">Pencairan Kasbon</td>
+            <td class="text-right">{{ $formatRupiah($cashAdvanceDisbursement ?? 0) }}</td>
+        </tr>
         <tr class="subtotal">
             <td class="indent">Total Kas Keluar</td>
-            <td class="text-right">{{ $formatRupiah($purchasingCash + $operationalCash) }}</td>
+            <td class="text-right">{{ $formatRupiah($purchasingCash + $operationalCash + ($cashAdvanceDisbursement ?? 0)) }}</td>
         </tr>
         <tr class="section-row subtotal">
             <td>Kenaikan / Penurunan Kas Bersih</td>
@@ -232,7 +248,7 @@
         </tr>
         </tbody>
     </table>
-    <div class="note">HPP tidak mempengaruhi arus kas karena merupakan pengakuan beban non-kas.</div>
+    <div class="note">HPP tidak mempengaruhi arus kas karena merupakan pengakuan beban non-kas; kasbon disajikan sebagai arus kas pembiayaan/piutang karyawan.</div>
 </div>
 
 <div class="section">
@@ -261,6 +277,10 @@
         <tr>
             <td class="indent">Piutang (Hutang Customer)</td>
             <td class="text-right">{{ $formatRupiah($customerDebt ?? 0) }}</td>
+        </tr>
+        <tr>
+            <td class="indent">Piutang Kasbon Karyawan</td>
+            <td class="text-right">{{ $formatRupiah($cashAdvanceReceivable ?? 0) }}</td>
         </tr>
         <tr class="subtotal">
             <td class="indent">Total Aset</td>
@@ -315,7 +335,11 @@
         @forelse($finances as $finance)
             @php
                 $impactLabel = 'Lainnya';
-                if ($finance->category === 'Hutang' && $finance->debt_direction === 'in') {
+                if ($finance->source === 'kasbon') {
+                    $impactLabel = 'Kas & Piutang Kasbon';
+                } elseif ($finance->source === 'kasbon_payment') {
+                    $impactLabel = 'Kas & Pelunasan Kasbon';
+                } elseif ($finance->category === 'Hutang' && $finance->debt_direction === 'in') {
                     $impactLabel = 'Piutang';
                 } elseif ($finance->category === 'Hutang' && $finance->debt_direction === 'out') {
                     $impactLabel = 'Kewajiban';

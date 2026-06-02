@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashSession;
 use App\Models\CashAccount;
+use App\Models\EmployeeCashAdvance;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -458,7 +459,7 @@ class FinanceController extends Controller
             ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment']);
             })
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->sum('nominal');
@@ -501,12 +502,28 @@ class FinanceController extends Controller
             ->where('source', 'purchase')
             ->sum('nominal');
 
+        $cashAdvanceDisbursement = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('source', 'kasbon')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+
+        $cashAdvanceRepayment = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('source', 'kasbon_payment')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+
+        $cashAdvanceReceivable = (float) EmployeeCashAdvance::query()
+            ->whereIn('status', [EmployeeCashAdvance::STATUS_DISBURSED, EmployeeCashAdvance::STATUS_PARTIALLY_PAID])
+            ->sum('remaining_amount');
+
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
             })
             ->sum('nominal');
 
@@ -580,6 +597,9 @@ class FinanceController extends Controller
             'outstandingDebtCustomer' => $outstandingDebtCustomer,
             'outstandingDebtSupplier' => $outstandingDebtSupplier,
             'outstandingTaxPayable' => $outstandingTaxPayable,
+            'cashAdvanceReceivable' => $cashAdvanceReceivable,
+            'cashAdvanceDisbursement' => $cashAdvanceDisbursement,
+            'cashAdvanceRepayment' => $cashAdvanceRepayment,
             'month' => $month,
             'year' => $year,
             'filterDate' => $filterDate,
@@ -812,15 +832,20 @@ class FinanceController extends Controller
             ->where('category', 'Penjualan')
             ->where('source', 'service')
             ->sum('nominal');
+        $omsetPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->whereIn('category', ['Penjualan', 'Penjualan Percetakan'])
+            ->where('source', 'printing')
+            ->sum('nominal');
         $manualIncome = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->where('impact_cash', true)
             ->where(function ($query) {
-                $query->where('category', '!=', 'Penjualan')
-                    ->orWhereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing']);
+                $query->whereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment']);
             })
+            ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->sum('nominal');
         $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
 
@@ -853,7 +878,7 @@ class FinanceController extends Controller
             ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
             })
             ->sum('nominal');
 
@@ -863,6 +888,16 @@ class FinanceController extends Controller
         $cashIn = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+        $cashAdvanceRepayment = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('source', 'kasbon_payment')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+        $cashAdvanceDisbursement = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('source', 'kasbon')
             ->where('impact_cash', true)
             ->sum('nominal');
         $purchasingCash = Finance::whereBetween('recorded_at', [$start, $end])
@@ -879,10 +914,10 @@ class FinanceController extends Controller
             ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
             })
             ->sum('nominal');
-        $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash);
+        $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash + $cashAdvanceDisbursement);
 
         $cashAccountBalance = CashAccount::where('name', 'Kas Toko')->value('balance') ?? 0;
         $openingBalance = CashSession::whereBetween('opened_at', [$start, $end])
@@ -892,7 +927,10 @@ class FinanceController extends Controller
         $inventoryValue = (float) Product::where('stock', '>', 0)
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
-        $totalAssets = $cashAccountBalance + $inventoryValue;
+        $cashAdvanceReceivable = (float) EmployeeCashAdvance::query()
+            ->whereIn('status', [EmployeeCashAdvance::STATUS_DISBURSED, EmployeeCashAdvance::STATUS_PARTIALLY_PAID])
+            ->sum('remaining_amount');
+        $totalAssets = $cashAccountBalance + $inventoryValue + $cashAdvanceReceivable;
         $customerDebt = (float) Finance::where('category', 'Hutang')->where('debt_direction', 'in')->sum('nominal');
         $supplierDebt = (float) Finance::where('category', 'Hutang')->where('debt_direction', 'out')->sum('nominal');
         $totalLiabilities = $supplierDebt;
@@ -997,6 +1035,10 @@ class FinanceController extends Controller
         $cashFlowSheet->setCellValue('B' . $row, $cashIn);
         $sectionRows[] = $row;
         $row++;
+        $cashFlowSheet->setCellValue('A' . $row, 'Pembayaran Kasbon');
+        $cashFlowSheet->setCellValue('B' . $row, $cashAdvanceRepayment);
+        $sectionRows[] = $row;
+        $row++;
 
         $sectionRows[] = $row;
         $cashFlowSheet->setCellValue('A' . $row, 'Kas Keluar');
@@ -1007,8 +1049,11 @@ class FinanceController extends Controller
         $cashFlowSheet->setCellValue('A' . $row, 'Biaya Operasional Kas');
         $cashFlowSheet->setCellValue('B' . $row, $operationalCash);
         $row++;
+        $cashFlowSheet->setCellValue('A' . $row, 'Pencairan Kasbon');
+        $cashFlowSheet->setCellValue('B' . $row, $cashAdvanceDisbursement);
+        $row++;
         $cashFlowSheet->setCellValue('A' . $row, 'Total Kas Keluar');
-        $cashFlowSheet->setCellValue('B' . $row, $purchasingCash + $operationalCash);
+        $cashFlowSheet->setCellValue('B' . $row, $purchasingCash + $operationalCash + $cashAdvanceDisbursement);
         $sectionRows[] = $row;
         $row++;
 
@@ -1064,6 +1109,9 @@ class FinanceController extends Controller
         $row++;
         $balanceSheet->setCellValue('A' . $row, 'Piutang (Hutang Customer)');
         $balanceSheet->setCellValue('B' . $row, $customerDebt);
+        $row++;
+        $balanceSheet->setCellValue('A' . $row, 'Piutang Kasbon Karyawan');
+        $balanceSheet->setCellValue('B' . $row, $cashAdvanceReceivable);
         $row++;
         $balanceSheet->setCellValue('A' . $row, 'TOTAL ASET');
         $balanceSheet->setCellValue('B' . $row, $totalAssets + $customerDebt);
@@ -1122,7 +1170,11 @@ class FinanceController extends Controller
 
         foreach ($finances as $finance) {
             $impactLabel = 'Lainnya';
-            if ($finance->category === 'Hutang' && $finance->debt_direction === 'in') {
+            if ($finance->source === 'kasbon') {
+                $impactLabel = 'Kas & Piutang Kasbon';
+            } elseif ($finance->source === 'kasbon_payment') {
+                $impactLabel = 'Kas & Pelunasan Kasbon';
+            } elseif ($finance->category === 'Hutang' && $finance->debt_direction === 'in') {
                 $impactLabel = 'Piutang';
             } elseif ($finance->category === 'Hutang' && $finance->debt_direction === 'out') {
                 $impactLabel = 'Kewajiban';

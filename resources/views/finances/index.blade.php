@@ -260,7 +260,9 @@
                                 <p>Total Beban Usaha: Rp {{ number_format($businessExpense, 0, ',', '.') }}</p>
                                 <p>PPN Keluaran Tercatat: Rp {{ number_format($taxExpense, 0, ',', '.') }}</p>
                                 <p>Pembentukan Stok: Rp {{ number_format($stockFormationExpense, 0, ',', '.') }}</p>
-                                <p>Pembentukan stok tidak mengurangi laba, hanya mengubah bentuk kas menjadi persediaan.</p>
+                                <p>Pencairan Kasbon: Rp {{ number_format($cashAdvanceDisbursement ?? 0, 0, ',', '.') }}</p>
+                                <p>Pembayaran Kasbon: Rp {{ number_format($cashAdvanceRepayment ?? 0, 0, ',', '.') }}</p>
+                                <p>Pembentukan stok dan kasbon tidak mengurangi laba, hanya mengubah bentuk kas menjadi aset.</p>
                             </div>
                         </div>
                     </div>
@@ -293,6 +295,11 @@
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Hutang Supplier (Outstanding)</p>
                             <p class="text-base font-semibold text-amber-700 sm:text-xl">Rp {{ number_format($outstandingDebtSupplier, 0, ',', '.') }}</p>
+                        </div>
+                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                            <p class="text-sm text-gray-600">Piutang Kasbon Karyawan</p>
+                            <p class="text-base font-semibold text-blue-700 sm:text-xl">Rp {{ number_format($cashAdvanceReceivable ?? 0, 0, ',', '.') }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Sisa kasbon cair yang belum dilunasi.</p>
                         </div>
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Utang PPN Keluaran</p>
@@ -375,6 +382,10 @@
                                                     <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-700">POS</span>
                                                 @elseif ($finance->source === 'service')
                                                     <span class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-purple-700">SERVICE</span>
+                                                @elseif ($finance->source === 'kasbon')
+                                                    <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-700">KASBON CAIR</span>
+                                                @elseif ($finance->source === 'kasbon_payment')
+                                                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-green-700">BAYAR KASBON</span>
                                                 @endif
                                                 @if ($finance->category === 'Hutang')
                                                     <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-amber-700">{{ $finance->debt_direction === 'in' ? 'PIUTANG' : 'HUTANG' }}</span>

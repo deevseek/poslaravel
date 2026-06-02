@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashAccount;
 use App\Models\CashSession;
 use App\Models\EmployeeCashAdvance;
 use App\Models\EmployeeCashAdvancePayment;
@@ -85,6 +86,12 @@ class EmployeeCashAdvanceService
                 'created_by' => $userId,
             ]);
 
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->decrement('balance', $kasbon->amount);
+
             $kasbon->update([
                 'status' => EmployeeCashAdvance::STATUS_DISBURSED,
                 'disbursement_date' => $date,
@@ -132,6 +139,12 @@ class EmployeeCashAdvanceService
                 'reference_id' => $payment->id,
                 'created_by' => $userId,
             ]);
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $amount);
 
             $payment->update(['finance_id' => $finance->id]);
             $kasbon->remaining_amount = max(0, (float) $kasbon->remaining_amount - $amount);
