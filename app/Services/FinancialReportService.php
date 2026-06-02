@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CashAccount;
+use App\Models\EmployeeCashAdvance;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Setting;
@@ -35,12 +36,17 @@ class FinancialReportService
             ->where('type', 'income')
             ->where('impact_cash', true)
             ->where(function ($query) {
-                $query->where('category', '!=', 'Penjualan')
-                    ->orWhereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service']);
+                $query->whereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment']);
             })
+            ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->sum('nominal');
-        $totalIncome = $omsetPos + $omsetService + $manualIncome;
+        $omsetPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->whereIn('category', ['Penjualan', 'Penjualan Percetakan'])
+            ->where('source', 'printing')
+            ->sum('nominal');
+        $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -52,12 +58,17 @@ class FinancialReportService
             ->where('category', 'HPP')
             ->where('source', 'service')
             ->sum('nominal');
+        $hppPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'printing')
+            ->sum('nominal');
         $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
-        $totalHpp = $hppPos + $hppService + $hppWarranty;
+        $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty;
 
         $taxExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
@@ -70,12 +81,23 @@ class FinancialReportService
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
             })
             ->sum('nominal');
 
         $grossProfit = $totalIncome - $totalHpp;
         $netProfit = $grossProfit - $operationalExpense;
+
+        $cashAdvanceRepayment = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('source', 'kasbon_payment')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+        $cashAdvanceDisbursement = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('source', 'kasbon')
+            ->where('impact_cash', true)
+            ->sum('nominal');
 
         $cashIn = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
@@ -92,15 +114,18 @@ class FinancialReportService
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
             })
             ->sum('nominal');
-        $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash);
+        $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash + $cashAdvanceDisbursement);
 
         $cashAccountBalance = (float) CashAccount::sum('balance');
         $inventoryValue = (float) Product::where('stock', '>', 0)
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
+        $cashAdvanceReceivable = (float) EmployeeCashAdvance::query()
+            ->whereIn('status', [EmployeeCashAdvance::STATUS_DISBURSED, EmployeeCashAdvance::STATUS_PARTIALLY_PAID])
+            ->sum('remaining_amount');
         $customerDebt = (float) Finance::where('category', 'Hutang')
             ->where('debt_direction', 'in')
             ->sum('nominal');
@@ -109,7 +134,7 @@ class FinancialReportService
             ->sum('nominal');
         $taxPayable = (float) Finance::where('category', 'PPN Keluaran')->sum('nominal');
 
-        $totalAssets = $cashAccountBalance + $inventoryValue + $customerDebt;
+        $totalAssets = $cashAccountBalance + $inventoryValue + $customerDebt + $cashAdvanceReceivable;
         $totalLiabilities = $supplierDebt + $taxPayable;
         $equity = $totalAssets - $totalLiabilities;
 
@@ -120,9 +145,11 @@ class FinancialReportService
             'omsetPos' => $omsetPos,
             'omsetService' => $omsetService,
             'manualIncome' => $manualIncome,
+            'omsetPrinting' => $omsetPrinting,
             'totalIncome' => $totalIncome,
             'hppPos' => $hppPos,
             'hppService' => $hppService,
+            'hppPrinting' => $hppPrinting,
             'hppWarranty' => $hppWarranty,
             'totalHpp' => $totalHpp,
             'taxExpense' => $taxExpense,
@@ -133,9 +160,12 @@ class FinancialReportService
             'purchasingCash' => $purchasingCash,
             'operationalCash' => $operationalCash,
             'netCashIncrease' => $netCashIncrease,
+            'cashAdvanceRepayment' => $cashAdvanceRepayment,
+            'cashAdvanceDisbursement' => $cashAdvanceDisbursement,
             'cashAccountBalance' => $cashAccountBalance,
             'inventoryValue' => $inventoryValue,
             'customerDebt' => $customerDebt,
+            'cashAdvanceReceivable' => $cashAdvanceReceivable,
             'supplierDebt' => $supplierDebt,
             'taxPayable' => $taxPayable,
             'totalAssets' => $totalAssets,

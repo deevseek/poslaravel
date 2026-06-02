@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\CashAccount;
 use App\Models\CashSession;
+use App\Models\EmployeeCashAdvance;
 use App\Models\Finance;
 use App\Models\Product;
 use Carbon\Carbon;
@@ -87,15 +88,20 @@ class FinanceController extends BaseApiResourceController
             ->where('category', 'Penjualan')
             ->where('source', 'service')
             ->sum('nominal');
+        $omsetPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->whereIn('category', ['Penjualan', 'Penjualan Percetakan'])
+            ->where('source', 'printing')
+            ->sum('nominal');
         $manualIncome = Finance::withoutProductAssets()
             ->whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->where('impact_cash', true)
             ->where(function ($query) {
-                $query->where('category', '!=', 'Penjualan')
-                    ->orWhereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service']);
+                $query->whereNull('source')
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment']);
             })
+            ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->sum('nominal');
 
         $hppPos = Finance::whereBetween('recorded_at', [$start, $end])
@@ -110,22 +116,43 @@ class FinanceController extends BaseApiResourceController
             ->where('source', 'service')
             ->sum('nominal');
 
+        $hppPrinting = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP')
+            ->where('source', 'printing')
+            ->sum('nominal');
+
         $hppWarranty = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
 
-        $totalHpp = $hppPos + $hppService + $hppWarranty;
+        $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty;
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->whereNotIn('category', self::HPP_CATEGORIES)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhere('source', '!=', 'purchase');
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
             })
             ->sum('nominal');
+
+        $cashAdvanceDisbursement = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('source', 'kasbon')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+        $cashAdvanceRepayment = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('source', 'kasbon_payment')
+            ->where('impact_cash', true)
+            ->sum('nominal');
+        $cashAdvanceReceivable = (float) EmployeeCashAdvance::query()
+            ->whereIn('status', [EmployeeCashAdvance::STATUS_DISBURSED, EmployeeCashAdvance::STATUS_PARTIALLY_PAID])
+            ->sum('remaining_amount');
+        $totalIncome = $omsetPos + $omsetService + $omsetPrinting + $manualIncome;
 
         $today = now()->toDateString();
 
@@ -152,15 +179,20 @@ class FinanceController extends BaseApiResourceController
             'summary' => [
                 'pos_income' => $omsetPos,
                 'service_income' => $omsetService,
+                'printing_income' => $omsetPrinting,
                 'manual_income' => $manualIncome,
-                'total_income' => $omsetPos + $omsetService + $manualIncome,
+                'total_income' => $totalIncome,
                 'pos_hpp' => $hppPos,
                 'service_hpp' => $hppService,
+                'printing_hpp' => $hppPrinting,
                 'warranty_hpp' => $hppWarranty,
                 'total_hpp' => $totalHpp,
                 'operational_expense' => $operationalExpense,
-                'gross_profit' => (($omsetPos + $omsetService + $manualIncome) - $totalHpp),
-                'net_profit' => ((($omsetPos + $omsetService + $manualIncome) - $totalHpp) - $operationalExpense),
+                'gross_profit' => ($totalIncome - $totalHpp),
+                'net_profit' => (($totalIncome - $totalHpp) - $operationalExpense),
+                'cash_advance_disbursement' => $cashAdvanceDisbursement,
+                'cash_advance_repayment' => $cashAdvanceRepayment,
+                'cash_advance_receivable' => $cashAdvanceReceivable,
                 'today_income' => Finance::withoutProductAssets()
                     ->whereDate('recorded_at', $today)
                     ->where('type', 'income')
