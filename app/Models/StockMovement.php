@@ -12,6 +12,7 @@ class StockMovement extends Model
     public const TYPE_IN = 'in';
     public const TYPE_OUT = 'out';
     public const MOVEMENT_TYPE_PRODUCTION_USAGE = 'production_usage';
+    public const MOVEMENT_TYPE_EMPLOYEE_PART_LOAN = 'employee_part_loan';
 
     protected $fillable = [
         'product_id',
@@ -19,6 +20,8 @@ class StockMovement extends Model
         'source',
         'movement_type',
         'reference',
+        'reference_type',
+        'reference_id',
         'quantity',
         'note',
     ];

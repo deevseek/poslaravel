@@ -83,9 +83,17 @@
                         <span>Potongan</span>
                         <span class="font-medium text-gray-900">Rp {{ number_format($payroll->deduction, 0, ',', '.') }}</span>
                     </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <span>Potongan Kasbon</span>
+                        <span class="font-medium text-gray-900">Rp {{ number_format($payroll->cash_advance_deduction ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-2">
+                        <span>Potongan Bon Sparepart</span>
+                        <span class="font-medium text-gray-900">Rp {{ number_format($payroll->part_loan_deduction ?? 0, 0, ',', '.') }}</span>
+                    </div>
                     <div class="flex items-center justify-between text-base font-semibold text-gray-900">
                         <span>Total Potongan</span>
-                        <span>Rp {{ number_format($payroll->deduction, 0, ',', '.') }}</span>
+                        <span>Rp {{ number_format($payroll->deduction + ($payroll->cash_advance_deduction ?? 0) + ($payroll->part_loan_deduction ?? 0), 0, ',', '.') }}</span>
                     </div>
                 </div>
             </div>

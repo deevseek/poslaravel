@@ -67,14 +67,64 @@
                     <label class="block text-sm font-semibold text-gray-700" for="base_salary">Gaji Pokok</label>
                     <input type="number" id="base_salary" name="base_salary" min="0" step="0.01" value="{{ old('base_salary', $defaultSalary) }}" required {{ $useAttendancePayroll ? 'readonly' : '' }}
                         class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-                    @if ($useAttendancePayroll)
+
+    <script>
+        (() => {
+            const autoPartLoanDeduction = @json($usePartLoanDeduction);
+            const employeeSelect = document.getElementById('employee_id');
+            const payDateInput = document.getElementById('pay_date');
+            const deductionInput = document.getElementById('part_loan_deduction');
+            const rows = document.getElementById('part_loan_rows');
+            const warning = document.getElementById('part_loan_warning');
+            const debug = document.getElementById('part_loan_debug');
+            const endpoint = '{{ route('payrolls.part-loans') }}';
+            const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {style: 'currency', currency: 'IDR', maximumFractionDigits: 0}).format(Number(value || 0));
+            const emptyRow = (message) => `<tr><td colspan="5" class="px-3 py-3 text-center text-gray-500">${message}</td></tr>`;
+            const updateDebug = (payload, count = 0) => { if (!debug) return; debug.querySelector('[data-debug="employee_id"]').textContent = payload?.employee_id || employeeSelect.value || '-'; debug.querySelector('[data-debug="pay_date"]').textContent = payload?.pay_date || payDateInput.value || '-'; debug.querySelector('[data-debug="count"]').textContent = payload?.jumlah_bon_aktif_ditemukan ?? count; };
+            const renderLoans = (loans) => { if (!loans.length) { rows.innerHTML = emptyRow('Tidak ada bon sparepart aktif untuk karyawan ini.'); return; } rows.innerHTML = loans.map((loan) => `<tr><td class="px-3 py-2 text-gray-700">${loan.loan_number}</td><td class="px-3 py-2 text-gray-700">${loan.issued_date || '-'}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.remaining_amount)}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.installment_amount)}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${formatRupiah(loan.deduction_amount)}</td></tr>${loan.warning ? `<tr><td colspan="5" class="px-3 pb-2 text-xs font-medium text-red-600">${loan.loan_number}: ${loan.warning}</td></tr>` : ''}`).join(''); };
+            const refreshPartLoans = async () => {
+                warning.classList.add('hidden'); warning.textContent = '';
+                if (!autoPartLoanDeduction) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Potongan bon sparepart otomatis sedang nonaktif.'); updateDebug(null, 0); return; }
+                if (!employeeSelect.value || !payDateInput.value) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Pilih karyawan dan tanggal bayar untuk melihat bon sparepart aktif.'); updateDebug(null, 0); return; }
+                const params = new URLSearchParams({employee_id: employeeSelect.value, pay_date: payDateInput.value});
+                try { const response = await fetch(`${endpoint}?${params.toString()}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}}); if (!response.ok) throw new Error('Failed'); const payload = await response.json(); const loans = payload.loans || []; renderLoans(loans); deductionInput.value = Number(payload.total_part_loan_deduction || 0).toFixed(2); const warnings = loans.map((loan) => loan.warning).filter(Boolean); if (warnings.length) { warning.textContent = [...new Set(warnings)].join(', '); warning.classList.remove('hidden'); } updateDebug(payload.debug, loans.length); } catch (_error) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Gagal memuat data bon sparepart aktif.'); warning.textContent = 'Gagal memuat data bon sparepart aktif.'; warning.classList.remove('hidden'); updateDebug(null, 0); }
+            };
+            employeeSelect.addEventListener('change', refreshPartLoans); payDateInput.addEventListener('change', refreshPartLoans); refreshPartLoans();
+        })();
+    </script>
+    @if ($useAttendancePayroll)
                         <p class="mt-1 text-xs text-gray-500">Dihitung otomatis dari absensi × gaji harian.</p>
                     @endif
                     @error('base_salary')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
-                @if ($useAttendancePayroll)
+
+    <script>
+        (() => {
+            const autoPartLoanDeduction = @json($usePartLoanDeduction);
+            const employeeSelect = document.getElementById('employee_id');
+            const payDateInput = document.getElementById('pay_date');
+            const deductionInput = document.getElementById('part_loan_deduction');
+            const rows = document.getElementById('part_loan_rows');
+            const warning = document.getElementById('part_loan_warning');
+            const debug = document.getElementById('part_loan_debug');
+            const endpoint = '{{ route('payrolls.part-loans') }}';
+            const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {style: 'currency', currency: 'IDR', maximumFractionDigits: 0}).format(Number(value || 0));
+            const emptyRow = (message) => `<tr><td colspan="5" class="px-3 py-3 text-center text-gray-500">${message}</td></tr>`;
+            const updateDebug = (payload, count = 0) => { if (!debug) return; debug.querySelector('[data-debug="employee_id"]').textContent = payload?.employee_id || employeeSelect.value || '-'; debug.querySelector('[data-debug="pay_date"]').textContent = payload?.pay_date || payDateInput.value || '-'; debug.querySelector('[data-debug="count"]').textContent = payload?.jumlah_bon_aktif_ditemukan ?? count; };
+            const renderLoans = (loans) => { if (!loans.length) { rows.innerHTML = emptyRow('Tidak ada bon sparepart aktif untuk karyawan ini.'); return; } rows.innerHTML = loans.map((loan) => `<tr><td class="px-3 py-2 text-gray-700">${loan.loan_number}</td><td class="px-3 py-2 text-gray-700">${loan.issued_date || '-'}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.remaining_amount)}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.installment_amount)}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${formatRupiah(loan.deduction_amount)}</td></tr>${loan.warning ? `<tr><td colspan="5" class="px-3 pb-2 text-xs font-medium text-red-600">${loan.loan_number}: ${loan.warning}</td></tr>` : ''}`).join(''); };
+            const refreshPartLoans = async () => {
+                warning.classList.add('hidden'); warning.textContent = '';
+                if (!autoPartLoanDeduction) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Potongan bon sparepart otomatis sedang nonaktif.'); updateDebug(null, 0); return; }
+                if (!employeeSelect.value || !payDateInput.value) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Pilih karyawan dan tanggal bayar untuk melihat bon sparepart aktif.'); updateDebug(null, 0); return; }
+                const params = new URLSearchParams({employee_id: employeeSelect.value, pay_date: payDateInput.value});
+                try { const response = await fetch(`${endpoint}?${params.toString()}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}}); if (!response.ok) throw new Error('Failed'); const payload = await response.json(); const loans = payload.loans || []; renderLoans(loans); deductionInput.value = Number(payload.total_part_loan_deduction || 0).toFixed(2); const warnings = loans.map((loan) => loan.warning).filter(Boolean); if (warnings.length) { warning.textContent = [...new Set(warnings)].join(', '); warning.classList.remove('hidden'); } updateDebug(payload.debug, loans.length); } catch (_error) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Gagal memuat data bon sparepart aktif.'); warning.textContent = 'Gagal memuat data bon sparepart aktif.'; warning.classList.remove('hidden'); updateDebug(null, 0); }
+            };
+            employeeSelect.addEventListener('change', refreshPartLoans); payDateInput.addEventListener('change', refreshPartLoans); refreshPartLoans();
+        })();
+    </script>
+    @if ($useAttendancePayroll)
                     <div>
                         <label class="block text-sm font-semibold text-gray-700" for="daily_salary">Gaji Harian</label>
                         <input type="number" id="daily_salary" min="0" step="0.01" value="{{ $defaultDailySalary }}" readonly
@@ -156,6 +206,40 @@
                 @enderror
             </div>
 
+
+
+            <div class="rounded-lg border border-blue-100 bg-blue-50 p-4">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-semibold text-blue-900">Potongan Bon Sparepart</p>
+                        <p class="mt-1 text-xs text-blue-700">{{ $usePartLoanDeduction ? 'Aktif: sistem otomatis memotong Bon Sparepart Karyawan aktif sesuai nominal cicilan.' : 'Nonaktif dari Pengaturan HRD: payroll tidak memotong bon sparepart.' }}</p>
+                    </div>
+                    <div class="text-right">
+                        <label class="block text-xs font-semibold text-blue-800" for="part_loan_deduction">Total Potongan Bon Sparepart</label>
+                        <input type="number" id="part_loan_deduction" name="part_loan_deduction" min="0" step="0.01" value="{{ old('part_loan_deduction', $defaultPartLoanDeduction) }}" readonly
+                            class="mt-1 w-44 rounded-lg border border-blue-200 bg-white px-3 py-2 text-right text-sm font-semibold text-blue-900">
+                    </div>
+                </div>
+                <div class="mt-3 overflow-hidden rounded-lg border border-blue-100 bg-white">
+                    <table class="min-w-full divide-y divide-blue-100 text-sm">
+                        <thead class="bg-blue-50 text-xs uppercase text-blue-700"><tr><th class="px-3 py-2 text-left">Nomor Bon</th><th class="px-3 py-2 text-left">Issued</th><th class="px-3 py-2 text-right">Sisa</th><th class="px-3 py-2 text-right">Cicilan</th><th class="px-3 py-2 text-right">Dipotong</th></tr></thead>
+                        <tbody id="part_loan_rows" class="divide-y divide-blue-50">
+                            @forelse ($activePartLoans as $loan)
+                                <tr><td class="px-3 py-2 text-gray-700">{{ $loan->loan_number }}</td><td class="px-3 py-2 text-gray-700">{{ $loan->issued_date?->format('d M Y') }}</td><td class="px-3 py-2 text-right text-gray-700">Rp {{ number_format($loan->remaining_amount, 0, ',', '.') }}</td><td class="px-3 py-2 text-right text-gray-700">Rp {{ number_format($loan->installment_amount ?? 0, 0, ',', '.') }}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">Rp {{ number_format(min($loan->installment_amount ?? 0, $loan->remaining_amount), 0, ',', '.') }}</td></tr>
+                            @empty
+                                <tr><td colspan="5" class="px-3 py-3 text-center text-gray-500">Tidak ada bon sparepart aktif untuk karyawan ini.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <p id="part_loan_warning" class="mt-2 hidden text-sm font-medium text-red-600"></p>
+                @if (config('app.debug'))
+                    <div id="part_loan_debug" class="mt-2 rounded border border-blue-200 bg-white/70 px-3 py-2 text-xs text-blue-800">
+                        Debug bon sparepart: employee_id=<span data-debug="employee_id">{{ $partLoanDebug['employee_id'] ?? '-' }}</span>, pay_date=<span data-debug="pay_date">{{ $partLoanDebug['pay_date'] ?? '-' }}</span>, jumlah=<span data-debug="count">{{ $partLoanDebug['jumlah_bon_aktif_ditemukan'] ?? 0 }}</span>
+                    </div>
+                @endif
+                @error('part_loan_deduction')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            </div>
             <div>
                 <label class="block text-sm font-semibold text-gray-700" for="note">Catatan</label>
                 <textarea id="note" name="note" rows="2"
@@ -273,6 +357,31 @@
             employeeSelect.addEventListener('change', refreshCashAdvances);
             payDateInput.addEventListener('change', refreshCashAdvances);
             refreshCashAdvances();
+        })();
+    </script>
+
+    <script>
+        (() => {
+            const autoPartLoanDeduction = @json($usePartLoanDeduction);
+            const employeeSelect = document.getElementById('employee_id');
+            const payDateInput = document.getElementById('pay_date');
+            const deductionInput = document.getElementById('part_loan_deduction');
+            const rows = document.getElementById('part_loan_rows');
+            const warning = document.getElementById('part_loan_warning');
+            const debug = document.getElementById('part_loan_debug');
+            const endpoint = '{{ route('payrolls.part-loans') }}';
+            const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {style: 'currency', currency: 'IDR', maximumFractionDigits: 0}).format(Number(value || 0));
+            const emptyRow = (message) => `<tr><td colspan="5" class="px-3 py-3 text-center text-gray-500">${message}</td></tr>`;
+            const updateDebug = (payload, count = 0) => { if (!debug) return; debug.querySelector('[data-debug="employee_id"]').textContent = payload?.employee_id || employeeSelect.value || '-'; debug.querySelector('[data-debug="pay_date"]').textContent = payload?.pay_date || payDateInput.value || '-'; debug.querySelector('[data-debug="count"]').textContent = payload?.jumlah_bon_aktif_ditemukan ?? count; };
+            const renderLoans = (loans) => { if (!loans.length) { rows.innerHTML = emptyRow('Tidak ada bon sparepart aktif untuk karyawan ini.'); return; } rows.innerHTML = loans.map((loan) => `<tr><td class="px-3 py-2 text-gray-700">${loan.loan_number}</td><td class="px-3 py-2 text-gray-700">${loan.issued_date || '-'}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.remaining_amount)}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.installment_amount)}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${formatRupiah(loan.deduction_amount)}</td></tr>${loan.warning ? `<tr><td colspan="5" class="px-3 pb-2 text-xs font-medium text-red-600">${loan.loan_number}: ${loan.warning}</td></tr>` : ''}`).join(''); };
+            const refreshPartLoans = async () => {
+                warning.classList.add('hidden'); warning.textContent = '';
+                if (!autoPartLoanDeduction) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Potongan bon sparepart otomatis sedang nonaktif.'); updateDebug(null, 0); return; }
+                if (!employeeSelect.value || !payDateInput.value) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Pilih karyawan dan tanggal bayar untuk melihat bon sparepart aktif.'); updateDebug(null, 0); return; }
+                const params = new URLSearchParams({employee_id: employeeSelect.value, pay_date: payDateInput.value});
+                try { const response = await fetch(`${endpoint}?${params.toString()}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}}); if (!response.ok) throw new Error('Failed'); const payload = await response.json(); const loans = payload.loans || []; renderLoans(loans); deductionInput.value = Number(payload.total_part_loan_deduction || 0).toFixed(2); const warnings = loans.map((loan) => loan.warning).filter(Boolean); if (warnings.length) { warning.textContent = [...new Set(warnings)].join(', '); warning.classList.remove('hidden'); } updateDebug(payload.debug, loans.length); } catch (_error) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Gagal memuat data bon sparepart aktif.'); warning.textContent = 'Gagal memuat data bon sparepart aktif.'; warning.classList.remove('hidden'); updateDebug(null, 0); }
+            };
+            employeeSelect.addEventListener('change', refreshPartLoans); payDateInput.addEventListener('change', refreshPartLoans); refreshPartLoans();
         })();
     </script>
     @if ($useAttendancePayroll)

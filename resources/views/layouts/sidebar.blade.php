@@ -159,6 +159,7 @@
                 $hasHrdFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('hrd');
                 $hasPayrollFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('payroll');
                 $hasKasbonFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('kasbon');
+                $hasEmployeePartLoanFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('employee_part_loan');
                 $canManageHrd = auth()->user()->can('hrd.manage');
                 $canViewAttendance = auth()->user()->can('attendance.manage') || auth()->user()->can('hrd.manage');
                 $canRequestLeave = auth()->user()->can('leave.request');
@@ -166,6 +167,7 @@
                 $canManagePayroll = auth()->user()->can('payroll.manage');
                 $canViewKasbon = auth()->user()->can('kasbon.view');
                 $canReportKasbon = auth()->user()->can('kasbon.report');
+                $canViewEmployeePartLoan = auth()->user()->can('employee_part_loan.view');
                 $hasPrintingFeature = app(\App\Support\SubscriptionFeatureService::class)->hasFeature('printing');
                 $canAccessPrinting = auth()->user()->can('printing.access');
             @endphp
@@ -284,6 +286,7 @@
                 ($hasHrdFeature && ($canManageHrd || $canViewAttendance || $canRequestLeave || $canApproveLeave))
                 || ($hasPayrollFeature && $canManagePayroll)
                 || ($hasKasbonFeature && $canViewKasbon)
+                || ($hasEmployeePartLoanFeature && $canViewEmployeePartLoan)
             )
                 <div class="space-y-2">
                     <p class="px-4 text-xs font-semibold uppercase tracking-[0.2em] app-nav-muted">HRD</p>
@@ -335,6 +338,15 @@
                                 </a>
                             @endif
 
+
+
+                            @if($hasEmployeePartLoanFeature && $canViewEmployeePartLoan)
+                                <a href="{{ route('employee-part-loans.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employee-part-loans.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-tools text-base"></i>
+                                    <span>Bon Sparepart Karyawan</span>
+                                </a>
+                            @endif
+
                             @if($canManageHrd)
                                 <a href="{{ route('hrd-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('hrd-settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-user-clock text-base"></i>
@@ -347,6 +359,13 @@
                             <a href="{{ route('kasbon.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('kasbon.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                 <i class="fas fa-hand-holding-usd text-base"></i>
                                 <span>Kasbon</span>
+                            </a>
+                        @endif
+
+                        @if($hasEmployeePartLoanFeature && $canViewEmployeePartLoan && ! $hasHrdFeature)
+                            <a href="{{ route('employee-part-loans.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('employee-part-loans.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <i class="fas fa-tools text-base"></i>
+                                <span>Bon Sparepart Karyawan</span>
                             </a>
                         @endif
 
