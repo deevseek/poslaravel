@@ -141,6 +141,61 @@ class EmployeeCashAdvanceService
         });
     }
 
+    public function activePayrollDeductionAdvances(int|string|null $employeeId, string|Carbon|null $payDate, ?int $payrollId = null, bool $lock = false)
+    {
+        if (! $employeeId || ! $payDate) {
+            return collect();
+        }
+
+        $payDateString = $payDate instanceof Carbon ? $payDate->toDateString() : Carbon::parse($payDate)->toDateString();
+
+        return EmployeeCashAdvance::query()
+            ->activeForPayroll($payDateString)
+            ->where('employee_id', $employeeId)
+            ->with(['payments' => fn ($query) => $query->when($payrollId, fn ($paymentQuery) => $paymentQuery->where('payroll_id', $payrollId))])
+            ->orderBy('disbursement_date')
+            ->orderBy('id')
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->get();
+    }
+
+    public function deductionAmountForAdvance(EmployeeCashAdvance $advance): float
+    {
+        $installmentAmount = (float) $advance->installment_amount;
+
+        if ($installmentAmount <= 0) {
+            return 0.0;
+        }
+
+        return min($installmentAmount, (float) $advance->remaining_amount);
+    }
+
+    public function calculatePayrollDeduction(int|string|null $employeeId, string|Carbon|null $payDate, ?float $requestedAmount = null): float
+    {
+        if (! $employeeId || ! $payDate) {
+            return 0;
+        }
+
+        $target = $requestedAmount;
+        $total = 0.0;
+
+        foreach ($this->activePayrollDeductionAdvances($employeeId, $payDate) as $advance) {
+            $amount = $this->deductionAmountForAdvance($advance);
+
+            if ($target !== null) {
+                if ($target <= 0) {
+                    break;
+                }
+                $amount = min($amount, $target);
+                $target -= $amount;
+            }
+
+            $total += max(0, $amount);
+        }
+
+        return $total;
+    }
+
     public function applyPayrollDeduction(Payroll $payroll, ?float $requestedAmount = null): float
     {
         if ($requestedAmount !== null && $requestedAmount <= 0) {
@@ -150,17 +205,10 @@ class EmployeeCashAdvanceService
         return DB::transaction(function () use ($payroll, $requestedAmount) {
             $remainingTarget = $requestedAmount;
             $total = 0.0;
-            $advances = EmployeeCashAdvance::query()
-                ->activeForPayroll()
-                ->where('employee_id', $payroll->employee_id)
-                ->orderBy('disbursement_date')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+            $advances = $this->activePayrollDeductionAdvances($payroll->employee_id, $payroll->pay_date, null, true);
 
             foreach ($advances as $advance) {
-                $scheduled = (float) ($advance->installment_amount ?: $advance->remaining_amount);
-                $amount = min($scheduled, (float) $advance->remaining_amount);
+                $amount = $this->deductionAmountForAdvance($advance);
 
                 if ($remainingTarget !== null) {
                     if ($remainingTarget <= 0) {

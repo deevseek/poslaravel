@@ -128,21 +128,30 @@
                 <div class="mt-3 overflow-hidden rounded-lg border border-amber-100 bg-white">
                     <table class="min-w-full divide-y divide-amber-100 text-sm">
                         <thead class="bg-amber-50 text-xs uppercase text-amber-700">
-                            <tr><th class="px-3 py-2 text-left">Nomor</th><th class="px-3 py-2 text-right">Sisa</th><th class="px-3 py-2 text-right">Cicilan</th></tr>
+                            <tr><th class="px-3 py-2 text-left">Nomor</th><th class="px-3 py-2 text-right">Sisa</th><th class="px-3 py-2 text-right">Cicilan</th><th class="px-3 py-2 text-right">Potongan</th></tr>
                         </thead>
-                        <tbody class="divide-y divide-amber-50">
+                        <tbody id="cash_advance_rows" class="divide-y divide-amber-50">
                             @forelse ($activeCashAdvances as $advance)
                                 <tr>
                                     <td class="px-3 py-2 text-gray-700">{{ $advance->kasbon_number }}</td>
                                     <td class="px-3 py-2 text-right text-gray-700">Rp {{ number_format($advance->remaining_amount, 0, ',', '.') }}</td>
-                                    <td class="px-3 py-2 text-right font-semibold text-gray-900">Rp {{ number_format(min($advance->installment_amount ?: $advance->remaining_amount, $advance->remaining_amount), 0, ',', '.') }}</td>
+                                    <td class="px-3 py-2 text-right text-gray-700">Rp {{ number_format($advance->installment_amount ?? 0, 0, ',', '.') }}</td>
+                                    <td class="px-3 py-2 text-right font-semibold text-gray-900">Rp {{ number_format(min($advance->installment_amount ?? 0, $advance->remaining_amount), 0, ',', '.') }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="px-3 py-3 text-center text-gray-500">Tidak ada kasbon aktif untuk karyawan ini.</td></tr>
+                                <tr><td colspan="4" class="px-3 py-3 text-center text-gray-500">Tidak ada kasbon aktif untuk karyawan ini.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+                <p id="cash_advance_warning" class="mt-2 hidden text-sm font-medium text-red-600"></p>
+                @if (config('app.debug'))
+                    <div id="cash_advance_debug" class="mt-2 rounded border border-amber-200 bg-white/70 px-3 py-2 text-xs text-amber-800">
+                        Debug kasbon: employee_id=<span data-debug="employee_id">{{ $cashAdvanceDebug['employee_id'] ?? '-' }}</span>,
+                        pay_date=<span data-debug="pay_date">{{ $cashAdvanceDebug['pay_date'] ?? '-' }}</span>,
+                        jumlah=<span data-debug="count">{{ $cashAdvanceDebug['jumlah_kasbon_ditemukan'] ?? 0 }}</span>
+                    </div>
+                @endif
                 @error('cash_advance_deduction')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -163,6 +172,110 @@
             <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Perubahan</button>
         </div>
     </form>
+    <script>
+        (() => {
+            const autoCashAdvanceDeduction = @json($useCashAdvanceDeduction);
+            const employeeSelect = document.getElementById('employee_id');
+            const payDateInput = document.getElementById('pay_date');
+            const deductionInput = document.getElementById('cash_advance_deduction');
+            const rows = document.getElementById('cash_advance_rows');
+            const warning = document.getElementById('cash_advance_warning');
+            const debug = document.getElementById('cash_advance_debug');
+            const endpoint = '{{ route('payrolls.cash-advances') }}';
+
+            const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0,
+            }).format(Number(value || 0));
+
+            const emptyRow = (message) => `<tr><td colspan="4" class="px-3 py-3 text-center text-gray-500">${message}</td></tr>`;
+
+            const updateDebug = (payload, count = 0) => {
+                if (!debug) {
+                    return;
+                }
+
+                debug.querySelector('[data-debug="employee_id"]').textContent = payload?.employee_id || employeeSelect.value || '-';
+                debug.querySelector('[data-debug="pay_date"]').textContent = payload?.pay_date || payDateInput.value || '-';
+                debug.querySelector('[data-debug="count"]').textContent = payload?.jumlah_kasbon_ditemukan ?? count;
+            };
+
+            const renderAdvances = (advances) => {
+                if (!advances.length) {
+                    rows.innerHTML = emptyRow('Tidak ada kasbon aktif untuk karyawan ini.');
+                    return;
+                }
+
+                rows.innerHTML = advances.map((advance) => `
+                    <tr>
+                        <td class="px-3 py-2 text-gray-700">${advance.kasbon_number}</td>
+                        <td class="px-3 py-2 text-right text-gray-700">${formatRupiah(advance.remaining_amount)}</td>
+                        <td class="px-3 py-2 text-right text-gray-700">${formatRupiah(advance.installment_amount)}</td>
+                        <td class="px-3 py-2 text-right font-semibold text-gray-900">${formatRupiah(advance.deduction_amount)}</td>
+                    </tr>
+                    ${advance.warning ? `<tr><td colspan="4" class="px-3 pb-2 text-xs font-medium text-red-600">${advance.kasbon_number}: ${advance.warning}</td></tr>` : ''}
+                `).join('');
+            };
+
+            const refreshCashAdvances = async () => {
+                warning.classList.add('hidden');
+                warning.textContent = '';
+
+                if (!autoCashAdvanceDeduction) {
+                    deductionInput.value = Number(0).toFixed(2);
+                    rows.innerHTML = emptyRow('Potongan kasbon otomatis nonaktif dari Pengaturan HRD.');
+                    updateDebug(null, 0);
+                    return;
+                }
+
+                if (!employeeSelect.value || !payDateInput.value) {
+                    deductionInput.value = Number(0).toFixed(2);
+                    rows.innerHTML = emptyRow('Pilih karyawan dan tanggal bayar untuk melihat kasbon aktif.');
+                    updateDebug(null, 0);
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    employee_id: employeeSelect.value,
+                    pay_date: payDateInput.value,
+                });
+
+                try {
+                    const response = await fetch(`${endpoint}?${params.toString()}`, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to load cash advances');
+                    }
+
+                    const payload = await response.json();
+                    const advances = payload.advances || [];
+                    renderAdvances(advances);
+                    deductionInput.value = Number(payload.total_cash_advance_deduction || 0).toFixed(2);
+
+                    const warnings = advances.map((advance) => advance.warning).filter(Boolean);
+                    if (warnings.length) {
+                        warning.textContent = [...new Set(warnings)].join(', ');
+                        warning.classList.remove('hidden');
+                    }
+
+                    updateDebug(payload.debug, advances.length);
+                } catch (_error) {
+                    deductionInput.value = Number(0).toFixed(2);
+                    rows.innerHTML = emptyRow('Gagal memuat data kasbon aktif.');
+                    warning.textContent = 'Gagal memuat data kasbon aktif.';
+                    warning.classList.remove('hidden');
+                    updateDebug(null, 0);
+                }
+            };
+
+            employeeSelect.addEventListener('change', refreshCashAdvances);
+            payDateInput.addEventListener('change', refreshCashAdvances);
+            refreshCashAdvances();
+        })();
+    </script>
     @if ($useAttendancePayroll)
         <script>
             const employeeInput = document.getElementById('employee_id');

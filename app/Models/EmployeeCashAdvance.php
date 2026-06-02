@@ -11,6 +11,8 @@ class EmployeeCashAdvance extends Model
 {
     use HasFactory;
 
+    public const INSTALLMENT_TYPE_PAYROLL_DEDUCTION = 'payroll_deduction';
+
     public const STATUS_DRAFT = 'draft';
     public const STATUS_PENDING = 'pending';
     public const STATUS_APPROVED = 'approved';
@@ -80,10 +82,31 @@ class EmployeeCashAdvance extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function scopeActiveForPayroll($query)
+    public static function normalizeInstallmentType(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $normalized = strtolower(trim($value));
+        $normalized = str_replace([' ', '-'], '_', $normalized);
+
+        return match ($normalized) {
+            'potong_payroll', 'payroll', self::INSTALLMENT_TYPE_PAYROLL_DEDUCTION => self::INSTALLMENT_TYPE_PAYROLL_DEDUCTION,
+            default => $value,
+        };
+    }
+
+    public function setInstallmentTypeAttribute(?string $value): void
+    {
+        $this->attributes['installment_type'] = self::normalizeInstallmentType($value);
+    }
+
+    public function scopeActiveForPayroll($query, ?string $payDate = null)
     {
         return $query->whereIn('status', [self::STATUS_DISBURSED, self::STATUS_PARTIALLY_PAID])
-            ->where('installment_type', 'payroll_deduction')
-            ->where('remaining_amount', '>', 0);
+            ->where('installment_type', self::INSTALLMENT_TYPE_PAYROLL_DEDUCTION)
+            ->where('remaining_amount', '>', 0)
+            ->when($payDate, fn ($payrollQuery) => $payrollQuery->whereDate('disbursement_date', '<=', $payDate));
     }
 }
