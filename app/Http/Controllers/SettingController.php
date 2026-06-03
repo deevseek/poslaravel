@@ -48,8 +48,9 @@ class SettingController extends Controller
                 ->where('status', 'pending')
                 ->where(function ($query) {
                     $query->whereNull('transaction_status')
-                        ->orWhereNotIn('transaction_status', ['expire', 'expired', 'cancel', 'deny', 'failure']);
+                        ->orWhereNotIn('transaction_status', TenantSubscriptionPayment::CLOSED_TRANSACTION_STATUSES);
                 })
+                ->where('created_at', '>', now()->subHours(TenantSubscriptionPayment::RENEWAL_LINK_LIFETIME_HOURS))
                 ->whereNotNull('redirect_url')
                 ->latest()
                 ->first()
@@ -170,8 +171,18 @@ class SettingController extends Controller
                 }
             }
 
-            if (! $this->isClosedMidtransStatus($currentStatus)) {
+            $pendingPayment->refresh();
+
+            if ($pendingPayment->hasReusableRedirectUrl()) {
                 return redirect()->away($pendingPayment->redirect_url);
+            }
+
+            if ($pendingPayment->status === 'pending') {
+                $pendingPayment->update([
+                    'status' => 'expired',
+                    'transaction_status' => $pendingPayment->transaction_status ?: 'expire',
+                    'checked_at' => now(),
+                ]);
             }
         }
 
@@ -232,6 +243,6 @@ class SettingController extends Controller
 
     protected function isClosedMidtransStatus(?string $status): bool
     {
-        return in_array(Str::lower((string) $status), ['expire', 'expired', 'cancel', 'deny', 'failure'], true);
+        return in_array(Str::lower((string) $status), TenantSubscriptionPayment::CLOSED_TRANSACTION_STATUSES, true);
     }
 }

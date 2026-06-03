@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TenantSubscriptionPayment extends Model
 {
+    public const RENEWAL_LINK_LIFETIME_HOURS = 24;
+
+    public const CLOSED_TRANSACTION_STATUSES = ['expire', 'expired', 'cancel', 'deny', 'failure'];
+
     protected $fillable = [
         'tenant_id',
         'subscription_id',
@@ -34,6 +38,25 @@ class TenantSubscriptionPayment extends Model
     public function getConnectionName()
     {
         return config('tenancy.central_connection', 'mysql');
+    }
+
+    public function hasReusableRedirectUrl(): bool
+    {
+        return $this->status === 'pending'
+            && filled($this->redirect_url)
+            && ! $this->hasClosedTransactionStatus()
+            && ! $this->isRedirectExpired();
+    }
+
+    public function hasClosedTransactionStatus(): bool
+    {
+        return in_array(strtolower((string) $this->transaction_status), self::CLOSED_TRANSACTION_STATUSES, true);
+    }
+
+    public function isRedirectExpired(): bool
+    {
+        return $this->created_at !== null
+            && $this->created_at->lte(now()->subHours(self::RENEWAL_LINK_LIFETIME_HOURS));
     }
 
     public function tenant(): BelongsTo
