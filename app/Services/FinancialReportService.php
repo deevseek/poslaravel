@@ -47,11 +47,8 @@ class FinancialReportService
             ->whereIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->where('source', 'printing')
             ->sum('nominal');
-        $employeePartLoanIncome = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'income')
-            ->where('category', 'Pendapatan Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan_return_revenue'])
-            ->sum('nominal');
+        $employeePartLoanAccrual = $this->employeePartLoanAccrualTotals($start, $end);
+        $employeePartLoanIncome = $employeePartLoanAccrual['income'];
 
         $employeePartLoanPayment = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
@@ -81,11 +78,7 @@ class FinancialReportService
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
-        $employeePartLoanHpp = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'expense')
-            ->where('category', 'HPP Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_hpp', 'employee_part_loan_return_hpp'])
-            ->sum('nominal');
+        $employeePartLoanHpp = $employeePartLoanAccrual['hpp'];
 
         $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty + $employeePartLoanHpp;
 
@@ -205,4 +198,53 @@ class FinancialReportService
             'appName' => config('app.name', 'Sistem Keuangan'),
         ];
     }
+
+    public function employeePartLoanAccrualTotals(Carbon $start, Carbon $end): array
+    {
+        $postedIncome = (float) Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->where('category', 'Pendapatan Bon Sparepart Karyawan')
+            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan_return_revenue'])
+            ->sum('nominal');
+
+        $postedHpp = (float) Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->where('category', 'HPP Bon Sparepart Karyawan')
+            ->whereIn('source', ['employee_part_loan_hpp', 'employee_part_loan_return_hpp'])
+            ->sum('nominal');
+
+        $fallbackIncome = (float) $this->employeePartLoanMissingPostingQuery($start, $end, 'employee_part_loan_revenue', 'Pendapatan Bon Sparepart Karyawan')
+            ->sum('total_charge_price');
+
+        $fallbackHpp = (float) $this->employeePartLoanMissingPostingQuery($start, $end, 'employee_part_loan_hpp', 'HPP Bon Sparepart Karyawan')
+            ->sum('total_cost_price');
+
+        return [
+            'income' => $postedIncome + $fallbackIncome,
+            'hpp' => $postedHpp + $fallbackHpp,
+            'fallback_income' => $fallbackIncome,
+            'fallback_hpp' => $fallbackHpp,
+        ];
+    }
+
+    private function employeePartLoanMissingPostingQuery(Carbon $start, Carbon $end, string $source, string $category)
+    {
+        return EmployeePartLoan::query()
+            ->whereNotNull('issued_date')
+            ->whereBetween('issued_date', [$start->toDateString(), $end->toDateString()])
+            ->whereIn('status', [
+                EmployeePartLoan::STATUS_ISSUED,
+                EmployeePartLoan::STATUS_PARTIALLY_PAID,
+                EmployeePartLoan::STATUS_PAID,
+            ])
+            ->whereNotExists(function ($query) use ($source, $category) {
+                $query->selectRaw('1')
+                    ->from('finances')
+                    ->whereColumn('finances.reference_id', 'employee_part_loans.id')
+                    ->where('finances.reference_type', 'employee_part_loan')
+                    ->where('finances.source', $source)
+                    ->where('finances.category', $category);
+            });
+    }
+
 }

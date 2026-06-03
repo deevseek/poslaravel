@@ -72,6 +72,39 @@ class EmployeePartLoanAccountingTest extends TestCase
         $this->assertEquals(150000.0, (float) $report['netProfit']);
     }
 
+    public function test_report_falls_back_to_issued_loan_totals_when_legacy_finance_postings_are_missing(): void
+    {
+        [$loan] = $this->createApprovedLoan();
+        $service = app(EmployeePartLoanService::class);
+        $service->issue($loan, null, '2026-06-02');
+
+        Finance::query()
+            ->where('reference_type', 'employee_part_loan')
+            ->where('reference_id', $loan->id)
+            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan_hpp'])
+            ->delete();
+
+        Finance::create([
+            'type' => 'expense',
+            'category' => 'Bon Sparepart Karyawan',
+            'nominal' => 650000,
+            'note' => 'Legacy bon sparepart karyawan - '.$loan->loan_number,
+            'recorded_at' => '2026-06-02',
+            'impact_cash' => false,
+            'source' => 'employee_part_loan',
+            'reference_type' => 'employee_part_loan',
+            'reference_id' => $loan->id,
+        ]);
+
+        $report = app(FinancialReportService::class)->buildPdfData(Carbon::parse('2026-06-01'), Carbon::parse('2026-06-30'));
+
+        $this->assertEquals(650000.0, (float) $report['employeePartLoanIncome']);
+        $this->assertEquals(500000.0, (float) $report['employeePartLoanHpp']);
+        $this->assertEquals(150000.0, (float) $report['employeePartLoanGrossProfit']);
+        $this->assertEquals(150000.0, (float) $report['grossProfit']);
+        $this->assertEquals(150000.0, (float) $report['netProfit']);
+    }
+
     public function test_manual_payment_is_cash_collection_not_new_profit_income(): void
     {
         [$loan] = $this->createApprovedLoan();

@@ -465,11 +465,8 @@ class FinanceController extends Controller
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan', 'Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan', 'Piutang Bon Sparepart Karyawan'])
             ->sum('nominal');
 
-        $employeePartLoanIncome = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'income')
-            ->where('category', 'Pendapatan Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan_return_revenue'])
-            ->sum('nominal');
+        $employeePartLoanAccrual = app(FinancialReportService::class)->employeePartLoanAccrualTotals($start, $end);
+        $employeePartLoanIncome = $employeePartLoanAccrual['income'];
 
         $employeePartLoanPayment = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
@@ -503,11 +500,7 @@ class FinanceController extends Controller
             ->where('source', 'service')
             ->sum('nominal');
 
-        $employeePartLoanHpp = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'expense')
-            ->where('category', 'HPP Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_hpp', 'employee_part_loan_return_hpp'])
-            ->sum('nominal');
+        $employeePartLoanHpp = $employeePartLoanAccrual['hpp'];
 
         $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty + $employeePartLoanHpp;
 
@@ -877,11 +870,8 @@ class FinanceController extends Controller
             })
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan', 'Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan', 'Piutang Bon Sparepart Karyawan'])
             ->sum('nominal');
-        $employeePartLoanIncome = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'income')
-            ->where('category', 'Pendapatan Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan_return_revenue'])
-            ->sum('nominal');
+        $employeePartLoanAccrual = app(FinancialReportService::class)->employeePartLoanAccrualTotals($start, $end);
+        $employeePartLoanIncome = $employeePartLoanAccrual['income'];
 
         $employeePartLoanPayment = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
@@ -912,11 +902,7 @@ class FinanceController extends Controller
             ->where('category', 'HPP Garansi')
             ->where('source', 'service')
             ->sum('nominal');
-        $employeePartLoanHpp = Finance::whereBetween('recorded_at', [$start, $end])
-            ->where('type', 'expense')
-            ->where('category', 'HPP Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_hpp', 'employee_part_loan_return_hpp'])
-            ->sum('nominal');
+        $employeePartLoanHpp = $employeePartLoanAccrual['hpp'];
 
         $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty + $employeePartLoanHpp;
 
