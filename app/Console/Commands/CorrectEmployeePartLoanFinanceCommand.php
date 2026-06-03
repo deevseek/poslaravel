@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class CorrectEmployeePartLoanFinanceCommand extends Command
 {
-    protected $signature = 'employee-part-loans:correct-finance {--apply : Apply changes instead of dry-run} {--mode=reversal : Correction mode: reversal or update}';
+    protected $signature = 'employee-part-loans:fix-finance-posting {--apply : Apply changes instead of dry-run} {--mode=update : Correction mode: update or reversal}';
 
     protected $description = 'Correct legacy Bon Sparepart Karyawan finance postings into income, HPP, and receivable records idempotently.';
 
@@ -19,8 +19,8 @@ class CorrectEmployeePartLoanFinanceCommand extends Command
         $apply = (bool) $this->option('apply');
         $mode = strtolower((string) $this->option('mode'));
 
-        if (! in_array($mode, ['reversal', 'update'], true)) {
-            $this->error('Mode harus reversal atau update.');
+        if (! in_array($mode, ['update', 'reversal'], true)) {
+            $this->error('Mode harus update atau reversal.');
 
             return self::FAILURE;
         }
@@ -49,8 +49,17 @@ class CorrectEmployeePartLoanFinanceCommand extends Command
                 ->where('category', 'Bon Sparepart Karyawan')
                 ->first();
 
+            $legacyRevenue = Finance::query()
+                ->where('source', 'employee_part_loan')
+                ->where('reference_type', 'employee_part_loan')
+                ->where('reference_id', $loan->id)
+                ->where('type', 'income')
+                ->where('category', 'Pendapatan Bon Sparepart Karyawan')
+                ->first();
+
             $needsCorrection = $legacy !== null
-                || ! $this->postingExists('employee_part_loan', 'Pendapatan Bon Sparepart Karyawan', $loan->id)
+                || $legacyRevenue !== null
+                || ! $this->postingExists('employee_part_loan_revenue', 'Pendapatan Bon Sparepart Karyawan', $loan->id)
                 || ! $this->postingExists('employee_part_loan_hpp', 'HPP Bon Sparepart Karyawan', $loan->id)
                 || ! $this->postingExists('employee_part_loan_receivable', 'Piutang Bon Sparepart Karyawan', $loan->id);
 
@@ -71,31 +80,37 @@ class CorrectEmployeePartLoanFinanceCommand extends Command
                 continue;
             }
 
-            DB::transaction(function () use ($loan, $legacy, $mode): void {
+            DB::transaction(function () use ($loan, $legacy, $legacyRevenue, $mode): void {
                 $date = $loan->issued_date?->toDateString() ?: now()->toDateString();
                 $employeeName = $loan->employee?->name ?? 'Karyawan';
                 $session = CashSession::active()->latest('opened_at')->first();
 
-                if ($legacy && $mode === 'update') {
-                    $legacy->update([
-                        'type' => 'income',
-                        'category' => 'Pendapatan Bon Sparepart Karyawan',
-                        'nominal' => $loan->total_charge_price,
-                        'note' => 'Pendapatan bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number,
-                        'recorded_at' => $date,
-                        'impact_cash' => false,
-                        'debt_direction' => null,
-                    ]);
+                $revenuePayload = [
+                    'cash_session_id' => $session?->id,
+                    'type' => 'income',
+                    'nominal' => $loan->total_charge_price,
+                    'note' => 'Pendapatan bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number,
+                    'recorded_at' => $date,
+                    'impact_cash' => false,
+                    'debt_direction' => null,
+                ];
+
+                if ($mode === 'update') {
+                    if ($legacyRevenue) {
+                        if ($this->postingExists('employee_part_loan_revenue', 'Pendapatan Bon Sparepart Karyawan', $loan->id)) {
+                            $legacyRevenue->delete();
+                        } else {
+                            $legacyRevenue->update(['source' => 'employee_part_loan_revenue']);
+                        }
+                    }
+
+                    $this->upsertPosting($loan, 'employee_part_loan_revenue', 'Pendapatan Bon Sparepart Karyawan', $revenuePayload);
+
+                    if ($legacy) {
+                        $legacy->delete();
+                    }
                 } else {
-                    $this->upsertPosting($loan, 'employee_part_loan', 'Pendapatan Bon Sparepart Karyawan', [
-                        'cash_session_id' => $session?->id,
-                        'type' => 'income',
-                        'nominal' => $loan->total_charge_price,
-                        'note' => 'Pendapatan bon sparepart karyawan '.$employeeName.' - '.$loan->loan_number,
-                        'recorded_at' => $date,
-                        'impact_cash' => false,
-                        'debt_direction' => null,
-                    ]);
+                    $this->upsertPosting($loan, 'employee_part_loan_revenue', 'Pendapatan Bon Sparepart Karyawan', $revenuePayload);
 
                     if ($legacy) {
                         $this->upsertPosting($loan, 'employee_part_loan_legacy_reversal', 'Bon Sparepart Karyawan', [

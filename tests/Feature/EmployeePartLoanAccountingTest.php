@@ -33,7 +33,7 @@ class EmployeePartLoanAccountingTest extends TestCase
         $this->assertDatabaseHas('finances', [
             'type' => 'income',
             'category' => 'Pendapatan Bon Sparepart Karyawan',
-            'source' => 'employee_part_loan',
+            'source' => 'employee_part_loan_revenue',
             'reference_type' => 'employee_part_loan',
             'reference_id' => $loan->id,
             'nominal' => 650000,

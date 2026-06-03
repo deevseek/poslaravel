@@ -38,7 +38,7 @@ class FinancialReportService
             ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_payment', 'employee_part_loan_receivable']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_payment', 'employee_part_loan_receivable']);
             })
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan', 'Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan', 'Piutang Bon Sparepart Karyawan'])
             ->sum('nominal');
@@ -50,7 +50,7 @@ class FinancialReportService
         $employeePartLoanIncome = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->where('category', 'Pendapatan Bon Sparepart Karyawan')
-            ->where('source', 'employee_part_loan')
+            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan', 'employee_part_loan_return_revenue'])
             ->sum('nominal');
 
         $employeePartLoanPayment = Finance::whereBetween('recorded_at', [$start, $end])
@@ -84,7 +84,7 @@ class FinancialReportService
         $employeePartLoanHpp = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('category', 'HPP Bon Sparepart Karyawan')
-            ->where('source', 'employee_part_loan_hpp')
+            ->whereIn('source', ['employee_part_loan_hpp', 'employee_part_loan_return_hpp'])
             ->sum('nominal');
 
         $totalHpp = $hppPos + $hppService + $hppPrinting + $hppWarranty + $employeePartLoanHpp;
@@ -100,7 +100,7 @@ class FinancialReportService
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_hpp', 'employee_part_loan_receivable', 'employee_part_loan_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment']);
             })
             ->sum('nominal');
 
@@ -133,7 +133,7 @@ class FinancialReportService
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_hpp', 'employee_part_loan_receivable', 'employee_part_loan_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment']);
             })
             ->sum('nominal');
         $netCashIncrease = $cashIn - ($purchasingCash + $operationalCash + $cashAdvanceDisbursement);
