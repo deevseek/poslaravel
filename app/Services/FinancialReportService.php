@@ -50,12 +50,12 @@ class FinancialReportService
         $employeePartLoanIncome = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
             ->where('category', 'Pendapatan Bon Sparepart Karyawan')
-            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan', 'employee_part_loan_return_revenue'])
+            ->whereIn('source', ['employee_part_loan_revenue', 'employee_part_loan_return_revenue'])
             ->sum('nominal');
 
         $employeePartLoanPayment = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
-            ->whereIn('category', ['Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan'])
+            ->where('category', 'Pembayaran Piutang Bon Sparepart Karyawan')
             ->where('source', 'employee_part_loan_payment')
             ->sum('nominal');
 
