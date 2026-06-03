@@ -272,14 +272,18 @@
                             <p class="text-sm text-gray-600">Omset POS</p>
                             <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($posIncome, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
-                            <p class="text-sm text-gray-600">Omset Service</p>
-                            <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($serviceIncome, 0, ',', '.') }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
-                            <p class="text-sm text-gray-600">Omset Percetakan</p>
-                            <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($printingIncome ?? 0, 0, ',', '.') }}</p>
-                        </div>
+                        @if($showServiceFinanceCards)
+                            <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                                <p class="text-sm text-gray-600">Omset Service</p>
+                                <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($serviceIncome, 0, ',', '.') }}</p>
+                            </div>
+                        @endif
+                        @if($showPrintingFinanceCards)
+                            <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                                <p class="text-sm text-gray-600">Omset Percetakan</p>
+                                <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($printingIncome ?? 0, 0, ',', '.') }}</p>
+                            </div>
+                        @endif
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">Pemasukan Manual</p>
                             <p class="text-base font-semibold text-gray-900 sm:text-xl">Rp {{ number_format($manual_income ?? 0, 0, ',', '.') }}</p>
@@ -334,18 +338,22 @@
                             <p class="text-sm text-gray-600">HPP POS</p>
                             <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($posHpp, 0, ',', '.') }}</p>
                         </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
-                            <p class="text-sm text-gray-600">HPP Service</p>
-                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
-                            <p class="text-sm text-gray-600">HPP Percetakan</p>
-                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($printingHpp ?? 0, 0, ',', '.') }}</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
-                            <p class="text-sm text-gray-600">HPP Garansi Service</p>
-                            <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
-                        </div>
+                        @if($showServiceFinanceCards)
+                            <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                                <p class="text-sm text-gray-600">HPP Service</p>
+                                <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($serviceHpp, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                                <p class="text-sm text-gray-600">HPP Garansi Service</p>
+                                <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($warrantyHpp ?? $hpp_warranty ?? 0, 0, ',', '.') }}</p>
+                            </div>
+                        @endif
+                        @if($showPrintingFinanceCards)
+                            <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
+                                <p class="text-sm text-gray-600">HPP Percetakan</p>
+                                <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($printingHpp ?? 0, 0, ',', '.') }}</p>
+                            </div>
+                        @endif
                         <div class="rounded-lg border border-gray-100 bg-gray-50 p-3 sm:p-4">
                             <p class="text-sm text-gray-600">HPP Bon Sparepart Karyawan</p>
                             <p class="text-base font-semibold text-red-700 sm:text-xl">Rp {{ number_format($employeePartLoanHpp ?? 0, 0, ',', '.') }}</p>
