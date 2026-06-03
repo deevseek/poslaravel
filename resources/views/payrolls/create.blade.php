@@ -162,7 +162,7 @@
             </div>
 
 
-            <div class="rounded-lg border border-amber-100 bg-amber-50 p-4">
+            <div class="payroll-deduction-card payroll-deduction-card--kasbon rounded-lg border p-4">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <p class="text-sm font-semibold text-amber-900">Potongan Kasbon</p>
@@ -171,10 +171,10 @@
                     <div class="text-right">
                         <label class="block text-xs font-semibold text-amber-800" for="cash_advance_deduction">Total Potongan Kasbon</label>
                         <input type="number" id="cash_advance_deduction" name="cash_advance_deduction" min="0" step="0.01" value="{{ old('cash_advance_deduction', $defaultCashAdvanceDeduction) }}" {{ $useCashAdvanceDeduction ? 'readonly' : 'readonly' }}
-                            class="mt-1 w-44 rounded-lg border border-amber-200 bg-white px-3 py-2 text-right text-sm font-semibold text-amber-900">
+                            class="payroll-deduction-card__input mt-1 w-44 rounded-lg border px-3 py-2 text-right text-sm font-semibold">
                     </div>
                 </div>
-                <div class="mt-3 overflow-hidden rounded-lg border border-amber-100 bg-white">
+                <div class="payroll-deduction-card__table mt-3 overflow-hidden rounded-lg border">
                     <table class="min-w-full divide-y divide-amber-100 text-sm">
                         <thead class="bg-amber-50 text-xs uppercase text-amber-700">
                             <tr><th class="px-3 py-2 text-left">Nomor</th><th class="px-3 py-2 text-right">Sisa</th><th class="px-3 py-2 text-right">Cicilan</th><th class="px-3 py-2 text-right">Potongan</th></tr>
@@ -195,7 +195,7 @@
                 </div>
                 <p id="cash_advance_warning" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                 @if (config('app.debug'))
-                    <div id="cash_advance_debug" class="mt-2 rounded border border-amber-200 bg-white/70 px-3 py-2 text-xs text-amber-800">
+                    <div id="cash_advance_debug" class="payroll-deduction-card__debug mt-2 rounded border px-3 py-2 text-xs">
                         Debug kasbon: employee_id=<span data-debug="employee_id">{{ $cashAdvanceDebug['employee_id'] ?? '-' }}</span>,
                         pay_date=<span data-debug="pay_date">{{ $cashAdvanceDebug['pay_date'] ?? '-' }}</span>,
                         jumlah=<span data-debug="count">{{ $cashAdvanceDebug['jumlah_kasbon_ditemukan'] ?? 0 }}</span>
@@ -208,7 +208,7 @@
 
 
 
-            <div class="rounded-lg border border-blue-100 bg-blue-50 p-4">
+            <div class="payroll-deduction-card payroll-deduction-card--part-loan rounded-lg border p-4">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <p class="text-sm font-semibold text-blue-900">Potongan Bon Sparepart</p>
@@ -217,10 +217,10 @@
                     <div class="text-right">
                         <label class="block text-xs font-semibold text-blue-800" for="part_loan_deduction">Total Potongan Bon Sparepart</label>
                         <input type="number" id="part_loan_deduction" name="part_loan_deduction" min="0" step="0.01" value="{{ old('part_loan_deduction', $defaultPartLoanDeduction) }}" readonly
-                            class="mt-1 w-44 rounded-lg border border-blue-200 bg-white px-3 py-2 text-right text-sm font-semibold text-blue-900">
+                            class="payroll-deduction-card__input mt-1 w-44 rounded-lg border px-3 py-2 text-right text-sm font-semibold">
                     </div>
                 </div>
-                <div class="mt-3 overflow-hidden rounded-lg border border-blue-100 bg-white">
+                <div class="payroll-deduction-card__table mt-3 overflow-hidden rounded-lg border">
                     <table class="min-w-full divide-y divide-blue-100 text-sm">
                         <thead class="bg-blue-50 text-xs uppercase text-blue-700"><tr><th class="px-3 py-2 text-left">Nomor Bon</th><th class="px-3 py-2 text-left">Issued</th><th class="px-3 py-2 text-right">Sisa</th><th class="px-3 py-2 text-right">Cicilan</th><th class="px-3 py-2 text-right">Dipotong</th></tr></thead>
                         <tbody id="part_loan_rows" class="divide-y divide-blue-50">
@@ -234,7 +234,7 @@
                 </div>
                 <p id="part_loan_warning" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                 @if (config('app.debug'))
-                    <div id="part_loan_debug" class="mt-2 rounded border border-blue-200 bg-white/70 px-3 py-2 text-xs text-blue-800">
+                    <div id="part_loan_debug" class="payroll-deduction-card__debug mt-2 rounded border px-3 py-2 text-xs">
                         Debug bon sparepart: employee_id=<span data-debug="employee_id">{{ $partLoanDebug['employee_id'] ?? '-' }}</span>, pay_date=<span data-debug="pay_date">{{ $partLoanDebug['pay_date'] ?? '-' }}</span>, jumlah=<span data-debug="count">{{ $partLoanDebug['jumlah_bon_aktif_ditemukan'] ?? 0 }}</span>
                     </div>
                 @endif

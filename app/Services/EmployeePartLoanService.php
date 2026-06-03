@@ -99,7 +99,7 @@ class EmployeePartLoanService
         $session = CashSession::active()->latest('opened_at')->first();
 
         $this->updateOrCreateFinancePosting([
-            'source' => 'employee_part_loan',
+            'source' => 'employee_part_loan_revenue',
             'reference_type' => 'employee_part_loan',
             'reference_id' => $loan->id,
             'category' => 'Pendapatan Bon Sparepart Karyawan',

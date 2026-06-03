@@ -445,3 +445,74 @@
 .stat{padding:16px}.badge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}.badge-draft{background:#e2e8f0;color:#334155}.badge-submitted,.badge-review{background:#fef3c7;color:#92400e}.badge-approved{background:#dcfce7;color:#166534}.badge-rejected{background:#fee2e2;color:#991b1b}
 .empty-state{padding:32px;text-align:center;color:#64748b}
 @media (max-width: 1024px){.designer-sidebar{transform:translateX(-100%);transition:.2s}.designer-sidebar.is-open{transform:translateX(0)}.designer-main{margin-left:0}.menu-btn{display:block;background:#0f172a;color:#fff;padding:6px 10px;border-radius:8px}}
+
+@layer components {
+    .payroll-deduction-card {
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .payroll-deduction-card--kasbon {
+        background-color: #fffbeb;
+        border-color: #fde68a;
+        color: #78350f;
+    }
+
+    .payroll-deduction-card--part-loan {
+        background-color: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1e3a8a;
+    }
+
+    .payroll-deduction-card__input,
+    .payroll-deduction-card__table,
+    .payroll-deduction-card__debug {
+        background-color: rgba(255, 255, 255, 0.78);
+        border-color: color-mix(in srgb, currentColor 18%, transparent);
+        color: currentColor;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card {
+        background-color: rgba(15, 23, 42, 0.75) !important;
+        color: #e5e7eb;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card--kasbon {
+        border-color: rgba(245, 158, 11, 0.35) !important;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card--part-loan {
+        border-color: rgba(96, 165, 250, 0.35) !important;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card p,
+    [data-theme='dark'] .payroll-deduction-card label,
+    [data-theme='dark'] .payroll-deduction-card th,
+    [data-theme='dark'] .payroll-deduction-card td,
+    [data-theme='dark'] .payroll-deduction-card input {
+        color: #e5e7eb !important;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card .text-gray-500,
+    [data-theme='dark'] .payroll-deduction-card .text-amber-700,
+    [data-theme='dark'] .payroll-deduction-card .text-blue-700 {
+        color: #94a3b8 !important;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card__input,
+    [data-theme='dark'] .payroll-deduction-card__table,
+    [data-theme='dark'] .payroll-deduction-card__debug,
+    [data-theme='dark'] .payroll-deduction-card thead,
+    [data-theme='dark'] .payroll-deduction-card tbody {
+        background-color: rgba(15, 23, 42, 0.42) !important;
+    }
+
+    [data-theme='dark'] .payroll-deduction-card__table,
+    [data-theme='dark'] .payroll-deduction-card__input,
+    [data-theme='dark'] .payroll-deduction-card__debug,
+    [data-theme='dark'] .payroll-deduction-card .divide-amber-100 > :not([hidden]) ~ :not([hidden]),
+    [data-theme='dark'] .payroll-deduction-card .divide-amber-50 > :not([hidden]) ~ :not([hidden]),
+    [data-theme='dark'] .payroll-deduction-card .divide-blue-100 > :not([hidden]) ~ :not([hidden]),
+    [data-theme='dark'] .payroll-deduction-card .divide-blue-50 > :not([hidden]) ~ :not([hidden]) {
+        border-color: rgba(148, 163, 184, 0.22) !important;
+    }
+}
