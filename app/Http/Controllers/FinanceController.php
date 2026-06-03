@@ -1342,6 +1342,58 @@ class FinanceController extends Controller
         }
     }
 
+    private function defaultPdfReportData(Carbon $start, Carbon $end): array
+    {
+        $data = [
+            'start' => $start,
+            'end' => $end,
+            'finances' => collect(),
+            'storeName' => config('app.name', 'POS KOMPUTER'),
+            'appName' => config('app.name', 'Sistem Keuangan'),
+        ];
+
+        foreach ([
+            'omsetPos',
+            'omsetService',
+            'manualIncome',
+            'omsetPrinting',
+            'totalIncome',
+            'hppPos',
+            'hppService',
+            'hppPrinting',
+            'hppWarranty',
+            'employeePartLoanIncome',
+            'employeePartLoanHpp',
+            'employeePartLoanReceivable',
+            'employeePartLoanPayment',
+            'employeePartLoanGrossProfit',
+            'totalHpp',
+            'taxExpense',
+            'operationalExpense',
+            'grossProfit',
+            'netProfit',
+            'cashIn',
+            'purchasingCash',
+            'operationalCash',
+            'netCashIncrease',
+            'cashAdvanceRepayment',
+            'cashAdvanceDisbursement',
+            'cashAccountBalance',
+            'inventoryValue',
+            'customerDebt',
+            'cashAdvanceReceivable',
+            'supplierDebt',
+            'taxPayable',
+            'totalAssets',
+            'totalLiabilities',
+            'equity',
+        ] as $moneyVariable) {
+            $data[$moneyVariable] = 0;
+        }
+
+        return $data;
+    }
+
     public function exportPdf(Request $request, FinancialReportService $reportService)
     {
         $month = $request->input('month', now()->format('Y-m'));
@@ -1365,7 +1417,10 @@ class FinanceController extends Controller
             $end = (clone $start)->endOfMonth();
         }
 
-        $data = $reportService->buildPdfData($start, $end);
+        $data = array_replace(
+            $this->defaultPdfReportData($start, $end),
+            $reportService->buildPdfData($start, $end)
+        );
 
         $pdf = Pdf::loadView('reports.finance_pdf', $data)->setPaper('a4', 'portrait');
         return $pdf->download('laporan-keuangan-' . ($year ? $start->format('Y') : $start->format('Y-m')) . '.pdf');

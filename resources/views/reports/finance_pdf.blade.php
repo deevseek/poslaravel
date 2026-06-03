@@ -115,6 +115,48 @@
     $formatRupiah = function ($value) {
         return 'Rp ' . number_format((float) ($value ?? 0), 0, ',', '.');
     };
+
+    $finances = $finances ?? collect();
+    foreach ([
+        'omsetPos',
+        'omsetService',
+        'manualIncome',
+        'omsetPrinting',
+        'totalIncome',
+        'hppPos',
+        'hppService',
+        'hppPrinting',
+        'hppWarranty',
+        'employeePartLoanIncome',
+        'employeePartLoanHpp',
+        'employeePartLoanReceivable',
+        'employeePartLoanPayment',
+        'employeePartLoanGrossProfit',
+        'totalHpp',
+        'taxExpense',
+        'operationalExpense',
+        'grossProfit',
+        'netProfit',
+        'cashIn',
+        'purchasingCash',
+        'operationalCash',
+        'netCashIncrease',
+        'cashAdvanceRepayment',
+        'cashAdvanceDisbursement',
+        'cashAccountBalance',
+        'inventoryValue',
+        'customerDebt',
+        'cashAdvanceReceivable',
+        'supplierDebt',
+        'taxPayable',
+        'totalAssets',
+        'totalLiabilities',
+        'equity',
+    ] as $moneyVariable) {
+        if (! isset($$moneyVariable)) {
+            $$moneyVariable = 0;
+        }
+    }
 @endphp
 
 <div class="section">
