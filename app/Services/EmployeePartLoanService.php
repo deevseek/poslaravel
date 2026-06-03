@@ -98,6 +98,8 @@ class EmployeePartLoanService
         $employeeName = $loan->employee?->name ?? 'Karyawan';
         $session = CashSession::active()->latest('opened_at')->first();
 
+        $this->deleteLegacyIssuedFinance($loan);
+
         $this->updateOrCreateFinancePosting([
             'source' => 'employee_part_loan_revenue',
             'reference_type' => 'employee_part_loan',
@@ -179,6 +181,21 @@ class EmployeePartLoanService
                 'created_by' => $userId,
             ]);
         }
+    }
+
+
+    private function deleteLegacyIssuedFinance(EmployeePartLoan $loan): void
+    {
+        Finance::query()
+            ->where('reference_type', 'employee_part_loan')
+            ->where('reference_id', $loan->id)
+            ->where('type', 'expense')
+            ->where('category', 'Bon Sparepart Karyawan')
+            ->where(function ($query) use ($loan) {
+                $query->where('source', 'employee_part_loan')
+                    ->orWhere('nominal', (float) $loan->total_charge_price);
+            })
+            ->delete();
     }
 
     private function updateOrCreateFinancePosting(array $identity, array $values): Finance
