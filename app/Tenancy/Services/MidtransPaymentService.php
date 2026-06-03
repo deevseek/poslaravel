@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Models\TenantSubscriptionPayment;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -92,6 +93,11 @@ class MidtransPaymentService
                 'price' => $grossAmount,
                 'quantity' => 1,
             ]],
+            'expiry' => [
+                'start_time' => now(config('app.timezone', 'UTC'))->format('Y-m-d H:i:s O'),
+                'unit' => 'hour',
+                'duration' => TenantSubscriptionPayment::RENEWAL_LINK_LIFETIME_HOURS,
+            ],
         ];
 
         if ($finishRedirectUrl = $this->finishRedirectUrl()) {

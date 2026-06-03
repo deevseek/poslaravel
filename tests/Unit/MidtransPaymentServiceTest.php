@@ -3,7 +3,10 @@
 namespace Tests\Unit;
 
 use App\Models\Setting;
+use App\Tenancy\Models\SubscriptionPlan;
+use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\MidtransPaymentService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -188,5 +191,46 @@ class MidtransPaymentServiceTest extends TestCase
         $transaction = $service->createTransaction($registration);
 
         $this->assertSame('https://app.sandbox.midtrans.com/snap/v2/vtweb/token-abc-123', $transaction['redirect_url']);
+    }
+
+    public function test_create_subscription_renewal_transaction_sets_local_snap_expiry(): void
+    {
+        $service = new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => false,
+                    Setting::MIDTRANS_SERVER_KEY => 'server-key',
+                    default => $default,
+                };
+            }
+        };
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'renewal-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/renewal-token',
+            ], 200),
+        ]);
+
+        $tenant = new Tenant(['name' => 'Tenant Demo']);
+        $plan = (new SubscriptionPlan(['name' => 'Bulanan']))->forceFill(['id' => 7]);
+
+        $service->createSubscriptionRenewalTransaction(
+            tenant: $tenant,
+            plan: $plan,
+            grossAmount: 150000,
+            orderId: 'TENANT-RENEW-1-ABC12345',
+            customerEmail: 'demo@example.com',
+            customerPhone: '08123456789',
+        );
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://app.sandbox.midtrans.com/snap/v1/transactions'
+                && data_get($request->data(), 'expiry.unit') === 'hour'
+                && data_get($request->data(), 'expiry.duration') === TenantSubscriptionPayment::RENEWAL_LINK_LIFETIME_HOURS
+                && filled(data_get($request->data(), 'expiry.start_time'));
+        });
     }
 }

@@ -35,11 +35,14 @@
                 @if ($isExpired)
                     <div class="sm:ml-6">
                         @if ($pendingRenewalPayment)
-                            <a href="{{ $pendingRenewalPayment->redirect_url }}" class="inline-flex rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-amber-600">
-                                Lanjutkan Pembayaran Perpanjangan
-                            </a>
+                            <form action="{{ route('settings.subscription.renew') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="inline-flex rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-amber-600">
+                                    Lanjutkan Pembayaran Perpanjangan
+                                </button>
+                            </form>
                             <p class="mt-2 text-xs text-gray-500">
-                                Anda masih memiliki transaksi perpanjangan yang belum selesai.
+                                Sistem akan memeriksa status transaksi sebelum membuka halaman pembayaran.
                             </p>
                         @else
                             <form action="{{ route('settings.subscription.renew') }}" method="POST">
