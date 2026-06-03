@@ -380,6 +380,14 @@ class FinanceController extends Controller
             ? Carbon::createFromFormat('Y-m-d', $filterDate)->translatedFormat('d F Y')
             : ($year ? Carbon::createFromFormat('!Y', $year)->translatedFormat('Y') : Carbon::createFromFormat('!Y-m', $month)->translatedFormat('F Y'));
 
+        /** @var SubscriptionFeatureService $featureService */
+        $featureService = app(SubscriptionFeatureService::class);
+        $currentFeatures = $featureService->currentFeatures();
+        $hasServiceFeature = $currentFeatures === null || in_array('service', $currentFeatures, true);
+        $hasPrintingFeature = $currentFeatures === null || in_array('printing', $currentFeatures, true);
+        $showServiceFinanceCards = $currentFeatures === null || ($hasServiceFeature && ! $hasPrintingFeature);
+        $showPrintingFinanceCards = $currentFeatures === null || ($hasPrintingFeature && ! $hasServiceFeature);
+
         $financesQuery = Finance::with('cashSession')
             ->whereBetween('recorded_at', [$start, $end])
             ->where(function ($query) {
@@ -635,6 +643,8 @@ class FinanceController extends Controller
             'activeSession' => $activeSession,
             'recentSessions' => $recentSessions,
             'cashAccountBalance' => $cashAccountBalance,
+            'showServiceFinanceCards' => $showServiceFinanceCards,
+            'showPrintingFinanceCards' => $showPrintingFinanceCards,
         ]);
     }
 
