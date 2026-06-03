@@ -6,8 +6,10 @@ use App\Models\Setting;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Support\TenantManager;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -166,6 +168,12 @@ class SettingController extends Controller
                         'paid_at' => $isPaid ? now() : $pendingPayment->paid_at,
                         'status' => $isPaid ? 'paid' : ($this->isClosedMidtransStatus($currentStatus) ? 'expired' : $pendingPayment->status),
                     ]);
+                } catch (ConnectionException $e) {
+                    Log::warning('Unable to check pending Midtrans renewal status.', [
+                        'tenant_id' => $tenant->id,
+                        'order_id' => $pendingPayment->order_id,
+                        'error' => $e->getMessage(),
+                    ]);
                 } catch (\Throwable $e) {
                     report($e);
                 }
@@ -217,6 +225,17 @@ class SettingController extends Controller
                 'redirect_url' => $transaction['redirect_url'] ?? null,
                 'payment_payload' => $transaction['payload'] ?? null,
                 'transaction_status' => 'pending',
+            ]);
+        } catch (ConnectionException $e) {
+            Log::warning('Unable to create Midtrans renewal transaction because the gateway is unreachable.', [
+                'tenant_id' => $tenant->id,
+                'order_id' => $orderId,
+                'error' => $e->getMessage(),
+            ]);
+            $payment->delete();
+
+            return back()->withErrors([
+                'subscription' => 'Tidak dapat terhubung ke Midtrans. Silakan coba lagi beberapa saat, lalu pastikan server hosting mengizinkan koneksi keluar HTTPS ke app.midtrans.com:443.',
             ]);
         } catch (\Throwable $e) {
             report($e);

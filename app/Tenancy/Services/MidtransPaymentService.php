@@ -7,8 +7,10 @@ use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Models\TenantSubscriptionPayment;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class MidtransPaymentService
@@ -189,6 +191,20 @@ class MidtransPaymentService
     {
         return Http::baseUrl($baseUrl)
             ->acceptJson()
+            ->connectTimeout(10)
+            ->timeout(30)
+            ->retry(2, 1000, function ($exception) use ($baseUrl) {
+                if (! $exception instanceof ConnectionException) {
+                    return false;
+                }
+
+                Log::warning('Retrying Midtrans request after connection failure.', [
+                    'base_url' => $baseUrl,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                return true;
+            })
             ->withBasicAuth($this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')), '');
     }
 
