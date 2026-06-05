@@ -216,6 +216,27 @@
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::POS_WARRANTY_TERMS }}">Syarat & Ketentuan Garansi POS</label>
+                        <textarea id="{{ App\Models\Setting::POS_WARRANTY_TERMS }}" name="{{ App\Models\Setting::POS_WARRANTY_TERMS }}" rows="4"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old(App\Models\Setting::POS_WARRANTY_TERMS, $settings[App\Models\Setting::POS_WARRANTY_TERMS] ?? App\Models\Setting::defaultPosWarrantyTerms()) }}</textarea>
+                        <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor akan dibuat otomatis di invoice POS.</p>
+                        @error(App\Models\Setting::POS_WARRANTY_TERMS)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}">Syarat & Ketentuan Garansi Service</label>
+                        <textarea id="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}" name="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}" rows="4"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old(App\Models\Setting::SERVICE_WARRANTY_TERMS, $settings[App\Models\Setting::SERVICE_WARRANTY_TERMS] ?? App\Models\Setting::defaultServiceWarrantyTerms()) }}</textarea>
+                        <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor akan dibuat otomatis di invoice service.</p>
+                        @error(App\Models\Setting::SERVICE_WARRANTY_TERMS)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
                         <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::TRANSACTION_PREFIX }}">Prefix Nomor Transaksi</label>
                         <input type="text" id="{{ App\Models\Setting::TRANSACTION_PREFIX }}"
                             name="{{ App\Models\Setting::TRANSACTION_PREFIX }}"

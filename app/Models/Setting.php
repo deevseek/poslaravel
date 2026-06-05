@@ -26,6 +26,8 @@ class Setting extends Model
     public const STORE_LONGITUDE = 'store_longitude';
     public const GOOGLE_REVIEW_URL = 'google_review_url';
     public const POS_DEFAULT_PPN_RATE = 'pos_default_ppn_rate';
+    public const POS_WARRANTY_TERMS = 'pos_warranty_terms';
+    public const SERVICE_WARRANTY_TERMS = 'service_warranty_terms';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
     public const HRD_SHIFT_COUNT = 'hrd_shift_count';
@@ -62,6 +64,48 @@ class Setting extends Model
         'key',
         'value',
     ];
+
+
+    public static function defaultPosWarrantyTerms(): string
+    {
+        return implode("\n", [
+            'Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar, kecuali terdapat kesepakatan sebelumnya.',
+            'Garansi produk mengikuti ketentuan dari pabrikan/distributor (jika ada).',
+            'Dengan diterimanya invoice ini, pelanggan dianggap telah memeriksa barang dan menyetujui kondisi serta ketentuan yang berlaku.',
+        ]);
+    }
+
+    public static function defaultServiceWarrantyTerms(): string
+    {
+        return implode("\n", [
+            'Pembayaran yang telah dilakukan tidak dapat dikembalikan (non-refundable).',
+            'Garansi tidak berlaku untuk kerusakan akibat jatuh, terkena air, kelistrikan, atau kesalahan penggunaan.',
+            'Dengan diterimanya invoice ini, pelanggan dianggap menyetujui seluruh ketentuan yang berlaku.',
+        ]);
+    }
+
+    public static function warrantyTermLines(string $key): array
+    {
+        $default = match ($key) {
+            static::SERVICE_WARRANTY_TERMS => static::defaultServiceWarrantyTerms(),
+            default => static::defaultPosWarrantyTerms(),
+        };
+
+        $value = static::getValue($key, $default);
+
+        return collect(preg_split('/\r\n|\r|\n/', (string) $value) ?: [])
+            ->map(fn ($line) => trim($line))
+            ->filter(fn ($line) => $line !== '')
+            ->values()
+            ->all();
+    }
+
+    public static function warrantyTermsHtml(string $key): string
+    {
+        return collect(static::warrantyTermLines($key))
+            ->map(fn ($line, $index) => '<div>'.($index + 1).'. '.e($line).'</div>')
+            ->implode("\n");
+    }
 
     public static function getValue(string $key, mixed $default = null): mixed
     {

@@ -1526,6 +1526,8 @@ class ServiceController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::SERVICE_WARRANTY_TERMS);
+
         $itemsTable = $service->transaction->items->map(function ($item) {
             $name = strtoupper((string) ($item->product?->name ?? 'Jasa Service'));
 
@@ -1553,6 +1555,7 @@ class ServiceController extends Controller
                 'storeAddress' => $store['address'],
                 'storeLogo' => $store['logo'],
                 'store' => $store,
+                'warrantyTermLines' => $warrantyTermLines,
             ]);
         }
 
@@ -1582,6 +1585,7 @@ class ServiceController extends Controller
             'paid_amount' => e(number_format((float) $service->transaction->paid_amount, 0, ',', '.')),
             'change_amount' => e(number_format((float) $service->transaction->change_amount, 0, ',', '.')),
             'warranty_text' => e($warrantyText),
+            'warranty_terms' => Setting::warrantyTermsHtml(Setting::SERVICE_WARRANTY_TERMS),
         ]);
 
         return view('documents.print-template', [
