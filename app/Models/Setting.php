@@ -93,11 +93,28 @@ class Setting extends Model
 
         $value = static::getValue($key, $default);
 
+        return static::parseWarrantyTermLines($value);
+    }
+
+    public static function parseWarrantyTermLines(mixed $value): array
+    {
         return collect(preg_split('/\r\n|\r|\n/', (string) $value) ?: [])
-            ->map(fn ($line) => trim($line))
+            ->map(fn ($line) => trim((string) preg_replace('/^\s*\d+[.)]\s*/', '', $line)))
             ->filter(fn ($line) => $line !== '')
             ->values()
             ->all();
+    }
+
+    public static function normalizeWarrantyTerms(mixed $value): string
+    {
+        return implode("\n", static::parseWarrantyTermLines($value));
+    }
+
+    public static function numberedWarrantyTerms(mixed $value): string
+    {
+        return collect(static::parseWarrantyTermLines($value))
+            ->map(fn ($line, $index) => ($index + 1).'. '.$line)
+            ->implode("\n");
     }
 
     public static function warrantyTermsHtml(string $key): string

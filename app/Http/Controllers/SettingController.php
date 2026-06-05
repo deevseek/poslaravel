@@ -111,8 +111,8 @@ class SettingController extends Controller
             Setting::STORE_LONGITUDE => $request->input(Setting::STORE_LONGITUDE, $current[Setting::STORE_LONGITUDE] ?? null),
             Setting::GOOGLE_REVIEW_URL => $request->input(Setting::GOOGLE_REVIEW_URL, $current[Setting::GOOGLE_REVIEW_URL] ?? null),
             Setting::POS_DEFAULT_PPN_RATE => $request->input(Setting::POS_DEFAULT_PPN_RATE, $current[Setting::POS_DEFAULT_PPN_RATE] ?? 0),
-            Setting::POS_WARRANTY_TERMS => $request->input(Setting::POS_WARRANTY_TERMS, $current[Setting::POS_WARRANTY_TERMS] ?? Setting::defaultPosWarrantyTerms()),
-            Setting::SERVICE_WARRANTY_TERMS => $request->input(Setting::SERVICE_WARRANTY_TERMS, $current[Setting::SERVICE_WARRANTY_TERMS] ?? Setting::defaultServiceWarrantyTerms()),
+            Setting::POS_WARRANTY_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::POS_WARRANTY_TERMS, $current[Setting::POS_WARRANTY_TERMS] ?? Setting::defaultPosWarrantyTerms())),
+            Setting::SERVICE_WARRANTY_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::SERVICE_WARRANTY_TERMS, $current[Setting::SERVICE_WARRANTY_TERMS] ?? Setting::defaultServiceWarrantyTerms())),
         ];
 
         $validated = validator($payload, [
