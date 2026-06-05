@@ -301,9 +301,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
         <div style="border: 1px solid #000; padding: 8px; margin-top: 8px; font-size: 7.5pt; line-height: 1.3; width: 100%; box-sizing: border-box;">
             <div class="text-center" style="font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
-            <div style="margin-bottom: 1px;">1. Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar, kecuali terdapat kesepakatan sebelumnya.</div>
-            <div style="margin-bottom: 1px;">2. Garansi produk mengikuti ketentuan dari pabrikan/distributor (jika ada).</div>
-            <div style="margin-bottom: 1px;">3. Dengan diterimanya invoice ini, pelanggan dianggap telah memeriksa barang dan menyetujui kondisi serta ketentuan yang berlaku.</div>
+            @foreach (($warrantyTermLines ?? App\Models\Setting::warrantyTermLines(App\Models\Setting::POS_WARRANTY_TERMS)) as $index => $termLine)
+                <div style="margin-bottom: 1px;">{{ $index + 1 }}. {{ $termLine }}</div>
+            @endforeach
         </div>
 
         <table class="layout-table" style="margin-top: 15px;">
@@ -380,9 +380,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         
         <div class="text-center" style="font-size: 8pt; font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
         <div style="font-size: 7pt; text-align: left; line-height: 1.3;">
-            <div style="margin-bottom: 2px;">1. Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar, kecuali terdapat kesepakatan sebelumnya.</div>
-            <div style="margin-bottom: 2px;">2. Garansi produk mengikuti ketentuan dari pabrikan/distributor (jika ada).</div>
-            <div>3. Dengan diterimanya invoice ini, pelanggan dianggap telah memeriksa barang dan menyetujui kondisi serta ketentuan yang berlaku.</div>
+            @foreach (($warrantyTermLines ?? App\Models\Setting::warrantyTermLines(App\Models\Setting::POS_WARRANTY_TERMS)) as $index => $termLine)
+                <div style="margin-bottom: 2px;">{{ $index + 1 }}. {{ $termLine }}</div>
+            @endforeach
         </div>
 
         <div class="line-dashed" style="margin: 10px 0;"></div>

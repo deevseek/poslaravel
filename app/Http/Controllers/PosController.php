@@ -583,6 +583,7 @@ class PosController extends Controller
         $transaction->load(['items.product', 'customer']);
 
         $store = $this->storeProfile();
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
 
         $itemsTable = $transaction->items->map(function ($item) {
             $name = strtoupper((string) ($item->product?->name ?? 'Item'));
@@ -601,6 +602,7 @@ class PosController extends Controller
                 'store' => $store,
                 'receiver' => auth()->user(),
                 'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
+                'warrantyTermLines' => $warrantyTermLines,
             ]);
         }
 
@@ -623,6 +625,7 @@ class PosController extends Controller
             'total' => e(number_format((float) $transaction->total, 0, ',', '.')),
             'paid_amount' => e(number_format((float) $transaction->paid_amount, 0, ',', '.')),
             'change_amount' => e(number_format((float) $transaction->change_amount, 0, ',', '.')),
+            'warranty_terms' => Setting::warrantyTermsHtml(Setting::POS_WARRANTY_TERMS),
         ]);
 
         return view('documents.print-template', [
