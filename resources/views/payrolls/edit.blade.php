@@ -25,7 +25,7 @@
                         class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
                         <option value="">Pilih karyawan</option>
                         @foreach ($employees as $employee)
-                            <option value="{{ $employee->id }}" {{ (string) old('employee_id', $payroll->employee_id) === (string) $employee->id ? 'selected' : '' }}>
+                            <option value="{{ $employee->id }}" data-base-salary="{{ $employee->base_salary ?? 0 }}" {{ (string) old('employee_id', $payroll->employee_id) === (string) $employee->id ? 'selected' : '' }}>
                                 {{ $employee->name }}{{ $employee->position ? ' - ' . $employee->position : '' }}{{ $employee->user ? ' (' . $employee->user->name . ')' : '' }}
                             </option>
                         @endforeach
@@ -385,6 +385,26 @@
             employeeSelect.addEventListener('change', refreshPartLoans); payDateInput.addEventListener('change', refreshPartLoans); refreshPartLoans();
         })();
     </script>
+    @if (! $useAttendancePayroll)
+        <script>
+            (() => {
+                const employeeInput = document.getElementById('employee_id');
+                const baseSalaryInput = document.getElementById('base_salary');
+
+                if (!employeeInput || !baseSalaryInput) {
+                    return;
+                }
+
+                const updateBaseSalaryFromEmployee = () => {
+                    const selectedOption = employeeInput.options[employeeInput.selectedIndex];
+                    const baseSalary = selectedOption?.dataset.baseSalary ?? 0;
+                    baseSalaryInput.value = Number(baseSalary || 0).toFixed(2);
+                };
+
+                employeeInput.addEventListener('change', updateBaseSalaryFromEmployee);
+            })();
+        </script>
+    @endif
     @if ($useAttendancePayroll)
         <script>
             const employeeInput = document.getElementById('employee_id');
