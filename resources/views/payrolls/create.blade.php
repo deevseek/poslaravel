@@ -67,32 +67,7 @@
                     <label class="block text-sm font-semibold text-gray-700" for="base_salary">Gaji Pokok</label>
                     <input type="number" id="base_salary" name="base_salary" min="0" step="0.01" value="{{ old('base_salary', $defaultSalary) }}" required {{ $useAttendancePayroll ? 'readonly' : '' }}
                         class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-
-    <script>
-        (() => {
-            const autoPartLoanDeduction = @json($usePartLoanDeduction);
-            const employeeSelect = document.getElementById('employee_id');
-            const payDateInput = document.getElementById('pay_date');
-            const deductionInput = document.getElementById('part_loan_deduction');
-            const rows = document.getElementById('part_loan_rows');
-            const warning = document.getElementById('part_loan_warning');
-            const debug = document.getElementById('part_loan_debug');
-            const endpoint = '{{ route('payrolls.part-loans') }}';
-            const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {style: 'currency', currency: 'IDR', maximumFractionDigits: 0}).format(Number(value || 0));
-            const emptyRow = (message) => `<tr><td colspan="5" class="px-3 py-3 text-center text-gray-500">${message}</td></tr>`;
-            const updateDebug = (payload, count = 0) => { if (!debug) return; debug.querySelector('[data-debug="employee_id"]').textContent = payload?.employee_id || employeeSelect.value || '-'; debug.querySelector('[data-debug="pay_date"]').textContent = payload?.pay_date || payDateInput.value || '-'; debug.querySelector('[data-debug="count"]').textContent = payload?.jumlah_bon_aktif_ditemukan ?? count; };
-            const renderLoans = (loans) => { if (!loans.length) { rows.innerHTML = emptyRow('Tidak ada bon sparepart aktif untuk karyawan ini.'); return; } rows.innerHTML = loans.map((loan) => `<tr><td class="px-3 py-2 text-gray-700">${loan.loan_number}</td><td class="px-3 py-2 text-gray-700">${loan.issued_date || '-'}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.remaining_amount)}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.installment_amount)}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${formatRupiah(loan.deduction_amount)}</td></tr>${loan.warning ? `<tr><td colspan="5" class="px-3 pb-2 text-xs font-medium text-red-600">${loan.loan_number}: ${loan.warning}</td></tr>` : ''}`).join(''); };
-            const refreshPartLoans = async () => {
-                warning.classList.add('hidden'); warning.textContent = '';
-                if (!autoPartLoanDeduction) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Potongan bon sparepart otomatis sedang nonaktif.'); updateDebug(null, 0); return; }
-                if (!employeeSelect.value || !payDateInput.value) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Pilih karyawan dan tanggal bayar untuk melihat bon sparepart aktif.'); updateDebug(null, 0); return; }
-                const params = new URLSearchParams({employee_id: employeeSelect.value, pay_date: payDateInput.value});
-                try { const response = await fetch(`${endpoint}?${params.toString()}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}}); if (!response.ok) throw new Error('Failed'); const payload = await response.json(); const loans = payload.loans || []; renderLoans(loans); deductionInput.value = Number(payload.total_part_loan_deduction || 0).toFixed(2); const warnings = loans.map((loan) => loan.warning).filter(Boolean); if (warnings.length) { warning.textContent = [...new Set(warnings)].join(', '); warning.classList.remove('hidden'); } updateDebug(payload.debug, loans.length); } catch (_error) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Gagal memuat data bon sparepart aktif.'); warning.textContent = 'Gagal memuat data bon sparepart aktif.'; warning.classList.remove('hidden'); updateDebug(null, 0); }
-            };
-            employeeSelect.addEventListener('change', refreshPartLoans); payDateInput.addEventListener('change', refreshPartLoans); refreshPartLoans();
-        })();
-    </script>
-    @if ($useAttendancePayroll)
+                    @if ($useAttendancePayroll)
                         <p class="mt-1 text-xs text-gray-500">Dihitung otomatis dari absensi × gaji harian.</p>
                     @endif
                     @error('base_salary')
@@ -100,31 +75,7 @@
                     @enderror
                 </div>
 
-    <script>
-        (() => {
-            const autoPartLoanDeduction = @json($usePartLoanDeduction);
-            const employeeSelect = document.getElementById('employee_id');
-            const payDateInput = document.getElementById('pay_date');
-            const deductionInput = document.getElementById('part_loan_deduction');
-            const rows = document.getElementById('part_loan_rows');
-            const warning = document.getElementById('part_loan_warning');
-            const debug = document.getElementById('part_loan_debug');
-            const endpoint = '{{ route('payrolls.part-loans') }}';
-            const formatRupiah = (value) => new Intl.NumberFormat('id-ID', {style: 'currency', currency: 'IDR', maximumFractionDigits: 0}).format(Number(value || 0));
-            const emptyRow = (message) => `<tr><td colspan="5" class="px-3 py-3 text-center text-gray-500">${message}</td></tr>`;
-            const updateDebug = (payload, count = 0) => { if (!debug) return; debug.querySelector('[data-debug="employee_id"]').textContent = payload?.employee_id || employeeSelect.value || '-'; debug.querySelector('[data-debug="pay_date"]').textContent = payload?.pay_date || payDateInput.value || '-'; debug.querySelector('[data-debug="count"]').textContent = payload?.jumlah_bon_aktif_ditemukan ?? count; };
-            const renderLoans = (loans) => { if (!loans.length) { rows.innerHTML = emptyRow('Tidak ada bon sparepart aktif untuk karyawan ini.'); return; } rows.innerHTML = loans.map((loan) => `<tr><td class="px-3 py-2 text-gray-700">${loan.loan_number}</td><td class="px-3 py-2 text-gray-700">${loan.issued_date || '-'}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.remaining_amount)}</td><td class="px-3 py-2 text-right text-gray-700">${formatRupiah(loan.installment_amount)}</td><td class="px-3 py-2 text-right font-semibold text-gray-900">${formatRupiah(loan.deduction_amount)}</td></tr>${loan.warning ? `<tr><td colspan="5" class="px-3 pb-2 text-xs font-medium text-red-600">${loan.loan_number}: ${loan.warning}</td></tr>` : ''}`).join(''); };
-            const refreshPartLoans = async () => {
-                warning.classList.add('hidden'); warning.textContent = '';
-                if (!autoPartLoanDeduction) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Potongan bon sparepart otomatis sedang nonaktif.'); updateDebug(null, 0); return; }
-                if (!employeeSelect.value || !payDateInput.value) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Pilih karyawan dan tanggal bayar untuk melihat bon sparepart aktif.'); updateDebug(null, 0); return; }
-                const params = new URLSearchParams({employee_id: employeeSelect.value, pay_date: payDateInput.value});
-                try { const response = await fetch(`${endpoint}?${params.toString()}`, {headers: {'X-Requested-With': 'XMLHttpRequest'}}); if (!response.ok) throw new Error('Failed'); const payload = await response.json(); const loans = payload.loans || []; renderLoans(loans); deductionInput.value = Number(payload.total_part_loan_deduction || 0).toFixed(2); const warnings = loans.map((loan) => loan.warning).filter(Boolean); if (warnings.length) { warning.textContent = [...new Set(warnings)].join(', '); warning.classList.remove('hidden'); } updateDebug(payload.debug, loans.length); } catch (_error) { deductionInput.value = Number(0).toFixed(2); rows.innerHTML = emptyRow('Gagal memuat data bon sparepart aktif.'); warning.textContent = 'Gagal memuat data bon sparepart aktif.'; warning.classList.remove('hidden'); updateDebug(null, 0); }
-            };
-            employeeSelect.addEventListener('change', refreshPartLoans); payDateInput.addEventListener('change', refreshPartLoans); refreshPartLoans();
-        })();
-    </script>
-    @if ($useAttendancePayroll)
+                @if ($useAttendancePayroll)
                     <div>
                         <label class="block text-sm font-semibold text-gray-700" for="daily_salary">Gaji Harian</label>
                         <input type="number" id="daily_salary" min="0" step="0.01" value="{{ $defaultDailySalary }}" readonly
@@ -240,6 +191,19 @@
                 @endif
                 @error('part_loan_deduction')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
             </div>
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+                <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-emerald-900">Total Gaji Diterima</p>
+                        <p class="mt-1 text-xs text-emerald-700">Perkiraan sisa gaji setelah tunjangan, potongan manual, kasbon, dan bon sparepart sebelum payroll disimpan.</p>
+                    </div>
+                    <div class="text-left md:text-right">
+                        <p id="net_salary_preview" class="text-2xl font-bold text-emerald-900">Rp 0</p>
+                        <p id="net_salary_formula" class="mt-1 text-xs text-emerald-700">Gaji pokok + tunjangan - semua potongan</p>
+                    </div>
+                </div>
+            </div>
+
             <div>
                 <label class="block text-sm font-semibold text-gray-700" for="note">Catatan</label>
                 <textarea id="note" name="note" rows="2"
@@ -469,4 +433,53 @@
             refreshAttendanceSummary();
         </script>
     @endif
+
+    <script>
+        (() => {
+            const moneyFormatter = new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0,
+            });
+            const fieldIds = ['base_salary', 'allowance', 'deduction', 'cash_advance_deduction', 'part_loan_deduction'];
+            const fields = Object.fromEntries(fieldIds.map((id) => [id, document.getElementById(id)]));
+            const preview = document.getElementById('net_salary_preview');
+            const formula = document.getElementById('net_salary_formula');
+
+            if (!preview || !formula || !fields.base_salary) {
+                return;
+            }
+
+            const numericValue = (input) => Number.parseFloat(input?.value || 0) || 0;
+            let lastPayload = '';
+
+            const updateNetSalaryPreview = () => {
+                const baseSalary = numericValue(fields.base_salary);
+                const allowance = numericValue(fields.allowance);
+                const deduction = numericValue(fields.deduction);
+                const cashAdvanceDeduction = numericValue(fields.cash_advance_deduction);
+                const partLoanDeduction = numericValue(fields.part_loan_deduction);
+                const netSalary = baseSalary + allowance - deduction - cashAdvanceDeduction - partLoanDeduction;
+                const payload = [baseSalary, allowance, deduction, cashAdvanceDeduction, partLoanDeduction, netSalary].join('|');
+
+                if (payload === lastPayload) {
+                    return;
+                }
+
+                lastPayload = payload;
+                preview.textContent = moneyFormatter.format(netSalary);
+                preview.classList.toggle('text-red-700', netSalary < 0);
+                preview.classList.toggle('text-emerald-900', netSalary >= 0);
+                formula.textContent = `${moneyFormatter.format(baseSalary)} + ${moneyFormatter.format(allowance)} - ${moneyFormatter.format(deduction)} - ${moneyFormatter.format(cashAdvanceDeduction)} - ${moneyFormatter.format(partLoanDeduction)}`;
+            };
+
+            Object.values(fields).forEach((field) => {
+                field?.addEventListener('input', updateNetSalaryPreview);
+                field?.addEventListener('change', updateNetSalaryPreview);
+            });
+            window.addEventListener('payroll:summary-updated', updateNetSalaryPreview);
+            updateNetSalaryPreview();
+            window.setInterval(updateNetSalaryPreview, 300);
+        })();
+    </script>
 </x-app-layout>
