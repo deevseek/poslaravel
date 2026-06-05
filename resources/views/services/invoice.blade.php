@@ -131,7 +131,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                             </div>
                         @endif
                         
-                        <div style="flex-grow: 1;">
+                        <div style="flex-grow: 1; margin-left: -12px;">
                             <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
                                 {{ $store['name'] }}
                             </div>
