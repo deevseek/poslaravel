@@ -109,6 +109,51 @@
                     </div>
                 </div>
 
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        @php
+                            $bankAccountValues = old(
+                                App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER,
+                                App\Models\Setting::parseBankAccountNumbers($settings[App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER] ?? '')
+                            );
+                            $bankAccountValues = App\Models\Setting::parseBankAccountNumbers($bankAccountValues);
+                            $bankAccountValues = $bankAccountValues === [] ? [''] : $bankAccountValues;
+                        @endphp
+                        <div class="flex items-center justify-between gap-3">
+                            <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER }}_0">Nomor Rekening</label>
+                            <button type="button" id="add-bank-account" class="rounded-lg border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50">+ Tambah Rekening</button>
+                        </div>
+                        <div id="bank-account-list" class="mt-2 space-y-2">
+                            @foreach ($bankAccountValues as $index => $bankAccountValue)
+                                <div class="bank-account-row flex gap-2">
+                                    <input type="text" id="{{ App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER }}_{{ $index }}"
+                                        name="{{ App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER }}[]"
+                                        value="{{ $bankAccountValue }}"
+                                        class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                        placeholder="Contoh: BCA 1234567890 a.n. Nama Toko">
+                                    <button type="button" class="remove-bank-account rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50">Hapus</button>
+                                </div>
+                            @endforeach
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Opsional. Tambahkan satu atau lebih rekening untuk ditampilkan pada invoice POS dan service.</p>
+                        @error(App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::STORE_NPWP_NUMBER }}">Nomor NPWP</label>
+                        <input type="text" id="{{ App\Models\Setting::STORE_NPWP_NUMBER }}"
+                            name="{{ App\Models\Setting::STORE_NPWP_NUMBER }}"
+                            value="{{ old(App\Models\Setting::STORE_NPWP_NUMBER, $settings[App\Models\Setting::STORE_NPWP_NUMBER] ?? '') }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                            placeholder="Contoh: 12.345.678.9-012.345">
+                        <p class="mt-1 text-xs text-gray-500">Opsional. Ditampilkan pada invoice POS dan service.</p>
+                        @error(App\Models\Setting::STORE_NPWP_NUMBER)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
                 <div>
                     <p class="block text-sm font-medium text-gray-700">Zona Waktu Toko</p>
                     @php
@@ -246,37 +291,101 @@
         document.addEventListener('DOMContentLoaded', function () {
             const group = document.getElementById('timezone-toggle-group');
 
-            if (!group) {
-                return;
-            }
+            if (group) {
+                const labels = Array.from(group.querySelectorAll('.timezone-toggle-item'));
 
-            const labels = Array.from(group.querySelectorAll('.timezone-toggle-item'));
+                const activate = (selectedInput) => {
+                    labels.forEach((label) => {
+                        const input = label.querySelector('.timezone-toggle-input');
+                        const isActive = input === selectedInput;
 
-            const activate = (selectedInput) => {
+                        label.dataset.active = isActive ? 'true' : 'false';
+                        label.classList.toggle('border-blue-500', isActive);
+                        label.classList.toggle('bg-blue-50', isActive);
+                        label.classList.toggle('text-blue-700', isActive);
+                        label.classList.toggle('border-gray-300', !isActive);
+                        label.classList.toggle('text-gray-700', !isActive);
+                        label.classList.toggle('hover:border-blue-300', !isActive);
+                    });
+                };
+
                 labels.forEach((label) => {
                     const input = label.querySelector('.timezone-toggle-input');
-                    const isActive = input === selectedInput;
 
-                    label.dataset.active = isActive ? 'true' : 'false';
-                    label.classList.toggle('border-blue-500', isActive);
-                    label.classList.toggle('bg-blue-50', isActive);
-                    label.classList.toggle('text-blue-700', isActive);
-                    label.classList.toggle('border-gray-300', !isActive);
-                    label.classList.toggle('text-gray-700', !isActive);
-                    label.classList.toggle('hover:border-blue-300', !isActive);
+                    label.addEventListener('click', () => activate(input));
+                    input.addEventListener('change', () => activate(input));
+
+                    if (input.checked) {
+                        activate(input);
+                    }
+                });
+            }
+
+            const bankAccountList = document.getElementById('bank-account-list');
+            const addBankAccountButton = document.getElementById('add-bank-account');
+
+            const updateBankAccountRemoveButtons = () => {
+                if (!bankAccountList) {
+                    return;
+                }
+
+                const rows = bankAccountList.querySelectorAll('.bank-account-row');
+
+                rows.forEach((row) => {
+                    const removeButton = row.querySelector('.remove-bank-account');
+
+                    if (removeButton) {
+                        removeButton.disabled = rows.length <= 1;
+                        removeButton.classList.toggle('opacity-50', rows.length <= 1);
+                        removeButton.classList.toggle('cursor-not-allowed', rows.length <= 1);
+                    }
                 });
             };
 
-            labels.forEach((label) => {
-                const input = label.querySelector('.timezone-toggle-input');
+            const bindBankAccountRemove = (row) => {
+                const removeButton = row.querySelector('.remove-bank-account');
 
-                label.addEventListener('click', () => activate(input));
-                input.addEventListener('change', () => activate(input));
-
-                if (input.checked) {
-                    activate(input);
+                if (!removeButton) {
+                    return;
                 }
-            });
+
+                removeButton.addEventListener('click', () => {
+                    const rows = bankAccountList.querySelectorAll('.bank-account-row');
+
+                    if (rows.length <= 1) {
+                        row.querySelector('input').value = '';
+                    } else {
+                        row.remove();
+                    }
+
+                    updateBankAccountRemoveButtons();
+                });
+            };
+
+            if (bankAccountList && addBankAccountButton) {
+                bankAccountList.querySelectorAll('.bank-account-row').forEach(bindBankAccountRemove);
+
+                addBankAccountButton.addEventListener('click', () => {
+                    const index = bankAccountList.querySelectorAll('.bank-account-row').length;
+                    const row = document.createElement('div');
+
+                    row.className = 'bank-account-row flex gap-2';
+                    row.innerHTML = `
+                        <input type="text" id="{{ App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER }}_${index}"
+                            name="{{ App\Models\Setting::STORE_BANK_ACCOUNT_NUMBER }}[]"
+                            class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                            placeholder="Contoh: BCA 1234567890 a.n. Nama Toko">
+                        <button type="button" class="remove-bank-account rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50">Hapus</button>
+                    `;
+
+                    bankAccountList.appendChild(row);
+                    bindBankAccountRemove(row);
+                    updateBankAccountRemoveButtons();
+                    row.querySelector('input').focus();
+                });
+
+                updateBankAccountRemoveButtons();
+            }
         });
     </script>
 </x-app-layout>

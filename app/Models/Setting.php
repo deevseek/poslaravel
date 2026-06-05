@@ -12,6 +12,8 @@ class Setting extends Model
     public const STORE_NAME = 'store_name';
     public const STORE_ADDRESS = 'store_address';
     public const STORE_PHONE = 'store_phone';
+    public const STORE_BANK_ACCOUNT_NUMBER = 'store_bank_account_number';
+    public const STORE_NPWP_NUMBER = 'store_npwp_number';
     public const STORE_EMAIL = 'store_email';
     public const STORE_HOURS = 'store_hours';
     public const STORE_TIMEZONE = 'store_timezone';
@@ -69,6 +71,41 @@ class Setting extends Model
     public static function setValue(string $key, mixed $value): self
     {
         return static::updateOrCreate(['key' => $key], ['value' => (string) $value]);
+    }
+
+
+    public static function getBankAccountNumbers(): array
+    {
+        return static::parseBankAccountNumbers(static::getValue(static::STORE_BANK_ACCOUNT_NUMBER, ''));
+    }
+
+    public static function parseBankAccountNumbers(mixed $value): array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $value = $decoded;
+            } else {
+                $value = preg_split('/\r\n|\r|\n/', $value) ?: [];
+            }
+        }
+
+        if (! is_array($value)) {
+            $value = [$value];
+        }
+
+        return collect($value)
+            ->flatten()
+            ->map(fn ($account) => trim((string) $account))
+            ->filter(fn ($account) => $account !== '')
+            ->values()
+            ->all();
+    }
+
+    public static function normalizeBankAccountNumbers(mixed $value): string
+    {
+        return implode("\n", static::parseBankAccountNumbers($value));
     }
 
     public static function getNumericValue(string $key): ?float
