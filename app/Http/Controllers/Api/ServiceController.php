@@ -753,6 +753,9 @@ class ServiceController extends BaseApiResourceController
             'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
             'address' => Setting::getValue(Setting::STORE_ADDRESS),
             'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'bank_account_number' => Setting::getValue(Setting::STORE_BANK_ACCOUNT_NUMBER),
+            'bank_account_numbers' => Setting::getBankAccountNumbers(),
+            'npwp_number' => Setting::getValue(Setting::STORE_NPWP_NUMBER),
             'hours' => Setting::getValue(Setting::STORE_HOURS),
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];

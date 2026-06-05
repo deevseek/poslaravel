@@ -139,6 +139,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                             <div style="font-size: 10pt; line-height: 1.3;">
                                 <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
                                 <div style="display: block;">Telp/WA: {{ $store['phone'] }}</div>
+                                @foreach(($store['bank_account_numbers'] ?? []) as $bankAccountNumber)
+                                    <div style="display: block;">Rekening: {{ $bankAccountNumber }}</div>
+                                @endforeach
+                                @if(filled($store['npwp_number'] ?? null))
+                                    <div style="display: block;">NPWP: {{ $store['npwp_number'] }}</div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -279,7 +285,15 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 50px; height: 50px;">
             @endif
             <div class="uppercase" style="font-size: 12pt; margin-bottom: 4px;">{{ $store['name'] }}</div>
-            <div style="font-size: 9pt; margin-bottom: 8px;">{{ $store['address'] }}<br>WA: {{ $store['phone'] }}</div>
+            <div style="font-size: 9pt; margin-bottom: 8px;">
+                {{ $store['address'] }}<br>WA: {{ $store['phone'] }}
+                @foreach(($store['bank_account_numbers'] ?? []) as $bankAccountNumber)
+                    <br>Rek: {{ $bankAccountNumber }}
+                @endforeach
+                @if(filled($store['npwp_number'] ?? null))
+                    <br>NPWP: {{ $store['npwp_number'] }}
+                @endif
+            </div>
             <div class="line-dashed" style="margin-bottom: 8px;"></div>
             <div style="font-size: 11pt; margin-bottom: 4px;">INVOICE SERVIS</div>
             <div style="margin-bottom: 8px;">#{{ $transaction->invoice_number }}</div>

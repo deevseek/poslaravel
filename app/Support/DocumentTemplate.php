@@ -15,6 +15,18 @@ class DocumentTemplate
         return strtr($template, $replacements);
     }
 
+
+    public static function bankAccountsHtml(array $bankAccounts): string
+    {
+        if ($bankAccounts === []) {
+            return '';
+        }
+
+        return collect($bankAccounts)
+            ->map(fn ($bankAccount) => '<div>Rekening: '.e((string) $bankAccount).'</div>')
+            ->implode("\n");
+    }
+
     public static function defaultPosInvoiceTemplate(): string
     {
         return <<<'HTML'
@@ -23,6 +35,8 @@ class DocumentTemplate
     <h2 style="margin:0;font-size:18px;letter-spacing:0.5px;">{{store_name}}</h2>
     <div>{{store_address}}</div>
     <div>Telp: {{store_phone}}</div>
+    {{store_bank_accounts}}
+    {{store_npwp}}
   </div>
 
   <div style="margin:8px 0;border-top:2px solid #111;"></div>
@@ -71,6 +85,8 @@ HTML;
     <h2 style="margin:0;font-size:18px;letter-spacing:0.5px;">{{store_name}}</h2>
     <div>{{store_address}}</div>
     <div>Telp: {{store_phone}}</div>
+    {{store_bank_accounts}}
+    {{store_npwp}}
   </div>
 
   <div style="margin:8px 0;border-top:2px solid #111;"></div>
