@@ -215,20 +215,24 @@
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
+                    @php
+                        $posWarrantyTerms = old(App\Models\Setting::POS_WARRANTY_TERMS, $settings[App\Models\Setting::POS_WARRANTY_TERMS] ?? App\Models\Setting::defaultPosWarrantyTerms());
+                        $serviceWarrantyTerms = old(App\Models\Setting::SERVICE_WARRANTY_TERMS, $settings[App\Models\Setting::SERVICE_WARRANTY_TERMS] ?? App\Models\Setting::defaultServiceWarrantyTerms());
+                    @endphp
                     <div>
                         <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::POS_WARRANTY_TERMS }}">Syarat & Ketentuan Garansi POS</label>
-                        <textarea id="{{ App\Models\Setting::POS_WARRANTY_TERMS }}" name="{{ App\Models\Setting::POS_WARRANTY_TERMS }}" rows="4"
-                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old(App\Models\Setting::POS_WARRANTY_TERMS, $settings[App\Models\Setting::POS_WARRANTY_TERMS] ?? App\Models\Setting::defaultPosWarrantyTerms()) }}</textarea>
-                        <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor akan dibuat otomatis di invoice POS.</p>
+                        <textarea id="{{ App\Models\Setting::POS_WARRANTY_TERMS }}" name="{{ App\Models\Setting::POS_WARRANTY_TERMS }}" rows="4" data-numbered-warranty-terms
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ App\Models\Setting::numberedWarrantyTerms($posWarrantyTerms) }}</textarea>
+                        <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor tampil otomatis dan lanjut saat menekan Enter.</p>
                         @error(App\Models\Setting::POS_WARRANTY_TERMS)
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}">Syarat & Ketentuan Garansi Service</label>
-                        <textarea id="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}" name="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}" rows="4"
-                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old(App\Models\Setting::SERVICE_WARRANTY_TERMS, $settings[App\Models\Setting::SERVICE_WARRANTY_TERMS] ?? App\Models\Setting::defaultServiceWarrantyTerms()) }}</textarea>
-                        <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor akan dibuat otomatis di invoice service.</p>
+                        <textarea id="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}" name="{{ App\Models\Setting::SERVICE_WARRANTY_TERMS }}" rows="4" data-numbered-warranty-terms
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ App\Models\Setting::numberedWarrantyTerms($serviceWarrantyTerms) }}</textarea>
+                        <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor tampil otomatis dan lanjut saat menekan Enter.</p>
                         @error(App\Models\Setting::SERVICE_WARRANTY_TERMS)
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
@@ -341,6 +345,54 @@
                     }
                 });
             }
+
+
+            const stripWarrantyNumber = (line) => line.replace(/^\s*\d+[.)]\s*/, '').trim();
+
+            const renumberWarrantyTerms = (textarea) => {
+                const lines = textarea.value.split(/\r?\n/)
+                    .map(stripWarrantyNumber)
+                    .filter((line) => line !== '');
+
+                textarea.value = lines.map((line, index) => `${index + 1}. ${line}`).join('\n');
+            };
+
+            const nextWarrantyNumber = (textarea, cursorPosition) => {
+                const beforeCursor = textarea.value.slice(0, cursorPosition);
+                const lines = beforeCursor.split(/\r?\n/);
+                const currentLine = lines[lines.length - 1] || '';
+                const currentMatch = currentLine.match(/^\s*(\d+)[.)]\s*/);
+
+                if (currentMatch) {
+                    return Number(currentMatch[1]) + 1;
+                }
+
+                return textarea.value.slice(0, cursorPosition).split(/\r?\n/)
+                    .filter((line) => stripWarrantyNumber(line) !== '')
+                    .length + 1;
+            };
+
+            document.querySelectorAll('[data-numbered-warranty-terms]').forEach((textarea) => {
+                renumberWarrantyTerms(textarea);
+
+                textarea.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Enter') {
+                        return;
+                    }
+
+                    event.preventDefault();
+
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    const number = nextWarrantyNumber(textarea, start);
+                    const insertion = `\n${number}. `;
+
+                    textarea.value = textarea.value.slice(0, start) + insertion + textarea.value.slice(end);
+                    textarea.selectionStart = textarea.selectionEnd = start + insertion.length;
+                });
+
+                textarea.addEventListener('blur', () => renumberWarrantyTerms(textarea));
+            });
 
             const bankAccountList = document.getElementById('bank-account-list');
             const addBankAccountButton = document.getElementById('add-bank-account');
