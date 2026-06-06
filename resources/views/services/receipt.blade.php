@@ -1,5 +1,9 @@
 <x-app-layout :title="'Tanda Terima Servis'">
 
+@php
+    $receiptTermLines = $receiptTermLines ?? App\Models\Setting::warrantyTermLines(App\Models\Setting::SERVICE_RECEIPT_TERMS);
+@endphp
+
 <style>
 /* =================================================
     PRINT RESET (TOTAL CONTROL)
@@ -176,9 +180,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <td width="70%" style="padding: 0 10px;">
                     <div style="font-size: 8pt; border: 1.5pt dashed #000; padding: 4px;">
                         <strong>SYARAT & KETENTUAN:</strong><br>
-                        1. Nota wajib dibawa saat pengambilan barang.<br>
-                        2. Kerusakan akibat pengecekan/cancel bukan tanggung jawab kami.<br>
-                        3. Barang tidak diambil > 1 bulan diluar tanggung jawab kami.
+                        @foreach($receiptTermLines as $index => $termLine)
+                            {{ $index + 1 }}. {{ $termLine }}@if(! $loop->last)<br>@endif
+                        @endforeach
                     </div>
                 </td>
                 <td width="15%" class="text-center">
@@ -237,9 +241,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <div class="line-dashed" style="margin-bottom: 10px;"></div>
             <div class="text-center" style="font-size: 8pt; margin-bottom: 10px; font-weight: bold;">SYARAT & KETENTUAN:</div>
             <div style="font-size: 7.5pt; margin-bottom: 8px; line-height: 1.4;">
-                <div style="margin-bottom: 5px;">Nota wajib dibawa saat pengambilan barang.</div>
-                <div style="margin-bottom: 5px;">Kerusakan akibat pengecekan/cancel bukan tanggung jawab kami.</div>
-                <div style="margin-bottom: 8px;">Barang tidak diambil > 1 bulan diluar tanggung jawab kami.</div>
+                @foreach($receiptTermLines as $termLine)
+                    <div style="margin-bottom: {{ $loop->last ? '8px' : '5px' }};">{{ $termLine }}</div>
+                @endforeach
             </div>
             <div class="line-dashed" style="margin-bottom: 10px;"></div>
             <div style="margin-top: 10px;" class="text-center">TERIMA KASIH</div>

@@ -35,6 +35,7 @@ class SettingController extends Controller
             Setting::POS_DEFAULT_PPN_RATE,
             Setting::POS_WARRANTY_TERMS,
             Setting::SERVICE_WARRANTY_TERMS,
+            Setting::SERVICE_RECEIPT_TERMS,
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
@@ -84,6 +85,7 @@ class SettingController extends Controller
             Setting::POS_DEFAULT_PPN_RATE,
             Setting::POS_WARRANTY_TERMS,
             Setting::SERVICE_WARRANTY_TERMS,
+            Setting::SERVICE_RECEIPT_TERMS,
         ])->pluck('value', 'key');
 
         $logoPath = $current[Setting::STORE_LOGO_PATH] ?? '';
@@ -113,6 +115,7 @@ class SettingController extends Controller
             Setting::POS_DEFAULT_PPN_RATE => $request->input(Setting::POS_DEFAULT_PPN_RATE, $current[Setting::POS_DEFAULT_PPN_RATE] ?? 0),
             Setting::POS_WARRANTY_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::POS_WARRANTY_TERMS, $current[Setting::POS_WARRANTY_TERMS] ?? Setting::defaultPosWarrantyTerms())),
             Setting::SERVICE_WARRANTY_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::SERVICE_WARRANTY_TERMS, $current[Setting::SERVICE_WARRANTY_TERMS] ?? Setting::defaultServiceWarrantyTerms())),
+            Setting::SERVICE_RECEIPT_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::SERVICE_RECEIPT_TERMS, $current[Setting::SERVICE_RECEIPT_TERMS] ?? Setting::defaultServiceReceiptTerms())),
         ];
 
         $validated = validator($payload, [
@@ -132,6 +135,7 @@ class SettingController extends Controller
             Setting::POS_DEFAULT_PPN_RATE => ['required', 'numeric', 'min:0', 'max:100'],
             Setting::POS_WARRANTY_TERMS => ['nullable', 'string', 'max:5000'],
             Setting::SERVICE_WARRANTY_TERMS => ['nullable', 'string', 'max:5000'],
+            Setting::SERVICE_RECEIPT_TERMS => ['nullable', 'string', 'max:5000'],
         ])->validate();
 
         foreach ($validated as $key => $value) {

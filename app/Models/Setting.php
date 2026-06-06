@@ -28,6 +28,7 @@ class Setting extends Model
     public const POS_DEFAULT_PPN_RATE = 'pos_default_ppn_rate';
     public const POS_WARRANTY_TERMS = 'pos_warranty_terms';
     public const SERVICE_WARRANTY_TERMS = 'service_warranty_terms';
+    public const SERVICE_RECEIPT_TERMS = 'service_receipt_terms';
     public const HRD_WORK_START = 'hrd_work_start';
     public const HRD_WORK_END = 'hrd_work_end';
     public const HRD_SHIFT_COUNT = 'hrd_shift_count';
@@ -84,10 +85,20 @@ class Setting extends Model
         ]);
     }
 
+    public static function defaultServiceReceiptTerms(): string
+    {
+        return implode("\n", [
+            'Nota wajib dibawa saat pengambilan barang.',
+            'Kerusakan akibat pengecekan/cancel bukan tanggung jawab kami.',
+            'Barang tidak diambil > 1 bulan diluar tanggung jawab kami.',
+        ]);
+    }
+
     public static function warrantyTermLines(string $key): array
     {
         $default = match ($key) {
             static::SERVICE_WARRANTY_TERMS => static::defaultServiceWarrantyTerms(),
+            static::SERVICE_RECEIPT_TERMS => static::defaultServiceReceiptTerms(),
             default => static::defaultPosWarrantyTerms(),
         };
 

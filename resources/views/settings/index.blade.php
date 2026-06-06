@@ -214,10 +214,11 @@
                     </div>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-4 lg:grid-cols-3">
                     @php
                         $posWarrantyTerms = old(App\Models\Setting::POS_WARRANTY_TERMS, $settings[App\Models\Setting::POS_WARRANTY_TERMS] ?? App\Models\Setting::defaultPosWarrantyTerms());
                         $serviceWarrantyTerms = old(App\Models\Setting::SERVICE_WARRANTY_TERMS, $settings[App\Models\Setting::SERVICE_WARRANTY_TERMS] ?? App\Models\Setting::defaultServiceWarrantyTerms());
+                        $serviceReceiptTerms = old(App\Models\Setting::SERVICE_RECEIPT_TERMS, $settings[App\Models\Setting::SERVICE_RECEIPT_TERMS] ?? App\Models\Setting::defaultServiceReceiptTerms());
                     @endphp
                     <div>
                         <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::POS_WARRANTY_TERMS }}">Syarat & Ketentuan Garansi POS</label>
@@ -234,6 +235,15 @@
                             class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ App\Models\Setting::numberedWarrantyTerms($serviceWarrantyTerms) }}</textarea>
                         <p class="mt-1 text-xs text-gray-500">Tulis satu ketentuan per baris. Nomor tampil otomatis dan lanjut saat menekan Enter.</p>
                         @error(App\Models\Setting::SERVICE_WARRANTY_TERMS)
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::SERVICE_RECEIPT_TERMS }}">Syarat & Ketentuan Tanda Terima Service</label>
+                        <textarea id="{{ App\Models\Setting::SERVICE_RECEIPT_TERMS }}" name="{{ App\Models\Setting::SERVICE_RECEIPT_TERMS }}" rows="4" data-numbered-warranty-terms
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ App\Models\Setting::numberedWarrantyTerms($serviceReceiptTerms) }}</textarea>
+                        <p class="mt-1 text-xs text-gray-500">Tampil di cetakan tanda terima service. Nomor tampil otomatis dan lanjut saat menekan Enter.</p>
+                        @error(App\Models\Setting::SERVICE_RECEIPT_TERMS)
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
