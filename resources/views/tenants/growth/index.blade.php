@@ -1,4 +1,16 @@
 <x-app-layout title="Landing Growth & SEO">
+    @php
+        $shouldSyncSeoEditForm = ! $errors->any();
+        $seoFormValues = session('optimized_seo_form') ?: [
+            'meta_title' => $seoSetting->meta_title,
+            'meta_description' => $seoSetting->meta_description,
+            'keywords' => collect($seoSetting->keywords)->implode(', '),
+            'hero_badge' => $seoSetting->hero_badge,
+            'hero_cta' => $seoSetting->hero_cta,
+            'canonical_url' => $seoSetting->canonical_url,
+            'og_image' => $seoSetting->og_image,
+        ];
+    @endphp
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Landing Growth & SEO</h1>
@@ -148,6 +160,16 @@
                     <dt class="font-semibold text-gray-700">Keyword</dt>
                     <dd class="mt-1 text-gray-600">{{ collect($seoSetting->keywords)->implode(', ') ?: '-' }}</dd>
                 </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                        <dt class="font-semibold text-gray-700">Hero Badge</dt>
+                        <dd class="mt-1 text-gray-600">{{ $seoSetting->hero_badge ?: '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="font-semibold text-gray-700">CTA Utama</dt>
+                        <dd class="mt-1 text-gray-600">{{ $seoSetting->hero_cta ?: '-' }}</dd>
+                    </div>
+                </div>
                 <div>
                     <dt class="font-semibold text-gray-700">Catatan Optimisasi AI</dt>
                     <dd class="mt-1 space-y-2 text-gray-600">
@@ -173,40 +195,40 @@
             </dl>
         </div>
 
-        <form method="POST" action="{{ route('landing-growth.seo.update') }}" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+        <form method="POST" action="{{ route('landing-growth.seo.update') }}" class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" data-seo-edit-form autocomplete="off">
             @csrf
             <h2 class="text-lg font-semibold text-gray-900">Ubah SEO & CTA</h2>
             <p class="text-sm text-gray-500">Gunakan jika ingin override hasil optimisasi otomatis.</p>
             <div class="mt-5 space-y-4">
                 <div>
                     <label class="text-sm font-semibold text-gray-700" for="meta_title">Meta Title</label>
-                    <input id="meta_title" name="meta_title" value="{{ old('meta_title', $seoSetting->meta_title) }}" maxlength="70" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500" required>
+                    <input id="meta_title" name="meta_title" value="{{ old('meta_title', $seoFormValues['meta_title']) }}" maxlength="70" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500" required>
                 </div>
                 <div>
                     <label class="text-sm font-semibold text-gray-700" for="meta_description">Meta Description</label>
-                    <textarea id="meta_description" name="meta_description" rows="3" maxlength="170" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500" required>{{ old('meta_description', $seoSetting->meta_description) }}</textarea>
+                    <textarea id="meta_description" name="meta_description" rows="3" maxlength="170" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500" required>{{ old('meta_description', $seoFormValues['meta_description']) }}</textarea>
                 </div>
                 <div>
                     <label class="text-sm font-semibold text-gray-700" for="keywords">Keywords (pisahkan koma)</label>
-                    <input id="keywords" name="keywords" value="{{ old('keywords', collect($seoSetting->keywords)->implode(', ')) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                    <input id="keywords" name="keywords" value="{{ old('keywords', $seoFormValues['keywords']) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
                 </div>
                 <div class="grid gap-4 md:grid-cols-2">
                     <div>
                         <label class="text-sm font-semibold text-gray-700" for="hero_badge">Hero Badge</label>
-                        <input id="hero_badge" name="hero_badge" value="{{ old('hero_badge', $seoSetting->hero_badge) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                        <input id="hero_badge" name="hero_badge" value="{{ old('hero_badge', $seoFormValues['hero_badge']) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
                     </div>
                     <div>
                         <label class="text-sm font-semibold text-gray-700" for="hero_cta">CTA Utama</label>
-                        <input id="hero_cta" name="hero_cta" value="{{ old('hero_cta', $seoSetting->hero_cta) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                        <input id="hero_cta" name="hero_cta" value="{{ old('hero_cta', $seoFormValues['hero_cta']) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
                     </div>
                 </div>
                 <div>
                     <label class="text-sm font-semibold text-gray-700" for="canonical_url">Canonical URL</label>
-                    <input id="canonical_url" name="canonical_url" value="{{ old('canonical_url', $seoSetting->canonical_url) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                    <input id="canonical_url" name="canonical_url" value="{{ old('canonical_url', $seoFormValues['canonical_url']) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="text-sm font-semibold text-gray-700" for="og_image">OG Image URL</label>
-                    <input id="og_image" name="og_image" value="{{ old('og_image', $seoSetting->og_image) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                    <input id="og_image" name="og_image" value="{{ old('og_image', $seoFormValues['og_image']) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
                 </div>
                 <div class="flex justify-end">
                     <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Simpan SEO</button>
@@ -263,6 +285,25 @@
             const decimalFormatter = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const statusEl = document.getElementById('landing-growth-realtime-status');
             const recentTable = document.getElementById('landing-growth-recent-visits');
+            const optimizedSeoFormValues = @json($seoFormValues);
+            const shouldSyncSeoEditForm = @json($shouldSyncSeoEditForm);
+
+            const syncSeoEditForm = () => {
+                if (!shouldSyncSeoEditForm) return;
+
+                const form = document.querySelector('[data-seo-edit-form]');
+                if (!form) return;
+
+                Object.entries(optimizedSeoFormValues || {}).forEach(([name, value]) => {
+                    const field = form.elements.namedItem(name);
+                    if (!field || value === null || value === undefined) return;
+
+                    field.value = value;
+                });
+            };
+
+            syncSeoEditForm();
+            window.addEventListener('pageshow', syncSeoEditForm);
 
             const setStatus = (label, tone = 'success') => {
                 if (!statusEl) return;

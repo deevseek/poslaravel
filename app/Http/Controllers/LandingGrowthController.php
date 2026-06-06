@@ -51,13 +51,26 @@ class LandingGrowthController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'SEO landing page berhasil diperbarui dan langsung aktif.');
+        return redirect()
+            ->route('landing-growth.index')
+            ->with('success', 'SEO landing page berhasil diperbarui dan langsung aktif.');
     }
 
     public function optimize(LandingGrowthService $growthService): RedirectResponse
     {
-        $growthService->autoOptimizeSeo();
+        $seoSetting = $growthService->autoOptimizeSeo();
 
-        return back()->with('success', 'SEO otomatis berbasis AI berhasil dibuat ulang dari traffic terbaru, skor efektivitas, dan rekomendasi optimisasi paling relevan.');
+        return redirect()
+            ->route('landing-growth.index')
+            ->with('success', 'SEO otomatis berbasis AI berhasil dibuat ulang dari traffic terbaru, skor efektivitas, dan rekomendasi optimisasi paling relevan.')
+            ->with('optimized_seo_form', [
+                'meta_title' => $seoSetting->meta_title,
+                'meta_description' => $seoSetting->meta_description,
+                'keywords' => collect($seoSetting->keywords)->implode(', '),
+                'hero_badge' => $seoSetting->hero_badge,
+                'hero_cta' => $seoSetting->hero_cta,
+                'canonical_url' => $seoSetting->canonical_url,
+                'og_image' => $seoSetting->og_image,
+            ]);
     }
 }
