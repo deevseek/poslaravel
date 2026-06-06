@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Landing Growth & SEO</h1>
-            <p class="text-gray-600">Pantau pengunjung landing page central, konversi langganan, dan aktifkan optimisasi SEO otomatis.</p>
+            <p class="text-gray-600">Pantau pengunjung landing page central, konversi langganan, dan aktifkan optimisasi SEO otomatis berbasis AI.</p>
         </div>
         <form method="GET" action="{{ route('landing-growth.index') }}" class="flex items-center gap-2">
             <select name="days" class="rounded-lg border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500">
@@ -130,9 +130,9 @@
                     <h2 class="text-lg font-semibold text-gray-900">SEO Aktif</h2>
                     <p class="text-sm text-gray-500">Meta tag landing page central otomatis memakai konfigurasi ini.</p>
                 </div>
-                <form method="POST" action="{{ route('landing-growth.seo.optimize') }}" data-confirm="Buat ulang SEO otomatis dari data terbaru?">
+                <form method="POST" action="{{ route('landing-growth.seo.optimize') }}" data-confirm="Buat ulang SEO otomatis dengan AI dari data traffic terbaru dan rekomendasi optimisasi paling efektif?">
                     @csrf
-                    <button class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Optimisasi Otomatis</button>
+                    <button class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Optimisasi AI Otomatis</button>
                 </form>
             </div>
             <dl class="mt-5 space-y-4 text-sm">
@@ -149,10 +149,24 @@
                     <dd class="mt-1 text-gray-600">{{ collect($seoSetting->keywords)->implode(', ') ?: '-' }}</dd>
                 </div>
                 <div>
-                    <dt class="font-semibold text-gray-700">Catatan Optimisasi</dt>
-                    <dd class="mt-1 space-y-1 text-gray-600">
-                        @foreach (collect($seoSetting->optimization_notes) as $note)
-                            <p>• {{ $note }}</p>
+                    <dt class="font-semibold text-gray-700">Catatan Optimisasi AI</dt>
+                    <dd class="mt-1 space-y-2 text-gray-600">
+                        @php
+                            $optimizationLabels = [
+                                'ai_source' => 'Sumber AI',
+                                'effectiveness_score' => 'Skor Efektivitas',
+                                'latest_check' => 'Cek Optimisasi Terbaru',
+                                'traffic_signal' => 'Sinyal Traffic',
+                                'recommendation' => 'Rekomendasi Utama',
+                                'why_effective' => 'Alasan Efektif',
+                                'next_experiment' => 'Eksperimen Berikutnya',
+                            ];
+                        @endphp
+                        @foreach (collect($seoSetting->optimization_notes) as $key => $note)
+                            <p>
+                                <span class="font-semibold text-gray-700">{{ $optimizationLabels[$key] ?? \Illuminate\Support\Str::headline($key) }}:</span>
+                                {{ is_numeric($note) && $key === 'effectiveness_score' ? $note . '/100' : $note }}
+                            </p>
                         @endforeach
                     </dd>
                 </div>

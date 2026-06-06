@@ -58,6 +58,6 @@ class LandingGrowthController extends Controller
     {
         $growthService->autoOptimizeSeo();
 
-        return back()->with('success', 'SEO otomatis berhasil dibuat ulang berdasarkan paket, tenant aktif, dan fokus konversi terbaru.');
+        return back()->with('success', 'SEO otomatis berbasis AI berhasil dibuat ulang dari traffic terbaru, skor efektivitas, dan rekomendasi optimisasi paling relevan.');
     }
 }
