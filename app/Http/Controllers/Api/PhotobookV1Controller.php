@@ -6,6 +6,7 @@ use App\Models\PhotobookContributorDesign;
 use App\Models\PhotobookContributorEarning;
 use App\Models\PhotobookFinance;
 use App\Models\PhotobookOrder;
+use App\Models\PhotobookOrderPhoto;
 use App\Models\PhotobookProduct;
 use App\Services\PhotobookMidtransPaymentService;
 use Carbon\Carbon;
@@ -435,6 +436,43 @@ class PhotobookV1Controller extends Controller
     public function createPayment(Request $r, PhotobookMidtransPaymentService $midtransService){$c=$r->attributes->get('photobook_customer');$d=$r->validate(['order_number'=>'required|string']);$o=PhotobookOrder::where('order_number',$d['order_number'])->where('customer_id',$c->id)->first();if(!$o){return response()->json(['success'=>false,'message'=>'Order PhotoBook tidak ditemukan'],404);}if($o->payment_status==='paid'){return response()->json(['success'=>false,'message'=>'Order sudah dibayar'],422);}if((float)$o->total_price<=0){return response()->json(['success'=>false,'message'=>'Total order tidak valid'],422);}if(($r->boolean('require_print_file_ready', true)) && !$o->print_file_ready){return response()->json(['success'=>false,'message'=>'File final PDF belum siap untuk pembayaran'],422);}try{$data=$midtransService->createPayment($o);return $this->ok('Payment PhotoBook berhasil dibuat',$data);}catch(\Throwable $e){return response()->json(['success'=>false,'message'=>$e->getMessage()],422);}}
     public function webhookMidtrans(Request $r){$d=$r->validate(['order_id'=>'required|string','transaction_status'=>'required|string']);$o=PhotobookOrder::where('midtrans_order_id',$d['order_id'])->orWhere('order_number',$d['order_id'])->firstOrFail();if(in_array($d['transaction_status'],['settlement','capture'])){$o->update(['payment_status'=>'paid','order_status'=>$o->print_file_ready?'paid_waiting_acceptance':'paid']);PhotobookFinance::firstOrCreate(['photobook_order_id'=>$o->id,'type'=>'income'],['transaction_date'=>now()->toDateString(),'category'=>'Pembayaran PhotoBook','amount'=>$o->total_price,'reference_number'=>$o->order_number]);if($o->contributor_id && $o->contributor_design_id && $o->design_price){PhotobookContributorEarning::firstOrCreate(['photobook_order_id'=>$o->id],['contributor_id'=>$o->contributor_id,'design_id'=>$o->contributor_design_id,'order_number'=>$o->order_number,'amount'=>$o->design_price,'status'=>'pending']);}}return $this->ok('Webhook midtrans diproses',['order_number'=>$o->order_number,'payment_status'=>$o->payment_status]);}
     public function webhookJnt(Request $r){$d=$r->validate(['order_number'=>'required|string','status'=>'required|string']);$o=PhotobookOrder::where('order_number',$d['order_number'])->firstOrFail();if(strtolower($d['status'])==='delivered'){$o->update(['shipping_status'=>'delivered','order_status'=>'completed','production_status'=>'completed','completed_at'=>now()]);}return $this->ok('Webhook JNT diproses',['order_number'=>$o->order_number,'shipping_status'=>$o->shipping_status]);}
+
+    public function uploadPhoto(Request $r)
+    {
+        $customer = $r->attributes->get('photobook_customer');
+
+        $data = $r->validate([
+            'order_number' => 'required|string',
+            'photo' => 'required|file|image|mimes:jpg,jpeg,png,webp|max:51200',
+        ]);
+
+        $order = PhotobookOrder::where('order_number', $data['order_number'])
+            ->where('customer_id', $customer->id)
+            ->firstOrFail();
+
+        $file = $r->file('photo');
+        abort_if($file->getSize() <= 0, 422, 'File foto tidak valid.');
+
+        $path = $file->store("photobook/orders/{$order->order_number}/photos", 'public');
+
+        $photo = PhotobookOrderPhoto::create([
+            'photobook_order_id' => $order->id,
+            'original_file' => $path,
+            'file_name' => $file->getClientOriginalName(),
+            'file_size' => $file->getSize(),
+            'mime_type' => $file->getMimeType() ?: $file->getClientMimeType(),
+        ]);
+
+        return $this->ok('Foto order berhasil diupload', [
+            'id' => $photo->id,
+            'order_number' => $order->order_number,
+            'original_file' => $photo->original_file,
+            'original_file_url' => asset(Storage::disk('public')->url($photo->original_file)),
+            'file_name' => $photo->file_name,
+            'file_size' => $photo->file_size,
+            'mime_type' => $photo->mime_type,
+        ], 201);
+    }
 
     public function saveProject(Request $r, string $orderNumber){$c=$r->attributes->get('photobook_customer');$d=$r->validate(['project_json'=>'required','contributor_design_id'=>'nullable|exists:photobook_contributor_designs,id','page_count'=>'nullable|integer|min:1','frame_mapping'=>'nullable','photo_mapping'=>'nullable']);$o=PhotobookOrder::where('order_number',$orderNumber)->where('customer_id',$c->id)->firstOrFail();$payload=is_string($d['project_json'])?$d['project_json']:json_encode($d['project_json']);$project=$o->project()->updateOrCreate(['photobook_order_id'=>$o->id],['design_id'=>$d['contributor_design_id'] ?? $o->contributor_design_id,'project_json'=>$payload,'export_status'=>'pending']);if(isset($d['contributor_design_id'])) $o->update(['contributor_design_id'=>$d['contributor_design_id']]);return $this->ok('Project tersimpan',['project_id'=>$project->id]);}
     public function uploadFinalPdf(Request $r, string $orderNumber){$c=$r->attributes->get('photobook_customer');$d=$r->validate(['final_pdf'=>'required|file|mimes:pdf|max:204800','project_json'=>'nullable','page_count'=>'nullable|integer|min:1']);$o=PhotobookOrder::where('order_number',$orderNumber)->where('customer_id',$c->id)->firstOrFail();$f=$r->file('final_pdf');abort_if($f->getSize() <= 0,422,'File PDF tidak valid.');$relative="photobook/orders/{$o->order_number}/print/final.pdf";Storage::disk('local')->put($relative, file_get_contents($f->getRealPath()));$o->update(['final_pdf_path'=>$relative,'final_pdf_status'=>'uploaded','print_file_ready'=>true,'final_pdf_file_name'=>$f->getClientOriginalName(),'final_pdf_file_size'=>$f->getSize(),'final_pdf_page_count'=>$d['page_count'] ?? null,'final_pdf_uploaded_at'=>Carbon::now()]);$o->project()->updateOrCreate(['photobook_order_id'=>$o->id],['final_pdf'=>$relative,'project_json'=>isset($d['project_json'])?(is_string($d['project_json'])?$d['project_json']:json_encode($d['project_json'])):($o->project?->project_json ?? '{}'),'export_status'=>'uploaded']);return $this->ok('Final PDF berhasil diupload',['final_pdf_status'=>$o->final_pdf_status,'print_file_ready'=>$o->print_file_ready]);}
