@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Events\Concerns\BroadcastsWhenRealtimeIsAvailable;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -12,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
 
 class ModuleUpdated implements ShouldBroadcast
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use BroadcastsWhenRealtimeIsAvailable, Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
         public string $module,
