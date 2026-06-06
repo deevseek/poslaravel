@@ -33,9 +33,8 @@ Gunakan endpoint index untuk memastikan API v1 dapat dijangkau.
 Dokumentasi ini mencakup seluruh modul berikut:
 
 - Authentication (`/auth/*`)
+- App Config (`/app-config`)
 - Dashboard (`/dashboard/*`)
-- Attendance Face Verification (`/attendance/*`)
-- Attendance Logs (`/attendance-logs`)
 - Attendances (`/attendances`)
 - Cash Sessions (`/cash-sessions`)
 - Categories (`/categories`)
@@ -47,6 +46,7 @@ Dokumentasi ini mencakup seluruh modul berikut:
 - Leave Requests / Perijinan (`/leave-requests`)
 - Payrolls (`/payrolls`)
 - Permissions (`/permissions`)
+- Print Orders (`/print-orders`)
 - Products (`/products`)
 - Purchases (`/purchases`)
 - Purchase Items (`/purchase-items`)
@@ -62,15 +62,15 @@ Dokumentasi ini mencakup seluruh modul berikut:
 - Users (`/users`)
 - Warranties (`/warranties`)
 - Warranty Claims (`/warranty-claims`)
+- PhotoBook v1 (`/photobook/*`) — lihat `docs/photobook-api.md` untuk detail Android/Flutter terbaru
 
 ## Ringkasan Endpoint per Modul
 
 | Modul | Base Path | Ringkasan Endpoint |
 | --- | --- | --- |
 | Authentication | `/auth/*` | `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` |
+| App Config | `/app-config` | `GET /app-config` public untuk nama tenant, logo, warna tema, dan modul aktif |
 | Dashboard | `/dashboard/*` | `GET /dashboard/summary` |
-| Attendance Face Verification | `/attendance/*` | `POST /attendance/check-in`, `POST /attendance/check-out` |
-| Attendance Logs | `/attendance-logs` | CRUD standar (list, detail, create, update, delete) |
 | Attendances | `/attendances` | CRUD standar |
 | Cash Sessions | `/cash-sessions` | CRUD + validasi sesi aktif + auto hitung saldo penutupan |
 | Categories | `/categories` | CRUD standar |
@@ -82,21 +82,40 @@ Dokumentasi ini mencakup seluruh modul berikut:
 | Leave Requests / Perijinan | `/leave-requests` | CRUD perijinan dengan role-based access (`leave.request`, `leave.approve`), approval/rejection flow, sinkronisasi ke absensi saat approved |
 | Payrolls | `/payrolls` | CRUD standar |
 | Permissions | `/permissions` | CRUD standar |
+| Print Orders | `/print-orders` | CRUD standar + `POST /print-orders/{printOrder}/payments` |
 | Products | `/products` | CRUD standar |
 | Purchases | `/purchases` | CRUD standar |
 | Purchase Items | `/purchase-items` | CRUD standar |
 | Roles | `/roles` | CRUD standar |
-| Services | `/services` | CRUD standar |
+| Services | `/services` | CRUD standar + items, tracking, WhatsApp, receipt, invoice, status, settle debt |
 | Service Items | `/service-items` | CRUD standar |
 | Service Logs | `/service-logs` | CRUD standar |
 | Settings | `/settings` | CRUD standar |
 | Stock Movements | `/stock-movements` | CRUD standar |
 | Suppliers | `/suppliers` | CRUD standar |
-| Transactions | `/transactions` | CRUD khusus: filter list, create dengan item + kalkulasi total, guard delete saat terhubung service |
+| Transactions | `/transactions` | CRUD khusus: filter list, create dengan item + kalkulasi total, receipt, settle debt, guard delete saat terhubung service |
 | Transaction Items | `/transaction-items` | CRUD standar |
 | Users | `/users` | CRUD standar |
 | Warranties | `/warranties` | CRUD standar |
 | Warranty Claims | `/warranty-claims` | CRUD standar |
+| PhotoBook v1 | `/photobook/*` | Auth customer, produk, desain/schema editor, order, upload foto/PDF final, shipping, tracking, payment Midtrans; detail di `docs/photobook-api.md` |
+
+
+## App Config
+
+Endpoint public untuk konfigurasi awal aplikasi mobile setelah base URL tenant diketahui.
+
+`GET /app-config`
+
+**Response**
+```json
+{
+  "tenant_name": "Nama Tenant",
+  "logo": "/storage/logo.png",
+  "theme_color": "#2563EB",
+  "modules": []
+}
+```
 
 ## Authentication
 
