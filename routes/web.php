@@ -41,6 +41,7 @@ use App\Http\Controllers\ContributorUserController;
 use App\Http\Controllers\ContributorRoleController;
 use App\Http\Controllers\PricelistGatewayController;
 use App\Http\Controllers\SalesAiDiagnosisController;
+use App\Http\Controllers\LandingGrowthController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -545,6 +546,12 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('subscription-plans.toggle-landing-visibility');
 
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
+        Route::get('landing-growth', [LandingGrowthController::class, 'index'])
+            ->name('landing-growth.index');
+        Route::post('landing-growth/seo', [LandingGrowthController::class, 'updateSeo'])
+            ->name('landing-growth.seo.update');
+        Route::post('landing-growth/seo/optimize', [LandingGrowthController::class, 'optimize'])
+            ->name('landing-growth.seo.optimize');
 
 
     Route::prefix('photo-book')->name('photobook.')->middleware(['feature:photobook'])->group(function () {

@@ -9,6 +9,7 @@ use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Models\Voucher;
 use App\Tenancy\Models\VoucherUsage;
+use App\Tenancy\Services\LandingGrowthService;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Services\TenantRegistrationActivationService;
 use App\Tenancy\Support\TenantManager;
@@ -25,7 +26,7 @@ use Throwable;
 
 class TenantRegistrationController extends Controller
 {
-    public function landing(Request $request, TenantManager $tenantManager): View|RedirectResponse
+    public function landing(Request $request, TenantManager $tenantManager, LandingGrowthService $landingGrowthService): View|RedirectResponse
     {
         if (! $tenantManager->isCentralHost($request->getHost())) {
             return redirect()->route('login');
@@ -34,6 +35,9 @@ class TenantRegistrationController extends Controller
         if (auth()->check()) {
             return redirect()->route('dashboard');
         }
+
+        $landingVisit = $landingGrowthService->trackVisit($request);
+        $seoSetting = $landingGrowthService->activeSeoSetting();
 
         $plans = SubscriptionPlan::query()
             ->where('show_on_landing', true)
@@ -54,7 +58,7 @@ class TenantRegistrationController extends Controller
             ->take(60)
             ->get(['id', 'name', 'subdomain']);
 
-        return view('landing', compact('plans', 'appUpdates', 'subscribedTenants'));
+        return view('landing', compact('plans', 'appUpdates', 'subscribedTenants', 'seoSetting', 'landingVisit'));
     }
 
     public function checkVoucher(Request $request): JsonResponse
@@ -330,7 +334,10 @@ class TenantRegistrationController extends Controller
                 $voucher->increment('jumlah_terpakai');
             });
 
-            return $registration->fresh();
+            $freshRegistration = $registration->fresh();
+            app(LandingGrowthService::class)->markRegistrationConversion($request, $freshRegistration);
+
+            return $freshRegistration;
         }
 
         try {
@@ -344,6 +351,9 @@ class TenantRegistrationController extends Controller
             ]);
         } catch (Throwable $e) { report($e); return back()->withInput()->withErrors(['general' => 'Gagal membuat transaksi Midtrans. Silakan coba lagi.']); }
 
-        return $registration->fresh();
+        $freshRegistration = $registration->fresh();
+        app(LandingGrowthService::class)->markRegistrationConversion($request, $freshRegistration);
+
+        return $freshRegistration;
     }
 }
