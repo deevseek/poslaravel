@@ -172,9 +172,9 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             <div class="mx-auto max-w-7xl px-4 sm:px-6">
                 <div class="grid gap-10 lg:grid-cols-12 lg:items-start">
                     <div class="lg:col-span-5">
-                        <p class="text-blue-400 font-bold tracking-widest text-xs uppercase mb-3">AI Konsultan Bisnis Servis</p>
+                        <p class="text-blue-400 font-bold tracking-widest text-xs uppercase mb-3">Konsultan Bisnis Servis</p>
                         <h2 class="text-3xl md:text-4xl font-bold text-white leading-tight">Cek gratis paket yang paling cocok untuk usaha Anda.</h2>
-                        <p class="mt-5 text-slate-400 leading-relaxed">Jawab beberapa pertanyaan singkat. AI akan membaca kebutuhan usaha servis Anda, menampilkan risiko operasional, lalu merekomendasikan paket Profesional Servis yang paling relevan.</p>
+                        <p class="mt-5 text-slate-400 leading-relaxed">Jawab beberapa pertanyaan singkat. Tim kami akan membaca kebutuhan usaha servis Anda, menampilkan risiko operasional, lalu merekomendasikan paket Profesional Servis yang paling relevan.</p>
                         <div class="mt-8 grid gap-4 sm:grid-cols-2">
                             <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
                                 <p class="text-2xl font-bold text-white">±1 menit</p>
@@ -261,7 +261,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                             <div id="sales-ai-result" class="hidden mt-8 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6 text-emerald-50">
                                 <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                                     <div>
-                                        <p class="text-xs font-bold uppercase tracking-widest text-emerald-300">Hasil Diagnosis AI</p>
+                                        <p class="text-xs font-bold uppercase tracking-widest text-emerald-300">Hasil Diagnosis Bisnis</p>
                                         <h3 class="mt-1 text-2xl font-bold text-white">Skor kesiapan: <span id="sales-ai-score">0</span>/100</h3>
                                     </div>
                                     <span id="sales-ai-plan" class="rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white"></span>
