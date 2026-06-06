@@ -11,6 +11,10 @@ Broadcast::channel('modules', function ($user) {
     return $user !== null;
 });
 
+Broadcast::channel('landing-growth', function ($user) {
+    return $user !== null;
+});
+
 Broadcast::channel('service.{id}', function ($user, int $id) {
     return auth()->check();
 });

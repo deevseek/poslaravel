@@ -84,6 +84,10 @@ window.handleTenantAuthStatusUpdate = window.handleTenantAuthStatusUpdate ?? ((e
     window.dispatchEvent(new CustomEvent('tenant-auth-status-updated', { detail: eventPayload }));
 });
 
+window.handleLandingGrowthUpdate = window.handleLandingGrowthUpdate ?? ((eventPayload) => {
+    window.dispatchEvent(new CustomEvent('landing-growth-updated', { detail: eventPayload }));
+});
+
 const listenToModuleChannel = (channelName) => {
     window.Echo.private(channelName)
         .listen('.ModuleUpdated', (eventPayload) => {
@@ -98,6 +102,11 @@ if (window.Echo) {
         })
         .listen('.TenantAuthStatusUpdated', (eventPayload) => {
             window.handleTenantAuthStatusUpdate(eventPayload);
+        });
+
+    window.Echo.private('landing-growth')
+        .listen('.LandingGrowthUpdated', (eventPayload) => {
+            window.handleLandingGrowthUpdate(eventPayload);
         });
 
     const tenantId = document.body?.dataset?.tenantId;

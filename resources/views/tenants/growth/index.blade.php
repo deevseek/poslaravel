@@ -30,22 +30,26 @@
         </div>
     @endif
 
-    <div class="mt-6 grid gap-4 md:grid-cols-4">
+    <div class="mt-6 flex items-center justify-end">
+        <span id="landing-growth-realtime-status" class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Menunggu koneksi realtime...</span>
+    </div>
+
+    <div class="mt-3 grid gap-4 md:grid-cols-4" data-landing-growth-days="{{ $days }}">
         <div class="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
             <p class="text-sm font-medium text-gray-500">Total Kunjungan</p>
-            <p class="mt-2 text-3xl font-extrabold text-blue-900">{{ number_format($metrics['total_visits'], 0, ',', '.') }}</p>
+            <p class="mt-2 text-3xl font-extrabold text-blue-900" data-landing-metric="total_visits">{{ number_format($metrics['total_visits'], 0, ',', '.') }}</p>
         </div>
         <div class="rounded-2xl border border-cyan-100 bg-white p-5 shadow-sm">
             <p class="text-sm font-medium text-gray-500">Pengunjung Unik</p>
-            <p class="mt-2 text-3xl font-extrabold text-cyan-900">{{ number_format($metrics['unique_visitors'], 0, ',', '.') }}</p>
+            <p class="mt-2 text-3xl font-extrabold text-cyan-900" data-landing-metric="unique_visitors">{{ number_format($metrics['unique_visitors'], 0, ',', '.') }}</p>
         </div>
         <div class="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
             <p class="text-sm font-medium text-gray-500">Calon Tenant Daftar</p>
-            <p class="mt-2 text-3xl font-extrabold text-emerald-900">{{ number_format($metrics['conversions'], 0, ',', '.') }}</p>
+            <p class="mt-2 text-3xl font-extrabold text-emerald-900" data-landing-metric="conversions">{{ number_format($metrics['conversions'], 0, ',', '.') }}</p>
         </div>
         <div class="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
             <p class="text-sm font-medium text-gray-500">Rasio Konversi</p>
-            <p class="mt-2 text-3xl font-extrabold text-amber-900">{{ number_format($metrics['conversion_rate'], 2, ',', '.') }}%</p>
+            <p class="mt-2 text-3xl font-extrabold text-amber-900" data-landing-metric="conversion_rate">{{ number_format($metrics['conversion_rate'], 2, ',', '.') }}%</p>
         </div>
     </div>
 
@@ -212,9 +216,9 @@
                         <th class="px-4 py-3 text-left font-semibold text-gray-600">Konversi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody id="landing-growth-recent-visits" class="divide-y divide-gray-100">
                     @forelse ($recentVisits as $visit)
-                        <tr>
+                        <tr data-landing-visit-row="{{ $visit->id }}">
                             <td class="px-4 py-3 text-gray-700">{{ $visit->created_at->translatedFormat('d M Y H:i') }}</td>
                             <td class="px-4 py-3 text-gray-700">{{ $visit->utm_source ?: 'direct' }}</td>
                             <td class="px-4 py-3 text-gray-700">{{ $visit->device_type }} / {{ $visit->browser }}</td>
@@ -228,7 +232,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Belum ada kunjungan landing.</td></tr>
+                        <tr data-landing-empty-row><td colspan="5" class="px-4 py-6 text-center text-gray-500">Belum ada kunjungan landing.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -237,4 +241,116 @@
             {{ $recentVisits->links() }}
         </div>
     </div>
+
+    <script>
+        (() => {
+            const currentDays = @json((string) $days);
+            const numberFormatter = new Intl.NumberFormat('id-ID');
+            const decimalFormatter = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const statusEl = document.getElementById('landing-growth-realtime-status');
+            const recentTable = document.getElementById('landing-growth-recent-visits');
+
+            const setStatus = (label, tone = 'success') => {
+                if (!statusEl) return;
+
+                const tones = {
+                    success: 'bg-emerald-50 text-emerald-700',
+                    warning: 'bg-amber-50 text-amber-700',
+                    danger: 'bg-red-50 text-red-700',
+                };
+
+                statusEl.className = `rounded-full px-3 py-1 text-xs font-semibold ${tones[tone] ?? tones.success}`;
+                statusEl.textContent = label;
+            };
+
+            const updateMetric = (name, value) => {
+                const target = document.querySelector(`[data-landing-metric="${name}"]`);
+                if (!target) return;
+
+                target.textContent = name === 'conversion_rate'
+                    ? `${decimalFormatter.format(Number(value || 0))}%`
+                    : numberFormatter.format(Number(value || 0));
+            };
+
+            const conversionCell = (visit) => {
+                if (visit.registration_name) {
+                    return `<span class="rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">${escapeHtml(visit.registration_name)}</span>`;
+                }
+
+                return '<span class="text-gray-400">Belum daftar</span>';
+            };
+
+            const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;',
+            }[char]));
+
+            const renderVisitRow = (visit) => {
+                const row = document.createElement('tr');
+                row.dataset.landingVisitRow = visit.id;
+                row.className = 'bg-blue-50/60 transition-colors duration-700';
+                row.innerHTML = `
+                    <td class="px-4 py-3 text-gray-700">${escapeHtml(visit.created_at_label)}</td>
+                    <td class="px-4 py-3 text-gray-700">${escapeHtml(visit.source || 'direct')}</td>
+                    <td class="px-4 py-3 text-gray-700">${escapeHtml(visit.device_type || 'unknown')} / ${escapeHtml(visit.browser || 'Lainnya')}</td>
+                    <td class="px-4 py-3 text-gray-700">${escapeHtml(visit.plan_name || '-')}</td>
+                    <td class="px-4 py-3 text-gray-700">${conversionCell(visit)}</td>
+                `;
+
+                window.setTimeout(() => row.classList.remove('bg-blue-50/60'), 1200);
+
+                return row;
+            };
+
+            const upsertRecentVisit = (visit) => {
+                if (!recentTable || !visit?.id) return;
+
+                recentTable.querySelector('[data-landing-empty-row]')?.remove();
+
+                const existing = recentTable.querySelector(`[data-landing-visit-row="${visit.id}"]`);
+                const row = renderVisitRow(visit);
+
+                if (existing) {
+                    existing.replaceWith(row);
+                    return;
+                }
+
+                recentTable.prepend(row);
+
+                while (recentTable.querySelectorAll('[data-landing-visit-row]').length > 15) {
+                    recentTable.querySelector('[data-landing-visit-row]:last-child')?.remove();
+                }
+            };
+
+            window.addEventListener('landing-growth-updated', (event) => {
+                const payload = event.detail || {};
+                const metrics = payload.metrics_by_days?.[currentDays] || payload.metrics_by_days?.[Number(currentDays)];
+
+                if (metrics) {
+                    updateMetric('total_visits', metrics.total_visits);
+                    updateMetric('unique_visitors', metrics.unique_visitors);
+                    updateMetric('conversions', metrics.conversions);
+                    updateMetric('conversion_rate', metrics.conversion_rate);
+                }
+
+                upsertRecentVisit(payload.visit);
+                setStatus(payload.type === 'visit.converted' ? 'Konversi landing diperbarui realtime' : 'Kunjungan baru diterima realtime');
+            });
+
+            window.addEventListener('ws-connection-status', (event) => {
+                const detail = event.detail || {};
+
+                if (detail.state === 'connected') {
+                    setStatus('Realtime kunjungan aktif');
+                    return;
+                }
+
+                setStatus(detail.label || 'Realtime belum terhubung', detail.tone || 'warning');
+            });
+        })();
+    </script>
+
 </x-app-layout>
