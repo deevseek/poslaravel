@@ -468,7 +468,7 @@ class FinanceController extends Controller
             ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_payment', 'employee_part_loan_receivable']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_payment', 'payroll_payment', 'employee_part_loan_receivable']);
             })
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan', 'Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan', 'Piutang Bon Sparepart Karyawan'])
             ->sum('nominal');
@@ -549,7 +549,7 @@ class FinanceController extends Controller
             ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment', 'payroll_payment']);
             })
             ->sum('nominal');
 
@@ -876,7 +876,7 @@ class FinanceController extends Controller
             ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_payment', 'employee_part_loan_receivable']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_payment', 'payroll_payment', 'employee_part_loan_receivable']);
             })
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan', 'Pembayaran Piutang Bon Sparepart Karyawan', 'Pembayaran Bon Sparepart Karyawan', 'Piutang Bon Sparepart Karyawan'])
             ->sum('nominal');
@@ -918,11 +918,10 @@ class FinanceController extends Controller
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
-            ->where('impact_cash', true)
-            ->whereNotIn('category', self::HPP_CATEGORIES)
+            ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment', 'payroll_payment']);
             })
             ->sum('nominal');
 
@@ -955,7 +954,7 @@ class FinanceController extends Controller
         $operationalCash = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
             ->where('impact_cash', true)
-            ->whereNotIn('category', self::HPP_CATEGORIES)
+            ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, self::NON_OPERATIONAL_EXPENSE_CATEGORIES))
             ->where(function ($query) {
                 $query->whereNull('source')
                     ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'employee_part_loan', 'employee_part_loan_revenue', 'employee_part_loan_return_revenue', 'employee_part_loan_hpp', 'employee_part_loan_return_hpp', 'employee_part_loan_receivable', 'employee_part_loan_return_receivable', 'employee_part_loan_payment']);
