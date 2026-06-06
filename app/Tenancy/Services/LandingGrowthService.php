@@ -2,6 +2,7 @@
 
 namespace App\Tenancy\Services;
 
+use App\Events\LandingGrowthUpdated;
 use App\Tenancy\Models\LandingPageSeoSetting;
 use App\Tenancy\Models\LandingPageVisit;
 use App\Tenancy\Models\SubscriptionPlan;
@@ -21,7 +22,7 @@ class LandingGrowthService
         $visitorUuid = $this->visitorUuid($request);
         Cookie::queue(self::VISITOR_COOKIE, $visitorUuid, 60 * 24 * 365);
 
-        return LandingPageVisit::create([
+        $visit = LandingPageVisit::create([
             'visitor_uuid' => $visitorUuid,
             'session_hash' => $request->hasSession() ? hash('sha256', $request->session()->getId()) : null,
             'ip_hash' => $request->ip() ? hash('sha256', $request->ip()) : null,
@@ -36,6 +37,10 @@ class LandingGrowthService
             'user_agent' => $request->userAgent(),
             'subscription_plan_id' => $request->integer('paket_id') ?: null,
         ]);
+
+        LandingGrowthUpdated::dispatch('visit.created', $visit);
+
+        return $visit;
     }
 
     public function markRegistrationConversion(Request $request, TenantRegistration $registration): void
@@ -62,6 +67,16 @@ class LandingGrowthService
             ->latest()
             ->limit(10)
             ->update($conversionAttributes);
+
+        $visit = LandingPageVisit::query()
+            ->where('visitor_uuid', $visitorUuid)
+            ->when($landingVisitId, fn ($query) => $query->whereKey($landingVisitId))
+            ->latest()
+            ->first();
+
+        if ($visit) {
+            LandingGrowthUpdated::dispatch('visit.converted', $visit);
+        }
     }
 
     public function activeSeoSetting(): LandingPageSeoSetting
@@ -130,6 +145,60 @@ class LandingGrowthService
             'daily' => $this->dailySeries($since),
             'sources' => $this->sourceBreakdown($since),
             'devices' => $this->deviceBreakdown($since),
+        ];
+    }
+
+    public function realtimePayload(string $type, LandingPageVisit $visit): array
+    {
+        $visit->loadMissing(['plan:id,name', 'registration:id,name,email,status']);
+
+        return [
+            'type' => $type,
+            'visit' => $this->serializeVisit($visit),
+            'metrics_by_days' => collect([7, 14, 30, 60, 90])
+                ->mapWithKeys(fn (int $days) => [$days => $this->serializeMetrics($this->dashboardMetrics($days))])
+                ->all(),
+            'broadcasted_at' => now()->toIso8601String(),
+        ];
+    }
+
+    protected function serializeMetrics(array $metrics): array
+    {
+        return [
+            'days' => $metrics['days'],
+            'total_visits' => $metrics['total_visits'],
+            'unique_visitors' => $metrics['unique_visitors'],
+            'conversions' => $metrics['conversions'],
+            'conversion_rate' => $metrics['conversion_rate'],
+            'daily' => $metrics['daily']->map(fn ($row) => [
+                'date' => $row->date,
+                'visits' => (int) $row->visits,
+                'visitors' => (int) $row->visitors,
+                'conversions' => (int) $row->conversions,
+            ])->values()->all(),
+            'sources' => $metrics['sources']->map(fn ($row) => [
+                'source' => $row->source,
+                'visits' => (int) $row->visits,
+                'conversions' => (int) $row->conversions,
+            ])->values()->all(),
+            'devices' => $metrics['devices']->map(fn ($row) => [
+                'device' => $row->device,
+                'visits' => (int) $row->visits,
+            ])->values()->all(),
+        ];
+    }
+
+    protected function serializeVisit(LandingPageVisit $visit): array
+    {
+        return [
+            'id' => $visit->id,
+            'created_at' => $visit->created_at?->toIso8601String(),
+            'created_at_label' => $visit->created_at?->translatedFormat('d M Y H:i'),
+            'source' => $visit->utm_source ?: 'direct',
+            'device_type' => $visit->device_type ?: 'unknown',
+            'browser' => $visit->browser ?: 'Lainnya',
+            'plan_name' => $visit->plan?->name,
+            'registration_name' => $visit->registration?->name,
         ];
     }
 
