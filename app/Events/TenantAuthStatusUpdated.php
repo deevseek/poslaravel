@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Events\Concerns\BroadcastsWhenRealtimeIsAvailable;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -11,6 +12,7 @@ use Illuminate\Queue\SerializesModels;
 
 class TenantAuthStatusUpdated implements ShouldBroadcast
 {
+    use BroadcastsWhenRealtimeIsAvailable;
     use Dispatchable;
     use InteractsWithSockets;
     use SerializesModels;

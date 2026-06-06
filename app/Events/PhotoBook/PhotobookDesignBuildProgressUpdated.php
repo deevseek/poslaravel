@@ -2,6 +2,7 @@
 
 namespace App\Events\PhotoBook;
 
+use App\Events\Concerns\BroadcastsWhenRealtimeIsAvailable;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -9,6 +10,7 @@ use Illuminate\Queue\SerializesModels;
 
 class PhotobookDesignBuildProgressUpdated implements ShouldBroadcastNow
 {
+    use BroadcastsWhenRealtimeIsAvailable;
     use Dispatchable;
     use SerializesModels;
 

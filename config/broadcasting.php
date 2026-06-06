@@ -4,6 +4,10 @@ return [
 
     'default' => env('BROADCAST_CONNECTION', 'null'),
 
+    'skip_when_server_down' => env('BROADCAST_SKIP_WHEN_SERVER_DOWN', true),
+
+    'server_connect_timeout' => env('BROADCAST_SERVER_CONNECT_TIMEOUT', 0.2),
+
     'connections' => [
 
         'reverb' => [
@@ -19,6 +23,8 @@ return [
             ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                'connect_timeout' => env('BROADCAST_CLIENT_CONNECT_TIMEOUT', 2),
+                'timeout' => env('BROADCAST_CLIENT_TIMEOUT', 5),
             ],
         ],
 
