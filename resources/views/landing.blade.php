@@ -3,8 +3,31 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <title>{{ config('app.name', 'POS Dealer') }} - Solusi Managemen Penjualan dan Servis Multi Tenant</title>
-    <meta name="description" content="Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.">
+    @php
+        $landingTitle = $seoSetting->meta_title ?? config('app.name', 'POS Dealer') . ' - Solusi Managemen Penjualan dan Servis Multi Tenant';
+        $landingDescription = $seoSetting->meta_description ?? 'Aplikasi kasir dan manajemen servis HP/Komputer terbaik dengan fitur subdomain otomatis.';
+        $landingKeywords = collect($seoSetting->keywords ?? [])->filter()->implode(', ');
+        $landingCanonical = $seoSetting->canonical_url ?: url('/');
+        $landingOgImage = $seoSetting->og_image ?: asset('favicon.png');
+        $landingStructuredData = $seoSetting->structured_data ?? null;
+    @endphp
+    <title>{{ $landingTitle }}</title>
+    <meta name="description" content="{{ $landingDescription }}">
+    @if ($landingKeywords !== '')
+        <meta name="keywords" content="{{ $landingKeywords }}">
+    @endif
+    <link rel="canonical" href="{{ $landingCanonical }}">
+    <meta property="og:title" content="{{ $landingTitle }}">
+    <meta property="og:description" content="{{ $landingDescription }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ $landingCanonical }}">
+    <meta property="og:image" content="{{ $landingOgImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $landingTitle }}">
+    <meta name="twitter:description" content="{{ $landingDescription }}">
+    @if ($landingStructuredData)
+        <script type="application/ld+json">@json($landingStructuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+    @endif
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,7 +85,7 @@
             <div class="hidden items-center gap-8 md:flex">
                 <a href="#fitur" class="text-sm font-medium hover:text-white transition-colors">Fitur</a>
                 <a href="#harga" class="text-sm font-medium hover:text-white transition-colors">Harga</a>
-                <a href="#daftar" class="rounded-full bg-white/10 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/20 border border-white/5 hover:border-white/20">Daftar Sekarang</a>
+                <a href="#daftar" class="rounded-full bg-white/10 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/20 border border-white/5 hover:border-white/20">{{ $seoSetting->hero_cta ?: 'Daftar Sekarang' }}</a>
             </div>
         </div>
     </header>
@@ -76,7 +99,7 @@
                       <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                       <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
                     </span>
-                    Sistem Manajemen Servis #1 di Indonesia
+                    {{ $seoSetting->hero_badge ?: 'Sistem Manajemen Servis #1 di Indonesia' }}
                 </div>
                 
                 <h1 class="text-3xl sm:text-4xl md:text-6xl font-bold text-white tracking-tight leading-[1.15] mb-5 break-words">
@@ -781,6 +804,7 @@ Kesiapan Akan Bertemu Kesempatan.</span>
 
                     <form id="tenant-registration-form" method="POST" action="{{ route('tenant-registrations.store') }}" enctype="multipart/form-data" class="space-y-8">
                         @csrf
+                        <input type="hidden" name="landing_visit_id" value="{{ $landingVisit->id ?? '' }}">
                         
                         <div class="space-y-5">
                             <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-3 border-b border-white/5 pb-3">

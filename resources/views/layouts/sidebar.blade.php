@@ -454,6 +454,10 @@
                                     <i class="fas fa-cloud-upload-alt text-base"></i>
                                     <span>Update Aplikasi</span>
                                 </a>
+                                <a href="{{ route('landing-growth.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('landing-growth.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-chart-line text-base"></i>
+                                    <span>Landing Growth & SEO</span>
+                                </a>
                                 <a href="{{ route('tenant-settings.index') }}" class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs('tenant-settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-sliders-h text-base"></i>
                                     <span>Pengaturan Tenant</span>
