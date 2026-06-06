@@ -188,6 +188,7 @@ class ServiceController extends BaseApiResourceController
             'meta' => [
                 'tracking' => $this->trackingPayload($service),
                 'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
+                'receipt_terms' => Setting::warrantyTermLines(Setting::SERVICE_RECEIPT_TERMS),
             ],
         ]);
     }
@@ -267,6 +268,7 @@ class ServiceController extends BaseApiResourceController
                 'store' => $this->storeProfile(),
                 'tracking' => $this->trackingPayload($service),
                 'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
+                'receipt_terms' => Setting::warrantyTermLines(Setting::SERVICE_RECEIPT_TERMS),
             ],
         ]);
     }

@@ -176,7 +176,8 @@ HTML;
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
 
-  <div>Syarat singkat: Nota wajib dibawa saat pengambilan.</div>
+  <div><strong>Syarat & Ketentuan:</strong></div>
+  <div>{{receipt_terms}}</div>
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
   <div style="margin:8px 0;border-top:2px solid #111;"></div>
