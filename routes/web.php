@@ -40,6 +40,7 @@ use App\Http\Controllers\ContributorPricelistShareController;
 use App\Http\Controllers\ContributorUserController;
 use App\Http\Controllers\ContributorRoleController;
 use App\Http\Controllers\PricelistGatewayController;
+use App\Http\Controllers\SalesAiDiagnosisController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -68,6 +69,9 @@ Route::post('tenant-registrations', [TenantRegistrationController::class, 'store
 Route::post('check-voucher', [TenantRegistrationController::class, 'checkVoucher'])
     ->middleware('central.domain')
     ->name('tenant-registrations.check-voucher');
+Route::post('sales-ai/diagnose', [SalesAiDiagnosisController::class, 'store'])
+    ->middleware('central.domain')
+    ->name('sales-ai.diagnose');
 Route::get('tenant-registrations/payment-finish', [TenantRegistrationController::class, 'paymentFinish'])
     ->middleware('central.domain')
     ->name('tenant-registrations.payment-finish');

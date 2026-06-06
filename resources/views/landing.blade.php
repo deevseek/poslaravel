@@ -168,6 +168,126 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             </div>
         </section>
 
+        <section id="ai-diagnosis" class="py-24 border-y border-white/5 bg-[#0F1629]">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6">
+                <div class="grid gap-10 lg:grid-cols-12 lg:items-start">
+                    <div class="lg:col-span-5">
+                        <p class="text-blue-400 font-bold tracking-widest text-xs uppercase mb-3">AI Konsultan Bisnis Servis</p>
+                        <h2 class="text-3xl md:text-4xl font-bold text-white leading-tight">Cek gratis paket yang paling cocok untuk usaha Anda.</h2>
+                        <p class="mt-5 text-slate-400 leading-relaxed">Jawab beberapa pertanyaan singkat. AI akan membaca kebutuhan usaha servis Anda, menampilkan risiko operasional, lalu merekomendasikan paket Profesional Servis yang paling relevan.</p>
+                        <div class="mt-8 grid gap-4 sm:grid-cols-2">
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                                <p class="text-2xl font-bold text-white">±1 menit</p>
+                                <p class="mt-1 text-sm text-slate-400">untuk diagnosis awal</p>
+                            </div>
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+                                <p class="text-2xl font-bold text-white">No spam</p>
+                                <p class="mt-1 text-sm text-slate-400">hasil bisa langsung dipakai daftar</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7">
+                        <div class="rounded-[2rem] border border-white/10 bg-[#0B1120]/80 p-6 md:p-8 shadow-2xl">
+                            <form id="sales-ai-diagnosis-form" class="space-y-5">
+                                @csrf
+                                <input type="hidden" name="source" value="landing_ai_diagnosis">
+                                <div class="grid md:grid-cols-2 gap-5">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Nama Anda</label>
+                                        <input type="text" name="name" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Contoh: Budi">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Nomor WhatsApp</label>
+                                        <input type="text" name="phone" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="0812..." required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Nama Usaha</label>
+                                        <input type="text" name="business_name" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Maju Jaya Cell" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Jenis Usaha</label>
+                                        <select name="business_type" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" required>
+                                            <option value="servis_hp">Servis HP</option>
+                                            <option value="servis_laptop">Servis Laptop</option>
+                                            <option value="servis_elektronik">Servis Elektronik</option>
+                                            <option value="toko_sparepart">Toko Sparepart</option>
+                                            <option value="retail_servis">Retail + Servis</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Order servis per bulan</label>
+                                        <input type="number" min="0" name="monthly_service_orders" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Contoh: 80">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Jumlah teknisi</label>
+                                        <input type="number" min="0" name="technician_count" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" placeholder="Contoh: 3">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-semibold text-slate-400 mb-2">Masalah utama saat ini</label>
+                                        <select name="main_problem" class="w-full rounded-xl border border-white/10 bg-[#131B2E] px-4 py-3 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" required>
+                                            <option value="status_servis">Pelanggan sering tanya status servis</option>
+                                            <option value="nota_hilang">Nota servis sering hilang/sulit dicari</option>
+                                            <option value="stok_selisih">Stok sparepart sering selisih</option>
+                                            <option value="laporan_manual">Laporan masih dibuat manual</option>
+                                            <option value="pelanggan_sulit_difollowup">Pelanggan sulit difollow-up</option>
+                                            <option value="operasional_belum_rapi">Operasional belum rapi</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid gap-3 md:grid-cols-3">
+                                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
+                                        <input type="checkbox" name="uses_paper_notes" value="1" class="mt-1 rounded border-slate-600 bg-[#0B1120] text-blue-600 focus:ring-blue-500">
+                                        Masih pakai nota kertas
+                                    </label>
+                                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
+                                        <input type="checkbox" name="has_stock_problem" value="1" class="mt-1 rounded border-slate-600 bg-[#0B1120] text-blue-600 focus:ring-blue-500">
+                                        Stok sering selisih
+                                    </label>
+                                    <label class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
+                                        <input type="checkbox" name="has_finance_report" value="1" class="mt-1 rounded border-slate-600 bg-[#0B1120] text-blue-600 focus:ring-blue-500">
+                                        Sudah punya laporan rutin
+                                    </label>
+                                </div>
+
+                                <div id="sales-ai-error" class="hidden rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"></div>
+
+                                <button id="sales-ai-submit" type="submit" class="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:from-blue-500 hover:to-cyan-400">
+                                    <span id="sales-ai-submit-label">Cek Kebutuhan Bisnis Saya</span>
+                                </button>
+                            </form>
+
+                            <div id="sales-ai-result" class="hidden mt-8 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6 text-emerald-50">
+                                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                                    <div>
+                                        <p class="text-xs font-bold uppercase tracking-widest text-emerald-300">Hasil Diagnosis AI</p>
+                                        <h3 class="mt-1 text-2xl font-bold text-white">Skor kesiapan: <span id="sales-ai-score">0</span>/100</h3>
+                                    </div>
+                                    <span id="sales-ai-plan" class="rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white"></span>
+                                </div>
+                                <p id="sales-ai-summary" class="mt-5 text-sm leading-relaxed text-emerald-50/90"></p>
+                                <div class="mt-5 grid gap-5 md:grid-cols-2">
+                                    <div>
+                                        <p class="text-sm font-bold text-white">Risiko utama</p>
+                                        <ul id="sales-ai-pain-points" class="mt-3 space-y-2 text-sm text-emerald-50/85"></ul>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-white">Fitur yang disarankan</p>
+                                        <ul id="sales-ai-features" class="mt-3 space-y-2 text-sm text-emerald-50/85"></ul>
+                                    </div>
+                                </div>
+                                <p id="sales-ai-reason" class="mt-5 rounded-xl border border-white/10 bg-white/10 p-4 text-sm text-white"></p>
+                                <a id="sales-ai-cta" href="#daftar" class="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-white px-6 py-4 text-sm font-bold text-[#0B1120] transition hover:bg-blue-50 md:w-auto">
+                                    Lanjutkan Daftar dengan Paket Rekomendasi
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section class="py-24 border-y border-white/5 bg-[#0F1629]">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 text-center">
                 <h2 class="text-3xl font-bold text-white mb-4">Masih Pakai Buku Tulis?</h2>
@@ -829,6 +949,117 @@ Kesiapan Akan Bertemu Kesempatan.</span>
         const voucherMessage = document.getElementById('voucher-message');
         const voucherValidInput = document.getElementById('voucher_valid');
         let voucherState = { valid: false };
+
+        const salesAiForm = document.getElementById('sales-ai-diagnosis-form');
+        const salesAiSubmit = document.getElementById('sales-ai-submit');
+        const salesAiSubmitLabel = document.getElementById('sales-ai-submit-label');
+        const salesAiError = document.getElementById('sales-ai-error');
+        const salesAiResult = document.getElementById('sales-ai-result');
+        const salesAiScore = document.getElementById('sales-ai-score');
+        const salesAiPlan = document.getElementById('sales-ai-plan');
+        const salesAiSummary = document.getElementById('sales-ai-summary');
+        const salesAiPainPoints = document.getElementById('sales-ai-pain-points');
+        const salesAiFeatures = document.getElementById('sales-ai-features');
+        const salesAiReason = document.getElementById('sales-ai-reason');
+        const salesAiCta = document.getElementById('sales-ai-cta');
+
+        const renderSalesAiList = (target, items) => {
+            if (!target) return;
+            target.innerHTML = '';
+            (Array.isArray(items) ? items : []).forEach((item) => {
+                const li = document.createElement('li');
+                li.className = 'flex gap-2';
+                li.innerHTML = '<span class="text-emerald-300">✓</span><span></span>';
+                li.querySelector('span:last-child').textContent = item;
+                target.appendChild(li);
+            });
+        };
+
+        const showSalesAiError = (message) => {
+            if (!salesAiError) return;
+            salesAiError.textContent = message;
+            salesAiError.classList.remove('hidden');
+        };
+
+        const hideSalesAiError = () => {
+            if (!salesAiError) return;
+            salesAiError.textContent = '';
+            salesAiError.classList.add('hidden');
+        };
+
+        if (salesAiForm) {
+            salesAiForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                hideSalesAiError();
+                if (salesAiResult) salesAiResult.classList.add('hidden');
+                if (salesAiSubmit) salesAiSubmit.disabled = true;
+                if (salesAiSubmitLabel) salesAiSubmitLabel.textContent = 'Menganalisis kebutuhan...';
+
+                try {
+                    const response = await fetch("{{ route('sales-ai.diagnose') }}", {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' },
+                        body: new FormData(salesAiForm),
+                    });
+                    const payload = await response.json();
+                    if (!response.ok) {
+                        const firstError = payload?.errors ? Object.values(payload.errors).flat()[0] : null;
+                        throw new Error(firstError || payload?.message || 'Diagnosis gagal dibuat. Silakan cek data dan coba lagi.');
+                    }
+
+                    const data = payload.data || {};
+                    if (salesAiScore) salesAiScore.textContent = data.score ?? 0;
+                    if (salesAiPlan) salesAiPlan.textContent = data.recommended_plan_name ? `Rekomendasi: ${data.recommended_plan_name}` : 'Paket fleksibel';
+                    if (salesAiSummary) salesAiSummary.textContent = data.summary || '';
+                    if (salesAiReason) salesAiReason.textContent = data.reason || '';
+                    renderSalesAiList(salesAiPainPoints, data.pain_points);
+                    renderSalesAiList(salesAiFeatures, data.recommended_features);
+
+                    if (salesAiCta) {
+                        salesAiCta.dataset.recommendedPlanId = data.recommended_plan_id || '';
+                        salesAiCta.textContent = data.recommended_plan_name
+                            ? `Lanjutkan Daftar dengan Paket ${data.recommended_plan_name}`
+                            : 'Lanjutkan Daftar Sekarang';
+                    }
+
+                    if (salesAiResult) {
+                        salesAiResult.classList.remove('hidden');
+                        salesAiResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                } catch (error) {
+                    showSalesAiError(error?.message || 'Terjadi kendala saat membuat diagnosis. Silakan coba lagi.');
+                } finally {
+                    if (salesAiSubmit) salesAiSubmit.disabled = false;
+                    if (salesAiSubmitLabel) salesAiSubmitLabel.textContent = 'Cek Kebutuhan Bisnis Saya';
+                }
+            });
+        }
+
+        salesAiCta?.addEventListener('click', () => {
+            const planId = salesAiCta.dataset.recommendedPlanId;
+            if (planId && planSelect) {
+                planSelect.value = String(planId);
+                planSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (salesAiForm && registrationForm) {
+                const diagnosisData = new FormData(salesAiForm);
+                const mappings = {
+                    business_name: 'name',
+                    name: 'admin_name',
+                    phone: 'phone',
+                    email: 'email',
+                };
+
+                Object.entries(mappings).forEach(([from, to]) => {
+                    const value = diagnosisData.get(from);
+                    const target = registrationForm.querySelector(`[name="${to}"]`);
+                    if (target && value && !target.value) {
+                        target.value = value;
+                    }
+                });
+            }
+        });
 
         if (planSelect && totalPriceDisplay) {
             const updateTotalPrice = () => {
