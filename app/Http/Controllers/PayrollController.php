@@ -3,15 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
-use App\Models\CashSession;
 use App\Models\Employee;
 use App\Models\EmployeeCashAdvance;
 use App\Models\EmployeePartLoan;
-use App\Models\Finance;
 use App\Models\Payroll;
 use App\Models\Setting;
 use App\Services\EmployeeCashAdvanceService;
 use App\Services\EmployeePartLoanService;
+use App\Services\PayrollFinanceService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +23,7 @@ class PayrollController extends Controller
     public function __construct(
         private readonly EmployeeCashAdvanceService $cashAdvanceService,
         private readonly EmployeePartLoanService $partLoanService,
+        private readonly PayrollFinanceService $payrollFinanceService,
     ) {
     }
 
@@ -97,26 +97,11 @@ class PayrollController extends Controller
                 $this->partLoanService->applyPayrollDeduction($payroll);
             }
 
-            return $payroll->refresh();
+            $payroll = $payroll->refresh();
+            $this->payrollFinanceService->sync($payroll, $validated['note'] ?? null, auth()->id());
+
+            return $payroll;
         });
-
-        $employee = $payroll->employee;
-        $session = CashSession::active()->latest('opened_at')->first();
-
-        Finance::create([
-            'cash_session_id' => $session?->id,
-            'type' => 'expense',
-            'category' => 'Payroll',
-            'nominal' => $payroll->total,
-            'note' => $validated['note']
-                ? $validated['note']
-                : 'Pembayaran gaji ' . ($employee?->name ?? 'Karyawan') . ' (' . $payroll->period_start->format('d M Y') . ' - ' . $payroll->period_end->format('d M Y') . ')',
-            'recorded_at' => $payroll->pay_date,
-            'source' => 'payroll',
-            'reference_id' => $payroll->id,
-            'reference_type' => 'payroll',
-            'created_by' => auth()->id(),
-        ]);
 
         return redirect()->route('payrolls.index')->with('success', 'Payroll berhasil dicatat dan terhubung ke keuangan.');
     }
@@ -210,32 +195,7 @@ class PayrollController extends Controller
         });
         $payroll->refresh();
 
-        $payroll->load('employee');
-        $employee = $payroll->employee;
-        $finance = Finance::where('reference_type', 'payroll')
-            ->where('reference_id', $payroll->id)
-            ->first();
-
-        $session = CashSession::active()->latest('opened_at')->first();
-        $financeData = [
-            'cash_session_id' => $finance?->cash_session_id ?? $session?->id,
-            'type' => 'expense',
-            'category' => 'Payroll',
-            'nominal' => $payroll->total,
-            'note' => $validated['note']
-                ? $validated['note']
-                : 'Pembayaran gaji ' . ($employee?->name ?? 'Karyawan') . ' (' . $payroll->period_start->format('d M Y') . ' - ' . $payroll->period_end->format('d M Y') . ')',
-            'recorded_at' => $payroll->pay_date,
-            'source' => 'payroll',
-            'reference_id' => $payroll->id,
-            'reference_type' => 'payroll',
-        ];
-
-        if ($finance) {
-            $finance->update($financeData);
-        } else {
-            Finance::create($financeData + ['created_by' => auth()->id()]);
-        }
+        $this->payrollFinanceService->sync($payroll, $validated['note'] ?? null, auth()->id());
 
         return redirect()->route('payrolls.show', $payroll)->with('success', 'Payroll berhasil diperbarui.');
     }
@@ -246,9 +206,7 @@ class PayrollController extends Controller
             $this->cashAdvanceService->rollbackPayrollDeduction($payroll);
             $this->partLoanService->rollbackPayrollDeduction($payroll);
 
-            Finance::where('reference_type', 'payroll')
-                ->where('reference_id', $payroll->id)
-                ->delete();
+            $this->payrollFinanceService->delete($payroll);
 
             $payroll->delete();
         });

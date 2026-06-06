@@ -99,7 +99,7 @@ class FinanceController extends BaseApiResourceController
             ->where('impact_cash', true)
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment']);
+                    ->orWhereNotIn('source', ['pos', 'service', 'printing', 'kasbon', 'kasbon_payment', 'payroll_payment']);
             })
             ->whereNotIn('category', ['Penjualan', 'Penjualan Percetakan'])
             ->sum('nominal');
@@ -132,10 +132,10 @@ class FinanceController extends BaseApiResourceController
 
         $operationalExpense = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'expense')
-            ->whereNotIn('category', self::HPP_CATEGORIES)
+            ->whereNotIn('category', array_merge(self::HPP_CATEGORIES, ['Pembayaran Payroll']))
             ->where(function ($query) {
                 $query->whereNull('source')
-                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment']);
+                    ->orWhereNotIn('source', ['purchase', 'kasbon', 'kasbon_payment', 'payroll_payment']);
             })
             ->sum('nominal');
 

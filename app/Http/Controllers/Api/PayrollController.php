@@ -4,11 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
-use App\Models\CashSession;
 use App\Models\Employee;
-use App\Models\Finance;
 use App\Models\Payroll;
 use App\Models\Setting;
+use App\Services\PayrollFinanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,6 +15,11 @@ use Illuminate\Support\Facades\DB;
 
 class PayrollController extends Controller
 {
+    public function __construct(
+        private readonly PayrollFinanceService $payrollFinanceService,
+    ) {
+    }
+
     private const PRESENT_STATUSES = ['Hadir', 'Izin Sakit'];
 
     public function index(Request $request): JsonResponse
@@ -71,7 +75,7 @@ class PayrollController extends Controller
             ];
 
             $payroll = Payroll::create($payload);
-            $this->syncFinance($payroll, $validated['note'] ?? null, true);
+            $this->payrollFinanceService->sync($payroll, $validated['note'] ?? null, auth()->id());
 
             return $payroll;
         });
@@ -99,7 +103,7 @@ class PayrollController extends Controller
 
         DB::transaction(function () use ($payroll, $validated): void {
             $payroll->update($this->payrollPayload($validated));
-            $this->syncFinance($payroll->fresh('employee'), $validated['note'] ?? null, false);
+            $this->payrollFinanceService->sync($payroll->fresh('employee'), $validated['note'] ?? null, auth()->id());
         });
 
         $payroll->load('employee.user');
@@ -113,10 +117,7 @@ class PayrollController extends Controller
     public function destroy(Payroll $payroll): JsonResponse
     {
         DB::transaction(function () use ($payroll): void {
-            Finance::query()
-                ->where('reference_type', 'payroll')
-                ->where('reference_id', $payroll->id)
-                ->delete();
+            $this->payrollFinanceService->delete($payroll);
 
             $payroll->delete();
         });
@@ -267,41 +268,4 @@ class PayrollController extends Controller
             ->count();
     }
 
-    private function syncFinance(Payroll $payroll, ?string $note, bool $isCreate): void
-    {
-        $finance = Finance::query()
-            ->where('reference_type', 'payroll')
-            ->where('reference_id', $payroll->id)
-            ->first();
-
-        $session = CashSession::active()->latest('opened_at')->first();
-        $employeeName = $payroll->employee?->name ?? 'Karyawan';
-
-        $financePayload = [
-            'cash_session_id' => $finance?->cash_session_id ?? $session?->id,
-            'type' => 'expense',
-            'category' => 'Payroll',
-            'nominal' => $payroll->total,
-            'note' => $note ?: sprintf(
-                'Pembayaran gaji %s (%s - %s)',
-                $employeeName,
-                $payroll->period_start->format('d M Y'),
-                $payroll->period_end->format('d M Y')
-            ),
-            'recorded_at' => $payroll->pay_date,
-            'source' => 'payroll',
-            'reference_id' => $payroll->id,
-            'reference_type' => 'payroll',
-        ];
-
-        if ($finance) {
-            $finance->update($financePayload);
-
-            return;
-        }
-
-        Finance::create($financePayload + [
-            'created_by' => $isCreate ? auth()->id() : ($payroll->created_by ?? auth()->id()),
-        ]);
-    }
 }
