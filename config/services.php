@@ -50,4 +50,10 @@ return [
         'validate_signature' => env('MIDTRANS_VALIDATE_SIGNATURE', true),
     ],
 
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-5.2'),
+        'timeout' => env('OPENAI_TIMEOUT', 20),
+    ],
+
 ];
