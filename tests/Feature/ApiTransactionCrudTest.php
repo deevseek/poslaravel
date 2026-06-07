@@ -32,6 +32,7 @@ class ApiTransactionCrudTest extends TestCase
             'name' => 'Mouse Wireless',
             'sku' => 'MS-001',
             'price' => 100000,
+            'cost_price' => 65000,
             'stock' => 10,
         ]);
 
@@ -54,6 +55,11 @@ class ApiTransactionCrudTest extends TestCase
         $response->assertJsonPath('data.items.0.quantity', 2);
         $this->assertDatabaseCount('transactions', 1);
         $this->assertDatabaseCount('transaction_items', 1);
+        $this->assertDatabaseHas('transaction_items', [
+            'product_id' => $product->id,
+            'hpp' => 65000,
+            'subtotal_hpp' => 130000,
+        ]);
         $this->assertDatabaseHas('finances', [
             'type' => 'income',
             'category' => 'Penjualan',
@@ -65,7 +71,7 @@ class ApiTransactionCrudTest extends TestCase
         $this->assertDatabaseHas('finances', [
             'type' => 'expense',
             'category' => 'HPP',
-            'nominal' => 0,
+            'nominal' => 130000,
             'source' => 'pos',
             'reference_type' => 'pos',
             'impact_cash' => false,
@@ -96,8 +102,6 @@ class ApiTransactionCrudTest extends TestCase
                     'product_id' => $product->id,
                     'quantity' => 1,
                     'price' => 150000,
-                    'hpp' => 90000,
-                    'subtotal_hpp' => 90000,
                 ],
             ],
         ]);

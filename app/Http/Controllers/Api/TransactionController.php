@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\CashAccount;
 use App\Models\CashSession;
 use App\Models\Finance;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Transaction;
@@ -126,15 +127,19 @@ class TransactionController extends BaseApiResourceController
 
             if ($itemsPayload !== []) {
                 foreach ($itemsPayload as $item) {
-                    $lineTotal = (float) ($item['total'] ?? ((float) $item['price'] * (int) $item['quantity']));
+                    $product = Product::query()->findOrFail($item['product_id']);
+                    $quantity = (int) $item['quantity'];
+                    $lineTotal = (float) ($item['total'] ?? ((float) $item['price'] * $quantity));
+                    $hpp = (float) ($product->cost_price ?? 0);
+                    $subtotalHpp = $hpp * $quantity;
 
                     $transaction->items()->create([
-                        'product_id' => $item['product_id'],
-                        'quantity' => $item['quantity'],
+                        'product_id' => $product->id,
+                        'quantity' => $quantity,
                         'price' => $item['price'],
                         'discount' => $item['discount'] ?? 0,
-                        'hpp' => $item['hpp'] ?? 0,
-                        'subtotal_hpp' => $item['subtotal_hpp'] ?? 0,
+                        'hpp' => $hpp,
+                        'subtotal_hpp' => $subtotalHpp,
                         'total' => $lineTotal,
                     ]);
                 }
