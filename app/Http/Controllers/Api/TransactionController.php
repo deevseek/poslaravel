@@ -8,6 +8,7 @@ use App\Models\Finance;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Models\TransactionItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,10 +101,14 @@ class TransactionController extends BaseApiResourceController
             $taxAmount = (float) ($validated['tax_amount'] ?? ($taxRate > 0 ? round($total - (($total * 100) / (100 + $taxRate)), 2) : 0));
             $paidAmount = (float) $validated['paid_amount'];
 
-            if ($paidAmount < $total) {
+            if ($validated['payment_method'] !== 'debt' && $paidAmount < $total) {
                 throw ValidationException::withMessages([
                     'paid_amount' => 'Jumlah pembayaran kurang dari total.',
                 ]);
+            }
+
+            if ($validated['payment_method'] === 'debt') {
+                $paidAmount = 0;
             }
 
             $transaction = Transaction::create([
@@ -134,6 +139,8 @@ class TransactionController extends BaseApiResourceController
                     ]);
                 }
             }
+
+            $this->postTransactionToFinance($transaction);
 
             return $transaction;
         });
@@ -295,12 +302,105 @@ class TransactionController extends BaseApiResourceController
         }
 
         DB::transaction(function () use ($transaction): void {
+            $cashImpact = (float) Finance::where('reference_type', 'pos')
+                ->where('reference_id', $transaction->id)
+                ->where('impact_cash', true)
+                ->sum('nominal');
+
+            if ($cashImpact > 0) {
+                $cashAccount = CashAccount::query()->first();
+                $cashAccount?->decrement('balance', $cashImpact);
+            }
+
+            Finance::where('reference_type', 'pos')
+                ->where('reference_id', $transaction->id)
+                ->delete();
+
             $transaction->items()->delete();
             $transaction->delete();
         });
 
         return response()->json([
             'message' => 'Transaksi berhasil dihapus.',
+        ]);
+    }
+
+
+    protected function postTransactionToFinance(Transaction $transaction): void
+    {
+        $transaction->loadMissing('items');
+
+        $session = CashSession::active()->latest('opened_at')->first();
+        $recordedAt = $transaction->created_at?->toDateString() ?? now()->toDateString();
+        $total = (float) $transaction->total;
+        $taxAmount = (float) ($transaction->tax_amount ?? 0);
+        $totalHpp = (float) $transaction->items->sum(
+            fn (TransactionItem $item): float => (float) ($item->subtotal_hpp ?? 0)
+        );
+
+        if ($taxAmount > 0) {
+            Finance::create([
+                'type' => 'expense',
+                'category' => 'PPN Keluaran',
+                'nominal' => $taxAmount,
+                'note' => 'PPN POS - '.$transaction->invoice_number,
+                'recorded_at' => $recordedAt,
+                'impact_cash' => false,
+                'source' => 'pos',
+                'reference_id' => $transaction->id,
+                'reference_type' => 'pos',
+                'created_by' => auth()->id(),
+            ]);
+        }
+
+        if ($transaction->payment_method !== 'debt') {
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'income',
+                'category' => 'Penjualan',
+                'nominal' => $total,
+                'note' => 'Pembayaran POS - '.$transaction->invoice_number,
+                'recorded_at' => $recordedAt,
+                'impact_cash' => true,
+                'source' => 'pos',
+                'reference_id' => $transaction->id,
+                'reference_type' => 'pos',
+                'created_by' => auth()->id(),
+            ]);
+
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+            $cashAccount->increment('balance', $total);
+        } else {
+            Finance::create([
+                'cash_session_id' => $session?->id,
+                'type' => 'income',
+                'category' => 'Hutang',
+                'nominal' => $total,
+                'note' => 'Piutang POS - '.$transaction->invoice_number,
+                'recorded_at' => $recordedAt,
+                'impact_cash' => false,
+                'source' => 'pos',
+                'reference_id' => $transaction->id,
+                'reference_type' => 'pos',
+                'debt_direction' => 'in',
+                'created_by' => auth()->id(),
+            ]);
+        }
+
+        Finance::create([
+            'type' => 'expense',
+            'category' => 'HPP',
+            'nominal' => $totalHpp,
+            'note' => 'HPP POS - '.$transaction->invoice_number,
+            'recorded_at' => $recordedAt,
+            'impact_cash' => false,
+            'source' => 'pos',
+            'reference_id' => $transaction->id,
+            'reference_type' => 'pos',
+            'created_by' => auth()->id(),
         ]);
     }
 
