@@ -176,6 +176,8 @@ class TransactionController extends BaseApiResourceController
             'data' => [
                 'transaction' => $transaction,
                 'store' => $this->storeProfile(),
+                'warranty_term_lines' => Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS),
+                'payment_method_label' => strtoupper(str_replace('-', ' ', (string) $transaction->payment_method)),
             ],
         ]);
     }
@@ -425,6 +427,8 @@ class TransactionController extends BaseApiResourceController
 
     protected function storeProfile(): array
     {
+        $logo = Setting::getValue(Setting::STORE_LOGO_PATH);
+
         return [
             'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
             'address' => Setting::getValue(Setting::STORE_ADDRESS),
@@ -433,7 +437,10 @@ class TransactionController extends BaseApiResourceController
             'bank_account_numbers' => Setting::getBankAccountNumbers(),
             'npwp_number' => Setting::getValue(Setting::STORE_NPWP_NUMBER),
             'hours' => Setting::getValue(Setting::STORE_HOURS),
-            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+            'logo' => $logo,
+            'logo_url' => $logo
+                ? (str_starts_with($logo, 'http') ? $logo : url($logo))
+                : null,
         ];
     }
 }

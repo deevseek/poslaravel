@@ -3902,6 +3902,7 @@ Endpoint transaksi menggunakan controller khusus (bukan CRUD generik), sehingga 
 - `GET /transactions` → list transaksi + filter + pagination.
 - `POST /transactions` → buat transaksi baru (opsional dengan item transaksi).
 - `GET /transactions/{id}` → detail transaksi.
+- `GET /transactions/{id}/receipt` → payload lengkap struk POS untuk aplikasi mobile/Flutter.
 - `PUT/PATCH /transactions/{id}` → update data header transaksi.
 - `DELETE /transactions/{id}` → hapus transaksi (ditolak jika dipakai modul service).
 
@@ -4097,7 +4098,81 @@ Endpoint transaksi menggunakan controller khusus (bukan CRUD generik), sehingga 
 }
 ```
 
-#### 4) Update Transaction
+#### 4) Receipt Transaction
+
+`GET /transactions/{id}/receipt`
+
+Endpoint ini mengembalikan payload lengkap untuk mencetak struk POS di aplikasi mobile agar field yang tersedia setara dengan kebutuhan blade invoice POS. Relasi `customer` dan `items.product` sudah dimuat, termasuk `product.warranty_days`.
+
+**Headers**
+```
+Authorization: Bearer <token>
+```
+
+**Response 200**
+```json
+{
+  "data": {
+    "transaction": {
+      "id": 101,
+      "invoice_number": "INV-20261101-0001",
+      "customer_id": 12,
+      "subtotal": "250000.00",
+      "discount": "10000.00",
+      "tax_rate": "0.00",
+      "tax_amount": "0.00",
+      "total": "240000.00",
+      "payment_method": "cash",
+      "paid_amount": "250000.00",
+      "change_amount": "10000.00",
+      "customer": {
+        "id": 12,
+        "name": "Budi",
+        "phone": "08123456789"
+      },
+      "items": [
+        {
+          "id": 501,
+          "transaction_id": 101,
+          "product_id": 7,
+          "quantity": 2,
+          "price": "125000.00",
+          "discount": "0.00",
+          "hpp": "80000.00",
+          "subtotal_hpp": "160000.00",
+          "total": "250000.00",
+          "product": {
+            "id": 7,
+            "name": "Mouse Wireless",
+            "warranty_days": 0
+          }
+        }
+      ]
+    },
+    "store": {
+      "name": "Nama Toko",
+      "address": "Alamat toko",
+      "phone": "08123456789",
+      "bank_account_number": "BCA 1234567890 a.n. Nama Toko",
+      "bank_account_numbers": [
+        "BCA 1234567890 a.n. Nama Toko"
+      ],
+      "npwp_number": "12.345.678.9-012.345",
+      "hours": "Senin-Sabtu 08:00-17:00",
+      "logo": "/storage/store-logos/logo.png",
+      "logo_url": "https://domain.test/storage/store-logos/logo.png"
+    },
+    "warranty_term_lines": [
+      "Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar, kecuali terdapat kesepakatan sebelumnya.",
+      "Garansi produk mengikuti ketentuan dari pabrikan/distributor (jika ada).",
+      "Dengan diterimanya invoice ini, pelanggan dianggap telah memeriksa barang dan menyetujui kondisi serta ketentuan yang berlaku."
+    ],
+    "payment_method_label": "CASH"
+  }
+}
+```
+
+#### 5) Update Transaction
 
 `PUT/PATCH /transactions/{id}`
 
@@ -4125,7 +4200,7 @@ Endpoint transaksi menggunakan controller khusus (bukan CRUD generik), sehingga 
 }
 ```
 
-#### 5) Hapus Transaction
+#### 6) Hapus Transaction
 
 `DELETE /transactions/{id}`
 
