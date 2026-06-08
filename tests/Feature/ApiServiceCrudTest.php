@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Models\Customer;
+use App\Models\CashAccount;
 use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Service;
+use App\Models\ServiceItem;
+use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -366,4 +370,74 @@ class ApiServiceCrudTest extends TestCase
         ]);
         $this->assertDatabaseMissing('services', ['id' => $service->id]);
     }
+
+    public function test_api_services_destroy_restores_sparepart_stock_and_removes_finance_records(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer API Delete Stock',
+            'phone' => '0888888888',
+        ]);
+        $category = Category::create(['name' => 'Sparepart']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Speaker Module',
+            'sku' => 'SPK-API-001',
+            'price' => 75000,
+            'cost_price' => 45000,
+            'stock' => 6,
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'iPhone XR',
+            'complaint' => 'Speaker mati',
+            'status' => Service::STATUS_DIAMBIL,
+            'service_fee' => 25000,
+        ]);
+
+        ServiceItem::create([
+            'service_id' => $service->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'price' => 75000,
+            'hpp' => 45000,
+        ]);
+        StockMovement::create([
+            'product_id' => $product->id,
+            'type' => StockMovement::TYPE_OUT,
+            'source' => 'service',
+            'reference' => $service->id,
+            'quantity' => 1,
+            'note' => 'Penggunaan untuk service ' . $service->service_number,
+        ]);
+        Finance::create([
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'Penjualan',
+            'nominal' => 100000,
+            'note' => 'Pembayaran Service - API',
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => true,
+            'source' => 'service',
+        ]);
+        CashAccount::query()->updateOrCreate(['name' => 'Kas Toko'], ['balance' => 100000]);
+
+        $response = $this->deleteJson('/api/v1/services/' . $service->id);
+
+        $response->assertOk();
+        $this->assertDatabaseMissing('services', ['id' => $service->id]);
+        $this->assertDatabaseMissing('stock_movements', [
+            'source' => 'service',
+            'reference' => (string) $service->id,
+        ]);
+        $this->assertDatabaseMissing('finances', [
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+        ]);
+        $this->assertSame(6, (int) $product->refresh()->stock);
+        $this->assertSame(0, (int) CashAccount::where('name', 'Kas Toko')->value('balance'));
+    }
+
 }

@@ -928,6 +928,31 @@ class ServiceController extends Controller
 
     protected function removeServiceFinanceRecords(Service $service): void
     {
+        $financeRecords = Finance::where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->get();
+
+        $cashImpact = $financeRecords
+            ->where('impact_cash', true)
+            ->sum(function (Finance $finance): float {
+                $nominal = (float) $finance->nominal;
+
+                return $finance->type === 'expense' ? -$nominal : $nominal;
+            });
+
+        if (abs($cashImpact) > 0.00001) {
+            $cashAccount = CashAccount::query()->firstOrCreate(
+                ['name' => 'Kas Toko'],
+                ['balance' => 0]
+            );
+
+            if ($cashImpact > 0) {
+                $cashAccount->decrement('balance', $cashImpact);
+            } else {
+                $cashAccount->increment('balance', abs($cashImpact));
+            }
+        }
+
         Finance::where('reference_type', 'service')
             ->where('reference_id', $service->id)
             ->delete();
@@ -957,7 +982,34 @@ class ServiceController extends Controller
 
     protected function removeServiceStockMovements(Service $service): void
     {
-        StockMovement::where('source', 'service')
+        $movements = StockMovement::where('source', 'service')
+            ->where('reference', $service->id)
+            ->get(['product_id', 'type', 'quantity']);
+
+        $stockAdjustments = [];
+        foreach ($movements as $movement) {
+            $quantity = (int) $movement->quantity;
+            $adjustment = $movement->type === StockMovement::TYPE_OUT ? $quantity : -$quantity;
+            $stockAdjustments[$movement->product_id] = ($stockAdjustments[$movement->product_id] ?? 0) + $adjustment;
+        }
+
+        foreach ($stockAdjustments as $productId => $adjustment) {
+            if ($adjustment === 0) {
+                continue;
+            }
+
+            $product = Product::query()->lockForUpdate()->find($productId);
+
+            if (! $product) {
+                continue;
+            }
+
+            $product->stock = max(0, (int) $product->stock + $adjustment);
+            $product->save();
+        }
+
+        DB::table('stock_movements')
+            ->where('source', 'service')
             ->where('reference', $service->id)
             ->delete();
     }
