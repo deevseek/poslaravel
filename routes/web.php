@@ -198,6 +198,9 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('stock-movements/opname', [StockMovementController::class, 'opname'])
         ->middleware(['feature:stock', 'can:inventory.view', 'role:admin,gudang'])
         ->name('stock-movements.opname');
+    Route::get('stock-movements/opname/export-xlsx', [StockMovementController::class, 'exportOpnameAuditXlsx'])
+        ->middleware(['feature:stock', 'can:inventory.view', 'role:admin,gudang'])
+        ->name('stock-movements.opname.export-xlsx');
     Route::post('stock-movements/opname', [StockMovementController::class, 'storeOpnameDraft'])
         ->middleware(['feature:stock', 'can:inventory.adjust_stock', 'role:admin,gudang'])
         ->name('stock-movements.opname.store');

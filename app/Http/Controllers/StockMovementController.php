@@ -13,7 +13,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 
 class StockMovementController extends Controller
 {
@@ -27,13 +30,60 @@ class StockMovementController extends Controller
 
     public function opname(): View
     {
-        $products = Product::orderBy('name')->get();
+        $products = Product::with('category')->orderBy('name')->get();
         $stockOpnames = StockOpname::with('user')
             ->withCount('items')
             ->latest()
             ->paginate(10);
 
         return view('stock-movements.opname', compact('products', 'stockOpnames'));
+    }
+
+    public function exportOpnameAuditXlsx()
+    {
+        $products = Product::with('category')->orderBy('name')->get();
+        $filename = 'posisi-stok-opname-' . now()->format('Ymd-His') . '.xlsx';
+        $relativePath = 'exports/' . $filename;
+        $absolutePath = Storage::disk('local')->path($relativePath);
+        $directory = dirname($absolutePath);
+
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        $writer = new XlsxWriter();
+        $writer->openToFile($absolutePath);
+        $writer->addRow(Row::fromValues([
+            'ID Produk',
+            'SKU',
+            'Nama Produk',
+            'Kategori',
+            'Stok Sistem',
+            'Stok Fisik (isi saat audit)',
+            'Selisih (fisik - sistem)',
+            'Status',
+            'Catatan Audit',
+        ]));
+
+        foreach ($products as $product) {
+            $writer->addRow(Row::fromValues([
+                $product->id,
+                $product->sku,
+                $product->name,
+                $product->category?->name ?? '-',
+                (int) $product->stock,
+                '',
+                '',
+                'Belum Dicek',
+                '',
+            ]));
+        }
+
+        $writer->close();
+
+        return response()->download($absolutePath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     public function store(Request $request): RedirectResponse
