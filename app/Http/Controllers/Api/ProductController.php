@@ -16,6 +16,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $refundScope = $request->input('refund_scope');
+        $stockScope = $request->input('stock_scope');
         $query = Product::with('category')
             ->withCount(['stockMovements as warranty_refund_service_count' => function ($query) {
                 $query->where('type', StockMovement::TYPE_IN)
@@ -38,6 +39,10 @@ class ProductController extends Controller
 
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->input('category_id'));
+        }
+
+        if ($stockScope === 'out_of_stock') {
+            $query->where('stock', '<=', 0);
         }
 
         if ($refundScope === 'warranty_refund') {
