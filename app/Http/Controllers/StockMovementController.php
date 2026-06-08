@@ -13,10 +13,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Conditional;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Protection;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class StockMovementController extends Controller
 {
@@ -42,48 +49,29 @@ class StockMovementController extends Controller
     public function exportOpnameAuditXlsx()
     {
         $products = Product::with('category')->orderBy('name')->get();
-        $filename = 'posisi-stok-opname-' . now()->format('Ymd-His') . '.xlsx';
-        $relativePath = 'exports/' . $filename;
-        $absolutePath = Storage::disk('local')->path($relativePath);
-        $directory = dirname($absolutePath);
+        $printedAt = now();
+        $store = $this->buildStoreProfile();
+        $filename = 'posisi-stok-opname-' . $printedAt->format('Ymd-His') . '.xlsx';
 
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getProperties()
+            ->setCreator($store['name'] ?? config('app.name'))
+            ->setTitle('Posisi Stok Opname')
+            ->setSubject('Template audit stock opname')
+            ->setDescription('Template XLSX audit stock opname dengan format laporan siap pakai.');
 
-        $writer = new XlsxWriter();
-        $writer->openToFile($absolutePath);
-        $writer->addRow(Row::fromValues([
-            'ID Produk',
-            'SKU',
-            'Nama Produk',
-            'Kategori',
-            'Stok Sistem',
-            'Stok Fisik (isi saat audit)',
-            'Selisih (fisik - sistem)',
-            'Status',
-            'Catatan Audit',
-        ]));
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Audit Opname');
 
-        foreach ($products as $product) {
-            $writer->addRow(Row::fromValues([
-                $product->id,
-                $product->sku,
-                $product->name,
-                $product->category?->name ?? '-',
-                (int) $product->stock,
-                '',
-                '',
-                'Belum Dicek',
-                '',
-            ]));
-        }
+        $this->buildOpnameAuditSheet($sheet, $products, $store, $printedAt);
 
-        $writer->close();
-
-        return response()->download($absolutePath, $filename, [
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -275,6 +263,183 @@ class StockMovementController extends Controller
             : 'laporan-stock-opname.pdf';
 
         return $pdf->stream($filename);
+    }
+
+
+    private function buildOpnameAuditSheet(Worksheet $sheet, $products, array $store, Carbon $printedAt): void
+    {
+        $headers = [
+            'ID Produk',
+            'SKU',
+            'Nama Produk',
+            'Kategori',
+            'Stok Sistem',
+            'Stok Fisik',
+            'Selisih',
+            'Status',
+            'Catatan Audit',
+        ];
+        $lastColumn = Coordinate::stringFromColumnIndex(count($headers));
+        $headerRow = 8;
+        $firstDataRow = $headerRow + 1;
+        $lastDataRow = max($firstDataRow, $headerRow + $products->count());
+
+        $sheet->getDefaultRowDimension()->setRowHeight(22);
+        $sheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
+        $sheet->getTabColor()->setRGB('1F7A4D');
+
+        $sheet->mergeCells('A1:' . $lastColumn . '1');
+        $sheet->setCellValue('A1', 'POSISI STOK OPNAME');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16)->getColor()->setARGB('FFFFFFFF');
+        $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF1F7A4D');
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->mergeCells('A2:F2');
+        $sheet->setCellValue('A2', 'Nama Toko: ' . ($store['name'] ?: config('app.name')));
+        $sheet->mergeCells('A3:F3');
+        $sheet->setCellValue('A3', 'Tanggal Download: ' . $printedAt->translatedFormat('d F Y H:i'));
+        $sheet->mergeCells('A4:F4');
+        $sheet->setCellValue('A4', 'Petunjuk: isi Stok Fisik dan Catatan Audit; Selisih dan Status otomatis.');
+        $sheet->getStyle('A2:A4')->getFont()->getColor()->setARGB('FF374151');
+        $sheet->getStyle('A4')->getFont()->setItalic(true);
+
+        $summary = [
+            ['Total Produk', $products->count()],
+            ['Belum Dicek', $products->count()],
+            ['Sudah Dicek', 0],
+        ];
+        $summaryStartColumn = 'G';
+        $summaryStartRow = 2;
+        foreach ($summary as $index => [$label, $value]) {
+            $row = $summaryStartRow + $index;
+            $sheet->setCellValue($summaryStartColumn . $row, $label);
+            $sheet->setCellValue('H' . $row, $value);
+        }
+        $sheet->getStyle('G2:H4')->applyFromArray([
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFD1D5DB']]],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFF3F4F6']],
+        ]);
+        $sheet->getStyle('G2:G4')->getFont()->setBold(true);
+        $sheet->getStyle('H2:H4')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        $sheet->fromArray($headers, null, 'A' . $headerRow);
+        $sheet->getStyle('A' . $headerRow . ':' . $lastColumn . $headerRow)->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF2563EB']],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+                'wrapText' => true,
+            ],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF1E40AF']]],
+        ]);
+        $sheet->getRowDimension($headerRow)->setRowHeight(28);
+
+        foreach ($products as $index => $product) {
+            $row = $firstDataRow + $index;
+            $sheet->setCellValue('A' . $row, $product->id);
+            $sheet->setCellValue('B' . $row, $product->sku);
+            $sheet->setCellValue('C' . $row, $product->name);
+            $sheet->setCellValue('D' . $row, $product->category?->name ?? '-');
+            $sheet->setCellValue('E' . $row, (int) $product->stock);
+            $sheet->setCellValue('F' . $row, null);
+            $sheet->setCellValue('G' . $row, '=IF(F' . $row . '="","",F' . $row . '-E' . $row . ')');
+            $sheet->setCellValue('H' . $row, '=IF(F' . $row . '="","Belum Dicek",IF(G' . $row . '=0,"Sesuai",IF(G' . $row . '>0,"Lebih","Kurang")))');
+            $sheet->setCellValue('I' . $row, null);
+        }
+
+        if ($products->isEmpty()) {
+            $sheet->mergeCells('A' . $firstDataRow . ':' . $lastColumn . $firstDataRow);
+            $sheet->setCellValue('A' . $firstDataRow, 'Belum ada produk untuk diaudit.');
+            $sheet->getStyle('A' . $firstDataRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle('A' . $firstDataRow)->getFont()->setItalic(true)->getColor()->setARGB('FF6B7280');
+        } else {
+            $sheet->setCellValue('H3', '=COUNTIF(H' . $firstDataRow . ':H' . $lastDataRow . ',"Belum Dicek")');
+            $sheet->setCellValue('H4', '=COUNTA(F' . $firstDataRow . ':F' . $lastDataRow . ')');
+        }
+
+        $tableRange = 'A' . $headerRow . ':' . $lastColumn . $lastDataRow;
+        $sheet->getStyle($tableRange)->applyFromArray([
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFD1D5DB']]],
+        ]);
+        $sheet->getStyle('A' . $firstDataRow . ':' . $lastColumn . $lastDataRow)->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
+        $sheet->getStyle('A' . $firstDataRow . ':A' . $lastDataRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('E' . $firstDataRow . ':H' . $lastDataRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('C' . $firstDataRow . ':D' . $lastDataRow)->getAlignment()->setWrapText(true);
+        $sheet->getStyle('I' . $firstDataRow . ':I' . $lastDataRow)->getAlignment()->setWrapText(true);
+        $sheet->getStyle('F' . $firstDataRow . ':F' . $lastDataRow)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF7ED');
+        $sheet->getStyle('I' . $firstDataRow . ':I' . $lastDataRow)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFFFF7ED');
+
+        $this->applyOpnameConditionalFormatting($sheet, $firstDataRow, $lastDataRow);
+        $this->applyOpnameValidation($sheet, $firstDataRow, $lastDataRow);
+
+        foreach ([
+            'A' => 12,
+            'B' => 18,
+            'C' => 34,
+            'D' => 20,
+            'E' => 14,
+            'F' => 16,
+            'G' => 12,
+            'H' => 16,
+            'I' => 32,
+        ] as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+
+        $sheet->freezePane('A' . $firstDataRow);
+        $sheet->setAutoFilter('A' . $headerRow . ':' . $lastColumn . $headerRow);
+        $sheet->getProtection()->setSheet(true);
+        $sheet->getStyle('F' . $firstDataRow . ':F' . $lastDataRow)->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);
+        $sheet->getStyle('I' . $firstDataRow . ':I' . $lastDataRow)->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);
+        $sheet->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
+        $sheet->getPageMargins()->setTop(0.5)->setRight(0.25)->setLeft(0.25)->setBottom(0.5);
+    }
+
+    private function applyOpnameConditionalFormatting(Worksheet $sheet, int $firstDataRow, int $lastDataRow): void
+    {
+        $sheet->getStyle('H' . $firstDataRow . ':H' . $lastDataRow)->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['argb' => 'FF374151']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFF3F4F6']],
+        ]);
+
+        $rules = [
+            'Sesuai' => ['fill' => 'FFDCFCE7', 'font' => 'FF166534'],
+            'Lebih' => ['fill' => 'FFDBEAFE', 'font' => 'FF1D4ED8'],
+            'Kurang' => ['fill' => 'FFFEE2E2', 'font' => 'FFB91C1C'],
+        ];
+        $conditionalStyles = [];
+
+        foreach ($rules as $label => $style) {
+            $conditional = new Conditional();
+            $conditional->setConditionType(Conditional::CONDITION_EXPRESSION);
+            $conditional->addCondition('$H' . $firstDataRow . '="' . $label . '"');
+            $conditional->getStyle()->getFont()->setBold(true)->getColor()->setARGB($style['font']);
+            $conditional->getStyle()->getFill()
+                ->setFillType(Fill::FILL_SOLID)
+                ->getStartColor()->setARGB($style['fill']);
+            $conditionalStyles[] = $conditional;
+        }
+
+        $sheet->getStyle('H' . $firstDataRow . ':H' . $lastDataRow)->setConditionalStyles($conditionalStyles);
+    }
+
+    private function applyOpnameValidation(Worksheet $sheet, int $firstDataRow, int $lastDataRow): void
+    {
+        for ($row = $firstDataRow; $row <= $lastDataRow; $row++) {
+            $validation = $sheet->getCell('F' . $row)->getDataValidation();
+            $validation->setType(DataValidation::TYPE_WHOLE);
+            $validation->setErrorStyle(DataValidation::STYLE_STOP);
+            $validation->setAllowBlank(true);
+            $validation->setShowInputMessage(true);
+            $validation->setShowErrorMessage(true);
+            $validation->setErrorTitle('Input stok tidak valid');
+            $validation->setError('Stok fisik harus berupa angka bulat minimal 0.');
+            $validation->setPromptTitle('Isi stok fisik');
+            $validation->setPrompt('Masukkan hasil hitung fisik produk.');
+            $validation->setFormula1('0');
+            $validation->setOperator(DataValidation::OPERATOR_GREATERTHANOREQUAL);
+        }
     }
 
     private function buildStoreProfile(): array
