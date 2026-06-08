@@ -285,7 +285,7 @@ class StockMovementController extends Controller
         $lastDataRow = max($firstDataRow, $headerRow + $products->count());
 
         $sheet->getDefaultRowDimension()->setRowHeight(22);
-        $sheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
+        $sheet->getParent()?->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
         $sheet->getTabColor()->setRGB('1F7A4D');
 
         $sheet->mergeCells('A1:' . $lastColumn . '1');
