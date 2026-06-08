@@ -2,7 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashAccount;
+use App\Models\Category;
 use App\Models\Customer;
+use App\Models\Finance;
+use App\Models\Product;
+use App\Models\Service;
+use App\Models\ServiceItem;
+use App\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,4 +41,77 @@ class ServiceCrudTest extends TestCase
             'tax_amount' => 24000,
         ]);
     }
+
+    public function test_services_destroy_restores_sparepart_stock_and_removes_finance_records(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Delete Stock',
+            'phone' => '0877777777',
+        ]);
+        $category = Category::create(['name' => 'Sparepart']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'LCD Panel',
+            'sku' => 'LCD-DEL-001',
+            'price' => 150000,
+            'cost_price' => 100000,
+            'stock' => 10,
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Dell Inspiron',
+            'complaint' => 'LCD rusak',
+            'status' => Service::STATUS_DIAMBIL,
+            'service_fee' => 50000,
+        ]);
+
+        ServiceItem::create([
+            'service_id' => $service->id,
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'price' => 150000,
+            'hpp' => 100000,
+        ]);
+        StockMovement::create([
+            'product_id' => $product->id,
+            'type' => StockMovement::TYPE_OUT,
+            'source' => 'service',
+            'reference' => $service->id,
+            'quantity' => 2,
+            'note' => 'Penggunaan untuk service ' . $service->service_number,
+        ]);
+        Finance::create([
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'Penjualan',
+            'nominal' => 350000,
+            'note' => 'Pembayaran Service - TEST',
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => true,
+            'source' => 'service',
+        ]);
+        CashAccount::query()->updateOrCreate(['name' => 'Kas Toko'], ['balance' => 350000]);
+
+        $this->assertSame(8, (int) $product->refresh()->stock);
+
+        $response = $this->delete(route('services.destroy', $service));
+
+        $response->assertRedirect(route('services.index'));
+        $this->assertDatabaseMissing('services', ['id' => $service->id]);
+        $this->assertDatabaseMissing('service_items', ['service_id' => $service->id]);
+        $this->assertDatabaseMissing('stock_movements', [
+            'source' => 'service',
+            'reference' => (string) $service->id,
+        ]);
+        $this->assertDatabaseMissing('finances', [
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+        ]);
+        $this->assertSame(10, (int) $product->refresh()->stock);
+        $this->assertSame(0, (int) CashAccount::where('name', 'Kas Toko')->value('balance'));
+    }
+
 }
