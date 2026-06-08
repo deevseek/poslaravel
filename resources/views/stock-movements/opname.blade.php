@@ -2,7 +2,7 @@
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-semibold text-gray-900">Pergerakan Stok</h1>
-            <p class="text-gray-600">Lakukan stock opname dan rekonsiliasi stok sistem.</p>
+            <p class="text-gray-600">Audit dulu posisi stok lewat XLSX, cek fisik, lalu simpan penyesuaian dan finalisasi.</p>
         </div>
     </div>
 
@@ -33,22 +33,49 @@
         </div>
     @endif
 
+    <div class="mb-6 grid gap-3 md:grid-cols-3">
+        <div class="rounded-lg border border-blue-100 bg-blue-50 p-4">
+            <div class="text-xs font-semibold uppercase tracking-wide text-blue-700">Langkah 1</div>
+            <h3 class="mt-1 font-semibold text-gray-900">Download posisi stok</h3>
+            <p class="mt-1 text-sm text-gray-600">Ambil XLSX stok sistem sebagai lembar audit stock opname.</p>
+        </div>
+        <div class="rounded-lg border border-amber-100 bg-amber-50 p-4">
+            <div class="text-xs font-semibold uppercase tracking-wide text-amber-700">Langkah 2</div>
+            <h3 class="mt-1 font-semibold text-gray-900">Cek stok fisik</h3>
+            <p class="mt-1 text-sm text-gray-600">Isi kolom stok fisik pada XLSX saat audit gudang/toko.</p>
+        </div>
+        <div class="rounded-lg border border-green-100 bg-green-50 p-4">
+            <div class="text-xs font-semibold uppercase tracking-wide text-green-700">Langkah 3</div>
+            <h3 class="mt-1 font-semibold text-gray-900">Sesuaikan & finalisasi</h3>
+            <p class="mt-1 text-sm text-gray-600">Salin hasil fisik ke form, simpan draft, lalu finalisasi untuk membuat pergerakan stok.</p>
+        </div>
+    </div>
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <h2 class="text-lg font-semibold text-gray-900">Input Stock Opname</h2>
-                    <p class="text-sm text-gray-600">Masukkan stok fisik untuk menyimpan draft stock opname.</p>
+                    <h2 class="text-lg font-semibold text-gray-900">Audit & Penyesuaian Stock Opname</h2>
+                    <p class="text-sm text-gray-600">Download XLSX posisi stok terlebih dahulu, lakukan cek fisik, lalu input hasil fisik untuk menyimpan draft penyesuaian.</p>
                 </div>
+                <a href="{{ route('stock-movements.opname.export-xlsx') }}"
+                    class="inline-flex items-center justify-center rounded-lg border border-green-600 px-4 py-2 text-sm font-semibold text-green-700 hover:bg-green-50">
+                    Download XLSX Posisi Stok
+                </a>
             </div>
 
             <form action="{{ route('stock-movements.opname.store') }}" method="POST" class="mt-4 space-y-4">
                 @csrf
+                <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    Isi semua stok fisik sesuai hasil audit pada XLSX. Draft yang tersimpan belum mengubah stok sampai tombol <strong>Finalisasi</strong> ditekan.
+                </div>
+
                 <div class="overflow-hidden rounded-lg border border-gray-100">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Produk</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">SKU</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Stok Sistem</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Stok Fisik</th>
                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Selisih</th>
@@ -58,20 +85,25 @@
                         <tbody class="divide-y divide-gray-100 bg-white">
                             @foreach ($products as $product)
                                 <tr data-stock-row data-system="{{ $product->stock }}">
-                                    <td class="px-4 py-3 font-semibold text-gray-900">{{ $product->name }}</td>
+                                    <td class="px-4 py-3">
+                                        <div class="font-semibold text-gray-900">{{ $product->name }}</div>
+                                        <div class="text-xs text-gray-500">{{ $product->category?->name ?? 'Tanpa kategori' }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-gray-700">{{ $product->sku }}</td>
                                     <td class="px-4 py-3 text-gray-700">{{ $product->stock }}</td>
                                     <td class="px-4 py-3">
                                         <input type="number"
                                             name="physical_stock[{{ $product->id }}]"
                                             min="0"
                                             required
-                                            value="{{ old("physical_stock.{$product->id}", $product->stock) }}"
-                                            class="w-24 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                            placeholder="Isi fisik"
+                                            value="{{ old("physical_stock.{$product->id}") }}"
+                                            class="w-28 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                             data-physical-input>
                                     </td>
-                                    <td class="px-4 py-3 text-gray-700" data-difference>0</td>
+                                    <td class="px-4 py-3 text-gray-700" data-difference>-</td>
                                     <td class="px-4 py-3">
-                                        <span data-status class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-green-700">Sesuai</span>
+                                        <span data-status class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-700">Belum Dicek</span>
                                     </td>
                                 </tr>
                             @endforeach
@@ -81,7 +113,7 @@
 
                 <div class="flex items-center justify-end">
                     <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
-                        Simpan Draft
+                        Simpan Draft Penyesuaian
                     </button>
                 </div>
             </form>
@@ -89,7 +121,7 @@
 
         <div class="lg:col-span-1 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-semibold text-gray-900">Riwayat Stock Opname</h2>
-            <p class="text-sm text-gray-600 mb-4">Pantau draft dan laporan stock opname.</p>
+            <p class="text-sm text-gray-600 mb-4">Pantau draft penyesuaian dan laporan stock opname final.</p>
 
             <div class="space-y-4">
                 @forelse ($stockOpnames as $opname)
@@ -97,7 +129,7 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm font-semibold text-gray-900">
-                                    {{ $opname->document_number ?? 'DRAFT' }}
+                                    {{ $opname->document_number ?? 'DRAFT #' . $opname->id }}
                                 </p>
                                 <p class="text-xs text-gray-500">
                                     {{ $opname->counted_at->format('d M Y') }} • {{ $opname->user?->name ?? 'Tidak diketahui' }}
@@ -120,7 +152,7 @@
                                 </a>
                             @else
                                 <form action="{{ route('stock-movements.opname.finalize', $opname) }}" method="POST"
-                                    data-confirm="Finalisasi stock opname ini? Stok akan disesuaikan.">
+                                    data-confirm="Finalisasi stock opname ini? Stok akan disesuaikan sesuai selisih fisik vs sistem.">
                                     @csrf
                                     <button type="submit"
                                         class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
@@ -152,7 +184,14 @@
             const statusBadge = row.querySelector('[data-status]');
 
             const updateRow = () => {
-                const physical = parseInt(input.value || '0', 10);
+                if (input.value === '') {
+                    diffCell.textContent = '-';
+                    statusBadge.textContent = 'Belum Dicek';
+                    statusBadge.className = 'rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-700';
+                    return;
+                }
+
+                const physical = parseInt(input.value, 10);
                 const diff = physical - systemStock;
                 diffCell.textContent = diff;
 
