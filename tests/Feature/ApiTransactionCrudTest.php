@@ -79,6 +79,46 @@ class ApiTransactionCrudTest extends TestCase
         $this->assertSame(200000.0, (float) CashAccount::where('name', 'Kas Toko')->value('balance'));
     }
 
+    public function test_api_transactions_store_uses_next_highest_invoice_number_after_deleted_gap(): void
+    {
+        $this->withoutMiddleware();
+
+        $date = now()->format('Ymd');
+
+        Transaction::create([
+            'invoice_number' => 'INV-'.$date.'-0001',
+            'subtotal' => 100000,
+            'discount' => 0,
+            'total' => 100000,
+            'payment_method' => 'cash',
+            'paid_amount' => 100000,
+            'change_amount' => 0,
+        ]);
+
+        Transaction::create([
+            'invoice_number' => 'INV-'.$date.'-0003',
+            'subtotal' => 300000,
+            'discount' => 0,
+            'total' => 300000,
+            'payment_method' => 'cash',
+            'paid_amount' => 300000,
+            'change_amount' => 0,
+        ]);
+
+        $response = $this->postJson('/api/v1/transactions', [
+            'payment_method' => 'cash',
+            'paid_amount' => 50000,
+            'subtotal' => 50000,
+            'discount' => 0,
+        ]);
+
+        $response->assertCreated();
+        $response->assertJsonPath('data.invoice_number', 'INV-'.$date.'-0004');
+        $this->assertDatabaseHas('transactions', [
+            'invoice_number' => 'INV-'.$date.'-0004',
+        ]);
+    }
+
     public function test_api_transactions_store_records_debt_as_receivable_finance(): void
     {
         $this->withoutMiddleware();

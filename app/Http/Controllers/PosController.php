@@ -15,6 +15,7 @@ use App\Models\TransactionItem;
 use App\Models\Warranty;
 use App\Services\TransactionWhatsAppNotification;
 use App\Support\DocumentTemplate;
+use App\Support\SequentialDocumentNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -885,15 +886,16 @@ class PosController extends Controller
     protected function generateInvoiceNumber(): string
     {
         $date = now()->format('Ymd');
-        $serviceTransactionIds = Service::select('transaction_id')->whereNotNull('transaction_id');
-        $count = Transaction::whereDate('transactions.created_at', now()->toDateString())
-            ->whereNotIn('transactions.id', $serviceTransactionIds)
-            ->count() + 1;
-
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'INV');
         $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
 
-        return $prefix . '-' . $date . '-' . str_pad((string) $count, $padding, '0', STR_PAD_LEFT);
+        return SequentialDocumentNumber::next(
+            Transaction::query()->whereDate('transactions.created_at', now()->toDateString()),
+            'transactions.invoice_number',
+            $prefix,
+            $date,
+            $padding
+        );
     }
 
     protected function createProductWarranty(Transaction $transaction, Product $product, int $quantity): void
