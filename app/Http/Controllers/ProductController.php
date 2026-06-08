@@ -25,10 +25,11 @@ class ProductController extends Controller
     {
         $search = request('search');
         $refundScope = request('refund_scope');
+        $stockScope = request('stock_scope');
         $page = request('page', 1);
 
         // Reset page to 1 if search or filter is applied, otherwise store current page
-        if ($search || $refundScope) {
+        if ($search || $refundScope || $stockScope) {
             session(['products_page' => 1]);
         } else {
             session(['products_page' => $page]);
@@ -46,8 +47,13 @@ class ProductController extends Controller
             }], 'quantity')
             ->when($search, function ($query) use ($search) {
                 $like = '%' . mb_strtolower(trim($search)) . '%';
-                $query->whereRaw('LOWER(name) LIKE ?', [$like])
-                      ->orWhereRaw('LOWER(sku) LIKE ?', [$like]);
+                $query->where(function ($builder) use ($like): void {
+                    $builder->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(sku) LIKE ?', [$like]);
+                });
+            })
+            ->when($stockScope === 'out_of_stock', function ($query) {
+                $query->where('stock', '<=', 0);
             })
             ->when($refundScope === 'warranty_refund', function ($query) {
                 $query->whereHas('stockMovements', function ($builder) {
@@ -59,7 +65,7 @@ class ProductController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('products.index', compact('products', 'refundScope'));
+        return view('products.index', compact('products', 'refundScope', 'stockScope'));
     }
 
     public function create(): View

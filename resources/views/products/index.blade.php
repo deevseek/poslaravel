@@ -76,6 +76,10 @@
             placeholder="Cari nama atau SKU produk..."
             class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:max-w-xs"
         />
+        <select name="stock_scope" class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:w-auto">
+            <option value="">Semua Stok</option>
+            <option value="out_of_stock" @selected(($stockScope ?? request('stock_scope')) === 'out_of_stock')>Stok Habis</option>
+        </select>
         <select name="refund_scope" class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:w-auto">
             <option value="">Semua Produk</option>
             <option value="warranty_refund" @selected(($refundScope ?? request('refund_scope')) === 'warranty_refund')>Ada Refund Garansi</option>
@@ -83,7 +87,7 @@
         <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 sm:w-auto">
             Cari
         </button>
-        @if (request('search') || request('refund_scope'))
+        @if (request('search') || request('stock_scope') || request('refund_scope'))
             <a href="{{ route('products.index') }}" class="text-sm font-semibold text-gray-600 hover:text-gray-800">Reset</a>
         @endif
     </form>
