@@ -335,6 +335,20 @@
             if (productSearchForm && productSearchInput) {
                 let searchTimeout;
                 const currentSearchValue = productSearchInput.value;
+                const productSearchFocusStorageKey = 'pos:restore-product-search-focus';
+                const rememberProductSearchFocus = () => {
+                    window.sessionStorage?.setItem(productSearchFocusStorageKey, '1');
+                };
+
+                if (window.sessionStorage?.getItem(productSearchFocusStorageKey) === '1') {
+                    window.sessionStorage.removeItem(productSearchFocusStorageKey);
+                    productSearchInput.focus({ preventScroll: true });
+                    productSearchInput.setSelectionRange(productSearchInput.value.length, productSearchInput.value.length);
+                }
+
+                productSearchForm.addEventListener('submit', () => {
+                    rememberProductSearchFocus();
+                });
 
                 productSearchInput.addEventListener('input', () => {
                     clearTimeout(searchTimeout);
@@ -342,6 +356,7 @@
                         if (productSearchInput.value === currentSearchValue) {
                             return;
                         }
+                        rememberProductSearchFocus();
                         productSearchForm.submit();
                     }, 250);
                 });
@@ -476,9 +491,6 @@
             };
 
             if (barcodeScanInput) {
-                barcodeScanInput.focus();
-                barcodeScanInput.select();
-
                 barcodeScanInput.addEventListener('input', () => {
                     queueBarcodeAutoSubmit();
                 });
