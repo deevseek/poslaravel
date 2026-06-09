@@ -476,9 +476,6 @@
             };
 
             if (barcodeScanInput) {
-                barcodeScanInput.focus();
-                barcodeScanInput.select();
-
                 barcodeScanInput.addEventListener('input', () => {
                     queueBarcodeAutoSubmit();
                 });
