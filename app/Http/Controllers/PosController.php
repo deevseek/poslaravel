@@ -270,14 +270,6 @@ class PosController extends Controller
             ]);
         }
 
-        [$cartItems, $subtotal] = $this->cartItems();
-
-        if ($subtotal <= 0) {
-            return back()->withErrors([
-                'cart' => 'Tidak ada item yang dapat diproses.',
-            ]);
-        }
-
         $validated = $request->validate([
             'discount' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
@@ -289,6 +281,18 @@ class PosController extends Controller
             'new_customer_phone' => 'nullable|string|max:50',
             'new_customer_address' => 'nullable|string',
         ]);
+
+        $this->recalculateCartPricesForCustomerId(
+            ! empty($validated['customer_id']) ? (int) $validated['customer_id'] : null
+        );
+
+        [$cartItems, $subtotal] = $this->cartItems();
+
+        if ($subtotal <= 0) {
+            return back()->withErrors([
+                'cart' => 'Tidak ada item yang dapat diproses.',
+            ]);
+        }
 
         $discount = min($validated['discount'] ?? 0, $subtotal);
         $taxRate = (float) ($validated['tax_rate'] ?? $this->defaultTaxRate());
@@ -674,39 +678,11 @@ class PosController extends Controller
             return response()->json(['error' => 'Cart is empty'], 400);
         }
 
-        $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
-
-        if ($customerId) {
-            $customer = Customer::find($customerId);
-            if (!$customer) {
-                return response()->json(['error' => 'Customer not found'], 404);
-            }
-
-            $priceTier = $this->resolvePriceTierForCustomer($customer);
-
-            foreach ($cart as $productId => $cartItem) {
-                $product = $products->get($productId);
-                if ($product) {
-                    $price = $this->resolveProductPriceByTier($product, $priceTier);
-                    $cart[$productId] = [
-                        'quantity' => is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem,
-                        'price' => $price,
-                    ];
-                }
-            }
-        } else {
-            foreach ($cart as $productId => $cartItem) {
-                $product = $products->get($productId);
-                if ($product) {
-                    $cart[$productId] = [
-                        'quantity' => is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem,
-                        'price' => (float) $product->price,
-                    ];
-                }
-            }
+        if ($customerId && ! Customer::whereKey($customerId)->exists()) {
+            return response()->json(['error' => 'Customer not found'], 404);
         }
 
-        session(['cart' => $cart]);
+        $this->recalculateCartPricesForCustomerId($customerId ?: null);
 
         [$cartItems, $subtotal] = $this->cartItems();
 
@@ -827,6 +803,34 @@ class PosController extends Controller
             self::PRICE_TIER_RETAIL => (float) ($product->retail_price ?? $product->price),
             default => (float) $product->price,
         };
+    }
+
+    protected function recalculateCartPricesForCustomerId(?int $customerId): void
+    {
+        $cart = session('cart', []);
+
+        if (empty($cart)) {
+            return;
+        }
+
+        $customer = $customerId ? Customer::find($customerId) : null;
+        $priceTier = $this->resolvePriceTierForCustomer($customer);
+        $products = Product::whereIn('id', array_keys($cart))->get()->keyBy('id');
+
+        foreach ($cart as $productId => $cartItem) {
+            $product = $products->get($productId);
+
+            if (! $product) {
+                continue;
+            }
+
+            $cart[$productId] = [
+                'quantity' => is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem,
+                'price' => $this->resolveProductPriceByTier($product, $priceTier),
+            ];
+        }
+
+        session(['cart' => $cart]);
     }
 
     protected function calculateTaxSummary(float $subtotal, float $discount = 0, float $taxRate = 0): array
