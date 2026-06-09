@@ -242,10 +242,10 @@
                         @foreach ($customers as $customer)
                             <option
                                 value="{{ $customer->id }}"
-                                data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '')) }}"
+                                data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}"
                                 @selected(old('customer_id') == $customer->id)
                             >
-                                {{ $customer->name }} - {{ $customer->phone ?? '-' }}
+                                {{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif
                             </option>
                         @endforeach
                     </select>
@@ -696,7 +696,22 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     updatePaidAmount(subtotal);
                 };
 
-                const filterCustomerOptions = () => {
+                const applySelectedCustomer = async () => {
+                    const selectedValue = customerSelect.value;
+                    updateAddFormCustomerId(selectedValue);
+
+                    if (selectedValue) {
+                        // Customer selected from dropdown - clear new customer fields
+                        if (newCustomerNameInput) newCustomerNameInput.value = '';
+                        if (newCustomerPhoneInput) newCustomerPhoneInput.value = '';
+                        if (newCustomerEmailInput) newCustomerEmailInput.value = '';
+                        if (newCustomerAddressInput) newCustomerAddressInput.value = '';
+                    }
+
+                    await updateProductPrices(selectedValue || null);
+                };
+
+                const filterCustomerOptions = async () => {
                     const keyword = customerSearchInput.value.trim().toLowerCase();
 
                     Array.from(customerSelect.options).forEach((option) => {
@@ -715,27 +730,12 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     // Only auto-select if there are visible options and the current selection is not visible AND no new customer form is filled
                     if (visibleOptions.length > 0 && !selectedStillVisible && !isNewCustomerFormFilled()) {
                         customerSelect.value = visibleOptions[0].value;
+                        await applySelectedCustomer();
                     }
                 };
 
                 // When customer is selected from dropdown, clear new customer form fields and update prices
-                customerSelect.addEventListener('change', async () => {
-                    const selectedValue = customerSelect.value;
-                    updateAddFormCustomerId(selectedValue);
-                    if (selectedValue) {
-                        // Customer selected from dropdown - clear new customer fields
-                        if (newCustomerNameInput) newCustomerNameInput.value = '';
-                        if (newCustomerPhoneInput) newCustomerPhoneInput.value = '';
-                        if (newCustomerEmailInput) newCustomerEmailInput.value = '';
-                        if (newCustomerAddressInput) newCustomerAddressInput.value = '';
-                        
-                        // Update product prices based on selected customer
-                        await updateProductPrices(selectedValue);
-                    } else {
-                        // No customer selected - reset to regular prices
-                        await updateProductPrices(null);
-                    }
-                });
+                customerSelect.addEventListener('change', applySelectedCustomer);
 
                 // When new customer name is entered, clear customer selection and reset prices
                 if (newCustomerNameInput) {
@@ -757,7 +757,9 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     updateAddFormCustomerId(null);
                 }
 
-                customerSearchInput.addEventListener('input', filterCustomerOptions);
+                customerSearchInput.addEventListener('input', () => {
+                    filterCustomerOptions();
+                });
                 customerSearchInput.addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();
