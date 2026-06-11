@@ -154,8 +154,9 @@
         @endforelse
     </div>
 
-    <div class="hidden overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm md:block">
-        <table class="min-w-full divide-y divide-gray-200">
+    <div class="hidden rounded-lg border border-gray-200 bg-white shadow-sm md:block">
+        <div class="overflow-x-auto">
+            <table class="min-w-[1500px] divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
@@ -301,7 +302,8 @@
                     </tr>
                 @endforelse
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="mt-4">
