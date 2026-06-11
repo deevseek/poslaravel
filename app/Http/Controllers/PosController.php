@@ -38,6 +38,12 @@ class PosController extends Controller
 
     public function index(Request $request)
     {
+        $activeTab = $request->query('tab') === 'sold-products' ? 'sold-products' : 'pos';
+
+        if ($activeTab === 'pos') {
+            $this->clearPendingCartWhenEnteringPosFromOutside($request);
+        }
+
         $products = Product::query()
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->input('search');
@@ -54,7 +60,6 @@ class PosController extends Controller
         $selectedCustomerId = session('pos_selected_customer_id');
         $defaultTaxRate = $this->defaultTaxRate();
         $taxSummary = $this->calculateTaxSummary($subtotal, 0, $defaultTaxRate);
-        $activeTab = $request->query('tab') === 'sold-products' ? 'sold-products' : 'pos';
         $soldProductsReport = $this->buildSoldProductsReportData($request, true);
 
         return view('pos.index', [
@@ -1133,6 +1138,24 @@ class PosController extends Controller
             'tax_base' => $taxBase,
             'tax_amount' => $taxAmount,
         ];
+    }
+
+    protected function clearPendingCartWhenEnteringPosFromOutside(Request $request): void
+    {
+        $referer = $request->headers->get('referer');
+
+        if (! is_string($referer) || trim($referer) === '') {
+            return;
+        }
+
+        $previousPath = trim((string) (parse_url($referer, PHP_URL_PATH) ?? ''), '/');
+        $previousPath = $previousPath === '' ? '/' : $previousPath;
+
+        if ($previousPath === 'pos' || str_starts_with($previousPath, 'pos/')) {
+            return;
+        }
+
+        session()->forget(['cart', 'pos_selected_customer_id']);
     }
 
     protected function cartItems(): array
