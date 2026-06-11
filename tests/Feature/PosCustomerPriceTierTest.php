@@ -161,6 +161,80 @@ class PosCustomerPriceTierTest extends TestCase
         ], session('cart'));
     }
 
+
+    public function test_pos_cart_and_selected_customer_are_reset_when_returning_from_another_module(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Aksesoris']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Mouse Pending',
+            'sku' => 'POS-PENDING-001',
+            'price' => 100000,
+            'stock' => 10,
+        ]);
+        $customer = Customer::create([
+            'name' => 'Customer Pending',
+            'phone' => '081234500005',
+        ]);
+
+        $response = $this
+            ->withSession([
+                'cart' => [
+                    $product->id => [
+                        'quantity' => 1,
+                        'price' => 100000,
+                    ],
+                ],
+                'pos_selected_customer_id' => $customer->id,
+            ])
+            ->withHeader('referer', route('services.index'))
+            ->get(route('pos.index'));
+
+        $response->assertOk();
+        $response->assertSessionMissing('cart');
+        $response->assertSessionMissing('pos_selected_customer_id');
+        $response->assertViewHas('cartItems', []);
+        $response->assertViewHas('selectedCustomerId', null);
+    }
+
+    public function test_pos_cart_is_kept_during_navigation_inside_pos_module(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Aksesoris']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Keyboard Pending',
+            'sku' => 'POS-PENDING-002',
+            'price' => 150000,
+            'stock' => 10,
+        ]);
+        $customer = Customer::create([
+            'name' => 'Customer POS Internal',
+            'phone' => '081234500006',
+        ]);
+
+        $response = $this
+            ->withSession([
+                'cart' => [
+                    $product->id => [
+                        'quantity' => 1,
+                        'price' => 150000,
+                    ],
+                ],
+                'pos_selected_customer_id' => $customer->id,
+            ])
+            ->withHeader('referer', route('pos.index', ['search' => 'keyboard']))
+            ->get(route('pos.index'));
+
+        $response->assertOk();
+        $response->assertSessionHas('cart');
+        $response->assertSessionHas('pos_selected_customer_id', $customer->id);
+        $response->assertViewHas('selectedCustomerId', $customer->id);
+    }
+
     public function test_checkout_uses_price_updated_manually_in_cart(): void
     {
         $this->withoutMiddleware();
