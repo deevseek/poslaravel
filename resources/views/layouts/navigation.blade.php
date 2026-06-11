@@ -2,8 +2,8 @@
     $homeRoute = request()->routeIs('contributor.*') ? route('contributor.dashboard') : route('dashboard');
     $routeName = request()->route()?->getName() ?? 'dashboard';
     $segments = collect(explode('.', $routeName))->filter()->values();
-    $moduleLabel = $segments->first() ? str($segments->first())->replace('-', ' ')->headline() : 'Dashboard';
-    $actionLabel = $segments->count() > 1 ? str($segments->last())->replace('-', ' ')->headline() : 'Overview';
+    $moduleLabel = request()->routeIs('pos.*') ? 'Point of Sales' : ($segments->first() ? str($segments->first())->replace('-', ' ')->headline() : 'Dashboard');
+    $actionLabel = request()->routeIs('pos.*') ? 'POS' : ($segments->count() > 1 ? str($segments->last())->replace('-', ' ')->headline() : 'Overview');
 @endphp
 
 <nav class="app-navbar sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 px-4 py-3 backdrop-blur sm:px-6 lg:px-8 xl:px-10">
