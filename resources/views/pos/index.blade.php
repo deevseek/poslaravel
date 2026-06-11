@@ -575,9 +575,6 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
             const newCustomerAddressInput = checkoutForm.querySelector('#new_customer_address');
 
             if (customerSearchInput && customerSelect) {
-                const getVisibleCustomerOptions = () => Array.from(customerSelect.options)
-                    .filter((option) => option.value !== '' && !option.hidden);
-
                 const isNewCustomerFormFilled = () => {
                     return newCustomerNameInput && newCustomerNameInput.value.trim().length > 0;
                 };
@@ -723,13 +720,11 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                         option.hidden = keyword.length > 0 && !searchValue.includes(keyword);
                     });
 
-                    const visibleOptions = getVisibleCustomerOptions();
                     const selectedOption = customerSelect.options[customerSelect.selectedIndex];
-                    const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
+                    const selectedStillVisible = selectedOption && !selectedOption.hidden;
 
-                    // Only auto-select if there are visible options and the current selection is not visible AND no new customer form is filled
-                    if (visibleOptions.length > 0 && !selectedStillVisible && !isNewCustomerFormFilled()) {
-                        customerSelect.value = visibleOptions[0].value;
+                    if (!selectedStillVisible && !isNewCustomerFormFilled()) {
+                        customerSelect.value = '';
                         await applySelectedCustomer();
                     }
                 };
