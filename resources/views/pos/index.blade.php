@@ -283,7 +283,7 @@
                             <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Jumlah Bayar</h2>
                         </div>
                         <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="app-input text-lg font-extrabold" />
-                        <button type="submit" class="app-btn-primary w-full rounded-2xl py-4 text-base">Bayar (F1)</button>
+                        <button type="submit" class="app-btn-primary w-full rounded-2xl py-4 text-base">Bayar</button>
                     </form>
                 </aside>
             </div>
