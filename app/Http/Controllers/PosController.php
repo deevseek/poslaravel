@@ -167,8 +167,8 @@ class PosController extends Controller
                 $item->transaction?->invoice_number ?? '-',
                 $item->transaction?->customer?->name ?? 'Tanpa customer',
                 $this->paymentMethodLabel((string) ($item->transaction?->payment_method ?? '')),
-                $item->product?->sku ?? '-',
-                $item->product?->name ?? '-',
+                $item->productDisplaySku(),
+                $item->productDisplayName('-'),
                 (int) $item->quantity,
                 (float) $item->price,
                 (float) ($item->discount ?? 0),
@@ -519,6 +519,7 @@ class PosController extends Controller
                     TransactionItem::create([
                         'transaction_id' => $transaction->id,
                         'product_id' => $product->id,
+                        ...TransactionItem::snapshotForProduct($product),
                         'quantity' => $item['quantity'],
                         'price' => $item['price'],
                         'hpp' => $hpp,
@@ -724,7 +725,7 @@ class PosController extends Controller
         $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
 
         $itemsTable = $transaction->items->map(function ($item) {
-            $name = strtoupper((string) ($item->product?->name ?? 'Item'));
+            $name = strtoupper($item->productDisplayName());
 
             return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
         })->implode('');
@@ -981,10 +982,12 @@ class PosController extends Controller
             })
             ->when($search, function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->whereHas('product', function ($productQuery) use ($search): void {
-                        $productQuery->where('name', 'like', '%' . $search . '%')
-                            ->orWhere('sku', 'like', '%' . $search . '%');
-                    })->orWhereHas('transaction', function ($transactionQuery) use ($search): void {
+                    $query->where('product_name', 'like', '%' . $search . '%')
+                        ->orWhere('product_sku', 'like', '%' . $search . '%')
+                        ->orWhereHas('product', function ($productQuery) use ($search): void {
+                            $productQuery->where('name', 'like', '%' . $search . '%')
+                                ->orWhere('sku', 'like', '%' . $search . '%');
+                        })->orWhereHas('transaction', function ($transactionQuery) use ($search): void {
                         $transactionQuery->where('invoice_number', 'like', '%' . $search . '%')
                             ->orWhereHas('customer', function ($customerQuery) use ($search): void {
                                 $customerQuery->where('name', 'like', '%' . $search . '%');

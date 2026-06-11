@@ -191,7 +191,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 @foreach($transaction->items as $index => $item)
                     <tr>
                         <td class="text-center">{{ $item->quantity }}</td>
-                        <td>{{ strtoupper($item->product?->name ?? 'Item') }}</td>
+                        <td>{{ strtoupper($item->productDisplayName()) }}</td>
                         <td class="text-right">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                     </tr>
                 @endforeach
@@ -201,7 +201,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="line-dashed"></div>
 
         @php
-            $warrantyItems = $transaction->items->filter(fn ($item) => ($item->product?->warranty_days ?? 0) > 0);
+            $warrantyItems = $transaction->items->filter(fn ($item) => ($item->productWarrantyDays()) > 0);
         @endphp
         @if ($warrantyItems->isNotEmpty())
             <table class="layout-table" style="margin-top: 5px;">
@@ -210,10 +210,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                         <table style="width: 100%; border: 1px solid #000; padding: 8px;">
                             @foreach ($warrantyItems as $item)
                                 @php
-                                    $warrantyDays = (int) ($item->product?->warranty_days ?? 0);
+                                    $warrantyDays = (int) ($item->productWarrantyDays());
                                     $expiryDate = $transaction->created_at->copy()->addDays($warrantyDays);
                                 @endphp
-                                <tr><td style="font-size: 9pt;">GARANSI {{ strtoupper($item->product?->name ?? 'ITEM') }}: {{ $warrantyDays }} HARI</td></tr>
+                                <tr><td style="font-size: 9pt;">GARANSI {{ strtoupper($item->productDisplayName()) }}: {{ $warrantyDays }} HARI</td></tr>
                                 <tr><td style="font-size: 9pt;">S/D: {{ $expiryDate->translatedFormat('d F Y') }}</td></tr>
                             @endforeach
                         </table>
@@ -352,7 +352,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <span style="font-weight: bold;">{{ $item->quantity }}x</span>
                     <span style="text-align: right;">Rp {{ number_format($item->total, 0, ',', '.') }}</span>
                 </div>
-                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->product?->name ?? 'Item') }}</div>
+                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->productDisplayName()) }}</div>
             </div>
         @endforeach
 
@@ -369,10 +369,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
             <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">
                 @foreach ($warrantyItems as $item)
                     @php
-                        $warrantyDays = (int) ($item->product?->warranty_days ?? 0);
+                        $warrantyDays = (int) ($item->productWarrantyDays());
                         $expiryDate = $transaction->created_at->copy()->addDays($warrantyDays);
                     @endphp
-                    GARANSI {{ strtoupper($item->product?->name ?? 'ITEM') }}: {{ $warrantyDays }} HARI<br>
+                    GARANSI {{ strtoupper($item->productDisplayName()) }}: {{ $warrantyDays }} HARI<br>
                     S/D: {{ $expiryDate->format('d/m/y') }}<br>
                 @endforeach
             </div>

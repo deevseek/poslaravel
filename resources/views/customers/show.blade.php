@@ -120,7 +120,7 @@
                                 @forelse ($transaction->items as $item)
                                     <li class="flex justify-between gap-2">
                                         <span>
-                                            {{ $item->product?->name ?? 'Produk tidak dikenal' }}
+                                            {{ $item->productDisplayName('Produk tidak dikenal') }}
                                             <span class="text-xs text-gray-400">x{{ $item->quantity }}</span>
                                         </span>
                                         <span>{{ $formatCurrency($item->total) }}</span>

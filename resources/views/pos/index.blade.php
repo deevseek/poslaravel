@@ -428,8 +428,8 @@
                                     </td>
                                     <td class="px-4 py-3 text-sm text-gray-600">{{ $item->transaction?->customer?->name ?? 'Tanpa customer' }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-600">
-                                        <div class="font-semibold text-gray-900">{{ $item->product?->name ?? '-' }}</div>
-                                        <div class="text-xs text-gray-500">SKU: {{ $item->product?->sku ?? '-' }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div>
+                                        <div class="font-semibold text-gray-900">{{ $item->productDisplayName('-') }}</div>
+                                        <div class="text-xs text-gray-500">SKU: {{ $item->productDisplaySku() }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div>
                                     </td>
                                     <td class="px-4 py-3 text-center text-sm text-gray-600">{{ number_format((int) $item->quantity, 0, ',', '.') }}</td>
                                     <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
