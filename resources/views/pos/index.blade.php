@@ -1,465 +1,361 @@
 <x-app-layout title="Point of Sale">
-    <div class="mb-5 rounded-3xl bg-gradient-to-b from-slate-100 to-slate-200 p-4 shadow-sm lg:mb-6 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
-        <div class="flex items-center justify-between">
+    <div class="app-modern-scope space-y-5">
+        <div class="app-page-header flex-col items-start sm:flex-row sm:items-center">
             <div class="flex items-center gap-3">
-                <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-lg text-white shadow">🧾</div>
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-xl text-white shadow-sm">
+                    <i class="fas fa-cash-register"></i>
+                </div>
                 <div>
-                    <h1 class="text-3xl font-bold leading-tight text-slate-800 lg:text-2xl lg:font-semibold">POS</h1>
-                    <p class="text-sm text-slate-500 lg:text-gray-600">Point of Sale System</p>
+                    <h1 class="app-page-title">POS</h1>
+                    <p class="app-page-subtitle">Point of Sale System</p>
                 </div>
             </div>
-            <a href="{{ route('products.index') }}" class="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-blue-600 shadow hover:text-blue-700 lg:text-sm">Kelola Produk</a>
+            <a href="{{ route('products.index') }}" class="app-btn-secondary">
+                <i class="fas fa-boxes-stacked"></i>
+                Kelola Produk
+            </a>
         </div>
-    </div>
 
-    @if (session('success'))
-        <div class="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-            <ul class="list-disc pl-5 space-y-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <div class="mb-5 flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
-        <a href="{{ route('pos.index') }}" class="rounded-xl px-4 py-2 text-sm font-semibold {{ $activeTab === 'pos' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">Transaksi POS</a>
-        <a href="{{ route('pos.index', ['tab' => 'sold-products']) }}" class="rounded-xl px-4 py-2 text-sm font-semibold {{ $activeTab === 'sold-products' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">Laporan Barang Terjual</a>
-    </div>
-
-    @if ($activeTab === 'pos')
-    <div class="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-3">
-        <div class="space-y-4 lg:col-span-2 lg:space-y-6">
-            <form method="POST" action="{{ route('pos.cart.scan') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="barcode-scan-form">
-                @csrf
-                <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id', $selectedCustomerId) }}" />
-                <div class="relative flex-1">
-                    <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="barcode-scan-input" autocomplete="off" />
-                </div>
-                <button type="button" id="mobile-scan-barcode-btn" class="inline-flex items-center rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700 lg:hidden">
-                    Scan Barcode
-                </button>
-            </form>
-
-            <div id="mobile-scan-barcode-panel" class="hidden rounded-2xl border border-blue-100 bg-white p-3 shadow-sm lg:hidden">
-                <p class="text-xs font-medium text-slate-700">Arahkan kamera ke barcode produk.</p>
-                <video id="mobile-scan-video" class="mt-2 hidden w-full rounded-xl bg-black" playsinline muted></video>
-                <p id="mobile-scan-message" class="mt-2 text-xs text-slate-500"></p>
-                <button type="button" id="mobile-scan-stop-btn" class="mt-3 hidden rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700">Tutup Kamera</button>
+        @if (session('success'))
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+                <i class="fas fa-circle-check mr-2"></i>{{ session('success') }}
             </div>
+        @endif
 
-            <form method="GET" action="{{ route('pos.index') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="product-search-form">
-                <div class="relative flex-1">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="product-search-input" autocomplete="off" />
-                    <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">🔍</button>
-                </div>
-            </form>
-
-            <div class="grid grid-cols-3 gap-2">
-                <div class="rounded-2xl bg-blue-100 p-3 text-slate-700">
-                    <p class="text-xs text-slate-500">Keranjang</p>
-                    <p class="text-base font-bold">{{ count($cartItems) }} item</p>
-                </div>
-                <div class="rounded-2xl bg-emerald-100 p-3 text-slate-700">
-                    <p class="text-xs text-slate-500">Subtotal</p>
-                    <p class="text-base font-bold">Rp {{ number_format($subtotal, 0, ',', '.') }}</p>
-                </div>
-                <div class="rounded-2xl bg-amber-100 p-3 text-slate-700">
-                    <p class="text-xs text-slate-500">Diskon</p>
-                    <p class="text-base font-bold">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p>
-                </div>
+        @if ($errors->any())
+            <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <p class="font-semibold"><i class="fas fa-triangle-exclamation mr-2"></i>Periksa kembali input berikut:</p>
+                <ul class="mt-2 list-disc space-y-1 pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
+        @endif
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-                @forelse ($products as $product)
-                    <div class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm product-card" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <h3 class="line-clamp-1 text-sm font-semibold text-gray-900 sm:text-base">{{ $product->name }}</h3>
-                                <p class="text-[10px] text-gray-500">SKU: {{ $product->sku }}</p>
-                            </div>
-                            <span class="rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-600">Stok: {{ $product->stock }}</span>
-                        </div>
-                        <p class="mt-2 text-sm font-semibold text-blue-600 sm:text-base product-price">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
-                        <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-3 space-y-2">
+        <div class="app-card inline-flex flex-wrap gap-2 rounded-2xl p-1.5">
+            <a href="{{ route('pos.index') }}" class="rounded-xl px-4 py-2 text-sm font-bold transition {{ $activeTab === 'pos' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800' }}">Transaksi POS</a>
+            <a href="{{ route('pos.index', ['tab' => 'sold-products']) }}" class="rounded-xl px-4 py-2 text-sm font-bold transition {{ $activeTab === 'sold-products' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800' }}">Laporan Barang Terjual</a>
+        </div>
+
+        @if ($activeTab === 'pos')
+            <div class="grid gap-4 lg:grid-cols-4 xl:grid-cols-10">
+                <section class="space-y-4 lg:col-span-3 xl:col-span-7">
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <form method="POST" action="{{ route('pos.cart.scan') }}" class="app-card flex items-center gap-2 p-2" id="barcode-scan-form">
                             @csrf
-                            <input type="hidden" name="product_id" value="{{ $product->id }}" />
-                            <input type="hidden" name="customer_id" class="pos-customer-id-input" value="{{ old('customer_id', $selectedCustomerId) }}" />
-                            <label class="flex items-center justify-between text-xs text-gray-700 sm:text-sm" for="quantity-{{ $product->id }}">
-                                <span>Jumlah</span>
-                                <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="w-16 rounded-lg border-gray-300 px-2 py-1 text-xs shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:w-24 sm:text-sm" />
-                            </label>
-                            <button type="submit" class="w-full rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-700 sm:text-sm">+ Tambah</button>
+                            <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id', $selectedCustomerId) }}" />
+                            <div class="relative flex-1">
+                                <i class="fas fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="app-input pl-10" id="barcode-scan-input" autocomplete="off" />
+                            </div>
+                            <button type="button" id="mobile-scan-barcode-btn" class="app-btn-primary px-3 lg:hidden">Scan</button>
+                        </form>
+
+                        <form method="GET" action="{{ route('pos.index') }}" class="app-card flex items-center gap-2 p-2" id="product-search-form">
+                            <div class="relative flex-1">
+                                <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="app-input pl-10 pr-10" id="product-search-input" autocomplete="off" />
+                                <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-blue-600"><i class="fas fa-arrow-right"></i></button>
+                            </div>
                         </form>
                     </div>
-                @empty
-                    <p class="col-span-3 text-sm text-gray-500">Produk tidak ditemukan.</p>
-                @endforelse
-            </div>
 
-            <div>
-                {{ $products->links() }}
-            </div>
-
-            <div class="mt-8 hidden rounded-lg border border-gray-200 bg-white shadow-sm lg:block">
-                <div class="flex flex-col sm:flex-row items-center justify-between gap-2 border-b border-gray-200 px-4 py-3">
-                    <div>
-                        <h2 class="text-lg font-semibold text-gray-900">Daftar Transaksi</h2>
-                        <p class="text-sm text-gray-500">Cari invoice lama dan cetak ulang.</p>
+                    <div id="mobile-scan-barcode-panel" class="hidden rounded-2xl border border-blue-100 bg-white p-3 shadow-sm lg:hidden">
+                        <p class="text-xs font-medium text-slate-700">Arahkan kamera ke barcode produk.</p>
+                        <video id="mobile-scan-video" class="mt-2 hidden w-full rounded-xl bg-black" playsinline muted></video>
+                        <p id="mobile-scan-message" class="mt-2 text-xs text-slate-500"></p>
+                        <button type="button" id="mobile-scan-stop-btn" class="app-btn-ghost mt-3 hidden px-3 py-1.5 text-xs">Tutup Kamera</button>
                     </div>
-                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{{ $transactions->total() }} Transaksi</span>
-                </div>
-                <div class="border-b border-gray-100 px-4 py-3">
-                    <form method="GET" action="{{ route('pos.index') }}" class="space-y-3">
-                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                            <div class="relative flex-1">
-                                <input type="text" name="transaction_search" value="{{ request('transaction_search') }}" placeholder="Cari nomor invoice atau customer..." class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                                <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">🔍</button>
+
+                    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <div class="app-stat-card"><p class="text-xs font-bold uppercase tracking-wide text-slate-500">Keranjang</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
+                        <div class="app-stat-card"><p class="text-xs font-bold uppercase tracking-wide text-slate-500">Subtotal</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card"><p class="text-xs font-bold uppercase tracking-wide text-slate-500">Diskon</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card bg-blue-600 text-white"><p class="text-xs font-bold uppercase tracking-wide text-blue-100">Total</p><p class="mt-1 text-2xl font-extrabold">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</p></div>
+                    </div>
+
+                    <div class="app-card p-4">
+                        <div class="mb-4 flex items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Pilih Produk</h2>
+                                <p class="text-sm text-slate-500">Tambah produk ke keranjang kasir.</p>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <input type="date" name="transaction_from" value="{{ request('transaction_from') }}" class="rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                                <span class="text-xs text-gray-500">s/d</span>
-                                <input type="date" name="transaction_to" value="{{ request('transaction_to') }}" class="rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                            </div>
+                            <span class="app-badge">{{ $products->total() }} Produk</span>
                         </div>
-                        <div class="flex items-center gap-2 text-xs text-gray-500">
-                            <span>Filter aktif akan menampilkan transaksi lama.</span>
-                            @if (request()->filled('transaction_search') || request()->filled('transaction_from') || request()->filled('transaction_to'))
-                                <a href="{{ route('pos.index') }}" class="text-blue-600 hover:text-blue-700">Reset</a>
-                            @endif
-                        </div>
-                    </form>
-                </div>
-                <div class="divide-y divide-gray-100">
-                    @forelse ($transactions as $transaction)
-                        <div class="px-4 py-3">
-                            <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="text-sm font-semibold text-gray-900">{{ $transaction->invoice_number }}</p>
-                                    <p class="text-xs text-gray-500">{{ $transaction->created_at->format('d M Y H:i') }}</p>
-                                    <p class="text-xs text-gray-500">
-                                        {{ $transaction->customer?->name ?? 'Tanpa customer' }}
-                                    </p>
-                                    <p class="text-sm font-semibold text-emerald-600">Rp {{ number_format($transaction->total, 0, ',', '.') }}</p>
-                                    @php
-                                        $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
-                                    @endphp
-                                    @if ($transaction->payment_method === 'debt')
-                                        <p class="text-xs font-semibold {{ $remainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }}">
-                                            {{ $remainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($remainingDebt, 0, ',', '.') : 'Lunas' }}
-                                        </p>
-                                    @endif
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                            @forelse ($products as $product)
+                                <div class="product-card rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-900" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
+                                    <div class="flex gap-3">
+                                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10">
+                                            <i class="fas fa-box-open text-xl"></i>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <div class="min-w-0">
+                                                    <h3 class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{{ $product->name }}</h3>
+                                                    <p class="truncate text-xs text-slate-500">SKU: {{ $product->sku ?: '-' }}</p>
+                                                </div>
+                                                <span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">Stok {{ $product->stock }}</span>
+                                            </div>
+                                            <p class="product-price mt-2 text-base font-extrabold text-blue-600">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
+                                        </div>
+                                    </div>
+                                    <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-3 grid grid-cols-[1fr_auto] gap-2">
+                                        @csrf
+                                        <input type="hidden" name="product_id" value="{{ $product->id }}" />
+                                        <input type="hidden" name="customer_id" class="pos-customer-id-input" value="{{ old('customer_id', $selectedCustomerId) }}" />
+                                        <label class="sr-only" for="quantity-{{ $product->id }}">Jumlah</label>
+                                        <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input text-center" />
+                                        <button type="submit" class="app-btn-primary px-3"><i class="fas fa-plus"></i><span>Tambah</span></button>
+                                    </form>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <a href="{{ route('pos.receipt', $transaction) }}" class="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">Cetak Ulang</a>
-                                    @if ($transaction->customer)
-                                        <a href="{{ route('pos.receiver.print', $transaction) }}" class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Cetak Penerima</a>
-                                    @endif
-                                    @if ($transaction->payment_method === 'debt' && ($remainingDebt >= 0.01))
-                                        <form method="POST" action="{{ route('pos.transactions.settle-debt', $transaction) }}" data-confirm="Catat pelunasan hutang untuk transaksi ini?">
-                                            @csrf
-                                            <button type="submit" class="inline-flex items-center rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100">Bayar Hutang</button>
-                                        </form>
-                                    @endif
-                                    @can('pos.delete')
-                                        <form method="POST" action="{{ route('pos.transactions.destroy', $transaction) }}" data-confirm="Hapus transaksi ini?">
+                            @empty
+                                <div class="col-span-full rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Produk tidak ditemukan.</div>
+                            @endforelse
+                        </div>
+                        <div class="mt-4">{{ $products->links() }}</div>
+                    </div>
+
+                    <div class="app-card hidden overflow-hidden lg:block">
+                        <div class="app-card-header">
+                            <div>
+                                <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Riwayat Transaksi</h2>
+                                <p class="text-sm text-slate-500">Cari invoice lama dan cetak ulang.</p>
+                            </div>
+                            <span class="app-badge">{{ $transactions->total() }} Transaksi</span>
+                        </div>
+                        <form method="GET" action="{{ route('pos.index') }}" class="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-[1fr_auto_auto] dark:border-slate-700">
+                            <input type="text" name="transaction_search" value="{{ request('transaction_search') }}" placeholder="Cari nomor invoice atau customer..." class="app-input" />
+                            <input type="date" name="transaction_from" value="{{ request('transaction_from') }}" class="app-input" />
+                            <div class="flex gap-2"><input type="date" name="transaction_to" value="{{ request('transaction_to') }}" class="app-input" /><button type="submit" class="app-btn-primary"><i class="fas fa-search"></i></button></div>
+                        </form>
+                        <div class="overflow-x-auto">
+                            <table class="app-table">
+                                <thead><tr><th>No Invoice</th><th>Tanggal</th><th>Customer</th><th class="text-right">Total</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
+                                <tbody>
+                                    @forelse ($transactions as $transaction)
+                                        @php $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0); @endphp
+                                        <tr>
+                                            <td class="font-bold text-slate-900 dark:text-slate-100">{{ $transaction->invoice_number }}</td>
+                                            <td>{{ $transaction->created_at->format('d M Y H:i') }}</td>
+                                            <td>{{ $transaction->customer?->name ?? 'Tanpa customer' }}</td>
+                                            <td class="text-right font-bold text-emerald-600">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
+                                            <td>
+                                                @if ($transaction->payment_method === 'debt')
+                                                    <span class="app-badge {{ $remainingDebt > 0 ? '!border-amber-200 !bg-amber-50 !text-amber-700' : '!border-emerald-200 !bg-emerald-50 !text-emerald-700' }}">{{ $remainingDebt > 0 ? 'Hutang' : 'Lunas' }}</span>
+                                                @else
+                                                    <span class="app-badge !border-emerald-200 !bg-emerald-50 !text-emerald-700">Lunas</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <div class="flex flex-wrap justify-end gap-2">
+                                                    <a href="{{ route('pos.receipt', $transaction) }}" class="app-btn-secondary px-3 py-1.5 text-xs"><i class="fas fa-print"></i> Invoice</a>
+                                                    @if ($transaction->customer)
+                                                        <a href="{{ route('pos.receiver.print', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-user-check"></i></a>
+                                                    @endif
+                                                    @if ($transaction->payment_method === 'debt' && ($remainingDebt >= 0.01))
+                                                        <form method="POST" action="{{ route('pos.transactions.settle-debt', $transaction) }}" data-confirm="Catat pelunasan hutang untuk transaksi ini?">
+                                                            @csrf
+                                                            <button type="submit" class="app-btn-ghost px-3 py-1.5 text-xs text-amber-700"><i class="fas fa-wallet"></i></button>
+                                                        </form>
+                                                    @endif
+                                                    @can('pos.delete')
+                                                        <form method="POST" action="{{ route('pos.transactions.destroy', $transaction) }}" data-confirm="Hapus transaksi ini?">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="app-btn-danger px-3 py-1.5 text-xs"><i class="fas fa-trash"></i></button>
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="6" class="py-8 text-center text-slate-500">Belum ada transaksi yang selesai.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="border-t border-slate-200 px-4 py-3 dark:border-slate-700">{{ $transactions->links() }}</div>
+                    </div>
+                </section>
+
+                <aside class="space-y-4 lg:col-span-1 xl:col-span-3">
+                    <div class="app-card overflow-hidden">
+                        <div class="app-card-header">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">1</span>
+                                <div><h2 class="font-extrabold text-slate-900 dark:text-slate-100">Keranjang</h2><p class="text-xs text-slate-500">Atur jumlah dan harga.</p></div>
+                            </div>
+                            <span id="pos-cart-item-count" class="app-badge">{{ count($cartItems) }} Item</span>
+                        </div>
+                        <div id="pos-cart-items" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @forelse ($cartItems as $item)
+                                <div class="p-4">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{{ $item['product']->name }}</p>
+                                            <p class="text-xs text-slate-500">Rp {{ number_format($item['price'], 0, ',', '.') }} x {{ $item['quantity'] }}</p>
+                                            <p class="text-sm font-extrabold text-blue-600">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</p>
+                                        </div>
+                                        <form method="POST" action="{{ route('pos.cart.remove', $item['product']) }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="inline-flex items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Hapus</button>
+                                            <button type="submit" class="app-btn-danger px-2.5 py-2 text-xs"><i class="fas fa-trash"></i></button>
                                         </form>
-                                    @endcan
-                                </div>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="px-4 py-6 text-center text-sm text-gray-500">Belum ada transaksi yang selesai.</p>
-                    @endforelse
-                </div>
-                <div class="border-t border-gray-100 px-4 py-3">
-                    {{ $transactions->links() }}
-                </div>
-            </div>
-        </div>
-
-        <div class="space-y-4">
-            <div class="rounded-2xl border border-gray-200 bg-white shadow-sm">
-                <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-                    <div>
-                        <h2 class="text-lg font-semibold text-gray-900">Keranjang</h2>
-                        <p class="text-sm text-gray-500">Atur jumlah dan checkout.</p>
-                    </div>
-                    <span id="pos-cart-item-count" class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{{ count($cartItems) }} Item</span>
-                </div>
-
-                <div id="pos-cart-items" class="divide-y divide-gray-100">
-                    @forelse ($cartItems as $item)
-                        <div class="px-4 py-3">
-                            <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="text-sm font-semibold text-gray-900">{{ $item['product']->name }}</p>
-                                    <p class="text-xs text-gray-500">Rp {{ number_format($item['price'], 0, ',', '.') }} x {{ $item['quantity'] }}</p>
-                                    <p class="text-sm font-semibold text-blue-600">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</p>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <form method="POST" action="{{ route('pos.cart.update', $item['product']) }}" class="flex flex-wrap items-center gap-2">
+                                    </div>
+                                    <form method="POST" action="{{ route('pos.cart.update', $item['product']) }}" class="mt-3 grid grid-cols-[72px_1fr_auto] gap-2">
                                         @csrf
                                         @method('PATCH')
-                                        <input type="number" name="quantity" value="{{ $item['quantity'] }}" min="1" class="w-16 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                                        <input type="number" name="price" value="{{ $item['price'] }}" min="0" step="0.01" class="w-24 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                                        <button type="submit" class="rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200">Update</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('pos.cart.remove', $item['product']) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Hapus</button>
+                                        <input type="number" name="quantity" value="{{ $item['quantity'] }}" min="1" class="app-input text-center" />
+                                        <input type="number" name="price" value="{{ $item['price'] }}" min="0" step="0.01" class="app-input" />
+                                        <button type="submit" class="app-btn-ghost px-3"><i class="fas fa-rotate"></i></button>
                                     </form>
                                 </div>
-                            </div>
+                            @empty
+                                <div class="px-4 py-8 text-center text-sm text-slate-500">Keranjang masih kosong.</div>
+                            @endforelse
                         </div>
-                    @empty
-                        <p class="px-4 py-6 text-center text-sm text-gray-500">Keranjang masih kosong.</p>
-                    @endforelse
-                </div>
+                        <div class="border-t border-slate-200 p-4 dark:border-slate-700">
+                            <div class="flex items-center justify-between text-sm font-extrabold text-slate-900 dark:text-slate-100"><span>Subtotal</span><span id="pos-cart-subtotal">Rp {{ number_format($subtotal, 0, ',', '.') }}</span></div>
+                        </div>
+                    </div>
 
-                <div class="border-t border-gray-200 px-4 py-3 space-y-2 text-sm">
-                    <div class="flex items-center justify-between font-semibold text-gray-900">
-                        <span>Subtotal</span>
-                        <span id="pos-cart-subtotal">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
-                    </div>
-                </div>
-            </div>
+                    <form method="POST" action="{{ route('pos.checkout') }}" class="app-card space-y-4 p-4" data-subtotal="{{ $subtotal }}" data-default-tax-rate="{{ $defaultTaxRate }}">
+                        @csrf
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">2</span>
+                            <div><h2 class="font-extrabold text-slate-900 dark:text-slate-100">Customer</h2><p class="text-xs text-slate-500">Pilih existing atau tambah baru.</p></div>
+                        </div>
+                        <div>
+                            <label for="customer_search" class="text-sm font-bold text-slate-700 dark:text-slate-200">Customer</label>
+                            <input type="text" id="customer_search" placeholder="Cari nama / email / nomor HP..." class="app-input mt-1" />
+                            <select id="customer_id" name="customer_id" class="app-select mt-2">
+                                <option value="">Tanpa customer</option>
+                                @foreach ($customers as $customer)
+                                    <option value="{{ $customer->id }}" data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}" @selected(old('customer_id', $selectedCustomerId) == $customer->id)>{{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <details class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900">
+                            <summary class="cursor-pointer text-sm font-extrabold text-blue-600">+ Customer Baru</summary>
+                            <div class="mt-3 space-y-3">
+                                <div><label for="new_customer_name" class="text-xs font-bold uppercase text-slate-500">Nama Customer Baru</label><input type="text" id="new_customer_name" name="new_customer_name" value="{{ old('new_customer_name') }}" class="app-input mt-1" /></div>
+                                <div><label for="new_customer_phone" class="text-xs font-bold uppercase text-slate-500">No. HP</label><input type="text" id="new_customer_phone" name="new_customer_phone" value="{{ old('new_customer_phone') }}" class="app-input mt-1" /></div>
+                                <div><label for="new_customer_email" class="text-xs font-bold uppercase text-slate-500">Email</label><input type="email" id="new_customer_email" name="new_customer_email" value="{{ old('new_customer_email') }}" class="app-input mt-1" /></div>
+                                <div><label for="new_customer_address" class="text-xs font-bold uppercase text-slate-500">Alamat</label><textarea id="new_customer_address" name="new_customer_address" rows="2" class="app-textarea mt-1">{{ old('new_customer_address') }}</textarea></div>
+                            </div>
+                        </details>
 
-            <form method="POST" action="{{ route('pos.checkout') }}" class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm space-y-4" data-subtotal="{{ $subtotal }}" data-default-tax-rate="{{ $defaultTaxRate }}">
-                @csrf
-                <div>
-                    <label for="customer_search" class="text-sm font-semibold text-gray-700">Customer</label>
-                    <input
-                        type="text"
-                        id="customer_search"
-                        placeholder="Cari nama / email / nomor HP..."
-                        class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                    />
-                    <select id="customer_id" name="customer_id" class="mt-2 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                        <option value="">Tanpa customer</option>
-                        @foreach ($customers as $customer)
-                            <option
-                                value="{{ $customer->id }}"
-                                data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}"
-                                @selected(old('customer_id', $selectedCustomerId) == $customer->id)
-                            >
-                                {{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif
-                            </option>
-                        @endforeach
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">Gunakan pencarian untuk mempercepat pemilihan customer.</p>
-                </div>
+                        <div class="flex items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">3</span>
+                            <h2 class="font-extrabold text-slate-900 dark:text-slate-100">Ringkasan Tagihan</h2>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div><label for="discount" class="text-xs font-bold uppercase text-slate-500">Diskon</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
+                            <div><label for="tax_rate" class="text-xs font-bold uppercase text-slate-500">PPN (%)</label><input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="app-input mt-1" /></div>
+                        </div>
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+                            <div class="flex items-center justify-between text-slate-600 dark:text-slate-300"><span>Subtotal / DPP</span><span id="tax_base_preview">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span></div>
+                            <div class="mt-2 flex items-center justify-between text-slate-600 dark:text-slate-300"><span>PPN Keluaran</span><span id="tax_amount_preview">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span></div>
+                            <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-slate-900 dark:border-slate-700 dark:text-slate-100"><span>Total Tagihan</span><span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span></div>
+                        </div>
 
-                <div class="space-y-3 rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3">
-                    <div>
-                        <label for="new_customer_name" class="text-sm font-semibold text-gray-700">Nama Customer Baru</label>
-                        <input type="text" id="new_customer_name" name="new_customer_name" value="{{ old('new_customer_name') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    </div>
-                    <div>
-                        <label for="new_customer_phone" class="text-sm font-semibold text-gray-700">No. HP</label>
-                        <input type="text" id="new_customer_phone" name="new_customer_phone" value="{{ old('new_customer_phone') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    </div>
-                    <div>
-                        <label for="new_customer_email" class="text-sm font-semibold text-gray-700">Email</label>
-                        <input type="email" id="new_customer_email" name="new_customer_email" value="{{ old('new_customer_email') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    </div>
-                    <div>
-                        <label for="new_customer_address" class="text-sm font-semibold text-gray-700">Alamat</label>
-                        <textarea id="new_customer_address" name="new_customer_address" rows="2" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('new_customer_address') }}</textarea>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="discount" class="text-sm font-semibold text-gray-700">Diskon</label>
-                    <input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                </div>
-
-                <div>
-                    <label for="tax_rate" class="text-sm font-semibold text-gray-700">PPN (%)</label>
-                    <input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    <p class="mt-1 text-xs text-gray-500">Total tagihan dihitung dari harga jual setelah diskon ditambah PPN.</p>
-                </div>
-
-                <div class="rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 text-sm">
-                    <div class="flex items-center justify-between text-gray-700">
-                        <span>DPP</span>
-                        <span id="tax_base_preview">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="mt-2 flex items-center justify-between text-gray-700">
-                        <span>PPN Keluaran</span>
-                        <span id="tax_amount_preview">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="mt-2 flex items-center justify-between font-semibold text-gray-900">
-                        <span>Total Tagihan</span>
-                        <span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="payment_method" class="text-sm font-semibold text-gray-700">Metode Pembayaran</label>
-                    <select id="payment_method" name="payment_method" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                        @foreach ($paymentMethods as $value => $label)
-                            <option value="{{ $value }}" @selected(old('payment_method') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="paid_amount" class="text-sm font-semibold text-gray-700">Jumlah Bayar</label>
-                    <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                </div>
-
-                <button type="submit" class="w-full rounded-2xl bg-blue-600 px-4 py-3 text-base font-semibold text-white shadow hover:bg-blue-700">Bayar ({{ count($cartItems) }})</button>
-            </form>
-        </div>
-    </div>
-
-    @else
-        @php
-            $soldExportParams = array_filter([
-                'sold_search' => request('sold_search'),
-                'sold_date_from' => $soldProductDateFrom,
-                'sold_date_to' => $soldProductDateTo,
-                'sold_payment_method' => request('sold_payment_method'),
-            ]);
-        @endphp
-
-        <div class="space-y-5">
-            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div>
-                        <h2 class="text-xl font-semibold text-gray-900">Laporan Barang yang Sudah Dijual</h2>
-                        <p class="text-sm text-gray-500">Pantau produk terjual dari transaksi POS dan unduh ke PDF atau XLSX.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <a href="{{ route('pos.sold-products-report.pdf', $soldExportParams) }}" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-700">Download PDF</a>
-                        <a href="{{ route('pos.sold-products-report.xlsx', $soldExportParams) }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-700">Download XLSX</a>
-                    </div>
-                </div>
-
-                <form method="GET" action="{{ route('pos.index') }}" class="mt-4 grid gap-3 lg:grid-cols-5">
-                    <input type="hidden" name="tab" value="sold-products" />
-                    <div class="lg:col-span-2">
-                        <label for="sold_search" class="text-xs font-semibold uppercase text-gray-500">Pencarian</label>
-                        <input type="text" name="sold_search" id="sold_search" value="{{ request('sold_search') }}" placeholder="Barang, SKU, invoice, customer..." class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    </div>
-                    <div>
-                        <label for="sold_date_from" class="text-xs font-semibold uppercase text-gray-500">Dari Tanggal</label>
-                        <input type="date" name="sold_date_from" id="sold_date_from" value="{{ $soldProductDateFrom }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    </div>
-                    <div>
-                        <label for="sold_date_to" class="text-xs font-semibold uppercase text-gray-500">Sampai Tanggal</label>
-                        <input type="date" name="sold_date_to" id="sold_date_to" value="{{ $soldProductDateTo }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                    </div>
-                    <div>
-                        <label for="sold_payment_method" class="text-xs font-semibold uppercase text-gray-500">Metode Bayar</label>
-                        <select name="sold_payment_method" id="sold_payment_method" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                            <option value="">Semua</option>
-                            @foreach ($paymentMethods as $key => $label)
-                                <option value="{{ $key }}" @selected(request('sold_payment_method') === $key)>{{ $label }}</option>
+                        <div class="flex items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">4</span>
+                            <h2 class="font-extrabold text-slate-900 dark:text-slate-100">Metode Pembayaran</h2>
+                        </div>
+                        <select id="payment_method" name="payment_method" class="app-select">
+                            @foreach ($paymentMethods as $value => $label)
+                                <option value="{{ $value }}" @selected(old('payment_method') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
+
+                        <div class="flex items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">5</span>
+                            <h2 class="font-extrabold text-slate-900 dark:text-slate-100">Jumlah Bayar</h2>
+                        </div>
+                        <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="app-input text-lg font-extrabold" />
+                        <button type="submit" class="app-btn-primary w-full rounded-2xl py-4 text-base">Bayar (F1)</button>
+                    </form>
+                </aside>
+            </div>
+        @else
+            @php
+                $soldExportParams = array_filter([
+                    'sold_search' => request('sold_search'),
+                    'sold_date_from' => $soldProductDateFrom,
+                    'sold_date_to' => $soldProductDateTo,
+                    'sold_payment_method' => request('sold_payment_method'),
+                ]);
+            @endphp
+
+            <div class="space-y-5">
+                <div class="app-card p-4">
+                    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900 dark:text-slate-100">Laporan Barang Terjual</h2>
+                            <p class="text-sm text-slate-500">Pantau produk terjual dari transaksi POS dan unduh ke PDF atau XLSX.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <a href="{{ route('pos.sold-products-report.pdf', $soldExportParams) }}" class="app-btn-danger"><i class="fas fa-file-pdf"></i>Export PDF</a>
+                            <a href="{{ route('pos.sold-products-report.xlsx', $soldExportParams) }}" class="app-btn-secondary !border-emerald-200 !bg-emerald-50 !text-emerald-700"><i class="fas fa-file-excel"></i>Export XLSX</a>
+                        </div>
                     </div>
-                    <div class="flex items-end gap-2 lg:col-span-5">
-                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Terapkan Filter</button>
-                        <a href="{{ route('pos.index', ['tab' => 'sold-products']) }}" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Reset</a>
+                    <form method="GET" action="{{ route('pos.index') }}" class="mt-4 grid gap-3 lg:grid-cols-5">
+                        <input type="hidden" name="tab" value="sold-products" />
+                        <div class="lg:col-span-2"><label for="sold_search" class="text-xs font-bold uppercase text-slate-500">Pencarian</label><input type="text" name="sold_search" id="sold_search" value="{{ request('sold_search') }}" placeholder="Barang, SKU, invoice, customer..." class="app-input mt-1" /></div>
+                        <div><label for="sold_date_from" class="text-xs font-bold uppercase text-slate-500">Dari Tanggal</label><input type="date" name="sold_date_from" id="sold_date_from" value="{{ $soldProductDateFrom }}" class="app-input mt-1" /></div>
+                        <div><label for="sold_date_to" class="text-xs font-bold uppercase text-slate-500">Sampai Tanggal</label><input type="date" name="sold_date_to" id="sold_date_to" value="{{ $soldProductDateTo }}" class="app-input mt-1" /></div>
+                        <div><label for="sold_payment_method" class="text-xs font-bold uppercase text-slate-500">Metode Bayar</label><select name="sold_payment_method" id="sold_payment_method" class="app-select mt-1"><option value="">Semua</option>@foreach ($paymentMethods as $key => $label)<option value="{{ $key }}" @selected(request('sold_payment_method') === $key)>{{ $label }}</option>@endforeach</select></div>
+                        <div class="flex items-end gap-2 lg:col-span-5"><button type="submit" class="app-btn-primary">Terapkan Filter</button><a href="{{ route('pos.index', ['tab' => 'sold-products']) }}" class="app-btn-ghost">Reset</a></div>
+                    </form>
+                </div>
+
+                <div class="grid gap-3 md:grid-cols-4">
+                    <div class="app-stat-card"><p class="text-xs font-bold uppercase text-slate-500">Total Qty Terjual</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">{{ number_format($soldProductSummary['quantity'], 0, ',', '.') }}</p></div>
+                    <div class="app-stat-card"><p class="text-xs font-bold uppercase text-slate-500">Total Penjualan</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($soldProductSummary['total'], 0, ',', '.') }}</p></div>
+                    <div class="app-stat-card"><p class="text-xs font-bold uppercase text-slate-500">Total HPP</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($soldProductSummary['hpp'], 0, ',', '.') }}</p></div>
+                    <div class="app-stat-card"><p class="text-xs font-bold uppercase text-slate-500">Estimasi Laba</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($soldProductSummary['profit'], 0, ',', '.') }}</p></div>
+                </div>
+
+                <div class="app-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="app-table">
+                            <thead><tr><th>Tanggal</th><th>Invoice</th><th>Customer</th><th>Barang</th><th class="text-center">Qty</th><th class="text-right">Subtotal</th><th class="text-right">Estimasi Laba</th></tr></thead>
+                            <tbody>
+                                @forelse ($soldProductItems as $item)
+                                    @php
+                                        $hppTotal = (float) ($item->subtotal_hpp ?? ((float) ($item->hpp ?? 0) * (int) $item->quantity));
+                                        $profit = (float) $item->total - $hppTotal;
+                                    @endphp
+                                    <tr>
+                                        <td>{{ $item->transaction?->created_at?->format('d M Y H:i') ?? '-' }}</td>
+                                        <td>@if ($item->transaction)<a href="{{ route('pos.receipt', $item->transaction) }}" class="font-bold text-blue-700 hover:underline">{{ $item->transaction->invoice_number }}</a><div class="text-xs text-slate-500">{{ $paymentMethods[$item->transaction->payment_method] ?? ucfirst($item->transaction->payment_method) }}</div>@else - @endif</td>
+                                        <td>{{ $item->transaction?->customer?->name ?? 'Tanpa customer' }}</td>
+                                        <td><span class="font-bold text-slate-900 dark:text-slate-100">{{ $item->displayProductName() }}</span><div class="text-xs text-slate-500">{{ $item->displaySku() }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div></td>
+                                        <td class="text-center">{{ number_format((int) $item->quantity, 0, ',', '.') }}</td>
+                                        <td class="text-right font-bold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
+                                        <td class="text-right font-bold text-slate-900 dark:text-slate-100">Rp {{ number_format($profit, 0, ',', '.') }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="py-8 text-center text-slate-500">Belum ada barang yang terjual pada filter ini.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
-                </form>
+                    <div class="border-t border-slate-200 px-4 py-3 dark:border-slate-700">{{ $soldProductItems->links() }}</div>
+                </div>
             </div>
+        @endif
 
-            <div class="grid gap-3 md:grid-cols-4">
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                    <p class="text-xs font-semibold uppercase text-gray-500">Total Qty Terjual</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($soldProductSummary['quantity'], 0, ',', '.') }}</p>
-                </div>
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                    <p class="text-xs font-semibold uppercase text-gray-500">Total Penjualan</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">Rp {{ number_format($soldProductSummary['total'], 0, ',', '.') }}</p>
-                </div>
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                    <p class="text-xs font-semibold uppercase text-gray-500">Total HPP</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">Rp {{ number_format($soldProductSummary['hpp'], 0, ',', '.') }}</p>
-                </div>
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-                    <p class="text-xs font-semibold uppercase text-gray-500">Estimasi Laba</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">Rp {{ number_format($soldProductSummary['profit'], 0, ',', '.') }}</p>
-                </div>
-            </div>
-
-            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Tanggal</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Invoice</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer</th>
-                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Barang</th>
-                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Qty</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Subtotal</th>
-                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Estimasi Laba</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100 bg-white">
-                            @forelse ($soldProductItems as $item)
-                                @php
-                                    $hppTotal = (float) ($item->subtotal_hpp ?? ((float) ($item->hpp ?? 0) * (int) $item->quantity));
-                                    $profit = (float) $item->total - $hppTotal;
-                                @endphp
-                                <tr>
-                                    <td class="px-4 py-3 text-sm text-gray-600">{{ $item->transaction?->created_at?->format('d M Y H:i') ?? '-' }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-600">
-                                        @if ($item->transaction)
-                                            <a href="{{ route('pos.receipt', $item->transaction) }}" class="font-semibold text-blue-700 hover:underline">{{ $item->transaction->invoice_number }}</a>
-                                            <div class="text-xs text-gray-500">{{ $paymentMethods[$item->transaction->payment_method] ?? ucfirst($item->transaction->payment_method) }}</div>
-                                        @else
-                                            -
-                                        @endif
-                                    </td>
-                                    <td class="px-4 py-3 text-sm text-gray-600">{{ $item->transaction?->customer?->name ?? 'Tanpa customer' }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-600">
-                                        <div class="font-semibold text-gray-900">{{ $item->productDisplayName('-') }}</div>
-                                        <div class="text-xs text-gray-500">SKU: {{ $item->productDisplaySku() }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div>
-                                    </td>
-                                    <td class="px-4 py-3 text-center text-sm text-gray-600">{{ number_format((int) $item->quantity, 0, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($profit, 0, ',', '.') }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7" class="px-6 py-6 text-center text-sm text-gray-500">Belum ada barang yang terjual pada filter ini.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="border-t border-gray-100 px-4 py-3">
-                    {{ $soldProductItems->links() }}
-                </div>
-            </div>
+        <div class="grid grid-cols-5 rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm lg:hidden dark:border-slate-700 dark:bg-slate-900">
+            <div class="text-blue-600"><p class="text-lg"><i class="fas fa-store"></i></p><p class="text-[10px] font-bold">POS</p></div>
+            <div class="text-slate-400"><p class="text-lg"><i class="fas fa-receipt"></i></p><p class="text-[10px] font-bold">Transaksi</p></div>
+            <div class="text-slate-400"><p class="text-lg"><i class="fas fa-box"></i></p><p class="text-[10px] font-bold">Produk</p></div>
+            <div class="text-slate-400"><p class="text-lg"><i class="fas fa-chart-line"></i></p><p class="text-[10px] font-bold">Laporan</p></div>
+            <div class="text-slate-400"><p class="text-lg"><i class="fas fa-user"></i></p><p class="text-[10px] font-bold">Akun</p></div>
         </div>
-    @endif
-
-    <div class="mt-6 grid grid-cols-5 rounded-2xl bg-white p-2 text-center shadow-sm lg:hidden">
-        <div class="text-blue-600">
-            <p class="text-lg">🏪</p>
-            <p class="text-[10px] font-semibold">POS</p>
-        </div>
-        <div class="text-gray-400"><p class="text-lg">🧾</p><p class="text-[10px] font-semibold">Transaksi</p></div>
-        <div class="text-gray-400"><p class="text-lg">📦</p><p class="text-[10px] font-semibold">Produk</p></div>
-        <div class="text-gray-400"><p class="text-lg">📊</p><p class="text-[10px] font-semibold">Laporan</p></div>
-        <div class="text-gray-400"><p class="text-lg">👤</p><p class="text-[10px] font-semibold">Akun</p></div>
-    </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -786,7 +682,7 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     }
 
                     if (!Array.isArray(data.cartItems) || data.cartItems.length === 0) {
-                        cartItemsContainer.innerHTML = '<p class="px-4 py-6 text-center text-sm text-gray-500">Keranjang masih kosong.</p>';
+                        cartItemsContainer.innerHTML = '<div class="px-4 py-8 text-center text-sm text-slate-500">Keranjang masih kosong.</div>';
                         cartCount.textContent = '0 Item';
                         subtotalElement.textContent = 'Rp 0';
                         subtotal = 0;
@@ -796,27 +692,25 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     }
 
                     cartItemsContainer.innerHTML = data.cartItems.map((item) => `
-                        <div class="px-4 py-3">
+                        <div class="p-4">
                             <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="text-sm font-semibold text-gray-900">${item.name}</p>
-                                    <p class="text-xs text-gray-500">Rp ${formatCurrency(item.price)} x ${item.quantity}</p>
-                                    <p class="text-sm font-semibold text-blue-600">Rp ${formatCurrency(item.subtotal)}</p>
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">${item.name}</p>
+                                    <p class="text-xs text-slate-500">Rp ${formatCurrency(item.price)} x ${item.quantity}</p>
+                                    <p class="text-sm font-extrabold text-blue-600">Rp ${formatCurrency(item.subtotal)}</p>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <form method="POST" action="${posCartUrl}/${item.product_id}?_method=PATCH" class="flex flex-wrap items-center gap-2">
-                                        <input type="hidden" name="_token" value="{{ csrf_token() }}" />
-                                        <input type="number" name="quantity" value="${item.quantity}" min="1" class="w-16 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                                        <input type="number" name="price" value="${item.price}" min="0" step="0.01" class="w-24 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
-                                        <button type="submit" class="rounded-lg bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200">Update</button>
-                                    </form>
-                                    <form method="POST" action="${posCartUrl}/${item.product_id}" class="inline-block">
-                                        <input type="hidden" name="_token" value="{{ csrf_token() }}" />
-                                        <input type="hidden" name="_method" value="DELETE" />
-                                        <button type="submit" class="rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Hapus</button>
-                                    </form>
-                                </div>
+                                <form method="POST" action="${posCartUrl}/${item.product_id}" class="inline-block">
+                                    <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+                                    <input type="hidden" name="_method" value="DELETE" />
+                                    <button type="submit" class="app-btn-danger px-2.5 py-2 text-xs"><i class="fas fa-trash"></i></button>
+                                </form>
                             </div>
+                            <form method="POST" action="${posCartUrl}/${item.product_id}?_method=PATCH" class="mt-3 grid grid-cols-[72px_1fr_auto] gap-2">
+                                <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+                                <input type="number" name="quantity" value="${item.quantity}" min="1" class="app-input text-center" />
+                                <input type="number" name="price" value="${item.price}" min="0" step="0.01" class="app-input" />
+                                <button type="submit" class="app-btn-ghost px-3"><i class="fas fa-rotate"></i></button>
+                            </form>
                         </div>
                     `).join('');
 
