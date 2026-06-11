@@ -868,7 +868,7 @@
         font-size: 0.9375rem;
     }
 
-    .app-table thead { background: #f1f5f9; }
+    .app-table thead { background: #f8fafc; }
     .app-table th {
         padding: 0.8rem 1rem;
         text-align: left;
@@ -876,7 +876,7 @@
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        color: #334155;
+        color: #475569;
         border-bottom: 1px solid #e2e8f0;
     }
     .app-table td {
@@ -964,8 +964,9 @@
     }
 
     [data-theme='dark'] .pos-readable .product-card {
-        background: #1e293b;
+        background: #0f172a;
         border-color: #334155;
+        color: #ffffff;
     }
 
     .pos-readable .app-total-card {
@@ -984,7 +985,7 @@
     }
 
     [data-theme='dark'] .pos-readable .app-total-card {
-        background: #1e293b;
+        background: #0f172a;
         border-color: #2563eb;
         color: #bfdbfe;
         box-shadow: none;
