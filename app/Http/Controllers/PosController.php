@@ -44,6 +44,7 @@ class PosController extends Controller
             ->withQueryString();
 
         [$cartItems, $subtotal] = $this->cartItems();
+        $selectedCustomerId = session('pos_selected_customer_id');
         $defaultTaxRate = $this->defaultTaxRate();
         $taxSummary = $this->calculateTaxSummary($subtotal, 0, $defaultTaxRate);
 
@@ -54,6 +55,7 @@ class PosController extends Controller
             'defaultTaxRate' => $defaultTaxRate,
             'defaultTaxAmount' => $taxSummary['tax_amount'],
             'defaultGrandTotal' => $taxSummary['grand_total'],
+            'selectedCustomerId' => $selectedCustomerId,
             'customers' => Customer::orderBy('name')->get(),
             'transactions' => Transaction::with('customer')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
@@ -91,8 +93,10 @@ class PosController extends Controller
             'customer_id' => 'nullable|exists:customers,id',
         ]);
 
+        $customerId = $this->persistSelectedCustomerId($validated['customer_id'] ?? null);
+
         $product = Product::findOrFail($validated['product_id']);
-        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($validated['customer_id'] ?? null));
+        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($customerId));
         $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
 
         $cart = session('cart', []);
@@ -123,6 +127,8 @@ class PosController extends Controller
             'code' => ['required', 'string', 'max:255'],
             'customer_id' => 'nullable|exists:customers,id',
         ]);
+
+        $customerId = $this->persistSelectedCustomerId($validated['customer_id'] ?? null);
 
         $code = trim($validated['code']);
         $normalizedCode = $this->normalizeCode39Value($code);
@@ -189,7 +195,7 @@ class PosController extends Controller
                 'normalized_code' => $normalizedCode,
                 'lookup_codes' => $lookupCodes->all(),
                 'searchable_columns' => $searchableColumns->all(),
-                'customer_id' => $validated['customer_id'] ?? null,
+                'customer_id' => $customerId,
                 'sample_products' => $sampleProducts,
             ]);
 
@@ -198,7 +204,7 @@ class PosController extends Controller
             ]);
         }
 
-        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($validated['customer_id'] ?? null));
+        $priceTier = $this->resolvePriceTierForCustomer(Customer::find($customerId));
         $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
 
         $cart = session('cart', []);
@@ -483,7 +489,7 @@ class PosController extends Controller
             return back()->withErrors($exception->errors());
         }
 
-        session()->forget('cart');
+        session()->forget(['cart', 'pos_selected_customer_id']);
 
         return redirect()->route('pos.receipt', $transaction)->with('success', 'Transaksi berhasil disimpan.');
     }
@@ -803,6 +809,22 @@ class PosController extends Controller
             self::PRICE_TIER_RETAIL => (float) ($product->retail_price ?? $product->price),
             default => (float) $product->price,
         };
+    }
+
+
+    protected function persistSelectedCustomerId($customerId): ?int
+    {
+        $customerId = filled($customerId) ? (int) $customerId : null;
+
+        if ($customerId) {
+            session(['pos_selected_customer_id' => $customerId]);
+
+            return $customerId;
+        }
+
+        session()->forget('pos_selected_customer_id');
+
+        return null;
     }
 
     protected function recalculateCartPricesForCustomerId(?int $customerId): void
