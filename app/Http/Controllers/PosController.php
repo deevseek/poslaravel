@@ -16,12 +16,19 @@ use App\Models\Warranty;
 use App\Services\TransactionWhatsAppNotification;
 use App\Support\DocumentTemplate;
 use App\Support\SequentialDocumentNumber;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class PosController extends Controller
 {
@@ -47,6 +54,8 @@ class PosController extends Controller
         $selectedCustomerId = session('pos_selected_customer_id');
         $defaultTaxRate = $this->defaultTaxRate();
         $taxSummary = $this->calculateTaxSummary($subtotal, 0, $defaultTaxRate);
+        $activeTab = $request->query('tab') === 'sold-products' ? 'sold-products' : 'pos';
+        $soldProductsReport = $this->buildSoldProductsReportData($request, true);
 
         return view('pos.index', [
             'products' => $products,
@@ -56,6 +65,11 @@ class PosController extends Controller
             'defaultTaxAmount' => $taxSummary['tax_amount'],
             'defaultGrandTotal' => $taxSummary['grand_total'],
             'selectedCustomerId' => $selectedCustomerId,
+            'activeTab' => $activeTab,
+            'soldProductItems' => $soldProductsReport['items'],
+            'soldProductSummary' => $soldProductsReport['summary'],
+            'soldProductDateFrom' => $soldProductsReport['dateFrom'],
+            'soldProductDateTo' => $soldProductsReport['dateTo'],
             'customers' => Customer::orderBy('name')->get(),
             'transactions' => Transaction::with('customer')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
@@ -76,12 +90,113 @@ class PosController extends Controller
                 ->latest()
                 ->paginate(10)
                 ->withQueryString(),
-            'paymentMethods' => [
-                'cash' => 'Tunai',
-                'transfer' => 'Transfer',
-                'e-wallet' => 'E-Wallet',
-                'debt' => 'Hutang',
-            ],
+            'paymentMethods' => $this->paymentMethods(),
+        ]);
+    }
+
+
+    public function downloadSoldProductsReportPdf(Request $request)
+    {
+        $report = $this->buildSoldProductsReportData($request, false);
+        $printedAt = now();
+
+        $pdf = Pdf::loadView('pos.sold-products-report-pdf', [
+            'items' => $report['items'],
+            'summary' => $report['summary'],
+            'filters' => $report['filters'],
+            'printedAt' => $printedAt,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-barang-terjual-pos-' . $printedAt->format('Ymd-His') . '.pdf');
+    }
+
+    public function downloadSoldProductsReportXlsx(Request $request)
+    {
+        $report = $this->buildSoldProductsReportData($request, false);
+        $printedAt = now();
+        $filename = 'laporan-barang-terjual-pos-' . $printedAt->format('Ymd-His') . '.xlsx';
+
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getProperties()
+            ->setCreator(config('app.name'))
+            ->setTitle('Laporan Barang Terjual POS')
+            ->setSubject('Laporan barang yang sudah dijual dari transaksi POS');
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Barang Terjual');
+
+        $sheet->mergeCells('A1:L1');
+        $sheet->setCellValue('A1', 'Laporan Barang yang Sudah Dijual - POS');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
+        $sheet->setCellValue('A2', 'Dicetak');
+        $sheet->setCellValue('B2', $printedAt->format('d/m/Y H:i'));
+        $sheet->setCellValue('A3', 'Filter');
+        $sheet->setCellValue('B3', $report['filters']['label']);
+
+        $headers = [
+            'Tanggal Jual',
+            'Invoice',
+            'Customer',
+            'Metode Bayar',
+            'SKU',
+            'Barang',
+            'Qty',
+            'Harga',
+            'Diskon Item',
+            'Subtotal',
+            'HPP',
+            'Estimasi Laba',
+        ];
+
+        $sheet->fromArray($headers, null, 'A5');
+        $sheet->getStyle('A5:L5')->getFont()->setBold(true);
+        $sheet->getStyle('A5:L5')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE5E7EB');
+
+        $row = 6;
+        foreach ($report['items'] as $item) {
+            $hppTotal = (float) ($item->subtotal_hpp ?? ((float) ($item->hpp ?? 0) * (int) $item->quantity));
+            $lineTotal = (float) $item->total;
+
+            $sheet->fromArray([
+                $item->transaction?->created_at?->format('d/m/Y H:i') ?? $item->created_at?->format('d/m/Y H:i') ?? '-',
+                $item->transaction?->invoice_number ?? '-',
+                $item->transaction?->customer?->name ?? 'Tanpa customer',
+                $this->paymentMethodLabel((string) ($item->transaction?->payment_method ?? '')),
+                $item->product?->sku ?? '-',
+                $item->product?->name ?? '-',
+                (int) $item->quantity,
+                (float) $item->price,
+                (float) ($item->discount ?? 0),
+                $lineTotal,
+                $hppTotal,
+                $lineTotal - $hppTotal,
+            ], null, 'A' . $row);
+            $row++;
+        }
+
+        $summaryRow = max($row, 6) + 1;
+        $sheet->setCellValue('F' . $summaryRow, 'Total');
+        $sheet->setCellValue('G' . $summaryRow, $report['summary']['quantity']);
+        $sheet->setCellValue('I' . $summaryRow, $report['summary']['discount']);
+        $sheet->setCellValue('J' . $summaryRow, $report['summary']['total']);
+        $sheet->setCellValue('K' . $summaryRow, $report['summary']['hpp']);
+        $sheet->setCellValue('L' . $summaryRow, $report['summary']['profit']);
+        $sheet->getStyle('F' . $summaryRow . ':L' . $summaryRow)->getFont()->setBold(true);
+
+        $sheet->getStyle('A5:L' . $summaryRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $sheet->getStyle('G6:G' . $summaryRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('H6:L' . $summaryRow)->getNumberFormat()->setFormatCode('#,##0');
+
+        foreach (range('A', 'L') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
@@ -788,6 +903,138 @@ class PosController extends Controller
         return back()->with('success', 'Transaksi berhasil dihapus.');
     }
 
+
+
+    private function buildSoldProductsReportData(Request $request, bool $paginate): array
+    {
+        $dateFrom = $this->parseReportDate($request->query('sold_date_from'));
+        $dateTo = $this->parseReportDate($request->query('sold_date_to'));
+        $search = trim((string) $request->query('sold_search', ''));
+        $paymentMethod = (string) $request->query('sold_payment_method', '');
+        $paymentMethod = array_key_exists($paymentMethod, $this->paymentMethods()) ? $paymentMethod : null;
+
+        $query = TransactionItem::query()
+            ->with([
+                'product:id,name,sku',
+                'transaction:id,invoice_number,customer_id,payment_method,created_at',
+                'transaction.customer:id,name',
+            ]);
+
+        $this->applySoldProductsReportFilters($query, $search !== '' ? $search : null, $paymentMethod, $dateFrom, $dateTo);
+
+        $summaryQuery = clone $query;
+        $summary = [
+            'quantity' => (int) (clone $summaryQuery)->sum('quantity'),
+            'discount' => (float) (clone $summaryQuery)->sum('discount'),
+            'total' => (float) (clone $summaryQuery)->sum('total'),
+            'hpp' => (float) (clone $summaryQuery)->sum(DB::raw('COALESCE(subtotal_hpp, COALESCE(hpp, 0) * quantity)')),
+        ];
+        $summary['profit'] = $summary['total'] - $summary['hpp'];
+
+        $items = $query
+            ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
+            ->select('transaction_items.*')
+            ->latest('transactions.created_at')
+            ->latest('transaction_items.id');
+
+        $items = $paginate
+            ? $items->paginate(15, ['transaction_items.*'], 'sold_products_page')->withQueryString()
+            : $items->get();
+
+        return [
+            'items' => $items,
+            'summary' => $summary,
+            'dateFrom' => $dateFrom?->toDateString(),
+            'dateTo' => $dateTo?->toDateString(),
+            'filters' => [
+                'search' => $search,
+                'paymentMethod' => $paymentMethod,
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo,
+                'label' => $this->buildSoldProductsReportFilterLabel($search !== '' ? $search : null, $paymentMethod, $dateFrom, $dateTo),
+            ],
+        ];
+    }
+
+    private function applySoldProductsReportFilters($query, ?string $search, ?string $paymentMethod, ?Carbon $dateFrom, ?Carbon $dateTo): void
+    {
+        $query
+            ->when($paymentMethod, function ($query, string $paymentMethod): void {
+                $query->whereHas('transaction', function ($transactionQuery) use ($paymentMethod): void {
+                    $transactionQuery->where('payment_method', $paymentMethod);
+                });
+            })
+            ->when($dateFrom, function ($query, Carbon $dateFrom): void {
+                $query->whereHas('transaction', function ($transactionQuery) use ($dateFrom): void {
+                    $transactionQuery->where('created_at', '>=', $dateFrom->copy()->startOfDay());
+                });
+            })
+            ->when($dateTo, function ($query, Carbon $dateTo): void {
+                $query->whereHas('transaction', function ($transactionQuery) use ($dateTo): void {
+                    $transactionQuery->where('created_at', '<=', $dateTo->copy()->endOfDay());
+                });
+            })
+            ->when($search, function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->whereHas('product', function ($productQuery) use ($search): void {
+                        $productQuery->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('sku', 'like', '%' . $search . '%');
+                    })->orWhereHas('transaction', function ($transactionQuery) use ($search): void {
+                        $transactionQuery->where('invoice_number', 'like', '%' . $search . '%')
+                            ->orWhereHas('customer', function ($customerQuery) use ($search): void {
+                                $customerQuery->where('name', 'like', '%' . $search . '%');
+                            });
+                    });
+                });
+            });
+    }
+
+    private function parseReportDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function buildSoldProductsReportFilterLabel(?string $search, ?string $paymentMethod, ?Carbon $dateFrom, ?Carbon $dateTo): string
+    {
+        $filters = [];
+
+        if ($search) {
+            $filters[] = 'Pencarian: ' . $search;
+        }
+
+        if ($paymentMethod) {
+            $filters[] = 'Metode bayar: ' . $this->paymentMethodLabel($paymentMethod);
+        }
+
+        if ($dateFrom || $dateTo) {
+            $filters[] = 'Periode: ' . ($dateFrom?->format('d/m/Y') ?? 'awal') . ' - ' . ($dateTo?->format('d/m/Y') ?? 'akhir');
+        }
+
+        return $filters === [] ? 'Semua data' : implode(' | ', $filters);
+    }
+
+    private function paymentMethods(): array
+    {
+        return [
+            'cash' => 'Tunai',
+            'transfer' => 'Transfer',
+            'e-wallet' => 'E-Wallet',
+            'debt' => 'Hutang',
+        ];
+    }
+
+    private function paymentMethodLabel(string $paymentMethod): string
+    {
+        return $this->paymentMethods()[$paymentMethod] ?? ($paymentMethod !== '' ? ucfirst($paymentMethod) : '-');
+    }
 
     protected function defaultTaxRate(): float
     {

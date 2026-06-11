@@ -28,6 +28,12 @@
         </div>
     @endif
 
+    <div class="mb-5 flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
+        <a href="{{ route('pos.index') }}" class="rounded-xl px-4 py-2 text-sm font-semibold {{ $activeTab === 'pos' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">Transaksi POS</a>
+        <a href="{{ route('pos.index', ['tab' => 'sold-products']) }}" class="rounded-xl px-4 py-2 text-sm font-semibold {{ $activeTab === 'sold-products' ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100' }}">Laporan Barang Terjual</a>
+    </div>
+
+    @if ($activeTab === 'pos')
     <div class="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-3">
         <div class="space-y-4 lg:col-span-2 lg:space-y-6">
             <form method="POST" action="{{ route('pos.cart.scan') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="barcode-scan-form">
@@ -315,6 +321,132 @@
             </form>
         </div>
     </div>
+
+    @else
+        @php
+            $soldExportParams = array_filter([
+                'sold_search' => request('sold_search'),
+                'sold_date_from' => $soldProductDateFrom,
+                'sold_date_to' => $soldProductDateTo,
+                'sold_payment_method' => request('sold_payment_method'),
+            ]);
+        @endphp
+
+        <div class="space-y-5">
+            <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                        <h2 class="text-xl font-semibold text-gray-900">Laporan Barang yang Sudah Dijual</h2>
+                        <p class="text-sm text-gray-500">Pantau produk terjual dari transaksi POS dan unduh ke PDF atau XLSX.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{ route('pos.sold-products-report.pdf', $soldExportParams) }}" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-700">Download PDF</a>
+                        <a href="{{ route('pos.sold-products-report.xlsx', $soldExportParams) }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-700">Download XLSX</a>
+                    </div>
+                </div>
+
+                <form method="GET" action="{{ route('pos.index') }}" class="mt-4 grid gap-3 lg:grid-cols-5">
+                    <input type="hidden" name="tab" value="sold-products" />
+                    <div class="lg:col-span-2">
+                        <label for="sold_search" class="text-xs font-semibold uppercase text-gray-500">Pencarian</label>
+                        <input type="text" name="sold_search" id="sold_search" value="{{ request('sold_search') }}" placeholder="Barang, SKU, invoice, customer..." class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                        <label for="sold_date_from" class="text-xs font-semibold uppercase text-gray-500">Dari Tanggal</label>
+                        <input type="date" name="sold_date_from" id="sold_date_from" value="{{ $soldProductDateFrom }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                        <label for="sold_date_to" class="text-xs font-semibold uppercase text-gray-500">Sampai Tanggal</label>
+                        <input type="date" name="sold_date_to" id="sold_date_to" value="{{ $soldProductDateTo }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                        <label for="sold_payment_method" class="text-xs font-semibold uppercase text-gray-500">Metode Bayar</label>
+                        <select name="sold_payment_method" id="sold_payment_method" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Semua</option>
+                            @foreach ($paymentMethods as $key => $label)
+                                <option value="{{ $key }}" @selected(request('sold_payment_method') === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex items-end gap-2 lg:col-span-5">
+                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Terapkan Filter</button>
+                        <a href="{{ route('pos.index', ['tab' => 'sold-products']) }}" class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">Reset</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="grid gap-3 md:grid-cols-4">
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Total Qty Terjual</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($soldProductSummary['quantity'], 0, ',', '.') }}</p>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Total Penjualan</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">Rp {{ number_format($soldProductSummary['total'], 0, ',', '.') }}</p>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Total HPP</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">Rp {{ number_format($soldProductSummary['hpp'], 0, ',', '.') }}</p>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                    <p class="text-xs font-semibold uppercase text-gray-500">Estimasi Laba</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">Rp {{ number_format($soldProductSummary['profit'], 0, ',', '.') }}</p>
+                </div>
+            </div>
+
+            <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Tanggal</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Invoice</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Barang</th>
+                                <th class="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Qty</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Subtotal</th>
+                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Estimasi Laba</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 bg-white">
+                            @forelse ($soldProductItems as $item)
+                                @php
+                                    $hppTotal = (float) ($item->subtotal_hpp ?? ((float) ($item->hpp ?? 0) * (int) $item->quantity));
+                                    $profit = (float) $item->total - $hppTotal;
+                                @endphp
+                                <tr>
+                                    <td class="px-4 py-3 text-sm text-gray-600">{{ $item->transaction?->created_at?->format('d M Y H:i') ?? '-' }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">
+                                        @if ($item->transaction)
+                                            <a href="{{ route('pos.receipt', $item->transaction) }}" class="font-semibold text-blue-700 hover:underline">{{ $item->transaction->invoice_number }}</a>
+                                            <div class="text-xs text-gray-500">{{ $paymentMethods[$item->transaction->payment_method] ?? ucfirst($item->transaction->payment_method) }}</div>
+                                        @else
+                                            -
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">{{ $item->transaction?->customer?->name ?? 'Tanpa customer' }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600">
+                                        <div class="font-semibold text-gray-900">{{ $item->product?->name ?? '-' }}</div>
+                                        <div class="text-xs text-gray-500">SKU: {{ $item->product?->sku ?? '-' }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 text-center text-sm text-gray-600">{{ number_format((int) $item->quantity, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
+                                    <td class="px-4 py-3 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($profit, 0, ',', '.') }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="px-6 py-6 text-center text-sm text-gray-500">Belum ada barang yang terjual pada filter ini.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="border-t border-gray-100 px-4 py-3">
+                    {{ $soldProductItems->links() }}
+                </div>
+            </div>
+        </div>
+    @endif
 
     <div class="mt-6 grid grid-cols-5 rounded-2xl bg-white p-2 text-center shadow-sm lg:hidden">
         <div class="text-blue-600">
