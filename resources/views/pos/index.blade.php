@@ -147,7 +147,9 @@
                                         {{ $transaction->customer?->name ?? 'Tanpa customer' }}
                                     </p>
                                     <p class="text-sm font-semibold text-emerald-600">Rp {{ number_format($transaction->total, 0, ',', '.') }}</p>
-                                    @php($remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0))
+                                    @php
+                                        $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
+                                    @endphp
                                     @if ($transaction->payment_method === 'debt')
                                         <p class="text-xs font-semibold {{ $remainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }}">
                                             {{ $remainingDebt > 0 ? 'Sisa Hutang: Rp ' . number_format($remainingDebt, 0, ',', '.') : 'Lunas' }}
