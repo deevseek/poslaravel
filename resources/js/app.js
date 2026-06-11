@@ -72,12 +72,59 @@ const setupThemeToggle = () => {
 
 setupThemeToggle();
 
+
+window.notificationCenter = window.notificationCenter ?? ((summaryUrl, dashboardUrl) => ({
+    open: false,
+    loading: false,
+    total: 0,
+    items: [],
+    summaryUrl,
+    dashboardUrl,
+    init() {
+        this.load();
+        setInterval(() => this.load(), 60000);
+        window.addEventListener('notification-refresh', () => this.load());
+        window.addEventListener('dashboard-realtime', () => this.load());
+        window.addEventListener('modules-realtime', () => this.load());
+    },
+    async load() {
+        this.loading = true;
+        try {
+            const response = await fetch(this.summaryUrl, {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal memuat notifikasi');
+            }
+
+            const data = await response.json();
+            this.total = Number(data.total || 0);
+            this.items = Array.isArray(data.items) ? data.items : [];
+        } catch (error) {
+            this.total = 0;
+            this.items = [];
+        } finally {
+            this.loading = false;
+        }
+    },
+    badgeLabel() {
+        return this.total > 99 ? '99+' : this.total;
+    },
+}));
+
 window.refreshDashboardWidgets = window.refreshDashboardWidgets ?? ((eventPayload) => {
     window.dispatchEvent(new CustomEvent('dashboard-realtime', { detail: eventPayload }));
+    window.dispatchEvent(new CustomEvent('notification-refresh', { detail: eventPayload }));
 });
 
 window.handleModuleRealtimeUpdate = window.handleModuleRealtimeUpdate ?? ((eventPayload) => {
     window.dispatchEvent(new CustomEvent('modules-realtime', { detail: eventPayload }));
+    window.dispatchEvent(new CustomEvent('notification-refresh', { detail: eventPayload }));
 });
 
 window.updateRealtimeConnectionStatus = window.updateRealtimeConnectionStatus ?? ((status) => {

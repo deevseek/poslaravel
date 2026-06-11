@@ -38,10 +38,102 @@
             <span class="hidden sm:inline" data-theme-toggle-label>Mode Gelap</span>
         </button>
 
-        <button type="button" class="app-nav-btn relative inline-flex h-10 w-10 items-center justify-center rounded-full shadow-sm" aria-label="Notifikasi">
-            <i class="far fa-bell text-slate-500"></i>
-            <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-blue-600 ring-2 ring-white dark:ring-slate-900"></span>
-        </button>
+        <div
+            class="relative"
+            x-data='notificationCenter(@js(route('notifications.summary')), @js(route('dashboard')))'
+            @keydown.escape.window="open = false"
+        >
+            <button
+                type="button"
+                class="app-nav-btn relative inline-flex h-10 w-10 items-center justify-center rounded-full shadow-sm"
+                :aria-expanded="open.toString()"
+                aria-haspopup="true"
+                aria-label="Buka pusat notifikasi"
+                @click="open = !open; if (open) load()"
+            >
+                <i class="far fa-bell text-slate-500 dark:text-slate-300" :class="total > 0 ? 'text-red-500 dark:text-red-400' : ''"></i>
+                <span
+                    x-cloak
+                    x-show="total > 0"
+                    x-text="badgeLabel()"
+                    class="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900"
+                ></span>
+            </button>
+
+            <div
+                x-cloak
+                x-show="open"
+                x-transition.origin.top.right
+                @click.outside="open = false"
+                class="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:text-white sm:w-96 sm:max-w-96"
+            >
+                <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+                    <div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-white">Notifikasi</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            <span x-text="total"></span> perlu diperhatikan
+                        </p>
+                    </div>
+                    <button type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200" @click="load()" aria-label="Muat ulang notifikasi">
+                        <i class="fas fa-rotate-right text-xs" :class="loading ? 'animate-spin' : ''"></i>
+                    </button>
+                </div>
+
+                <div class="max-h-[70vh] overflow-y-auto p-2">
+                    <template x-if="items.length === 0">
+                        <div class="px-4 py-8 text-center">
+                            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                                <i class="far fa-bell-slash"></i>
+                            </div>
+                            <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Tidak ada notifikasi penting.</p>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Semua operasional terlihat aman saat ini.</p>
+                        </div>
+                    </template>
+
+                    <template x-for="item in items" :key="item.type + '-' + item.message">
+                        <div class="flex gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                            <div
+                                class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                                :class="{
+                                    'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300': item.tone === 'danger',
+                                    'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300': item.tone === 'warning',
+                                    'bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300': item.tone === 'info',
+                                    'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300': item.tone === 'success',
+                                }"
+                            >
+                                <i class="fas" :class="item.icon"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="text-sm font-semibold text-slate-900 dark:text-white" x-text="item.title"></p>
+                                    <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                        :class="{
+                                            'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300': item.tone === 'danger',
+                                            'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300': item.tone === 'warning',
+                                            'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300': item.tone === 'info',
+                                            'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300': item.tone === 'success',
+                                        }"
+                                        x-text="item.status"
+                                    ></span>
+                                </div>
+                                <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300" x-text="item.message"></p>
+                                <a :href="item.url" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200" @click="open = false">
+                                    Lihat
+                                    <i class="fas fa-arrow-right text-[10px]"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="border-t border-slate-200 p-3 dark:border-slate-700">
+                    <a :href="dashboardUrl" class="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700" @click="open = false">
+                        Lihat semua
+                        <i class="fas fa-arrow-right text-xs"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
 
         <div class="relative" x-data="{ open: false }">
             <button type="button" class="app-nav-btn flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold shadow-sm" @click="open = !open">
