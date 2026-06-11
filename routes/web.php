@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -93,8 +94,19 @@ Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
     ->name('app-updates.public');
 
 Route::middleware(['auth', 'subscription.restrict'])->group(function () {
-    Route::get('notifications/summary', [NotificationCenterController::class, 'index'])
+    Route::get('/notifications/summary', [NotificationCenterController::class, 'index'])
         ->name('notifications.summary');
+
+    if (app()->environment('local')) {
+        Route::get('/notifications/debug', function () {
+            return [
+                'user' => auth()->user()?->email,
+                'can_inventory_view' => Gate::allows('inventory.view'),
+                'stock_out' => \App\Models\Product::where('stock', '<=', 0)->count(),
+                'low_stock' => \App\Models\Product::where('stock', '>', 0)->where('stock', '<=', 5)->count(),
+            ];
+        });
+    }
 
     Route::get('/dashboard', DashboardController::class)
         ->middleware(['feature:dashboard', 'can:dashboard.view'])
