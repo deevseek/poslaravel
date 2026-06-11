@@ -984,6 +984,18 @@
         color: #475569;
     }
 
+    :root:not([data-theme='dark']) .pos-readable :is(.dark\:text-slate-100, .dark\:text-slate-200) {
+        color: #0f172a !important;
+    }
+
+    :root:not([data-theme='dark']) .pos-readable :is(.dark\:text-emerald-200) {
+        color: #047857 !important;
+    }
+
+    :root:not([data-theme='dark']) .pos-readable #grand_total_preview {
+        color: #1d4ed8 !important;
+    }
+
     [data-theme='dark'] .pos-readable .text-slate-600:not([class*="dark:text"]) {
         color: #cbd5e1;
     }
