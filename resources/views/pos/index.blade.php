@@ -73,7 +73,7 @@
                         <button type="button" id="mobile-scan-stop-btn" class="app-btn-ghost mt-3 hidden px-3 py-1.5 text-xs">Tutup Kamera</button>
                     </div>
 
-                    <div class="app-card p-4">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                         <div class="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                             <div>
                                 <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Pilih Produk</h2>
@@ -87,29 +87,30 @@
                                 <span class="app-badge">{{ $products->total() }} Produk</span>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                             @forelse ($products as $product)
-                                <div class="product-card min-h-[150px] rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-white" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
-                                    <div class="flex flex-col gap-3">
-                                        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400">
-                                            <i class="fas fa-box-open text-2xl"></i>
+                                <div class="product-card group min-h-[180px] rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-white" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
+                                    <div class="flex items-start gap-3">
+                                        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/20">
+                                            <i class="fas fa-box-open text-xl"></i>
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <h3 class="line-clamp-2 text-base font-semibold leading-snug text-slate-900 dark:text-white">{{ $product->name }}</h3>
-                                            <p class="mt-1 truncate text-sm font-semibold text-slate-500 dark:text-slate-400">SKU: {{ $product->sku ?: '-' }}</p>
-                                            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-600 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">Stok {{ $product->stock }}</span>
-                                                <p class="product-price text-base font-bold text-blue-600 dark:text-blue-400">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
-                                            </div>
+                                            <h3 class="line-clamp-2 text-sm font-bold leading-snug text-slate-900 dark:text-white">{{ $product->name }}</h3>
+                                            <p class="mt-1 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">SKU: {{ $product->sku ?: '-' }}</p>
                                         </div>
+                                        <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">Stok {{ $product->stock }}</span>
                                     </div>
-                                    <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-4 grid grid-cols-[88px_1fr] gap-2">
+                                    <div class="mt-4 rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-100 dark:bg-slate-800/70 dark:ring-slate-700">
+                                        <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Harga jual</p>
+                                        <p class="product-price text-base font-extrabold text-blue-600 dark:text-blue-400">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
+                                    </div>
+                                    <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-4 flex items-center gap-2">
                                         @csrf
                                         <input type="hidden" name="product_id" value="{{ $product->id }}" />
                                         <input type="hidden" name="customer_id" class="pos-customer-id-input" value="{{ old('customer_id', $selectedCustomerId) }}" />
                                         <label class="sr-only" for="quantity-{{ $product->id }}">Jumlah</label>
-                                        <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input border-slate-300 bg-white text-center text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
-                                        <button type="submit" class="app-btn-primary px-3"><i class="fas fa-plus"></i><span>Tambah</span></button>
+                                        <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input h-10 w-20 border-slate-300 bg-white text-center text-sm font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+                                        <button type="submit" class="app-btn-primary h-10 flex-1 rounded-xl px-3 text-sm font-bold"><i class="fas fa-plus"></i><span>Tambah</span></button>
                                     </form>
                                 </div>
                             @empty
@@ -228,62 +229,70 @@
                         </div>
                     </div>
 
-                    <form method="POST" action="{{ route('pos.checkout') }}" class="app-card space-y-5 p-4" data-subtotal="{{ $subtotal }}" data-default-tax-rate="{{ $defaultTaxRate }}">
+                    <form method="POST" action="{{ route('pos.checkout') }}" class="space-y-4" data-subtotal="{{ $subtotal }}" data-default-tax-rate="{{ $defaultTaxRate }}">
                         @csrf
-                        <div class="flex items-center gap-3">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">2</span>
-                            <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Customer</h2><p class="text-sm font-medium text-slate-600">Pilih existing atau tambah baru.</p></div>
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">2</span>
+                                <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Customer</h2><p class="text-sm font-medium text-slate-600 dark:text-slate-400">Pilih existing atau tambah baru.</p></div>
+                            </div>
+                            <div class="mt-4">
+                                <label for="customer_search" class="text-sm font-bold text-slate-700 dark:text-slate-200">Customer</label>
+                                <input type="text" id="customer_search" placeholder="Cari nama / email / nomor HP..." class="app-input mt-1" />
+                                <select id="customer_id" name="customer_id" class="app-select mt-2">
+                                    <option value="">Tanpa customer</option>
+                                    @foreach ($customers as $customer)
+                                        <option value="{{ $customer->id }}" data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}" @selected(old('customer_id', $selectedCustomerId) == $customer->id)>{{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <details class="mt-4 rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-3 dark:border-slate-700 dark:bg-slate-800">
+                                <summary class="cursor-pointer text-sm font-extrabold text-blue-600 dark:text-blue-300">+ Customer Baru</summary>
+                                <div class="mt-3 space-y-3">
+                                    <div><label for="new_customer_name" class="app-label">Nama Customer Baru</label><input type="text" id="new_customer_name" name="new_customer_name" value="{{ old('new_customer_name') }}" class="app-input mt-1" /></div>
+                                    <div><label for="new_customer_phone" class="app-label">No. HP</label><input type="text" id="new_customer_phone" name="new_customer_phone" value="{{ old('new_customer_phone') }}" class="app-input mt-1" /></div>
+                                    <div><label for="new_customer_email" class="app-label">Email</label><input type="email" id="new_customer_email" name="new_customer_email" value="{{ old('new_customer_email') }}" class="app-input mt-1" /></div>
+                                    <div><label for="new_customer_address" class="app-label">Alamat</label><textarea id="new_customer_address" name="new_customer_address" rows="2" class="app-textarea mt-1">{{ old('new_customer_address') }}</textarea></div>
+                                </div>
+                            </details>
                         </div>
-                        <div>
-                            <label for="customer_search" class="text-sm font-bold text-slate-700 dark:text-slate-200">Customer</label>
-                            <input type="text" id="customer_search" placeholder="Cari nama / email / nomor HP..." class="app-input mt-1" />
-                            <select id="customer_id" name="customer_id" class="app-select mt-2">
-                                <option value="">Tanpa customer</option>
-                                @foreach ($customers as $customer)
-                                    <option value="{{ $customer->id }}" data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}" @selected(old('customer_id', $selectedCustomerId) == $customer->id)>{{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif</option>
+
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">3</span>
+                                <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Ringkasan Tagihan</h2><p class="text-sm font-medium text-slate-600 dark:text-slate-400">Diskon, PPN, dan total transaksi.</p></div>
+                            </div>
+                            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                                <div><label for="discount" class="app-label">Diskon</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
+                                <div><label for="tax_rate" class="app-label">PPN (%)</label><input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="app-input mt-1" /></div>
+                            </div>
+                            <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white">
+                                <div class="flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">Subtotal / DPP</span><span id="tax_base_preview" class="text-slate-900 dark:text-white">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span></div>
+                                <div class="mt-2 flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">PPN Keluaran</span><span id="tax_amount_preview" class="text-slate-900 dark:text-white">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span></div>
+                                <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-lg font-extrabold text-blue-600 dark:border-slate-700 dark:text-blue-400"><span>Total Tagihan</span><span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">4</span>
+                                <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Metode Pembayaran</h2>
+                            </div>
+                            <select id="payment_method" name="payment_method" class="app-select mt-4">
+                                @foreach ($paymentMethods as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('payment_method') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <details class="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-3 dark:border-slate-700 dark:bg-slate-800">
-                            <summary class="cursor-pointer text-sm font-extrabold text-blue-600">+ Customer Baru</summary>
-                            <div class="mt-3 space-y-3">
-                                <div><label for="new_customer_name" class="app-label">Nama Customer Baru</label><input type="text" id="new_customer_name" name="new_customer_name" value="{{ old('new_customer_name') }}" class="app-input mt-1" /></div>
-                                <div><label for="new_customer_phone" class="app-label">No. HP</label><input type="text" id="new_customer_phone" name="new_customer_phone" value="{{ old('new_customer_phone') }}" class="app-input mt-1" /></div>
-                                <div><label for="new_customer_email" class="app-label">Email</label><input type="email" id="new_customer_email" name="new_customer_email" value="{{ old('new_customer_email') }}" class="app-input mt-1" /></div>
-                                <div><label for="new_customer_address" class="app-label">Alamat</label><textarea id="new_customer_address" name="new_customer_address" rows="2" class="app-textarea mt-1">{{ old('new_customer_address') }}</textarea></div>
+
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">5</span>
+                                <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Jumlah Bayar</h2>
                             </div>
-                        </details>
-
-                        <div class="flex items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">3</span>
-                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Ringkasan Tagihan</h2>
+                            <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="app-input mt-4 text-lg font-extrabold" />
+                            <button type="submit" class="app-btn-primary mt-4 w-full rounded-2xl py-4 text-base">Bayar</button>
                         </div>
-                        <div class="grid gap-3 sm:grid-cols-2">
-                            <div><label for="discount" class="app-label">Diskon</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
-                            <div><label for="tax_rate" class="app-label">PPN (%)</label><input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="app-input mt-1" /></div>
-                        </div>
-                        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                            <div class="flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">Subtotal / DPP</span><span id="tax_base_preview" class="text-slate-900 dark:text-white">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span></div>
-                            <div class="mt-2 flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">PPN Keluaran</span><span id="tax_amount_preview" class="text-slate-900 dark:text-white">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span></div>
-                            <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-lg font-bold text-blue-600 dark:border-slate-700 dark:text-blue-400"><span>Total Tagihan</span><span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span></div>
-                        </div>
-
-                        <div class="flex items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">4</span>
-                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Metode Pembayaran</h2>
-                        </div>
-                        <select id="payment_method" name="payment_method" class="app-select">
-                            @foreach ($paymentMethods as $value => $label)
-                                <option value="{{ $value }}" @selected(old('payment_method') === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-
-                        <div class="flex items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">5</span>
-                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Jumlah Bayar</h2>
-                        </div>
-                        <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="app-input text-lg font-extrabold" />
-                        <button type="submit" class="app-btn-primary w-full rounded-2xl py-4 text-base">Bayar</button>
                     </form>
                 </aside>
             </div>
