@@ -112,9 +112,12 @@ class PosController extends Controller
             ]);
         }
 
+        $isManualPrice = is_array($existingItem) && (bool) ($existingItem['manual_price'] ?? false);
+
         $cart[$product->id] = [
             'quantity' => $newQuantity,
-            'price' => $resolvedPrice,
+            'price' => $isManualPrice ? (float) ($existingItem['price'] ?? $resolvedPrice) : $resolvedPrice,
+            'manual_price' => $isManualPrice,
         ];
         session(['cart' => $cart]);
 
@@ -220,9 +223,12 @@ class PosController extends Controller
             ]);
         }
 
+        $isManualPrice = is_array($existingItem) && (bool) ($existingItem['manual_price'] ?? false);
+
         $cart[$product->id] = [
             'quantity' => $newQuantity,
-            'price' => $resolvedPrice,
+            'price' => $isManualPrice ? (float) ($existingItem['price'] ?? $resolvedPrice) : $resolvedPrice,
+            'manual_price' => $isManualPrice,
         ];
         session(['cart' => $cart]);
 
@@ -251,7 +257,8 @@ class PosController extends Controller
 
         $cart[$product->id] = [
             'quantity' => $validated['quantity'],
-            'price' => $validated['price'],
+            'price' => (float) $validated['price'],
+            'manual_price' => true,
         ];
         session(['cart' => $cart]);
 
@@ -846,8 +853,20 @@ class PosController extends Controller
                 continue;
             }
 
+            $quantity = is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem;
+
+            if (is_array($cartItem) && (bool) ($cartItem['manual_price'] ?? false)) {
+                $cart[$productId] = [
+                    'quantity' => $quantity,
+                    'price' => (float) ($cartItem['price'] ?? $product->price),
+                    'manual_price' => true,
+                ];
+
+                continue;
+            }
+
             $cart[$productId] = [
-                'quantity' => is_array($cartItem) ? (int) ($cartItem['quantity'] ?? 1) : (int) $cartItem,
+                'quantity' => $quantity,
                 'price' => $this->resolveProductPriceByTier($product, $priceTier),
             ];
         }
