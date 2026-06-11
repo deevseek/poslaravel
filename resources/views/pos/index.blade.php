@@ -32,7 +32,7 @@
         <div class="space-y-4 lg:col-span-2 lg:space-y-6">
             <form method="POST" action="{{ route('pos.cart.scan') }}" class="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm" id="barcode-scan-form">
                 @csrf
-                <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id') }}" />
+                <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id', $selectedCustomerId) }}" />
                 <div class="relative flex-1">
                     <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="w-full rounded-xl border-gray-200 bg-slate-50 shadow-sm focus:border-blue-500 focus:ring-blue-500" id="barcode-scan-input" autocomplete="off" />
                 </div>
@@ -84,7 +84,7 @@
                         <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-3 space-y-2">
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}" />
-                            <input type="hidden" name="customer_id" class="pos-customer-id-input" value="" />
+                            <input type="hidden" name="customer_id" class="pos-customer-id-input" value="{{ old('customer_id', $selectedCustomerId) }}" />
                             <label class="flex items-center justify-between text-xs text-gray-700 sm:text-sm" for="quantity-{{ $product->id }}">
                                 <span>Jumlah</span>
                                 <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="w-16 rounded-lg border-gray-300 px-2 py-1 text-xs shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:w-24 sm:text-sm" />
@@ -243,7 +243,7 @@
                             <option
                                 value="{{ $customer->id }}"
                                 data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}"
-                                @selected(old('customer_id') == $customer->id)
+                                @selected(old('customer_id', $selectedCustomerId) == $customer->id)
                             >
                                 {{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif
                             </option>
