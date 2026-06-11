@@ -42,6 +42,7 @@ use App\Http\Controllers\ContributorRoleController;
 use App\Http\Controllers\PricelistGatewayController;
 use App\Http\Controllers\SalesAiDiagnosisController;
 use App\Http\Controllers\LandingGrowthController;
+use App\Http\Controllers\NotificationCenterController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -92,6 +93,9 @@ Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
     ->name('app-updates.public');
 
 Route::middleware(['auth', 'subscription.restrict'])->group(function () {
+    Route::get('notifications/summary', [NotificationCenterController::class, 'index'])
+        ->name('notifications.summary');
+
     Route::get('/dashboard', DashboardController::class)
         ->middleware(['feature:dashboard', 'can:dashboard.view'])
         ->name('dashboard');
