@@ -111,4 +111,113 @@ class PosCustomerPriceTierTest extends TestCase
             'total' => 300000,
         ]);
     }
+
+    public function test_recalculate_cart_preserves_manual_cart_price(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Aksesoris']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Mouse Custom',
+            'sku' => 'POS-MANUAL-001',
+            'price' => 100000,
+            'wholesale_price' => 80000,
+            'retail_price' => 90000,
+            'stock' => 10,
+        ]);
+        $customer = Customer::create([
+            'name' => 'Toko Grosir Manual',
+            'category' => 'pelanggan pedagang besar',
+            'phone' => '081234500003',
+        ]);
+
+        $response = $this
+            ->withSession([
+                'cart' => [
+                    $product->id => [
+                        'quantity' => 2,
+                        'price' => 95000,
+                        'manual_price' => true,
+                    ],
+                ],
+            ])
+            ->postJson(route('pos.cart.recalculate'), [
+                'customer_id' => $customer->id,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('cartItems.0.product_id', $product->id)
+            ->assertJsonPath('cartItems.0.price', 95000)
+            ->assertJsonPath('cartItems.0.subtotal', 190000)
+            ->assertJsonPath('subtotal', 190000);
+
+        $this->assertSame([
+            $product->id => [
+                'quantity' => 2,
+                'price' => 95000.0,
+                'manual_price' => true,
+            ],
+        ], session('cart'));
+    }
+
+    public function test_checkout_uses_price_updated_manually_in_cart(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Aksesoris']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Keyboard Manual',
+            'sku' => 'POS-MANUAL-002',
+            'price' => 200000,
+            'cost_price' => 120000,
+            'wholesale_price' => 150000,
+            'retail_price' => 175000,
+            'stock' => 5,
+        ]);
+        $customer = Customer::create([
+            'name' => 'Pedagang Besar Manual',
+            'category' => 'pelanggan pedagang besar',
+            'phone' => '081234500004',
+        ]);
+
+        $updateResponse = $this
+            ->withSession([
+                'cart' => [
+                    $product->id => [
+                        'quantity' => 2,
+                        'price' => 200000,
+                    ],
+                ],
+            ])
+            ->patch(route('pos.cart.update', $product), [
+                'quantity' => 2,
+                'price' => 123000,
+            ]);
+
+        $updateResponse->assertRedirect();
+
+        $response = $this->post(route('pos.checkout'), [
+            'customer_id' => $customer->id,
+            'payment_method' => 'cash',
+            'paid_amount' => 246000,
+            'discount' => 0,
+            'tax_rate' => 0,
+        ]);
+
+        $response->assertRedirect();
+
+        $this->assertDatabaseHas('transactions', [
+            'customer_id' => $customer->id,
+            'subtotal' => 246000,
+            'total' => 246000,
+        ]);
+        $this->assertDatabaseHas('transaction_items', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'price' => 123000,
+            'total' => 246000,
+        ]);
+    }
 }
