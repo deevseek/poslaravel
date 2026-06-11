@@ -76,6 +76,7 @@ setupThemeToggle();
 window.notificationCenter = window.notificationCenter ?? ((summaryUrl, dashboardUrl) => ({
     open: false,
     loading: false,
+    error: null,
     total: 0,
     items: [],
     summaryUrl,
@@ -89,6 +90,7 @@ window.notificationCenter = window.notificationCenter ?? ((summaryUrl, dashboard
     },
     async load() {
         this.loading = true;
+        this.error = null;
         try {
             const response = await fetch(this.summaryUrl, {
                 headers: {
@@ -105,9 +107,12 @@ window.notificationCenter = window.notificationCenter ?? ((summaryUrl, dashboard
             const data = await response.json();
             this.total = Number(data.total || 0);
             this.items = Array.isArray(data.items) ? data.items : [];
+            this.error = null;
         } catch (error) {
             this.total = 0;
             this.items = [];
+            this.error = 'Gagal memuat notifikasi';
+            console.error('Notification center failed:', error);
         } finally {
             this.loading = false;
         }

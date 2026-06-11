@@ -9,7 +9,6 @@ use App\Models\Purchase;
 use App\Models\Service;
 use App\Models\Warranty;
 use Illuminate\Support\Facades\Gate;
-use Throwable;
 
 class NotificationCenterService
 {
@@ -37,7 +36,7 @@ class NotificationCenterService
 
     private function appendProductNotifications(array &$items): void
     {
-        if (! Gate::allows('inventory.view')) {
+        if (! $this->canSee('inventory.view')) {
             return;
         }
 
@@ -76,12 +75,12 @@ class NotificationCenterService
                         status: 'Sisa '.$product->stock
                     );
                 });
-        });
+        }, 'product_notifications');
     }
 
     private function appendServiceNotifications(array &$items): void
     {
-        if (! Gate::allows('service.access')) {
+        if (! $this->canSee('service.access')) {
             return;
         }
 
@@ -115,12 +114,12 @@ class NotificationCenterService
                     status: 'Belum diambil'
                 );
             }
-        });
+        }, 'service_notifications');
     }
 
     private function appendPurchaseNotifications(array &$items): void
     {
-        if (! Gate::allows('purchase.view')) {
+        if (! $this->canSee('purchase.view')) {
             return;
         }
 
@@ -144,12 +143,12 @@ class NotificationCenterService
                 count: $debtCount,
                 status: 'Belum lunas'
             );
-        });
+        }, 'purchase_notifications');
     }
 
     private function appendLeaveRequestNotifications(array &$items): void
     {
-        if (! Gate::allows('leave.approve')) {
+        if (! $this->canSee('leave.approve')) {
             return;
         }
 
@@ -168,12 +167,12 @@ class NotificationCenterService
                     status: 'Pending approval'
                 );
             }
-        });
+        }, 'leave_request_notifications');
     }
 
     private function appendEmployeePartLoanNotifications(array &$items): void
     {
-        if (! Gate::allows('employee_part_loan.view')) {
+        if (! $this->canSee('employee_part_loan.view')) {
             return;
         }
 
@@ -216,12 +215,12 @@ class NotificationCenterService
                 count: $unpaidCount,
                 status: 'Belum lunas'
             );
-        });
+        }, 'employee_part_loan_notifications');
     }
 
     private function appendWarrantyNotifications(array &$items): void
     {
-        if (! Gate::allows('warranty.view')) {
+        if (! $this->canSee('warranty.view')) {
             return;
         }
 
@@ -244,7 +243,7 @@ class NotificationCenterService
                     status: '7 hari ke depan'
                 );
             }
-        });
+        }, 'warranty_notifications');
     }
 
     private function item(
@@ -260,12 +259,39 @@ class NotificationCenterService
         return compact('type', 'tone', 'icon', 'title', 'message', 'url', 'count', 'status');
     }
 
-    private function safely(callable $callback): void
+    private function canSee(string $permission): bool
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        if (method_exists($user, 'hasRole') && $user->hasRole(['admin', 'owner'])) {
+            return true;
+        }
+
+        if (method_exists($user, 'hasPermission') && $user->hasPermission($permission)) {
+            return true;
+        }
+
+        return Gate::allows($permission) || (method_exists($user, 'can') && $user->can($permission));
+    }
+
+    private function safely(callable $callback, string $context = 'notification'): void
     {
         try {
             $callback();
-        } catch (Throwable) {
-            // A single unavailable module/table must not break the notification center.
+        } catch (\Throwable $e) {
+            report($e);
+
+            if (app()->environment('local')) {
+                logger()->warning('Notification Center error: '.$context, [
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                ]);
+            }
         }
     }
 
