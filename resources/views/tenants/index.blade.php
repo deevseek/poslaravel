@@ -38,6 +38,14 @@
                         <span>Sinkron Role</span>
                     </button>
                 </form>
+                <form action="{{ route('tenants.sync-roles') }}" method="POST" data-confirm="Jalankan sinkronisasi role untuk semua tenant?">
+                    @csrf
+                    <input type="hidden" name="all_tenants" value="1">
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                        <span>🧩</span>
+                        <span>Sinkron Semua Role</span>
+                    </button>
+                </form>
                 <a href="{{ route('tenants.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                     <span>➕</span>
                     <span>Tambah Tenant</span>

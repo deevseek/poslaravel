@@ -144,14 +144,19 @@ class TenantController extends Controller
 
     public function syncRoles(): RedirectResponse
     {
+        $syncAllTenants = request()->boolean('all_tenants');
+
         $validated = request()->validate([
-            'tenant_id' => ['required', 'exists:tenants,id'],
+            'all_tenants' => ['nullable', 'boolean'],
+            'tenant_id' => [Rule::requiredIf(! $syncAllTenants), 'nullable', 'exists:tenants,id'],
         ]);
 
         try {
-            Artisan::call('tenant:seed', [
-                '--tenant' => [$validated['tenant_id']],
-            ]);
+            $parameters = $syncAllTenants
+                ? []
+                : ['--tenant' => [$validated['tenant_id']]];
+
+            Artisan::call('tenant:seed', $parameters);
         } catch (Throwable $e) {
             report($e);
 
@@ -160,9 +165,13 @@ class TenantController extends Controller
                 ->withErrors(['general' => 'Gagal menyinkronkan role tenant. Silakan coba lagi.']);
         }
 
+        $message = $syncAllTenants
+            ? 'Sinkronisasi role tenant berhasil dijalankan untuk semua tenant.'
+            : 'Sinkronisasi role tenant berhasil dijalankan untuk tenant yang dipilih.';
+
         return redirect()
             ->route('tenants.index')
-            ->with('success', 'Sinkronisasi role tenant berhasil dijalankan untuk tenant yang dipilih.');
+            ->with('success', $message);
     }
 
     public function resetDatabase(Tenant $tenant, TenantManager $tenantManager): RedirectResponse
