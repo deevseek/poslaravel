@@ -333,7 +333,7 @@
                                         <td>{{ $item->transaction?->created_at?->format('d M Y H:i') ?? '-' }}</td>
                                         <td>@if ($item->transaction)<a href="{{ route('pos.receipt', $item->transaction) }}" class="font-bold text-blue-700 hover:underline">{{ $item->transaction->invoice_number }}</a><div class="text-xs text-slate-500">{{ $paymentMethods[$item->transaction->payment_method] ?? ucfirst($item->transaction->payment_method) }}</div>@else - @endif</td>
                                         <td>{{ $item->transaction?->customer?->name ?? 'Tanpa customer' }}</td>
-                                        <td><span class="font-bold text-slate-900 dark:text-slate-100">{{ $item->displayProductName() }}</span><div class="text-xs text-slate-500">{{ $item->displaySku() }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div></td>
+                                        <td><span class="font-bold text-slate-900 dark:text-slate-100">{{ $item->productDisplayName('-') }}</span><div class="text-xs text-slate-500">{{ $item->productDisplaySku() }} • Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div></td>
                                         <td class="text-center">{{ number_format((int) $item->quantity, 0, ',', '.') }}</td>
                                         <td class="text-right font-bold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>
                                         <td class="text-right font-bold text-slate-900 dark:text-slate-100">Rp {{ number_format($profit, 0, ',', '.') }}</td>
