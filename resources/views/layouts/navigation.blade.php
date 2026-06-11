@@ -39,7 +39,7 @@
             <button type="button" class="app-nav-btn flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold shadow-sm" @click="open = !open">
                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                 <span class="hidden max-w-32 truncate text-sm font-semibold text-slate-700 dark:text-slate-100 sm:inline">{{ auth()->user()->name }}</span>
-                <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+                <i class="fas fa-chevron-down text-xs text-slate-500 dark:text-slate-400"></i>
             </button>
             <div x-cloak x-show="open" x-transition.origin.top.right @click.outside="open = false" class="app-card absolute right-0 mt-3 w-64 overflow-hidden rounded-2xl">
                 <div class="border-b border-slate-200 px-4 py-3 dark:border-slate-700">

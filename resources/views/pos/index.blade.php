@@ -1,5 +1,5 @@
 <x-app-layout title="Point of Sale">
-    <div class="app-modern-scope pos-readable space-y-5">
+    <div class="app-page app-modern-scope pos-readable space-y-5">
         <div class="app-page-header flex-col items-start sm:flex-row sm:items-center">
             <div class="flex items-center gap-3">
                 <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-xl text-white shadow-sm">
@@ -72,7 +72,7 @@
                         <div class="app-stat-card"><p class="text-sm font-bold uppercase tracking-wide text-slate-700">Keranjang</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
                         <div class="app-stat-card"><p class="text-sm font-bold uppercase tracking-wide text-slate-700">Subtotal</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
                         <div class="app-stat-card"><p class="text-sm font-bold uppercase tracking-wide text-slate-700">Diskon</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p></div>
-                        <div class="app-stat-card bg-blue-600 text-white"><p class="text-sm font-bold uppercase tracking-wide text-white">Total</p><p class="mt-1 text-3xl font-extrabold">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card app-total-card"><p class="app-total-label text-sm font-bold uppercase tracking-wide">Total</p><p class="mt-1 text-3xl font-extrabold text-white">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</p></div>
                     </div>
 
                     <div class="app-card p-4">
@@ -85,7 +85,7 @@
                         </div>
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                             @forelse ($products as $product)
-                                <div class="product-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-900" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
+                                <div class="product-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-800" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
                                     <div class="flex gap-3">
                                         <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 dark:bg-blue-500/10">
                                             <i class="fas fa-box-open text-xl"></i>
@@ -182,7 +182,7 @@
 
                 <aside class="space-y-4 lg:col-span-1 xl:col-span-3">
                     <div class="app-card overflow-hidden">
-                        <div class="app-card-header bg-white dark:bg-slate-900">
+                        <div class="app-card-header bg-white dark:bg-slate-800">
                             <div class="flex items-center gap-3">
                                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">1</span>
                                 <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Keranjang</h2><p class="text-sm font-medium text-slate-600">Atur jumlah dan harga.</p></div>
@@ -237,7 +237,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <details class="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-3 dark:border-slate-700 dark:bg-slate-900">
+                        <details class="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-3 dark:border-slate-700 dark:bg-slate-800">
                             <summary class="cursor-pointer text-sm font-extrabold text-blue-600">+ Customer Baru</summary>
                             <div class="mt-3 space-y-3">
                                 <div><label for="new_customer_name" class="app-label">Nama Customer Baru</label><input type="text" id="new_customer_name" name="new_customer_name" value="{{ old('new_customer_name') }}" class="app-input mt-1" /></div>
@@ -255,7 +255,7 @@
                             <div><label for="discount" class="app-label">Diskon</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
                             <div><label for="tax_rate" class="app-label">PPN (%)</label><input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="app-input mt-1" /></div>
                         </div>
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold dark:border-slate-700 dark:bg-slate-900">
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold dark:border-slate-700 dark:bg-slate-800">
                             <div class="flex items-center justify-between text-slate-700 dark:text-slate-200"><span>Subtotal / DPP</span><span id="tax_base_preview">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span></div>
                             <div class="mt-2 flex items-center justify-between text-slate-700 dark:text-slate-200"><span>PPN Keluaran</span><span id="tax_amount_preview">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span></div>
                             <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-lg font-extrabold text-slate-900 dark:border-slate-700 dark:text-slate-100"><span>Total Tagihan</span><span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span></div>
@@ -349,7 +349,7 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-5 rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm lg:hidden dark:border-slate-700 dark:bg-slate-900">
+        <div class="grid grid-cols-5 rounded-2xl border border-slate-200 bg-white p-2 text-center shadow-sm lg:hidden dark:border-slate-700 dark:bg-slate-800">
             <div class="text-blue-600"><p class="text-lg"><i class="fas fa-store"></i></p><p class="text-xs font-bold">POS</p></div>
             <div class="text-slate-600"><p class="text-lg"><i class="fas fa-receipt"></i></p><p class="text-xs font-bold">Transaksi</p></div>
             <div class="text-slate-600"><p class="text-lg"><i class="fas fa-box"></i></p><p class="text-xs font-bold">Produk</p></div>
