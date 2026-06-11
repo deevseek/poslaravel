@@ -3,7 +3,15 @@
     $routeName = request()->route()?->getName() ?? 'dashboard';
     $segments = collect(explode('.', $routeName))->filter()->values();
     $moduleLabel = request()->routeIs('pos.*') ? 'Point of Sales' : ($segments->first() ? str($segments->first())->replace('-', ' ')->headline() : 'Dashboard');
-    $actionLabel = request()->routeIs('pos.*') ? 'POS' : ($segments->count() > 1 ? str($segments->last())->replace('-', ' ')->headline() : 'Overview');
+    $actionSegment = $segments->last();
+
+    if ($actionSegment === 'index') {
+        $actionSegment = $segments->count() > 1 ? $segments->get($segments->count() - 2) : $segments->first();
+    }
+
+    $actionLabel = request()->routeIs('pos.*')
+        ? 'POS'
+        : ($actionSegment ? str($actionSegment)->replace('-', ' ')->headline() : 'Overview');
 @endphp
 
 <nav class="app-navbar sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 px-4 py-3 backdrop-blur sm:px-6 lg:px-8 xl:px-10">
