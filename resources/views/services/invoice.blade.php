@@ -176,7 +176,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 @foreach ($transaction->items as $item)
                     <tr>
                         <td class="text-center">{{ $item->quantity }}</td>
-                        <td>{{ strtoupper($item->product?->name ?? 'Jasa Service') }}</td>
+                        <td>{{ strtoupper($item->productDisplayName('Jasa Service')) }}</td>
                         <td class="text-right">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                     </tr>
                 @endforeach
@@ -315,7 +315,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <span style="font-weight: bold;">{{ $item->quantity }}x</span>
                     <span style="text-align: right;">Rp {{ number_format($item->total, 0, ',', '.') }}</span>
                 </div>
-                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->product?->name ?? 'Jasa Service') }}</div>
+                <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->productDisplayName('Jasa Service')) }}</div>
             </div>
         @endforeach
 

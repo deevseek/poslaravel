@@ -79,7 +79,7 @@
                     @forelse ($topProducts->take(5) as $index => $item)
                         <div class="flex items-center justify-between border-b border-slate-100 py-2 last:border-0">
                             <div class="min-w-0">
-                                <p class="truncate text-xs font-semibold text-slate-700">{{ $index + 1 }}. {{ $item->product->name ?? 'Produk tidak tersedia' }}</p>
+                                <p class="truncate text-xs font-semibold text-slate-700">{{ $index + 1 }}. {{ $item->productDisplayName('Produk tidak tersedia') }}</p>
                                 <p class="text-[10px] text-slate-400">{{ (int) $item->total_quantity }} transaksi</p>
                             </div>
                             <p class="ml-3 text-xs font-semibold text-slate-700">{{ $formatCurrency($item->total_sales) }}</p>
@@ -297,7 +297,7 @@
             @forelse ($topProducts as $index => $item)
                 <div class="flex items-center justify-between border-b py-3 last:border-0">
                     <div>
-                        <p class="font-medium">{{ $index + 1 }}. {{ $item->product->name ?? 'Produk tidak tersedia' }}</p>
+                        <p class="font-medium">{{ $index + 1 }}. {{ $item->productDisplayName('Produk tidak tersedia') }}</p>
                         <p class="text-xs text-gray-500">{{ (int) $item->total_quantity }} item terjual</p>
                     </div>
                     <p class="font-medium text-right">{{ $formatCurrency($item->total_sales) }}</p>

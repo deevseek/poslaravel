@@ -69,6 +69,18 @@ class Product extends Model
     protected static function booted(): void
     {
         static::deleting(function (Product $product) {
+            TransactionItem::where('product_id', $product->id)
+                ->where(function ($query): void {
+                    $query->whereNull('product_name')
+                        ->orWhereNull('product_sku')
+                        ->orWhereNull('product_warranty_days');
+                })
+                ->update([
+                    'product_name' => $product->name,
+                    'product_sku' => $product->sku,
+                    'product_warranty_days' => $product->warranty_days,
+                ]);
+
             // Hapus semua stock movements terkait
             StockMovement::where('product_id', $product->id)->delete();
 

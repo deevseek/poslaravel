@@ -91,11 +91,11 @@ class DashboardController extends Controller
         }
 
         $topProducts = TransactionItem::query()
-            ->select('product_id')
+            ->select('product_id', 'product_name', 'product_sku', 'product_warranty_days')
             ->selectRaw('SUM(quantity) as total_quantity')
             ->selectRaw('SUM(total) as total_sales')
             ->with('product:id,name')
-            ->groupBy('product_id')
+            ->groupBy('product_id', 'product_name', 'product_sku', 'product_warranty_days')
             ->orderByDesc('total_quantity')
             ->limit(5)
             ->get();

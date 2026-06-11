@@ -136,6 +136,7 @@ class TransactionController extends BaseApiResourceController
 
                     $transaction->items()->create([
                         'product_id' => $product->id,
+                        ...TransactionItem::snapshotForProduct($product),
                         'quantity' => $quantity,
                         'price' => $item['price'],
                         'discount' => $item['discount'] ?? 0,

@@ -81,8 +81,8 @@
                     <td>{{ $item->transaction?->invoice_number ?? '-' }}</td>
                     <td>{{ $item->transaction?->customer?->name ?? 'Tanpa customer' }}</td>
                     <td>{{ $paymentMethods[$paymentMethod] ?? ($paymentMethod !== '' ? ucfirst($paymentMethod) : '-') }}</td>
-                    <td>{{ $item->product?->sku ?? '-' }}</td>
-                    <td>{{ $item->product?->name ?? '-' }}</td>
+                    <td>{{ $item->productDisplaySku() }}</td>
+                    <td>{{ $item->productDisplayName('-') }}</td>
                     <td class="text-center">{{ number_format((int) $item->quantity, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format((float) $item->price, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format((float) $item->total, 0, ',', '.') }}</td>

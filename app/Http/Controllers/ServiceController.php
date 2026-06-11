@@ -1365,6 +1365,9 @@ class ServiceController extends Controller
                 TransactionItem::create([
                     'transaction_id' => $transaction->id,
                     'product_id' => $item->product_id,
+                    'product_name' => $item->product?->name,
+                    'product_sku' => $item->product?->sku,
+                    'product_warranty_days' => $item->product?->warranty_days,
                     'quantity' => $item->quantity,
                     'price' => $item->price,
                     'discount' => 0,
@@ -1394,6 +1397,7 @@ class ServiceController extends Controller
                 TransactionItem::create([
                     'transaction_id' => $transaction->id,
                     'product_id' => $placeholderProduct->id,
+                    ...TransactionItem::snapshotForProduct($placeholderProduct),
                     'quantity' => 1,
                     'price' => $service->service_fee,
                     'discount' => 0,
