@@ -7,10 +7,12 @@ const applyTheme = (theme) => {
     const isDark = theme === 'dark';
     if (isDark) {
         root.setAttribute('data-theme', 'dark');
+        root.classList.add('dark');
         return;
     }
 
     root.removeAttribute('data-theme');
+    root.classList.remove('dark');
 };
 
 const getInitialTheme = () => {
@@ -28,11 +30,13 @@ function toggleTheme() {
 
     if (current === 'dark') {
         html.removeAttribute('data-theme');
+        html.classList.remove('dark');
         localStorage.setItem('theme', 'light');
         return 'light';
     }
 
     html.setAttribute('data-theme', 'dark');
+    html.classList.add('dark');
     localStorage.setItem('theme', 'dark');
     return 'dark';
 }

@@ -14,6 +14,7 @@
             const savedTheme = localStorage.getItem('theme');
             if (savedTheme === 'dark') {
                 document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.classList.add('dark');
             }
         })();
     </script>
@@ -58,7 +59,7 @@
                     </div>
                 @endif
 
-                <div class="app-content mx-auto w-full max-w-[1600px]">
+                <div class="app-content mx-auto w-full {{ request()->routeIs('pos.*') ? 'max-w-none' : 'max-w-[1600px]' }}">
                     @isset($slot)
                         {{ $slot }}
                     @else

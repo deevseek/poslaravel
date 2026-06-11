@@ -39,10 +39,10 @@
         </div>
 
         @if ($activeTab === 'pos')
-            <div class="grid gap-4 lg:grid-cols-4 xl:grid-cols-10">
-                <section class="space-y-4 lg:col-span-3 xl:col-span-7">
-                    <div class="grid gap-3 md:grid-cols-2">
-                        <form method="POST" action="{{ route('pos.cart.scan') }}" class="app-card flex items-center gap-2 p-2" id="barcode-scan-form">
+            <div class="grid gap-5 xl:grid-cols-12">
+                <section class="space-y-4 xl:col-span-8 2xl:col-span-9">
+                    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-8">
+                        <form method="POST" action="{{ route('pos.cart.scan') }}" class="app-card flex items-center gap-2 p-2 xl:col-span-2" id="barcode-scan-form">
                             @csrf
                             <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id', $selectedCustomerId) }}" />
                             <div class="relative flex-1">
@@ -52,13 +52,18 @@
                             <button type="button" id="mobile-scan-barcode-btn" class="app-btn-primary px-3 lg:hidden">Scan</button>
                         </form>
 
-                        <form method="GET" action="{{ route('pos.index') }}" class="app-card flex items-center gap-2 p-2" id="product-search-form">
+                        <form method="GET" action="{{ route('pos.index') }}" class="app-card flex items-center gap-2 p-2 xl:col-span-2" id="product-search-form">
                             <div class="relative flex-1">
                                 <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"></i>
                                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="app-input pl-10 pr-10" id="product-search-input" autocomplete="off" />
                                 <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-600 hover:text-blue-700"><i class="fas fa-arrow-right"></i></button>
                             </div>
                         </form>
+
+                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">Keranjang</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
+                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">Subtotal</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">Diskon</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card app-total-card xl:col-span-1"><p class="app-total-label text-xs font-bold uppercase tracking-wide">Total</p><p class="app-total-value mt-1 text-2xl font-extrabold">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</p></div>
                     </div>
 
                     <div id="mobile-scan-barcode-panel" class="hidden rounded-2xl border border-blue-100 bg-white p-3 shadow-sm lg:hidden">
@@ -68,37 +73,34 @@
                         <button type="button" id="mobile-scan-stop-btn" class="app-btn-ghost mt-3 hidden px-3 py-1.5 text-xs">Tutup Kamera</button>
                     </div>
 
-                    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <div class="app-stat-card"><p class="text-sm font-bold uppercase tracking-wide text-slate-700">Keranjang</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
-                        <div class="app-stat-card"><p class="text-sm font-bold uppercase tracking-wide text-slate-700">Subtotal</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
-                        <div class="app-stat-card"><p class="text-sm font-bold uppercase tracking-wide text-slate-700">Diskon</p><p class="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p></div>
-                        <div class="app-stat-card app-total-card"><p class="app-total-label text-sm font-bold uppercase tracking-wide">Total</p><p class="mt-1 text-3xl font-extrabold text-white">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</p></div>
-                    </div>
-
                     <div class="app-card p-4">
-                        <div class="mb-4 flex items-center justify-between gap-3">
+                        <div class="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                             <div>
                                 <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Pilih Produk</h2>
                                 <p class="text-sm text-slate-600">Tambah produk ke keranjang kasir.</p>
                             </div>
-                            <span class="app-badge">{{ $products->total() }} Produk</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-blue-700 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200">Semua</span>
+                                <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Aksesoris</span>
+                                <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Komponen</span>
+                                <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Lainnya</span>
+                                <span class="app-badge">{{ $products->total() }} Produk</span>
+                            </div>
                         </div>
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
                             @forelse ($products as $product)
                                 <div class="product-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-700 dark:bg-slate-800" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
                                     <div class="flex gap-3">
-                                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 dark:bg-blue-500/10">
-                                            <i class="fas fa-box-open text-xl"></i>
+                                        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+                                            <i class="fas fa-box-open text-2xl"></i>
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <div class="min-w-0">
-                                                    <h3 class="text-base font-extrabold leading-snug text-slate-900 dark:text-slate-100">{{ $product->name }}</h3>
-                                                    <p class="mt-1 truncate text-sm font-semibold text-slate-600">SKU: {{ $product->sku ?: '-' }}</p>
-                                                </div>
-                                                <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">Stok {{ $product->stock }}</span>
+                                            <h3 class="line-clamp-2 text-base font-extrabold leading-snug text-slate-900 dark:text-slate-100">{{ $product->name }}</h3>
+                                            <p class="mt-1 truncate text-sm font-semibold text-slate-500 dark:text-slate-300">SKU: {{ $product->sku ?: '-' }}</p>
+                                            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">Stok {{ $product->stock }}</span>
+                                                <p class="product-price text-base font-extrabold text-blue-600">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
                                             </div>
-                                            <p class="product-price mt-2 text-base font-extrabold text-blue-600">Rp {{ number_format($product->price, 0, ',', '.') }}</p>
                                         </div>
                                     </div>
                                     <form method="POST" action="{{ route('pos.cart.add') }}" class="mt-4 grid grid-cols-[88px_1fr] gap-2">
@@ -180,7 +182,7 @@
                     </div>
                 </section>
 
-                <aside class="space-y-4 lg:col-span-1 xl:col-span-3">
+                <aside class="space-y-4 xl:col-span-4 2xl:col-span-3">
                     <div class="app-card overflow-hidden">
                         <div class="app-card-header bg-white dark:bg-slate-800">
                             <div class="flex items-center gap-3">
@@ -193,10 +195,15 @@
                             @forelse ($cartItems as $item)
                                 <div class="p-4">
                                     <div class="flex items-start justify-between gap-3">
-                                        <div class="min-w-0">
-                                            <p class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{{ $item['product']->name }}</p>
-                                            <p class="text-xs font-medium text-slate-600">Rp {{ number_format($item['price'], 0, ',', '.') }} x {{ $item['quantity'] }}</p>
-                                            <p class="text-sm font-extrabold text-blue-600">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</p>
+                                        <div class="flex min-w-0 items-start gap-3">
+                                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+                                                <i class="fas fa-box text-sm"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <p class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{{ $item['product']->name }}</p>
+                                                <p class="text-xs font-medium text-slate-600">Rp {{ number_format($item['price'], 0, ',', '.') }} x {{ $item['quantity'] }}</p>
+                                                <p class="text-sm font-extrabold text-blue-600">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</p>
+                                            </div>
                                         </div>
                                         <form method="POST" action="{{ route('pos.cart.remove', $item['product']) }}">
                                             @csrf
