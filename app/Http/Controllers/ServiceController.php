@@ -22,6 +22,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,12 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Illuminate\Support\Carbon;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ServiceController extends Controller
 {
@@ -48,21 +55,8 @@ class ServiceController extends Controller
         $search = $request->query('search');
         $status = $request->query('status');
         $status = in_array($status, Service::STATUSES, true) ? $status : null;
-        $serviceNumber = null;
-
-        if ($search !== null) {
-            $normalizedSearch = strtolower(trim($search));
-            $normalizedSearch = ltrim($normalizedSearch, '#');
-            if (str_starts_with($normalizedSearch, 'svc/')) {
-                $segments = array_values(array_filter(explode('/', $normalizedSearch)));
-                $normalizedSearch = end($segments) ?: $normalizedSearch;
-            } elseif (preg_match('/^svc-(\\d{8})-(\\d+)$/i', $normalizedSearch, $matches)) {
-                $normalizedSearch = $matches[2];
-            }
-            if (is_numeric($normalizedSearch)) {
-                $serviceNumber = (int) ltrim($normalizedSearch, '0');
-            }
-        }
+        $activeTab = $request->query('tab') === 'spareparts' ? 'spareparts' : 'services';
+        $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
         $services = Service::with('customer')
             ->withSum('items', 'total')
@@ -70,28 +64,275 @@ class ServiceController extends Controller
                 $query->where('status', $status);
             })
             ->when($search, function ($query) use ($search, $serviceNumber) {
-                $query->where(function ($query) use ($search) {
+                $query->where(function ($query) use ($search, $serviceNumber) {
                     $query->where('device', 'like', '%' . $search . '%')
                         ->orWhere('serial_number', 'like', '%' . $search . '%')
                         ->orWhereHas('customer', function ($query) use ($search) {
                             $query->where('name', 'like', '%' . $search . '%');
                         });
-                });
 
-                if ($serviceNumber !== null) {
-                    $query->orWhere('id', $serviceNumber);
-                }
+                    if ($serviceNumber !== null) {
+                        $query->orWhere('id', $serviceNumber);
+                    }
+                });
             })
             ->latest()
             ->paginate(10)
             ->withQueryString();
+
+        $sparepartReport = $this->buildSparepartsReportData($request, true);
 
         return view('services.index', [
             'services' => $services,
             'search' => $search,
             'status' => $status,
             'statuses' => Service::STATUSES,
+            'activeTab' => $activeTab,
+            'sparepartItems' => $sparepartReport['items'],
+            'sparepartSummary' => $sparepartReport['summary'],
+            'dateFrom' => $sparepartReport['dateFrom'],
+            'dateTo' => $sparepartReport['dateTo'],
         ]);
+    }
+
+    public function downloadSparepartsReportPdf(Request $request)
+    {
+        $report = $this->buildSparepartsReportData($request, false);
+        $printedAt = now();
+
+        $pdf = Pdf::loadView('services.spareparts-report-pdf', [
+            'items' => $report['items'],
+            'summary' => $report['summary'],
+            'filters' => $report['filters'],
+            'printedAt' => $printedAt,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-sparepart-service-' . $printedAt->format('Ymd-His') . '.pdf');
+    }
+
+    public function downloadSparepartsReportXlsx(Request $request)
+    {
+        $report = $this->buildSparepartsReportData($request, false);
+        $printedAt = now();
+        $filename = 'laporan-sparepart-service-' . $printedAt->format('Ymd-His') . '.xlsx';
+
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getProperties()
+            ->setCreator(config('app.name'))
+            ->setTitle('Laporan Sparepart Service')
+            ->setSubject('Laporan sparepart yang digunakan pada service');
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Sparepart Service');
+
+        $sheet->mergeCells('A1:L1');
+        $sheet->setCellValue('A1', 'Laporan Sparepart yang Digunakan');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
+        $sheet->setCellValue('A2', 'Dicetak');
+        $sheet->setCellValue('B2', $printedAt->format('d/m/Y H:i'));
+        $sheet->setCellValue('A3', 'Filter');
+        $sheet->setCellValue('B3', $report['filters']['label']);
+
+        $headers = [
+            'Tanggal Pakai',
+            'No. Service',
+            'Customer',
+            'Perangkat',
+            'Status',
+            'SKU',
+            'Sparepart',
+            'Qty',
+            'Harga',
+            'Subtotal',
+            'HPP',
+            'Estimasi Laba',
+        ];
+        $sheet->fromArray($headers, null, 'A5');
+        $sheet->getStyle('A5:L5')->getFont()->setBold(true);
+        $sheet->getStyle('A5:L5')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FFE5E7EB');
+
+        $row = 6;
+        foreach ($report['items'] as $item) {
+            $hppTotal = (float) ($item->hpp ?? 0) * (int) $item->quantity;
+            $sheet->fromArray([
+                $item->created_at?->format('d/m/Y H:i') ?? '-',
+                $item->service?->service_number ?? '-',
+                $item->service?->customer?->name ?? '-',
+                $item->service?->device ?? '-',
+                ucfirst((string) ($item->service?->status ?? '-')),
+                $item->product?->sku ?? '-',
+                $item->product?->name ?? '-',
+                (int) $item->quantity,
+                (float) $item->price,
+                (float) $item->total,
+                $hppTotal,
+                (float) $item->total - $hppTotal,
+            ], null, 'A' . $row);
+            $row++;
+        }
+
+        $summaryRow = max($row, 6) + 1;
+        $sheet->setCellValue('G' . $summaryRow, 'Total');
+        $sheet->setCellValue('H' . $summaryRow, $report['summary']['quantity']);
+        $sheet->setCellValue('J' . $summaryRow, $report['summary']['total']);
+        $sheet->setCellValue('K' . $summaryRow, $report['summary']['hpp']);
+        $sheet->setCellValue('L' . $summaryRow, $report['summary']['profit']);
+        $sheet->getStyle('G' . $summaryRow . ':L' . $summaryRow)->getFont()->setBold(true);
+
+        $sheet->getStyle('A5:L' . $summaryRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $sheet->getStyle('H6:H' . $summaryRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('I6:L' . $summaryRow)->getNumberFormat()->setFormatCode('#,##0');
+
+        foreach (range('A', 'L') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function buildSparepartsReportData(Request $request, bool $paginate): array
+    {
+        $dateFrom = $this->parseReportDate($request->query('date_from'));
+        $dateTo = $this->parseReportDate($request->query('date_to'));
+        $status = $request->query('status');
+        $status = in_array($status, Service::STATUSES, true) ? $status : null;
+        $search = $request->query('search');
+        $serviceNumber = $this->normalizeServiceSearchNumber($search);
+
+        $query = ServiceItem::query()
+            ->with([
+                'product:id,name,sku',
+                'service:id,customer_id,device,status,created_at,received_at',
+                'service.customer:id,name',
+            ]);
+
+        $this->applySparepartsReportFilters($query, $search, $serviceNumber, $status, $dateFrom, $dateTo);
+
+        $summaryQuery = clone $query;
+        $summary = [
+            'quantity' => (int) (clone $summaryQuery)->sum('quantity'),
+            'total' => (float) (clone $summaryQuery)->sum('total'),
+            'hpp' => (float) (clone $summaryQuery)->sum(DB::raw('COALESCE(hpp, 0) * quantity')),
+        ];
+        $summary['profit'] = $summary['total'] - $summary['hpp'];
+
+        $items = $query
+            ->latest('service_items.created_at')
+            ->latest('service_items.id');
+
+        $items = $paginate
+            ? $items->paginate(15, ['*'], 'spareparts_page')->withQueryString()
+            : $items->get();
+
+        return [
+            'items' => $items,
+            'summary' => $summary,
+            'dateFrom' => $dateFrom?->toDateString(),
+            'dateTo' => $dateTo?->toDateString(),
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'dateFrom' => $dateFrom,
+                'dateTo' => $dateTo,
+                'label' => $this->buildSparepartsReportFilterLabel($search, $status, $dateFrom, $dateTo),
+            ],
+        ];
+    }
+
+    private function applySparepartsReportFilters($query, ?string $search, ?int $serviceNumber, ?string $status, ?Carbon $dateFrom, ?Carbon $dateTo): void
+    {
+        $query
+            ->when($status, function ($query, $status): void {
+                $query->whereHas('service', function ($serviceQuery) use ($status): void {
+                    $serviceQuery->where('status', $status);
+                });
+            })
+            ->when($dateFrom, function ($query, Carbon $dateFrom): void {
+                $query->where('service_items.created_at', '>=', $dateFrom->copy()->startOfDay());
+            })
+            ->when($dateTo, function ($query, Carbon $dateTo): void {
+                $query->where('service_items.created_at', '<=', $dateTo->copy()->endOfDay());
+            })
+            ->when($search, function ($query) use ($search, $serviceNumber): void {
+                $query->where(function ($query) use ($search, $serviceNumber): void {
+                    $query->whereHas('product', function ($productQuery) use ($search): void {
+                        $productQuery->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('sku', 'like', '%' . $search . '%');
+                    })->orWhereHas('service', function ($serviceQuery) use ($search, $serviceNumber): void {
+                        $serviceQuery->where('device', 'like', '%' . $search . '%')
+                            ->orWhere('serial_number', 'like', '%' . $search . '%')
+                            ->orWhereHas('customer', function ($customerQuery) use ($search): void {
+                                $customerQuery->where('name', 'like', '%' . $search . '%');
+                            });
+
+                        if ($serviceNumber !== null) {
+                            $serviceQuery->orWhere('id', $serviceNumber);
+                        }
+                    });
+                });
+            });
+    }
+
+    private function parseReportDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function normalizeServiceSearchNumber(mixed $search): ?int
+    {
+        if ($search === null) {
+            return null;
+        }
+
+        $normalizedSearch = strtolower(trim((string) $search));
+        $normalizedSearch = ltrim($normalizedSearch, '#');
+        if (str_starts_with($normalizedSearch, 'svc/')) {
+            $segments = array_values(array_filter(explode('/', $normalizedSearch)));
+            $normalizedSearch = end($segments) ?: $normalizedSearch;
+        } elseif (preg_match('/^svc-(\d{8})-(\d+)$/i', $normalizedSearch, $matches)) {
+            $normalizedSearch = $matches[2];
+        }
+
+        if (! is_numeric($normalizedSearch)) {
+            return null;
+        }
+
+        $serviceNumber = ltrim($normalizedSearch, '0');
+
+        return $serviceNumber === '' ? 0 : (int) $serviceNumber;
+    }
+
+    private function buildSparepartsReportFilterLabel(?string $search, ?string $status, ?Carbon $dateFrom, ?Carbon $dateTo): string
+    {
+        $filters = [];
+
+        if ($search) {
+            $filters[] = 'Pencarian: ' . $search;
+        }
+
+        if ($status) {
+            $filters[] = 'Status: ' . ucfirst($status);
+        }
+
+        if ($dateFrom || $dateTo) {
+            $filters[] = 'Periode: ' . ($dateFrom?->format('d/m/Y') ?? 'awal') . ' - ' . ($dateTo?->format('d/m/Y') ?? 'akhir');
+        }
+
+        return $filters === [] ? 'Semua data' : implode(' | ', $filters);
     }
 
     public function suggestions(Request $request): JsonResponse
