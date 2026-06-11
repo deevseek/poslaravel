@@ -232,6 +232,17 @@ class RolesAndPermissionsSeeder extends Seeder
                     'settings.view',
                 ])->pluck('id'),
             ],
+            'pengelola-laporan-sparepart' => [
+                'name' => 'Pengelola Laporan Sparepart',
+                'description' => 'Mengelola laporan sparepart digunakan dan laporan barang terjual',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'service.access',
+                    'pos.access',
+                    'report.view',
+                    'report.export',
+                ])->pluck('id'),
+            ],
             'hrd' => [
                 'name' => 'HRD',
                 'description' => 'Mengelola data karyawan dan administrasi HRD',
