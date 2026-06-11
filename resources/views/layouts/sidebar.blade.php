@@ -6,10 +6,10 @@
 
 <div x-cloak x-show="sidebarOpen" class="app-overlay fixed inset-0 z-40 lg:hidden" @click="sidebarOpen = false"></div>
 
-<aside class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 -translate-x-full transform transition duration-200 ease-in-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
-    <div class="flex items-center justify-between border-b border-white/10 px-6 py-5">
+<aside class="app-sidebar fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full transform flex-col transition duration-200 ease-in-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+    <div class="flex items-center justify-between border-b border-slate-200 px-6 py-5 dark:border-slate-800">
         <a href="{{ request()->routeIs('contributor.*') ? route('contributor.dashboard') : route('dashboard') }}" class="flex items-center gap-3">
-            <x-application-logo class="h-10 w-10 rounded-full bg-white p-1" />
+            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm"><x-application-logo class="h-8 w-8 rounded-xl bg-white p-1" /></span>
             <div>
                 <p class="text-sm font-semibold uppercase app-nav-text">{{ $storeName }}</p>
                 <p class="text-xs app-nav-muted">Komputer & Service</p>
@@ -20,7 +20,7 @@
         </button>
     </div>
 
-    <div class="h-full overflow-y-auto px-4 py-6 pb-20">
+    <div class="min-h-0 flex-1 overflow-y-auto px-4 py-6">
         <nav class="space-y-6">
             @if(request()->routeIs('contributor.*'))
                 <div class="space-y-1">
@@ -501,4 +501,15 @@
             @endif
         </nav>
     </div>
+
+    <div class="border-t border-slate-200 p-4 dark:border-slate-800">
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="app-btn-ghost w-full justify-start rounded-xl px-4 py-3 text-sm">
+                <i class="fas fa-sign-out-alt text-red-500"></i>
+                <span>Logout</span>
+            </button>
+        </form>
+    </div>
+
 </aside>
