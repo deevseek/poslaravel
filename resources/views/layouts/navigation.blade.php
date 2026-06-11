@@ -40,7 +40,7 @@
 
         <div
             class="relative"
-            x-data='notificationCenter(@js(route('notifications.summary')), @js(route('dashboard')))'
+            x-data="notificationCenter(@js(route('notifications.summary')), @js(route('dashboard')))"
             @keydown.escape.window="open = false"
         >
             <button
@@ -53,10 +53,10 @@
             >
                 <i class="far fa-bell text-slate-500 dark:text-slate-300" :class="total > 0 ? 'text-red-500 dark:text-red-400' : ''"></i>
                 <span
-                    x-cloak
                     x-show="total > 0"
+                    x-cloak
+                    class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white"
                     x-text="badgeLabel()"
-                    class="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900"
                 ></span>
             </button>
 
@@ -65,7 +65,7 @@
                 x-show="open"
                 x-transition.origin.top.right
                 @click.outside="open = false"
-                class="absolute right-0 top-full z-50 mt-3 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white sm:w-96"
+                class="absolute right-0 top-full z-50 mt-3 w-96 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
                 <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
                     <div>
@@ -82,8 +82,12 @@
                 <div class="max-h-[420px] overflow-y-auto p-2">
                     <template x-if="error">
                         <div class="px-4 py-6 text-center">
-                            <p class="text-sm font-semibold text-red-600 dark:text-red-300" x-text="error"></p>
-                            <button type="button" @click="load()" class="mt-3 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                            <p class="text-sm font-semibold text-red-600" x-text="error"></p>
+                            <button
+                                type="button"
+                                @click="load()"
+                                class="mt-3 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white"
+                            >
                                 Muat ulang
                             </button>
                         </div>
@@ -91,45 +95,57 @@
 
                     <template x-if="!error && items.length === 0">
                         <div class="px-4 py-6 text-center">
-                            <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                            <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800">
                                 <i class="far fa-bell-slash"></i>
                             </div>
-                            <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Tidak ada notifikasi penting</p>
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Operasional aman saat ini.</p>
+                            <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                Tidak ada notifikasi penting
+                            </p>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                Operasional aman saat ini.
+                            </p>
                         </div>
                     </template>
 
-                    <template x-for="item in items" :key="item.type + '-' + item.status">
-                        <a :href="item.url" @click="open = false" class="flex gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <div
-                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                                :class="{
-                                    'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300': item.tone === 'danger',
-                                    'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300': item.tone === 'warning',
-                                    'bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300': item.tone === 'info',
-                                    'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300': item.tone === 'success',
-                                }"
-                            >
-                                <i class="fas" :class="item.icon"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-start justify-between gap-2">
-                                    <p class="truncate text-sm font-semibold text-slate-900 dark:text-white" x-text="item.title"></p>
-                                    <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300" x-text="item.status"></span>
-                                </div>
-                                <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300" x-text="item.message"></p>
-                                <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-300">
-                                    Lihat
-                                    <i class="fas fa-arrow-right text-[10px]"></i>
-                                </span>
-                            </div>
-                        </a>
+                    <template x-if="!error && items.length > 0">
+                        <div class="space-y-1">
+                            <template x-for="item in items" :key="item.type + '-' + item.title">
+                                <a
+                                    :href="item.url"
+                                    @click="open = false"
+                                    class="flex gap-3 rounded-xl px-3 py-3 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                >
+                                    <div
+                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                                        :class="{
+                                            'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300': item.tone === 'danger',
+                                            'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300': item.tone === 'warning',
+                                            'bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300': item.tone === 'info',
+                                            'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300': item.tone === 'success',
+                                        }"
+                                    >
+                                        <i class="fas" :class="item.icon"></i>
+                                    </div>
+
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <p class="truncate text-sm font-semibold text-slate-900 dark:text-white" x-text="item.title"></p>
+                                            <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300" x-text="item.status"></span>
+                                        </div>
+                                        <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300" x-text="item.message"></p>
+                                    </div>
+                                </a>
+                            </template>
+                        </div>
                     </template>
                 </div>
 
                 <template x-if="items.length > 0">
                     <div class="border-t border-slate-200 p-3 dark:border-slate-700">
-                        <a :href="dashboardUrl" class="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700" @click="open = false">
+                        <a
+                            :href="dashboardUrl"
+                            class="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100"
+                        >
                             Lihat semua
                             <i class="fas fa-arrow-right text-xs"></i>
                         </a>

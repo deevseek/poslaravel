@@ -73,54 +73,72 @@ const setupThemeToggle = () => {
 setupThemeToggle();
 
 
-window.notificationCenter = window.notificationCenter ?? ((summaryUrl, dashboardUrl) => ({
-    open: false,
-    loading: false,
-    error: null,
-    total: 0,
-    items: [],
-    summaryUrl,
-    dashboardUrl,
-    init() {
-        this.load();
-        setInterval(() => this.load(), 60000);
-        window.addEventListener('notification-refresh', () => this.load());
-        window.addEventListener('dashboard-realtime', () => this.load());
-        window.addEventListener('modules-realtime', () => this.load());
-    },
-    async load() {
-        this.loading = true;
-        this.error = null;
-        try {
-            const response = await fetch(this.summaryUrl, {
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                credentials: 'same-origin',
-            });
+document.addEventListener('alpine:init', () => {
+    Alpine.data('notificationCenter', (summaryUrl, dashboardUrl) => ({
+        open: false,
+        loading: false,
+        error: null,
+        total: 0,
+        items: [],
+        summaryUrl,
+        dashboardUrl,
 
-            if (!response.ok) {
-                throw new Error('Gagal memuat notifikasi');
+        init() {
+            this.load();
+
+            setInterval(() => {
+                this.load();
+            }, 60000);
+
+            window.addEventListener('notification-refresh', () => {
+                this.load();
+            });
+        },
+
+        async load() {
+            this.loading = true;
+            this.error = null;
+
+            try {
+                const response = await fetch(this.summaryUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'same-origin',
+                });
+
+                if (! response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+
+                const data = await response.json();
+
+                console.log('Notification response:', data);
+
+                this.total = Number(data.total || 0);
+                this.items = Array.isArray(data.items) ? data.items : [];
+            } catch (error) {
+                console.error('Notification center failed:', error);
+
+                this.total = 0;
+                this.items = [];
+                this.error = 'Gagal memuat notifikasi';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        badgeLabel() {
+            if (this.total > 99) {
+                return '99+';
             }
 
-            const data = await response.json();
-            this.total = Number(data.total || 0);
-            this.items = Array.isArray(data.items) ? data.items : [];
-            this.error = null;
-        } catch (error) {
-            this.total = 0;
-            this.items = [];
-            this.error = 'Gagal memuat notifikasi';
-            console.error('Notification center failed:', error);
-        } finally {
-            this.loading = false;
-        }
-    },
-    badgeLabel() {
-        return this.total > 99 ? '99+' : this.total;
-    },
-}));
+            return String(this.total);
+        },
+    }));
+});
 
 window.refreshDashboardWidgets = window.refreshDashboardWidgets ?? ((eventPayload) => {
     window.dispatchEvent(new CustomEvent('dashboard-realtime', { detail: eventPayload }));
