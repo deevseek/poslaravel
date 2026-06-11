@@ -23,6 +23,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Perbarui Status Service', 'slug' => 'service.update_status'],
             ['name' => 'Tambah Sparepart Service', 'slug' => 'service.add_sparepart'],
             ['name' => 'Hapus Service', 'slug' => 'service.delete'],
+            ['name' => 'Lihat Laporan Sparepart Service', 'slug' => 'service.spareparts_report'],
             ['name' => 'Lihat Inventory', 'slug' => 'inventory.view'],
             ['name' => 'Tambah Inventory', 'slug' => 'inventory.create'],
             ['name' => 'Perbarui Inventory', 'slug' => 'inventory.update'],
@@ -238,6 +239,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => $permissions->only([
                     'dashboard.view',
                     'service.access',
+                    'service.spareparts_report',
                     'pos.access',
                     'report.view',
                     'report.export',

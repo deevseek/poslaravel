@@ -27,7 +27,7 @@ return [
     'subscription_feature_permissions' => [
         'dashboard' => ['dashboard.view'],
         'pos' => ['pos.access', 'pos.create', 'pos.print'],
-        'service' => ['service.access', 'service.create', 'service.update_status', 'service.add_sparepart', 'service.delete'],
+        'service' => ['service.access', 'service.create', 'service.update_status', 'service.add_sparepart', 'service.delete', 'service.spareparts_report'],
         'warranty' => ['warranty.view', 'warranty.claim', 'warranty.approve'],
         'product' => ['inventory.view', 'inventory.create', 'inventory.update'],
         'purchase' => ['purchase.view', 'purchase.create', 'purchase.approve', 'purchase.delete'],

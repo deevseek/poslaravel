@@ -29,6 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -55,7 +56,14 @@ class ServiceController extends Controller
         $search = $request->query('search');
         $status = $request->query('status');
         $status = in_array($status, Service::STATUSES, true) ? $status : null;
-        $activeTab = $request->query('tab') === 'spareparts' ? 'spareparts' : 'services';
+        $requestedSparepartsTab = $request->query('tab') === 'spareparts';
+        $canViewSparepartsReport = Gate::allows('service.spareparts_report');
+
+        if ($requestedSparepartsTab && ! $canViewSparepartsReport) {
+            abort(403);
+        }
+
+        $activeTab = $requestedSparepartsTab ? 'spareparts' : 'services';
         $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
         $services = Service::with('customer')
@@ -80,7 +88,14 @@ class ServiceController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $sparepartReport = $this->buildSparepartsReportData($request, true);
+        $sparepartReport = $canViewSparepartsReport
+            ? $this->buildSparepartsReportData($request, true)
+            : [
+                'items' => collect(),
+                'summary' => ['quantity' => 0, 'total' => 0.0, 'hpp' => 0.0, 'profit' => 0.0],
+                'dateFrom' => $request->query('date_from'),
+                'dateTo' => $request->query('date_to'),
+            ];
 
         return view('services.index', [
             'services' => $services,

@@ -28,9 +28,11 @@
         <a href="{{ route('services.index', array_filter(['search' => $search, 'status' => $status])) }}" class="border-b-2 px-4 py-2 text-sm font-semibold transition {{ $activeTab === 'services' ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
             Daftar Service
         </a>
-        <a href="{{ route('services.index', array_filter(['tab' => 'spareparts', 'search' => $search, 'status' => $status, 'date_from' => $dateFrom, 'date_to' => $dateTo])) }}" class="border-b-2 px-4 py-2 text-sm font-semibold transition {{ $activeTab === 'spareparts' ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
-            Laporan Sparepart Digunakan
-        </a>
+        @permission('service.spareparts_report')
+            <a href="{{ route('services.index', array_filter(['tab' => 'spareparts', 'search' => $search, 'status' => $status, 'date_from' => $dateFrom, 'date_to' => $dateTo])) }}" class="border-b-2 px-4 py-2 text-sm font-semibold transition {{ $activeTab === 'spareparts' ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700' }}">
+                Laporan Sparepart Digunakan
+            </a>
+        @endpermission
     </div>
 
     <form action="{{ route('services.index') }}" method="GET" class="mb-4 rounded-xl border border-gray-200 bg-white p-3 shadow-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
@@ -183,7 +185,7 @@
     <a href="{{ route('services.create') }}" class="fixed bottom-20 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xl hover:bg-blue-700 lg:hidden">
         ➕ Service Baru
     </a>
-    @else
+    @elseif (auth()->user()?->can('service.spareparts_report'))
         @php
             $exportParams = array_filter([
                 'search' => $search,

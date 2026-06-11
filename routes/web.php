@@ -160,8 +160,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::controller(ServiceController::class)->group(function () {
         Route::get('services', 'index')->name('services.index')->middleware(['feature:service', 'can:service.access']);
         Route::get('services/suggestions', 'suggestions')->name('services.suggestions')->middleware(['feature:service', 'can:service.access']);
-        Route::get('services/spareparts-report/pdf', 'downloadSparepartsReportPdf')->name('services.spareparts-report.pdf')->middleware(['feature:service', 'can:service.access']);
-        Route::get('services/spareparts-report/xlsx', 'downloadSparepartsReportXlsx')->name('services.spareparts-report.xlsx')->middleware(['feature:service', 'can:service.access']);
+        Route::get('services/spareparts-report/pdf', 'downloadSparepartsReportPdf')->name('services.spareparts-report.pdf')->middleware(['feature:service', 'can:service.spareparts_report']);
+        Route::get('services/spareparts-report/xlsx', 'downloadSparepartsReportXlsx')->name('services.spareparts-report.xlsx')->middleware(['feature:service', 'can:service.spareparts_report']);
         Route::get('services/create', 'create')->name('services.create')->middleware(['feature:service', 'can:service.create']);
         Route::post('services', 'store')->name('services.store')->middleware(['feature:service', 'can:service.create']);
         Route::get('services/{service}', 'show')->name('services.show')->middleware(['feature:service', 'can:service.access']);
