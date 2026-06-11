@@ -41,7 +41,7 @@
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 
-        <div class="app-main-content flex min-h-screen flex-1 flex-col lg:ml-64">
+        <div class="app-main-content flex min-h-screen flex-1 flex-col lg:ml-72">
             @include('layouts.navigation')
 
             <main class="mobile-readable flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 xl:px-10 {{ $enableModernMobileUi ? 'mobile-modern-main' : '' }}">
