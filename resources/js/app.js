@@ -119,6 +119,7 @@ document.addEventListener('alpine:init', () => {
 
             await this.load();
             this.markTenantAuthNotificationsRead();
+            this.markAttendanceNotificationsRead();
         },
 
         async load() {
@@ -142,7 +143,7 @@ document.addEventListener('alpine:init', () => {
                 const data = await response.json();
 
                 this.items = this.applyReadStatuses(Array.isArray(data.items) ? data.items : []);
-                this.total = this.adjustTotalForReadTenantAuthNotifications(Number(data.total || 0), this.items);
+                this.total = this.adjustTotalForReadNotifications(Number(data.total || 0), this.items);
             } catch (error) {
                 this.total = 0;
                 this.items = [];
@@ -189,6 +190,7 @@ document.addEventListener('alpine:init', () => {
 
             if (this.open) {
                 this.markTenantAuthNotificationsRead();
+                this.markAttendanceNotificationsRead();
             }
         },
 
@@ -216,11 +218,49 @@ document.addEventListener('alpine:init', () => {
             return this.tenantAuthReadSet().has(type);
         },
 
-        applyReadStatuses(items) {
-            const readSet = this.tenantAuthReadSet();
+        attendanceReadStorageKey() {
+            const tenantId = document.body?.dataset?.tenantId || 'central';
+            const userId = document.body?.dataset?.authUserId || 'guest';
 
+            return `attendance-notifications-read:${tenantId}:${userId}`;
+        },
+
+        attendanceReadSet() {
+            try {
+                const stored = JSON.parse(localStorage.getItem(this.attendanceReadStorageKey()) || '[]');
+                return new Set(Array.isArray(stored) ? stored : []);
+            } catch (error) {
+                return new Set();
+            }
+        },
+
+        isAttendanceNotification(item) {
+            return typeof item?.type === 'string' && item.type.startsWith('attendance_');
+        },
+
+        isAttendanceNotificationRead(type) {
+            return this.attendanceReadSet().has(type);
+        },
+
+        isReadableNotification(item) {
+            return this.isTenantAuthNotification(item) || this.isAttendanceNotification(item);
+        },
+
+        isNotificationRead(item) {
+            if (this.isTenantAuthNotification(item)) {
+                return this.isTenantAuthNotificationRead(item.type);
+            }
+
+            if (this.isAttendanceNotification(item)) {
+                return this.isAttendanceNotificationRead(item.type);
+            }
+
+            return false;
+        },
+
+        applyReadStatuses(items) {
             return items.map((item) => {
-                if (!this.isTenantAuthNotification(item) || !readSet.has(item.type)) {
+                if (!this.isReadableNotification(item) || !this.isNotificationRead(item)) {
                     return item;
                 }
 
@@ -228,9 +268,9 @@ document.addEventListener('alpine:init', () => {
             });
         },
 
-        adjustTotalForReadTenantAuthNotifications(total, items) {
+        adjustTotalForReadNotifications(total, items) {
             const readCount = items
-                .filter((item) => this.isTenantAuthNotification(item) && item.status === 'Terbaca')
+                .filter((item) => this.isReadableNotification(item) && item.status === 'Terbaca')
                 .reduce((sum, item) => sum + Number(item.count || 1), 0);
 
             return Math.max(0, total - readCount);
@@ -252,6 +292,25 @@ document.addEventListener('alpine:init', () => {
             });
 
             localStorage.setItem(this.tenantAuthReadStorageKey(), JSON.stringify([...readSet].slice(-100)));
+            this.total = Math.max(0, Number(this.total || 0) - newlyReadCount);
+        },
+
+        markAttendanceNotificationsRead() {
+            const readSet = this.attendanceReadSet();
+            let newlyReadCount = 0;
+
+            this.items = this.items.map((item) => {
+                if (!this.isAttendanceNotification(item) || readSet.has(item.type)) {
+                    return item;
+                }
+
+                readSet.add(item.type);
+                newlyReadCount += Number(item.count || 1);
+
+                return { ...item, status: 'Terbaca' };
+            });
+
+            localStorage.setItem(this.attendanceReadStorageKey(), JSON.stringify([...readSet].slice(-100)));
             this.total = Math.max(0, Number(this.total || 0) - newlyReadCount);
         },
 
