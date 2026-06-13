@@ -73,6 +73,10 @@ const setupThemeToggle = () => {
 setupThemeToggle();
 
 
+const notificationDebug = (message, context = {}) => {
+    console.info(`[NotificationCenter] ${message}`, context);
+};
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('notificationCenter', (summaryUrl, dashboardUrl) => ({
         open: false,
@@ -84,7 +88,24 @@ document.addEventListener('alpine:init', () => {
         dashboardUrl,
 
         init() {
-            this.load();
+            const pendingTenantAuthStatusEvent = window.__pendingTenantAuthStatusEvent;
+            window.__pendingTenantAuthStatusEvent = null;
+
+            notificationDebug('init', {
+                summaryUrl: this.summaryUrl,
+                dashboardUrl: this.dashboardUrl,
+                tenantId: document.body?.dataset?.tenantId || null,
+                authUserId: document.body?.dataset?.authUserId || null,
+                hasPendingTenantAuthStatusEvent: Boolean(pendingTenantAuthStatusEvent),
+                echoAvailable: Boolean(window.Echo),
+            });
+
+            this.load().finally(() => {
+                if (pendingTenantAuthStatusEvent) {
+                    notificationDebug('consume pending tenant auth event', pendingTenantAuthStatusEvent);
+                    this.addRealtimeTenantLoginNotification(pendingTenantAuthStatusEvent);
+                }
+            });
 
             setInterval(() => {
                 this.load();
@@ -119,12 +140,12 @@ document.addEventListener('alpine:init', () => {
 
                 const data = await response.json();
 
-                console.log('Notification response:', data);
+                notificationDebug('summary loaded', data);
 
                 this.total = Number(data.total || 0);
                 this.items = Array.isArray(data.items) ? data.items : [];
             } catch (error) {
-                console.error('Notification center failed:', error);
+                console.error('[NotificationCenter] summary failed', error);
 
                 this.total = 0;
                 this.items = [];
@@ -141,13 +162,19 @@ document.addEventListener('alpine:init', () => {
             const currentUserId = document.body?.dataset?.authUserId;
             const eventUserId = log?.user?.id ? String(log.user.id) : null;
 
-            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '') || (eventUserId && eventUserId === String(currentUserId || ''))) {
+            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '')) {
+                notificationDebug('tenant login event ignored', {
+                    reason: !log ? 'missing_log' : (log.event !== 'login' ? 'not_login_event' : (!tenant ? 'missing_tenant' : 'tenant_mismatch')),
+                    payload,
+                    currentTenantId,
+                });
                 return;
             }
 
-            const displayName = log.user?.name || log.user?.email || 'User lain';
+            const isCurrentUser = eventUserId && eventUserId === String(currentUserId || '');
+            const displayName = isCurrentUser ? 'Anda' : (log.user?.name || log.user?.email || 'User lain');
             const realtimeItem = {
-                type: `tenant_login_realtime_${log.id || Date.now()}`,
+                type: `tenant_login_${log.id || Date.now()}`,
                 tone: 'info',
                 icon: 'fa-right-to-bracket',
                 title: `${displayName} baru login`,
@@ -157,11 +184,20 @@ document.addEventListener('alpine:init', () => {
                 status: 'Baru login',
             };
 
+            const alreadyListed = this.items.some((item) => item.type === realtimeItem.type);
+
+            notificationDebug('tenant login event accepted', {
+                item: realtimeItem,
+                alreadyListed,
+                currentTenantId,
+                currentUserId,
+            });
+
             this.items = [
                 realtimeItem,
                 ...this.items.filter((item) => item.type !== realtimeItem.type),
             ].slice(0, 10);
-            this.total = Number(this.total || 0) + 1;
+            this.total = Number(this.total || 0) + (alreadyListed ? 0 : 1);
         },
 
         badgeLabel() {
@@ -189,6 +225,7 @@ window.updateRealtimeConnectionStatus = window.updateRealtimeConnectionStatus ??
 });
 
 window.handleTenantAuthStatusUpdate = window.handleTenantAuthStatusUpdate ?? ((eventPayload) => {
+    notificationDebug('received TenantAuthStatusUpdated broadcast', eventPayload);
     window.dispatchEvent(new CustomEvent('tenant-auth-status-updated', { detail: eventPayload }));
     window.dispatchEvent(new CustomEvent('notification-refresh', { detail: eventPayload }));
 });
@@ -216,8 +253,16 @@ if (window.Echo) {
         });
 
     const tenantId = document.body?.dataset?.tenantId;
+    notificationDebug('echo bootstrap', { tenantId, echoAvailable: true });
     if (tenantId) {
+        notificationDebug('subscribing tenant dashboard channel', { channel: `tenant.${tenantId}.dashboard` });
         window.Echo.private(`tenant.${tenantId}.dashboard`)
+            .subscribed(() => {
+                notificationDebug('tenant dashboard channel subscribed', { channel: `tenant.${tenantId}.dashboard` });
+            })
+            .error((error) => {
+                console.error('[NotificationCenter] tenant dashboard channel subscription failed', error);
+            })
             .listen('.TenantAuthStatusUpdated', (eventPayload) => {
                 window.handleTenantAuthStatusUpdate(eventPayload);
             });
@@ -235,13 +280,16 @@ if (window.Echo) {
             return { state: 'disconnected', label: 'Terputus', tone: 'danger' };
         };
 
+        notificationDebug('echo connection initial state', { state: connection.state });
         window.updateRealtimeConnectionStatus(mapState(connection.state));
 
-        connection.bind('state_change', ({ current }) => {
+        connection.bind('state_change', ({ previous, current }) => {
+            notificationDebug('echo connection state changed', { previous, current });
             window.updateRealtimeConnectionStatus(mapState(current));
         });
 
-        connection.bind('error', () => {
+        connection.bind('error', (error) => {
+            console.error('[NotificationCenter] echo connection error', error);
             window.updateRealtimeConnectionStatus({ state: 'error', label: 'Gangguan Koneksi', tone: 'danger' });
         });
     }

@@ -18,9 +18,15 @@
             }
         })();
     </script>
+    @if (session()->has('tenant_login_realtime_event'))
+        <script>
+            window.__pendingTenantAuthStatusEvent = @json(session('tenant_login_realtime_event'));
+        </script>
+    @endif
 </head>
 @php
-        $currentTenant = app(\App\Tenancy\Support\TenantManager::class)->current();
+        $tenantManager = app(\App\Tenancy\Support\TenantManager::class);
+        $currentTenant = $tenantManager->current() ?? $tenantManager->resolve(request());
         $routeName = request()->route()?->getName() ?? '';
         $legacyMobileExcludedPrefixes = [
             'pos.',

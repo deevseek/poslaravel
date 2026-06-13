@@ -20,11 +20,13 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request, TenantAuthLogService $tenantAuthLogService): RedirectResponse
     {
         $request->authenticate();
-        $user = Auth::user();
-
-        $tenantAuthLogService->record('login', $user, $request, 'web');
-
         $request->session()->regenerate();
+
+        $loginEvent = $tenantAuthLogService->record('login', Auth::user(), $request, 'web');
+
+        if ($loginEvent) {
+            $request->session()->flash('tenant_login_realtime_event', $loginEvent);
+        }
 
         return redirect()->route('dashboard');
     }
