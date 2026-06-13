@@ -529,7 +529,7 @@ Modul pembelanjaan terdiri dari 2 resource utama:
 - Semua request membutuhkan header `Authorization: Bearer <token>`.
 - `payment_status` hanya menerima nilai `paid` atau `debt`.
 - Endpoint `POST /purchases` akan:
-  - Menghasilkan `invoice_number` otomatis.
+  - Menggunakan `invoice_number` manual dari supplier jika dikirim, atau menghasilkan `invoice_number` otomatis jika dikosongkan.
   - Menghitung `total_amount` dari jumlah `items`.
   - Membuat `purchase_items`.
   - Memperbarui stok produk, `avg_cost`, `cost_price`, dan harga jual (jika mode persentase).
@@ -636,10 +636,13 @@ Modul pembelanjaan terdiri dari 2 resource utama:
 
 `POST /purchases`
 
+`invoice_number` bersifat opsional. Isi dengan nomor faktur/invoice dari supplier jika ada; kosongkan agar sistem membuat nomor invoice otomatis.
+
 **Request**
 ```json
 {
   "supplier_id": 3,
+  "invoice_number": "SUP-INV-2026-001",
   "purchase_date": "2026-03-10",
   "payment_status": "paid",
   "notes": "Pembelian stok awal",
