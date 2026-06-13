@@ -12,6 +12,7 @@ use App\Tenancy\Support\TenantManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 class NotificationCenterService
 {
@@ -256,6 +257,11 @@ class NotificationCenterService
         $user = auth()->user();
 
         if (! $tenant || ! $user) {
+            Log::debug('Tenant login notifications skipped', [
+                'has_tenant' => (bool) $tenant,
+                'has_user' => (bool) $user,
+            ]);
+
             return;
         }
 
@@ -270,6 +276,13 @@ class NotificationCenterService
                 ->where('occurred_at', '>=', $recentSince);
 
             $loginCount = (clone $query)->count();
+
+            Log::debug('Tenant login notifications queried', [
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'since' => $recentSince->toIso8601String(),
+                'login_count' => $loginCount,
+            ]);
 
             if ($loginCount === 0) {
                 return;

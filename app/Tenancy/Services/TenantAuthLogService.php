@@ -8,6 +8,7 @@ use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TenantAuthLogService
 {
@@ -20,6 +21,14 @@ class TenantAuthLogService
         $tenant = $this->resolveTenant($request);
 
         if (! $tenant || ! in_array($event, ['login', 'logout'], true)) {
+            Log::warning('Tenant auth log skipped before insert', [
+                'event' => $event,
+                'tenant_id' => $tenant?->id,
+                'user_id' => $user?->id,
+                'guard' => $guard,
+                'host' => $request->getHost(),
+            ]);
+
             return null;
         }
 
@@ -41,6 +50,15 @@ class TenantAuthLogService
                 'created_at' => $occurredAt,
                 'updated_at' => $occurredAt,
             ]);
+
+        Log::info('Tenant auth log inserted', [
+            'log_id' => $logId,
+            'event' => $event,
+            'tenant_id' => $tenant->id,
+            'tenant_user_id' => $user?->id,
+            'guard' => $guard,
+            'host' => $request->getHost(),
+        ]);
 
         $tenantOnline = $this->resolveTenantOnlineStatus($tenant->id, $user?->id, $event, $centralConnection);
 
@@ -70,6 +88,14 @@ class TenantAuthLogService
             'tenant_online' => $tenantOnline,
             'broadcasted_at' => now()->toIso8601String(),
         ];
+
+        Log::info('Tenant auth realtime broadcast queued', [
+            'log_id' => $logId,
+            'event' => $event,
+            'tenant_id' => $tenant->id,
+            'channel' => 'private-tenant.'.$tenant->id.'.dashboard',
+            'tenant_online' => $tenantOnline,
+        ]);
 
         broadcast(new TenantAuthStatusUpdated($tenant, $logPayload, $tenantOnline));
 
