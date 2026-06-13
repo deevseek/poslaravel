@@ -987,19 +987,19 @@
 
     .pos-readable .app-card,
     .pos-readable .app-stat-card,
-    .pos-readable .product-card {
+    .pos-readable .product-list-row {
         opacity: 1;
     }
 
-    .pos-readable .product-card {
+    .pos-readable .product-list-row {
         background: #ffffff;
         border-color: #e2e8f0;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        box-shadow: none;
     }
 
-    .pos-readable .product-card:hover {
+    .pos-readable .product-list-row:hover {
         border-color: #bfdbfe;
-        box-shadow: 0 10px 24px -18px rgba(37, 99, 235, 0.26);
+        box-shadow: inset 3px 0 0 #2563eb;
     }
 
     .pos-readable .product-price {
@@ -1022,7 +1022,7 @@
         line-height: 1.2;
     }
 
-    [data-theme='dark'] .pos-readable .product-card {
+    [data-theme='dark'] .pos-readable .product-list-row {
         background: #0f172a;
         border-color: #334155;
         color: #ffffff;
