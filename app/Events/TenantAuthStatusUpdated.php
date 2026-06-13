@@ -6,11 +6,11 @@ use App\Events\Concerns\BroadcastsWhenRealtimeIsAvailable;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class TenantAuthStatusUpdated implements ShouldBroadcast
+class TenantAuthStatusUpdated implements ShouldBroadcastNow
 {
     use BroadcastsWhenRealtimeIsAvailable;
     use Dispatchable;

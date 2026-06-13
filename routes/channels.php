@@ -19,32 +19,21 @@ Broadcast::channel('service.{id}', function ($user, int $id) {
     return auth()->check();
 });
 
-Broadcast::channel('tenant.{tenantId}.service.{serviceId}', function ($user, int $tenantId, int $serviceId) {
+function userCanAccessTenantChannel(int $tenantId): bool
+{
     if (! auth()->check()) {
         return false;
     }
 
-    $currentTenantId = app(TenantManager::class)->current()?->id;
+    $tenantManager = app(TenantManager::class);
+    $currentTenantId = $tenantManager->current()?->id
+        ?? $tenantManager->resolve(request())?->id;
 
-    return $currentTenantId !== null && $currentTenantId === $tenantId;
-});
+    return $currentTenantId !== null && (int) $currentTenantId === $tenantId;
+}
 
-Broadcast::channel('tenant.{tenantId}.dashboard', function ($user, int $tenantId) {
-    if (! auth()->check()) {
-        return false;
-    }
+Broadcast::channel('tenant.{tenantId}.service.{serviceId}', fn ($user, int $tenantId, int $serviceId): bool => userCanAccessTenantChannel($tenantId));
 
-    $currentTenantId = app(TenantManager::class)->current()?->id;
+Broadcast::channel('tenant.{tenantId}.dashboard', fn ($user, int $tenantId): bool => userCanAccessTenantChannel($tenantId));
 
-    return $currentTenantId !== null && $currentTenantId === $tenantId;
-});
-
-Broadcast::channel('tenant.{tenantId}.modules', function ($user, int $tenantId) {
-    if (! auth()->check()) {
-        return false;
-    }
-
-    $currentTenantId = app(TenantManager::class)->current()?->id;
-
-    return $currentTenantId !== null && $currentTenantId === $tenantId;
-});
+Broadcast::channel('tenant.{tenantId}.modules', fn ($user, int $tenantId): bool => userCanAccessTenantChannel($tenantId));

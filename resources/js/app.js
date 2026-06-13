@@ -93,6 +93,10 @@ document.addEventListener('alpine:init', () => {
             window.addEventListener('notification-refresh', () => {
                 this.load();
             });
+
+            window.addEventListener('tenant-auth-status-updated', (event) => {
+                this.addRealtimeTenantLoginNotification(event.detail);
+            });
         },
 
         async load() {
@@ -128,6 +132,36 @@ document.addEventListener('alpine:init', () => {
             } finally {
                 this.loading = false;
             }
+        },
+
+        addRealtimeTenantLoginNotification(payload) {
+            const log = payload?.log;
+            const tenant = payload?.tenant;
+            const currentTenantId = document.body?.dataset?.tenantId;
+            const currentUserId = document.body?.dataset?.authUserId;
+            const eventUserId = log?.user?.id ? String(log.user.id) : null;
+
+            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '') || (eventUserId && eventUserId === String(currentUserId || ''))) {
+                return;
+            }
+
+            const displayName = log.user?.name || log.user?.email || 'User lain';
+            const realtimeItem = {
+                type: `tenant_login_realtime_${log.id || Date.now()}`,
+                tone: 'info',
+                icon: 'fa-right-to-bracket',
+                title: `${displayName} baru login`,
+                message: `${displayName} login ke tenant ini${log.occurred_at_human ? ` pada ${log.occurred_at_human}` : ''}.`,
+                url: this.dashboardUrl,
+                count: 1,
+                status: 'Baru login',
+            };
+
+            this.items = [
+                realtimeItem,
+                ...this.items.filter((item) => item.type !== realtimeItem.type),
+            ].slice(0, 10);
+            this.total = Number(this.total || 0) + 1;
         },
 
         badgeLabel() {
