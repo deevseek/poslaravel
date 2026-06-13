@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\CashAccount;
 use App\Models\CashSession;
+use App\Models\Category;
 use App\Models\Finance;
 use App\Models\Product;
 use App\Models\Service;
@@ -45,6 +46,9 @@ class PosController extends Controller
         }
 
         $products = Product::query()
+            ->when($request->filled('category_id'), function ($query) use ($request) {
+                $query->where('category_id', $request->integer('category_id'));
+            })
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->input('search');
                 $query->where(function ($q) use ($search) {
@@ -76,6 +80,8 @@ class PosController extends Controller
             'soldProductDateFrom' => $soldProductsReport['dateFrom'],
             'soldProductDateTo' => $soldProductsReport['dateTo'],
             'customers' => Customer::orderBy('name')->get(),
+            'productCategories' => Category::withCount('products')->orderBy('name')->get(),
+            'selectedProductCategoryId' => $request->integer('category_id') ?: null,
             'transactions' => Transaction::with('customer')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
                     $search = $request->input('transaction_search');
