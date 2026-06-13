@@ -18,6 +18,11 @@
             }
         })();
     </script>
+    @if (session()->has('tenant_login_realtime_event'))
+        <script>
+            window.__pendingTenantAuthStatusEvent = @json(session('tenant_login_realtime_event'));
+        </script>
+    @endif
 </head>
 @php
         $currentTenant = app(\App\Tenancy\Support\TenantManager::class)->current();
