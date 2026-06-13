@@ -26,7 +26,7 @@ class TenantAuthStatusUpdated implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('dashboard')];
+        return [new PrivateChannel('tenant.'.$this->tenant->id.'.dashboard')];
     }
 
     public function broadcastAs(): string

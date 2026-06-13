@@ -156,6 +156,7 @@ window.updateRealtimeConnectionStatus = window.updateRealtimeConnectionStatus ??
 
 window.handleTenantAuthStatusUpdate = window.handleTenantAuthStatusUpdate ?? ((eventPayload) => {
     window.dispatchEvent(new CustomEvent('tenant-auth-status-updated', { detail: eventPayload }));
+    window.dispatchEvent(new CustomEvent('notification-refresh', { detail: eventPayload }));
 });
 
 window.handleLandingGrowthUpdate = window.handleLandingGrowthUpdate ?? ((eventPayload) => {
@@ -173,9 +174,6 @@ if (window.Echo) {
     window.Echo.private('dashboard')
         .listen('.DashboardRealtimeEvent', (eventPayload) => {
             window.refreshDashboardWidgets(eventPayload);
-        })
-        .listen('.TenantAuthStatusUpdated', (eventPayload) => {
-            window.handleTenantAuthStatusUpdate(eventPayload);
         });
 
     window.Echo.private('landing-growth')
@@ -185,6 +183,11 @@ if (window.Echo) {
 
     const tenantId = document.body?.dataset?.tenantId;
     if (tenantId) {
+        window.Echo.private(`tenant.${tenantId}.dashboard`)
+            .listen('.TenantAuthStatusUpdated', (eventPayload) => {
+                window.handleTenantAuthStatusUpdate(eventPayload);
+            });
+
         listenToModuleChannel(`tenant.${tenantId}.modules`);
     } else {
         listenToModuleChannel('modules');

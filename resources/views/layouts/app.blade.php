@@ -20,6 +20,7 @@
     </script>
 </head>
 @php
+        $currentTenant = app(\App\Tenancy\Support\TenantManager::class)->current();
         $routeName = request()->route()?->getName() ?? '';
         $legacyMobileExcludedPrefixes = [
             'pos.',
@@ -37,7 +38,7 @@
             ->contains(fn (string $prefix) => str_starts_with($routeName, $prefix));
     @endphp
 
-<body class="app-shell min-h-screen antialiased transition-colors duration-200 {{ $enableModernMobileUi ? 'mobile-modern-ui' : '' }}" data-tenant-id="{{ auth()->user()?->tenant_id }}" data-route-name="{{ $routeName }}">
+<body class="app-shell min-h-screen antialiased transition-colors duration-200 {{ $enableModernMobileUi ? 'mobile-modern-ui' : '' }}" data-tenant-id="{{ $currentTenant?->id }}" data-route-name="{{ $routeName }}">
     <div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
         @include('layouts.sidebar')
 

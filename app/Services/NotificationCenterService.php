@@ -8,6 +8,9 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Service;
 use App\Models\Warranty;
+use App\Tenancy\Support\TenantManager;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class NotificationCenterService
@@ -25,6 +28,7 @@ class NotificationCenterService
         $this->appendLeaveRequestNotifications($items);
         $this->appendEmployeePartLoanNotifications($items);
         $this->appendWarrantyNotifications($items);
+        $this->appendTenantLoginNotifications($items);
 
         $total = collect($items)->sum(fn (array $item): int => (int) ($item['count'] ?? 1));
 
@@ -244,6 +248,68 @@ class NotificationCenterService
                 );
             }
         }, 'warranty_notifications');
+    }
+
+    private function appendTenantLoginNotifications(array &$items): void
+    {
+        $tenant = app(TenantManager::class)->current();
+        $user = auth()->user();
+
+        if (! $tenant || ! $user) {
+            return;
+        }
+
+        $this->safely(function () use (&$items, $tenant, $user): void {
+            $centralConnection = config('tenancy.central_connection', config('database.default'));
+            $recentSince = now()->subMinutes(30);
+
+            $query = DB::connection($centralConnection)
+                ->table('tenant_auth_logs')
+                ->where('tenant_id', $tenant->id)
+                ->where('event', 'login')
+                ->where('tenant_user_id', '!=', $user->id)
+                ->where('occurred_at', '>=', $recentSince);
+
+            $loginCount = (clone $query)->count();
+
+            if ($loginCount === 0) {
+                return;
+            }
+
+            (clone $query)
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get(['id', 'user_name', 'user_email', 'occurred_at'])
+                ->each(function ($log) use (&$items): void {
+                    $displayName = $log->user_name ?: ($log->user_email ?: 'User lain');
+                    $occurredAt = $log->occurred_at ? Carbon::parse($log->occurred_at) : null;
+
+                    $items[] = $this->item(
+                        type: 'tenant_login_'.$log->id,
+                        tone: 'info',
+                        icon: 'fa-right-to-bracket',
+                        title: $displayName.' baru login',
+                        message: $displayName.' login ke tenant ini'.($occurredAt ? ' pada '.$occurredAt->format('d M Y H:i') : '').'.',
+                        url: route('dashboard'),
+                        count: 1,
+                        status: 'Baru login'
+                    );
+                });
+
+            if ($loginCount > 5) {
+                $items[] = $this->item(
+                    type: 'tenant_login_more',
+                    tone: 'info',
+                    icon: 'fa-users',
+                    title: 'Aktivitas login tenant',
+                    message: 'Ada '.($loginCount - 5).' login user lain lagi dalam 30 menit terakhir.',
+                    url: route('dashboard'),
+                    count: $loginCount - 5,
+                    status: '30 menit'
+                );
+            }
+        }, 'tenant_login_notifications');
     }
 
     private function item(
