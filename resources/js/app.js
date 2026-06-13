@@ -93,6 +93,10 @@ document.addEventListener('alpine:init', () => {
             window.addEventListener('notification-refresh', () => {
                 this.load();
             });
+
+            window.addEventListener('tenant-auth-status-updated', (event) => {
+                this.addRealtimeTenantLoginNotification(event.detail);
+            });
         },
 
         async load() {
@@ -130,6 +134,36 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        addRealtimeTenantLoginNotification(payload) {
+            const log = payload?.log;
+            const tenant = payload?.tenant;
+            const currentTenantId = document.body?.dataset?.tenantId;
+            const currentUserId = document.body?.dataset?.authUserId;
+            const eventUserId = log?.user?.id ? String(log.user.id) : null;
+
+            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '') || (eventUserId && eventUserId === String(currentUserId || ''))) {
+                return;
+            }
+
+            const displayName = log.user?.name || log.user?.email || 'User lain';
+            const realtimeItem = {
+                type: `tenant_login_realtime_${log.id || Date.now()}`,
+                tone: 'info',
+                icon: 'fa-right-to-bracket',
+                title: `${displayName} baru login`,
+                message: `${displayName} login ke tenant ini${log.occurred_at_human ? ` pada ${log.occurred_at_human}` : ''}.`,
+                url: this.dashboardUrl,
+                count: 1,
+                status: 'Baru login',
+            };
+
+            this.items = [
+                realtimeItem,
+                ...this.items.filter((item) => item.type !== realtimeItem.type),
+            ].slice(0, 10);
+            this.total = Number(this.total || 0) + 1;
+        },
+
         badgeLabel() {
             if (this.total > 99) {
                 return '99+';
@@ -156,6 +190,7 @@ window.updateRealtimeConnectionStatus = window.updateRealtimeConnectionStatus ??
 
 window.handleTenantAuthStatusUpdate = window.handleTenantAuthStatusUpdate ?? ((eventPayload) => {
     window.dispatchEvent(new CustomEvent('tenant-auth-status-updated', { detail: eventPayload }));
+    window.dispatchEvent(new CustomEvent('notification-refresh', { detail: eventPayload }));
 });
 
 window.handleLandingGrowthUpdate = window.handleLandingGrowthUpdate ?? ((eventPayload) => {
@@ -173,9 +208,6 @@ if (window.Echo) {
     window.Echo.private('dashboard')
         .listen('.DashboardRealtimeEvent', (eventPayload) => {
             window.refreshDashboardWidgets(eventPayload);
-        })
-        .listen('.TenantAuthStatusUpdated', (eventPayload) => {
-            window.handleTenantAuthStatusUpdate(eventPayload);
         });
 
     window.Echo.private('landing-growth')
@@ -185,6 +217,11 @@ if (window.Echo) {
 
     const tenantId = document.body?.dataset?.tenantId;
     if (tenantId) {
+        window.Echo.private(`tenant.${tenantId}.dashboard`)
+            .listen('.TenantAuthStatusUpdated', (eventPayload) => {
+                window.handleTenantAuthStatusUpdate(eventPayload);
+            });
+
         listenToModuleChannel(`tenant.${tenantId}.modules`);
     } else {
         listenToModuleChannel('modules');
