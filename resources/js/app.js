@@ -84,7 +84,14 @@ document.addEventListener('alpine:init', () => {
         dashboardUrl,
 
         init() {
-            this.load();
+            const pendingTenantAuthStatusEvent = window.__pendingTenantAuthStatusEvent;
+            window.__pendingTenantAuthStatusEvent = null;
+
+            this.load().finally(() => {
+                if (pendingTenantAuthStatusEvent) {
+                    this.addRealtimeTenantLoginNotification(pendingTenantAuthStatusEvent);
+                }
+            });
 
             setInterval(() => {
                 this.load();
@@ -141,13 +148,14 @@ document.addEventListener('alpine:init', () => {
             const currentUserId = document.body?.dataset?.authUserId;
             const eventUserId = log?.user?.id ? String(log.user.id) : null;
 
-            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '') || (eventUserId && eventUserId === String(currentUserId || ''))) {
+            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '')) {
                 return;
             }
 
-            const displayName = log.user?.name || log.user?.email || 'User lain';
+            const isCurrentUser = eventUserId && eventUserId === String(currentUserId || '');
+            const displayName = isCurrentUser ? 'Anda' : (log.user?.name || log.user?.email || 'User lain');
             const realtimeItem = {
-                type: `tenant_login_realtime_${log.id || Date.now()}`,
+                type: `tenant_login_${log.id || Date.now()}`,
                 tone: 'info',
                 icon: 'fa-right-to-bracket',
                 title: `${displayName} baru login`,
@@ -157,11 +165,13 @@ document.addEventListener('alpine:init', () => {
                 status: 'Baru login',
             };
 
+            const alreadyListed = this.items.some((item) => item.type === realtimeItem.type);
+
             this.items = [
                 realtimeItem,
                 ...this.items.filter((item) => item.type !== realtimeItem.type),
             ].slice(0, 10);
-            this.total = Number(this.total || 0) + 1;
+            this.total = Number(this.total || 0) + (alreadyListed ? 0 : 1);
         },
 
         badgeLabel() {

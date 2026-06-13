@@ -15,12 +15,12 @@ class TenantAuthLogService
     {
     }
 
-    public function record(string $event, ?User $user, Request $request, ?string $guard = 'web'): void
+    public function record(string $event, ?User $user, Request $request, ?string $guard = 'web'): ?array
     {
         $tenant = $this->resolveTenant($request);
 
         if (! $tenant || ! in_array($event, ['login', 'logout'], true)) {
-            return;
+            return null;
         }
 
         $occurredAt = now();
@@ -44,7 +44,7 @@ class TenantAuthLogService
 
         $tenantOnline = $this->resolveTenantOnlineStatus($tenant->id, $user?->id, $event, $centralConnection);
 
-        broadcast(new TenantAuthStatusUpdated($tenant, [
+        $logPayload = [
             'id' => $logId,
             'tenant' => [
                 'id' => $tenant->id,
@@ -62,7 +62,18 @@ class TenantAuthLogService
             'ip_address' => $request->ip(),
             'occurred_at' => $occurredAt->toIso8601String(),
             'occurred_at_human' => $occurredAt->format('d M Y H:i:s'),
-        ], $tenantOnline));
+        ];
+
+        $eventPayload = [
+            'tenant' => $logPayload['tenant'],
+            'log' => $logPayload,
+            'tenant_online' => $tenantOnline,
+            'broadcasted_at' => now()->toIso8601String(),
+        ];
+
+        broadcast(new TenantAuthStatusUpdated($tenant, $logPayload, $tenantOnline));
+
+        return $eventPayload;
     }
 
     protected function resolveTenant(Request $request): ?Tenant

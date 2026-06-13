@@ -267,7 +267,6 @@ class NotificationCenterService
                 ->table('tenant_auth_logs')
                 ->where('tenant_id', $tenant->id)
                 ->where('event', 'login')
-                ->where('tenant_user_id', '!=', $user->id)
                 ->where('occurred_at', '>=', $recentSince);
 
             $loginCount = (clone $query)->count();
@@ -280,9 +279,10 @@ class NotificationCenterService
                 ->orderByDesc('occurred_at')
                 ->orderByDesc('id')
                 ->limit(5)
-                ->get(['id', 'user_name', 'user_email', 'occurred_at'])
-                ->each(function ($log) use (&$items): void {
-                    $displayName = $log->user_name ?: ($log->user_email ?: 'User lain');
+                ->get(['id', 'tenant_user_id', 'user_name', 'user_email', 'occurred_at'])
+                ->each(function ($log) use (&$items, $user): void {
+                    $isCurrentUser = (int) ($log->tenant_user_id ?? 0) === (int) $user->id;
+                    $displayName = $isCurrentUser ? 'Anda' : ($log->user_name ?: ($log->user_email ?: 'User lain'));
                     $occurredAt = $log->occurred_at ? Carbon::parse($log->occurred_at) : null;
 
                     $items[] = $this->item(
@@ -303,7 +303,7 @@ class NotificationCenterService
                     tone: 'info',
                     icon: 'fa-users',
                     title: 'Aktivitas login tenant',
-                    message: 'Ada '.($loginCount - 5).' login user lain lagi dalam 30 menit terakhir.',
+                    message: 'Ada '.($loginCount - 5).' aktivitas login lagi dalam 30 menit terakhir.',
                     url: route('dashboard'),
                     count: $loginCount - 5,
                     status: '30 menit'
