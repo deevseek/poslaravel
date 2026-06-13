@@ -84,7 +84,14 @@ document.addEventListener('alpine:init', () => {
         dashboardUrl,
 
         init() {
-            this.load();
+            const pendingTenantAuthStatusEvent = window.__pendingTenantAuthStatusEvent;
+            window.__pendingTenantAuthStatusEvent = null;
+
+            this.load().finally(() => {
+                if (pendingTenantAuthStatusEvent) {
+                    this.addRealtimeTenantAuthNotification(pendingTenantAuthStatusEvent);
+                }
+            });
 
             setInterval(() => {
                 this.load();
@@ -95,8 +102,19 @@ document.addEventListener('alpine:init', () => {
             });
 
             window.addEventListener('tenant-auth-status-updated', (event) => {
-                this.addRealtimeTenantLoginNotification(event.detail);
+                this.addRealtimeTenantAuthNotification(event.detail);
             });
+        },
+
+        async toggleOpen() {
+            this.open = !this.open;
+
+            if (!this.open) {
+                return;
+            }
+
+            await this.load();
+            this.markTenantAuthNotificationsRead();
         },
 
         async load() {
@@ -119,13 +137,9 @@ document.addEventListener('alpine:init', () => {
 
                 const data = await response.json();
 
-                console.log('Notification response:', data);
-
-                this.total = Number(data.total || 0);
-                this.items = Array.isArray(data.items) ? data.items : [];
+                this.items = this.applyReadStatuses(Array.isArray(data.items) ? data.items : []);
+                this.total = this.adjustTotalForReadTenantAuthNotifications(Number(data.total || 0), this.items);
             } catch (error) {
-                console.error('Notification center failed:', error);
-
                 this.total = 0;
                 this.items = [];
                 this.error = 'Gagal memuat notifikasi';
@@ -134,35 +148,109 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        addRealtimeTenantLoginNotification(payload) {
+        addRealtimeTenantAuthNotification(payload) {
             const log = payload?.log;
             const tenant = payload?.tenant;
             const currentTenantId = document.body?.dataset?.tenantId;
             const currentUserId = document.body?.dataset?.authUserId;
             const eventUserId = log?.user?.id ? String(log.user.id) : null;
 
-            if (!log || log.event !== 'login' || !tenant || String(tenant.id) !== String(currentTenantId || '') || (eventUserId && eventUserId === String(currentUserId || ''))) {
+            if (!log || !['login', 'logout'].includes(log.event) || !tenant || String(tenant.id) !== String(currentTenantId || '')) {
                 return;
             }
 
-            const displayName = log.user?.name || log.user?.email || 'User lain';
+            const isCurrentUser = eventUserId && eventUserId === String(currentUserId || '');
+            const displayName = isCurrentUser ? 'Anda' : (log.user?.name || log.user?.email || 'User lain');
+            const isLogin = log.event === 'login';
+            const itemType = `tenant_auth_${log.id || Date.now()}`;
             const realtimeItem = {
-                type: `tenant_login_realtime_${log.id || Date.now()}`,
-                tone: 'info',
-                icon: 'fa-right-to-bracket',
-                title: `${displayName} baru login`,
-                message: `${displayName} login ke tenant ini${log.occurred_at_human ? ` pada ${log.occurred_at_human}` : ''}.`,
+                type: itemType,
+                tone: isLogin ? 'info' : 'warning',
+                icon: isLogin ? 'fa-right-to-bracket' : 'fa-right-from-bracket',
+                title: `${displayName} baru ${isLogin ? 'login' : 'logout'}`,
+                message: `${displayName} ${isLogin ? 'login ke' : 'logout dari'} tenant ini${log.occurred_at_human ? ` pada ${log.occurred_at_human}` : ''}.`,
                 url: this.dashboardUrl,
                 count: 1,
-                status: 'Baru login',
+                status: this.isTenantAuthNotificationRead(itemType) ? 'Terbaca' : 'Belum dibaca',
             };
+
+            const alreadyListed = this.items.some((item) => item.type === realtimeItem.type);
+            const alreadyRead = this.isTenantAuthNotificationRead(realtimeItem.type);
 
             this.items = [
                 realtimeItem,
                 ...this.items.filter((item) => item.type !== realtimeItem.type),
             ].slice(0, 10);
-            this.total = Number(this.total || 0) + 1;
+            this.total = Number(this.total || 0) + (alreadyListed || alreadyRead ? 0 : 1);
+
+            if (this.open) {
+                this.markTenantAuthNotificationsRead();
+            }
         },
+
+        tenantAuthReadStorageKey() {
+            const tenantId = document.body?.dataset?.tenantId || 'central';
+            const userId = document.body?.dataset?.authUserId || 'guest';
+
+            return `tenant-auth-notifications-read:${tenantId}:${userId}`;
+        },
+
+        tenantAuthReadSet() {
+            try {
+                const stored = JSON.parse(localStorage.getItem(this.tenantAuthReadStorageKey()) || '[]');
+                return new Set(Array.isArray(stored) ? stored : []);
+            } catch (error) {
+                return new Set();
+            }
+        },
+
+        isTenantAuthNotification(item) {
+            return typeof item?.type === 'string' && item.type.startsWith('tenant_auth_');
+        },
+
+        isTenantAuthNotificationRead(type) {
+            return this.tenantAuthReadSet().has(type);
+        },
+
+        applyReadStatuses(items) {
+            const readSet = this.tenantAuthReadSet();
+
+            return items.map((item) => {
+                if (!this.isTenantAuthNotification(item) || !readSet.has(item.type)) {
+                    return item;
+                }
+
+                return { ...item, status: 'Terbaca' };
+            });
+        },
+
+        adjustTotalForReadTenantAuthNotifications(total, items) {
+            const readCount = items
+                .filter((item) => this.isTenantAuthNotification(item) && item.status === 'Terbaca')
+                .reduce((sum, item) => sum + Number(item.count || 1), 0);
+
+            return Math.max(0, total - readCount);
+        },
+
+        markTenantAuthNotificationsRead() {
+            const readSet = this.tenantAuthReadSet();
+            let newlyReadCount = 0;
+
+            this.items = this.items.map((item) => {
+                if (!this.isTenantAuthNotification(item) || readSet.has(item.type)) {
+                    return item;
+                }
+
+                readSet.add(item.type);
+                newlyReadCount += Number(item.count || 1);
+
+                return { ...item, status: 'Terbaca' };
+            });
+
+            localStorage.setItem(this.tenantAuthReadStorageKey(), JSON.stringify([...readSet].slice(-100)));
+            this.total = Math.max(0, Number(this.total || 0) - newlyReadCount);
+        },
+
 
         badgeLabel() {
             if (this.total > 99) {

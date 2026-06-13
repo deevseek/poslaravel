@@ -49,7 +49,7 @@
                 :aria-expanded="open.toString()"
                 aria-haspopup="true"
                 aria-label="Buka pusat notifikasi"
-                @click="open = !open; if (open) load()"
+                @click="toggleOpen()"
             >
                 <i class="far fa-bell app-nav-muted" :class="total > 0 ? 'text-red-500 dark:text-red-400' : ''"></i>
                 <span
