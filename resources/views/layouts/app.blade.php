@@ -25,7 +25,8 @@
     @endif
 </head>
 @php
-        $currentTenant = app(\App\Tenancy\Support\TenantManager::class)->current();
+        $tenantManager = app(\App\Tenancy\Support\TenantManager::class);
+        $currentTenant = $tenantManager->current() ?? $tenantManager->resolve(request());
         $routeName = request()->route()?->getName() ?? '';
         $legacyMobileExcludedPrefixes = [
             'pos.',

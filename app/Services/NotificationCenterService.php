@@ -253,13 +253,15 @@ class NotificationCenterService
 
     private function appendTenantLoginNotifications(array &$items): void
     {
-        $tenant = app(TenantManager::class)->current();
+        $tenantManager = app(TenantManager::class);
+        $tenant = $tenantManager->current() ?? $tenantManager->resolve(request());
         $user = auth()->user();
 
         if (! $tenant || ! $user) {
             Log::debug('Tenant login notifications skipped', [
                 'has_tenant' => (bool) $tenant,
                 'has_user' => (bool) $user,
+                'host' => request()->getHost(),
             ]);
 
             return;
