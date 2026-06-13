@@ -21,14 +21,6 @@ class TenantAuthLogService
         $tenant = $this->resolveTenant($request);
 
         if (! $tenant || ! in_array($event, ['login', 'logout'], true)) {
-            Log::warning('Tenant auth log skipped before insert', [
-                'event' => $event,
-                'tenant_id' => $tenant?->id,
-                'user_id' => $user?->id,
-                'guard' => $guard,
-                'host' => $request->getHost(),
-            ]);
-
             return null;
         }
 
@@ -88,14 +80,6 @@ class TenantAuthLogService
             'tenant_online' => $tenantOnline,
             'broadcasted_at' => now()->toIso8601String(),
         ];
-
-        Log::info('Tenant auth realtime broadcast queued', [
-            'log_id' => $logId,
-            'event' => $event,
-            'tenant_id' => $tenant->id,
-            'channel' => 'private-tenant.'.$tenant->id.'.dashboard',
-            'tenant_online' => $tenantOnline,
-        ]);
 
         broadcast(new TenantAuthStatusUpdated($tenant, $logPayload, $tenantOnline));
 

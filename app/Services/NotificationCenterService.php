@@ -274,19 +274,12 @@ class NotificationCenterService
             $query = DB::connection($centralConnection)
                 ->table('tenant_auth_logs')
                 ->where('tenant_id', $tenant->id)
-                ->where('event', 'login')
+                ->whereIn('event', ['login', 'logout'])
                 ->where('occurred_at', '>=', $recentSince);
 
-            $loginCount = (clone $query)->count();
+            $authActivityCount = (clone $query)->count();
 
-            Log::debug('Tenant login notifications queried', [
-                'tenant_id' => $tenant->id,
-                'user_id' => $user->id,
-                'since' => $recentSince->toIso8601String(),
-                'login_count' => $loginCount,
-            ]);
-
-            if ($loginCount === 0) {
+            if ($authActivityCount === 0) {
                 return;
             }
 
@@ -294,34 +287,34 @@ class NotificationCenterService
                 ->orderByDesc('occurred_at')
                 ->orderByDesc('id')
                 ->limit(5)
-                ->get(['id', 'tenant_user_id', 'user_name', 'user_email', 'occurred_at'])
+                ->get(['id', 'tenant_user_id', 'user_name', 'user_email', 'event', 'occurred_at'])
                 ->each(function ($log) use (&$items, $user): void {
                     $isCurrentUser = (int) ($log->tenant_user_id ?? 0) === (int) $user->id;
                     $displayName = $isCurrentUser ? 'Anda' : ($log->user_name ?: ($log->user_email ?: 'User lain'));
                     $occurredAt = $log->occurred_at ? Carbon::parse($log->occurred_at) : null;
 
                     $items[] = $this->item(
-                        type: 'tenant_login_'.$log->id,
-                        tone: 'info',
-                        icon: 'fa-right-to-bracket',
-                        title: $displayName.' baru login',
-                        message: $displayName.' login ke tenant ini'.($occurredAt ? ' pada '.$occurredAt->format('d M Y H:i') : '').'.',
+                        type: 'tenant_auth_'.$log->id,
+                        tone: $log->event === 'login' ? 'info' : 'warning',
+                        icon: $log->event === 'login' ? 'fa-right-to-bracket' : 'fa-right-from-bracket',
+                        title: $displayName.' baru '.($log->event === 'login' ? 'login' : 'logout'),
+                        message: $displayName.' '.($log->event === 'login' ? 'login ke' : 'logout dari').' tenant ini'.($occurredAt ? ' pada '.$occurredAt->format('d M Y H:i') : '').'.',
                         url: route('dashboard'),
                         count: 1,
-                        status: 'Baru login'
+                        status: 'Belum dibaca'
                     );
                 });
 
-            if ($loginCount > 5) {
+            if ($authActivityCount > 5) {
                 $items[] = $this->item(
-                    type: 'tenant_login_more',
+                    type: 'tenant_auth_more',
                     tone: 'info',
                     icon: 'fa-users',
-                    title: 'Aktivitas login tenant',
-                    message: 'Ada '.($loginCount - 5).' aktivitas login lagi dalam 30 menit terakhir.',
+                    title: 'Aktivitas login/logout tenant',
+                    message: 'Ada '.($authActivityCount - 5).' aktivitas login/logout lagi dalam 30 menit terakhir.',
                     url: route('dashboard'),
-                    count: $loginCount - 5,
-                    status: '30 menit'
+                    count: $authActivityCount - 5,
+                    status: 'Belum dibaca'
                 );
             }
         }, 'tenant_login_notifications');
