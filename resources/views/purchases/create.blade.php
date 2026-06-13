@@ -43,6 +43,16 @@
 
             <div class="grid gap-3 md:grid-cols-2">
                 <div>
+                    <label class="block text-sm font-medium text-gray-700" for="invoice_number">Nomor Invoice Supplier (opsional)</label>
+                    <input type="text" id="invoice_number" name="invoice_number" value="{{ old('invoice_number') }}"
+                        placeholder="Isi sesuai nomor faktur/invoice supplier"
+                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <p class="mt-1 text-xs text-gray-500">Kosongkan jika ingin sistem membuat nomor invoice otomatis.</p>
+                    @error('invoice_number')
+                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
                     <label class="block text-sm font-medium text-gray-700" for="purchase_date">Tanggal</label>
                     <input type="date" id="purchase_date" name="purchase_date" value="{{ old('purchase_date', now()->toDateString()) }}"
                         required class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">

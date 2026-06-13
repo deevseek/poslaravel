@@ -70,6 +70,7 @@ class PurchaseController extends Controller
     {
         $validated = $request->validate([
             'supplier_id' => ['required', 'exists:suppliers,id'],
+            'invoice_number' => ['nullable', 'string', 'max:255', 'unique:purchases,invoice_number'],
             'purchase_date' => ['required', 'date'],
             'payment_status' => ['required', 'in:' . implode(',', [Purchase::STATUS_PAID, Purchase::STATUS_DEBT])],
             'notes' => ['nullable', 'string'],
@@ -111,7 +112,7 @@ class PurchaseController extends Controller
 
             $purchase = Purchase::create([
                 'supplier_id' => $validated['supplier_id'],
-                'invoice_number' => $this->generateInvoiceNumber(),
+                'invoice_number' => $this->resolveInvoiceNumber($validated['invoice_number'] ?? null),
                 'purchase_date' => $validated['purchase_date'],
                 'payment_status' => $validated['payment_status'],
                 'total_amount' => $items->sum('subtotal'),
@@ -368,14 +369,41 @@ class PurchaseController extends Controller
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dihapus.');
     }
 
+    protected function resolveInvoiceNumber(?string $invoiceNumber): string
+    {
+        $invoiceNumber = trim((string) $invoiceNumber);
+
+        if ($invoiceNumber !== '') {
+            return $invoiceNumber;
+        }
+
+        return $this->generateInvoiceNumber();
+    }
+
     protected function generateInvoiceNumber(): string
     {
         $prefix = Setting::getValue(Setting::TRANSACTION_PREFIX, 'PB');
         $date = now()->format('Ymd');
-        $countToday = Purchase::whereDate('created_at', now()->toDateString())->count() + 1;
         $padding = (int) Setting::getValue(Setting::TRANSACTION_PADDING, 4);
+        $base = $prefix . '-' . $date . '-';
 
-        return $prefix . '-' . $date . '-' . str_pad((string) $countToday, $padding, '0', STR_PAD_LEFT);
+        $latestInvoice = Purchase::where('invoice_number', 'like', $base . '%')
+            ->orderByDesc('invoice_number')
+            ->value('invoice_number');
+
+        $nextNumber = 1;
+
+        if ($latestInvoice) {
+            $latestSequence = (int) substr($latestInvoice, strlen($base));
+            $nextNumber = $latestSequence + 1;
+        }
+
+        do {
+            $invoiceNumber = $base . str_pad((string) $nextNumber, $padding, '0', STR_PAD_LEFT);
+            $nextNumber++;
+        } while (Purchase::where('invoice_number', $invoiceNumber)->exists());
+
+        return $invoiceNumber;
     }
 
 }
