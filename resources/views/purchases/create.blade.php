@@ -70,7 +70,20 @@
                 <label class="block text-sm font-medium text-gray-700">Item Pembelian</label>
                 <p class="text-sm text-gray-500 mb-2">Tambahkan produk, jumlah, dan harga beli.</p>
                 @php
-                    $oldItems = old('items', [['product_id' => '', 'quantity' => 1, 'price' => '']]);
+                    $oldItems = old('items', [[
+                        'product_id' => '',
+                        'quantity' => 1,
+                        'price' => '',
+                        'pricing_mode' => \App\Models\Product::PRICING_MODE_MANUAL,
+                        'selling_price' => '',
+                        'margin_percentage' => '',
+                        'retail_pricing_mode' => \App\Models\Product::PRICING_MODE_MANUAL,
+                        'retail_price' => '',
+                        'retail_margin_percentage' => '',
+                        'wholesale_pricing_mode' => \App\Models\Product::PRICING_MODE_MANUAL,
+                        'wholesale_price' => '',
+                        'wholesale_margin_percentage' => '',
+                    ]]);
                 @endphp
                 <div class="space-y-3" id="purchase-items">
                     @foreach ($oldItems as $index => $item)
@@ -89,7 +102,17 @@
                                         data-product-select>
                                         <option value="">Pilih produk</option>
                                         @foreach ($products as $product)
-                                            <option value="{{ $product->id }}" @selected($item['product_id'] == $product->id)>{{ $product->name }} (Stok: {{ $product->stock }})</option>
+                                            <option value="{{ $product->id }}"
+                                                data-pricing-mode="{{ $product->pricing_mode }}"
+                                                data-selling-price="{{ $product->price }}"
+                                                data-margin-percentage="{{ $product->margin_percentage }}"
+                                                data-retail-pricing-mode="{{ $product->retail_pricing_mode }}"
+                                                data-retail-price="{{ $product->retail_price }}"
+                                                data-retail-margin-percentage="{{ $product->retail_margin_percentage }}"
+                                                data-wholesale-pricing-mode="{{ $product->wholesale_pricing_mode }}"
+                                                data-wholesale-price="{{ $product->wholesale_price }}"
+                                                data-wholesale-margin-percentage="{{ $product->wholesale_margin_percentage }}"
+                                                @selected($item['product_id'] == $product->id)>{{ $product->name }} (Stok: {{ $product->stock }})</option>
                                         @endforeach
                                     </select>
                                     @error('items.' . $index . '.product_id')
@@ -113,6 +136,7 @@
                                     @enderror
                                 </div>
                             </div>
+                            @include('purchases.partials.pricing-fields', ['index' => $index, 'item' => $item])
                             <div class="flex justify-end mt-2">
                                 <button type="button" class="text-sm text-red-600 hover:underline" data-remove-item>Hapus</button>
                             </div>
@@ -154,7 +178,16 @@
                         data-product-select>
                         <option value="">Pilih produk</option>
                         @foreach ($products as $product)
-                            <option value="{{ $product->id }}">{{ $product->name }} (Stok: {{ $product->stock }})</option>
+                            <option value="{{ $product->id }}"
+                                data-pricing-mode="{{ $product->pricing_mode }}"
+                                data-selling-price="{{ $product->price }}"
+                                data-margin-percentage="{{ $product->margin_percentage }}"
+                                data-retail-pricing-mode="{{ $product->retail_pricing_mode }}"
+                                data-retail-price="{{ $product->retail_price }}"
+                                data-retail-margin-percentage="{{ $product->retail_margin_percentage }}"
+                                data-wholesale-pricing-mode="{{ $product->wholesale_pricing_mode }}"
+                                data-wholesale-price="{{ $product->wholesale_price }}"
+                                data-wholesale-margin-percentage="{{ $product->wholesale_margin_percentage }}">{{ $product->name }} (Stok: {{ $product->stock }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -169,6 +202,17 @@
                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                 </div>
             </div>
+            @include('purchases.partials.pricing-fields', ['index' => '__INDEX__', 'item' => [
+                'pricing_mode' => \App\Models\Product::PRICING_MODE_MANUAL,
+                'selling_price' => '',
+                'margin_percentage' => '',
+                'retail_pricing_mode' => \App\Models\Product::PRICING_MODE_MANUAL,
+                'retail_price' => '',
+                'retail_margin_percentage' => '',
+                'wholesale_pricing_mode' => \App\Models\Product::PRICING_MODE_MANUAL,
+                'wholesale_price' => '',
+                'wholesale_margin_percentage' => '',
+            ]])
             <div class="flex justify-end mt-2">
                 <button type="button" class="text-sm text-red-600 hover:underline" data-remove-item>Hapus</button>
             </div>
@@ -182,6 +226,29 @@
             const template = document.querySelector('#purchase-item-template').innerHTML;
 
             let itemIndex = itemsContainer.querySelectorAll('[data-item-row]').length;
+
+            const setupPricingModeToggle = (row) => {
+                row.querySelectorAll('[data-price-tier]').forEach((tier) => {
+                    const mode = tier.querySelector('[data-tier-mode]');
+                    const price = tier.querySelector('[data-tier-price]');
+                    const margin = tier.querySelector('[data-tier-margin]');
+
+                    if (!mode || !price || !margin) {
+                        return;
+                    }
+
+                    const toggle = () => {
+                        const percentage = mode.value === 'percentage';
+                        price.classList.toggle('hidden', percentage);
+                        price.required = !percentage;
+                        margin.classList.toggle('hidden', !percentage);
+                        margin.required = percentage;
+                    };
+
+                    mode.addEventListener('change', toggle);
+                    toggle();
+                });
+            };
 
             const setupProductSearch = (row) => {
                 const searchInput = row.querySelector('[data-product-search]');
@@ -234,7 +301,44 @@
                         event.preventDefault();
                     }
                 });
-                productSelect.addEventListener('change', setSearchFromSelected);
+                const syncPricingFromSelected = () => {
+                    const selectedOption = productSelect.options[productSelect.selectedIndex];
+
+                    if (!selectedOption || !selectedOption.value) {
+                        return;
+                    }
+
+                    const mappings = {
+                        pricing_mode: selectedOption.dataset.pricingMode,
+                        selling_price: selectedOption.dataset.sellingPrice,
+                        margin_percentage: selectedOption.dataset.marginPercentage,
+                        retail_pricing_mode: selectedOption.dataset.retailPricingMode,
+                        retail_price: selectedOption.dataset.retailPrice,
+                        retail_margin_percentage: selectedOption.dataset.retailMarginPercentage,
+                        wholesale_pricing_mode: selectedOption.dataset.wholesalePricingMode,
+                        wholesale_price: selectedOption.dataset.wholesalePrice,
+                        wholesale_margin_percentage: selectedOption.dataset.wholesaleMarginPercentage,
+                    };
+
+                    Object.entries(mappings).forEach(([key, value]) => {
+                        const input = row.querySelector(`[name$="[${key}]"]`);
+
+                        if (input && value !== undefined) {
+                            input.value = value;
+                            input.dispatchEvent(new Event('change'));
+                        }
+                    });
+                };
+
+                productSelect.addEventListener('change', () => {
+                    setSearchFromSelected();
+                    syncPricingFromSelected();
+                });
+
+                if (!row.dataset.pricingInitialized) {
+                    row.dataset.pricingInitialized = 'true';
+                    setupPricingModeToggle(row);
+                }
 
                 filterOptions();
             };

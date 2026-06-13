@@ -13,6 +13,7 @@ use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PurchaseController extends Controller
@@ -76,6 +77,24 @@ class PurchaseController extends Controller
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'items.*.selling_price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'items.*.retail_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'items.*.retail_price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.retail_margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'items.*.wholesale_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'items.*.wholesale_price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.wholesale_margin_percentage' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -124,15 +143,7 @@ class PurchaseController extends Controller
                 $product->cost_price = round($newCostPrice, 2);
                 $product->avg_cost = $product->cost_price;
 
-                if (
-                    $product->pricing_mode === Product::PRICING_MODE_PERCENTAGE &&
-                    !is_null($product->margin_percentage)
-                ) {
-                    $product->price = Product::calculateSellingPrice(
-                        (float) $product->cost_price,
-                        (float) $product->margin_percentage
-                    );
-                }
+                $this->syncProductPricingFromPurchaseItem($product, $item);
 
                 $product->save();
 
@@ -182,6 +193,68 @@ class PurchaseController extends Controller
         });
 
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dicatat dan stok telah diperbarui.');
+    }
+
+    private function syncProductPricingFromPurchaseItem(Product $product, array $item): void
+    {
+        $costPrice = (float) ($product->cost_price ?? 0);
+
+        $this->syncProductPriceTier(
+            $product,
+            'pricing_mode',
+            'price',
+            'margin_percentage',
+            $item['pricing_mode'] ?? $product->pricing_mode ?? Product::PRICING_MODE_MANUAL,
+            $item['selling_price'] ?? $product->price,
+            $item['margin_percentage'] ?? $product->margin_percentage,
+            $costPrice
+        );
+
+        $this->syncProductPriceTier(
+            $product,
+            'retail_pricing_mode',
+            'retail_price',
+            'retail_margin_percentage',
+            $item['retail_pricing_mode'] ?? $product->retail_pricing_mode ?? Product::PRICING_MODE_MANUAL,
+            $item['retail_price'] ?? $product->retail_price,
+            $item['retail_margin_percentage'] ?? $product->retail_margin_percentage,
+            $costPrice
+        );
+
+        $this->syncProductPriceTier(
+            $product,
+            'wholesale_pricing_mode',
+            'wholesale_price',
+            'wholesale_margin_percentage',
+            $item['wholesale_pricing_mode'] ?? $product->wholesale_pricing_mode ?? Product::PRICING_MODE_MANUAL,
+            $item['wholesale_price'] ?? $product->wholesale_price,
+            $item['wholesale_margin_percentage'] ?? $product->wholesale_margin_percentage,
+            $costPrice
+        );
+    }
+
+    private function syncProductPriceTier(
+        Product $product,
+        string $modeAttribute,
+        string $priceAttribute,
+        string $marginAttribute,
+        string $mode,
+        mixed $manualPrice,
+        mixed $marginPercentage,
+        float $costPrice
+    ): void {
+        $product->{$modeAttribute} = $mode;
+
+        if ($mode === Product::PRICING_MODE_PERCENTAGE) {
+            $margin = (float) ($marginPercentage ?? 0);
+            $product->{$marginAttribute} = $margin;
+            $product->{$priceAttribute} = Product::calculateSellingPrice($costPrice, $margin);
+
+            return;
+        }
+
+        $product->{$marginAttribute} = null;
+        $product->{$priceAttribute} = (float) ($manualPrice ?? 0);
     }
 
 
