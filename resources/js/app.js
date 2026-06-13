@@ -73,6 +73,10 @@ const setupThemeToggle = () => {
 setupThemeToggle();
 
 
+const notificationDebug = (message, context = {}) => {
+    console.info(`[NotificationCenter] ${message}`, context);
+};
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('notificationCenter', (summaryUrl, dashboardUrl) => ({
         open: false,
@@ -277,6 +281,7 @@ window.updateRealtimeConnectionStatus = window.updateRealtimeConnectionStatus ??
 });
 
 window.handleTenantAuthStatusUpdate = window.handleTenantAuthStatusUpdate ?? ((eventPayload) => {
+    notificationDebug('received TenantAuthStatusUpdated broadcast', eventPayload);
     window.dispatchEvent(new CustomEvent('tenant-auth-status-updated', { detail: eventPayload }));
     window.dispatchEvent(new CustomEvent('notification-refresh', { detail: eventPayload }));
 });
@@ -304,8 +309,16 @@ if (window.Echo) {
         });
 
     const tenantId = document.body?.dataset?.tenantId;
+    notificationDebug('echo bootstrap', { tenantId, echoAvailable: true });
     if (tenantId) {
+        notificationDebug('subscribing tenant dashboard channel', { channel: `tenant.${tenantId}.dashboard` });
         window.Echo.private(`tenant.${tenantId}.dashboard`)
+            .subscribed(() => {
+                notificationDebug('tenant dashboard channel subscribed', { channel: `tenant.${tenantId}.dashboard` });
+            })
+            .error((error) => {
+                console.error('[NotificationCenter] tenant dashboard channel subscription failed', error);
+            })
             .listen('.TenantAuthStatusUpdated', (eventPayload) => {
                 window.handleTenantAuthStatusUpdate(eventPayload);
             });
@@ -323,13 +336,16 @@ if (window.Echo) {
             return { state: 'disconnected', label: 'Terputus', tone: 'danger' };
         };
 
+        notificationDebug('echo connection initial state', { state: connection.state });
         window.updateRealtimeConnectionStatus(mapState(connection.state));
 
-        connection.bind('state_change', ({ current }) => {
+        connection.bind('state_change', ({ previous, current }) => {
+            notificationDebug('echo connection state changed', { previous, current });
             window.updateRealtimeConnectionStatus(mapState(current));
         });
 
-        connection.bind('error', () => {
+        connection.bind('error', (error) => {
+            console.error('[NotificationCenter] echo connection error', error);
             window.updateRealtimeConnectionStatus({ state: 'error', label: 'Gangguan Koneksi', tone: 'danger' });
         });
     }

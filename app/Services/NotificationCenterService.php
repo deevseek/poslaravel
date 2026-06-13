@@ -12,6 +12,7 @@ use App\Tenancy\Support\TenantManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 class NotificationCenterService
 {
@@ -257,6 +258,12 @@ class NotificationCenterService
         $user = auth()->user();
 
         if (! $tenant || ! $user) {
+            Log::debug('Tenant login notifications skipped', [
+                'has_tenant' => (bool) $tenant,
+                'has_user' => (bool) $user,
+                'host' => request()->getHost(),
+            ]);
+
             return;
         }
 

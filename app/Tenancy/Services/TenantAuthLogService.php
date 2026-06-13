@@ -8,6 +8,7 @@ use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TenantAuthLogService
 {
@@ -41,6 +42,15 @@ class TenantAuthLogService
                 'created_at' => $occurredAt,
                 'updated_at' => $occurredAt,
             ]);
+
+        Log::info('Tenant auth log inserted', [
+            'log_id' => $logId,
+            'event' => $event,
+            'tenant_id' => $tenant->id,
+            'tenant_user_id' => $user?->id,
+            'guard' => $guard,
+            'host' => $request->getHost(),
+        ]);
 
         $tenantOnline = $this->resolveTenantOnlineStatus($tenant->id, $user?->id, $event, $centralConnection);
 
