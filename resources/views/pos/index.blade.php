@@ -55,6 +55,9 @@
                         <form method="GET" action="{{ route('pos.index') }}" class="app-card flex items-center gap-2 p-2 xl:col-span-2" id="product-search-form">
                             <div class="relative flex-1">
                                 <i class="fas fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"></i>
+                                @if ($selectedProductCategoryId)
+                                    <input type="hidden" name="category_id" value="{{ $selectedProductCategoryId }}" />
+                                @endif
                                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="app-input pl-10 pr-10" id="product-search-input" autocomplete="off" />
                                 <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-600 hover:text-blue-700"><i class="fas fa-arrow-right"></i></button>
                             </div>
@@ -80,10 +83,13 @@
                                 <p class="text-sm text-slate-600">Tambah produk ke keranjang kasir.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="rounded-full border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-extrabold text-white">Semua</span>
-                                <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Aksesoris</span>
-                                <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Komponen</span>
-                                <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Lainnya</span>
+                                @php
+                                    $categoryFilterParams = request()->only('search');
+                                @endphp
+                                <a href="{{ route('pos.index', $categoryFilterParams) }}" class="rounded-full border px-3 py-1.5 text-xs font-extrabold transition {{ ! $selectedProductCategoryId ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' }}">Semua</a>
+                                @foreach ($productCategories as $category)
+                                    <a href="{{ route('pos.index', array_merge($categoryFilterParams, ['category_id' => $category->id])) }}" class="rounded-full border px-3 py-1.5 text-xs font-extrabold transition {{ $selectedProductCategoryId === $category->id ? 'border-blue-600 bg-blue-600 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' }}">{{ $category->name }}</a>
+                                @endforeach
                                 <span class="app-badge">{{ $products->total() }} Produk</span>
                             </div>
                         </div>
