@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Attendance;
 use App\Models\EmployeePartLoan;
 use App\Models\LeaveRequest;
 use App\Models\Product;
@@ -23,6 +24,7 @@ class NotificationCenterService
     {
         $items = [];
 
+        $this->appendAttendanceNotifications($items);
         $this->appendProductNotifications($items);
         $this->appendServiceNotifications($items);
         $this->appendPurchaseNotifications($items);
@@ -249,6 +251,71 @@ class NotificationCenterService
                 );
             }
         }, 'warranty_notifications');
+    }
+
+    private function appendAttendanceNotifications(array &$items): void
+    {
+        if (! $this->canSee('attendance.manage')) {
+            return;
+        }
+
+        $this->safely(function () use (&$items): void {
+            $today = now()->toDateString();
+            $query = Attendance::query()
+                ->with('employee:id,name')
+                ->whereDate('attendance_date', $today);
+
+            $attendanceCount = (clone $query)->count();
+
+            if ($attendanceCount === 0) {
+                return;
+            }
+
+            (clone $query)
+                ->orderByDesc('check_in_time')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get(['id', 'employee_id', 'attendance_date', 'check_in_time', 'status', 'late_minutes'])
+                ->each(function (Attendance $attendance) use (&$items): void {
+                    $employeeName = $attendance->employee?->name ?? 'Karyawan';
+                    $isLate = $attendance->status === 'Terlambat' || (int) ($attendance->late_minutes ?? 0) > 0;
+                    $punctualityStatus = $isLate ? 'Terlambat' : 'Tepat waktu';
+                    $lateText = $isLate
+                        ? ' terlambat '.(int) $attendance->late_minutes.' menit'
+                        : ' tepat waktu';
+
+                    $items[] = $this->item(
+                        type: 'attendance_'.$attendance->id,
+                        tone: $isLate ? 'warning' : 'success',
+                        icon: $isLate ? 'fa-clock' : 'fa-user-check',
+                        title: $employeeName.' sudah absen',
+                        message: $employeeName.' absen masuk pukul '.$attendance->check_in_time.' dan'.$lateText.'.',
+                        url: route('attendances.index', [
+                            'period_type' => 'harian',
+                            'date' => optional($attendance->attendance_date)->toDateString() ?? now()->toDateString(),
+                            'employee_id' => $attendance->employee_id,
+                        ]),
+                        count: 1,
+                        status: $punctualityStatus
+                    );
+                });
+
+            if ($attendanceCount > 5) {
+                $items[] = $this->item(
+                    type: 'attendance_more',
+                    tone: 'info',
+                    icon: 'fa-users',
+                    title: 'Absensi hari ini',
+                    message: 'Ada '.($attendanceCount - 5).' karyawan lain yang sudah absen hari ini.',
+                    url: route('attendances.index', [
+                        'period_type' => 'harian',
+                        'date' => $today,
+                    ]),
+                    count: $attendanceCount - 5,
+                    status: 'Sudah absen'
+                );
+            }
+        }, 'attendance_notifications');
     }
 
     private function appendTenantLoginNotifications(array &$items): void
