@@ -82,16 +82,9 @@
                                 <p class="mt-1 text-sm text-gray-500 truncate">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
                             </div>
                             <div class="mt-4 flex items-center">
-                                <span data-tenant-status-badge="{{ $activeTenant->id }}" @class([
-                                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
-                                    'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' => (bool) ($activeTenant->is_online ?? false),
-                                    'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20' => ! (bool) ($activeTenant->is_online ?? false),
-                                ])>
-                                    <span @class([
-                                        'h-1.5 w-1.5 rounded-full',
-                                        'bg-emerald-600' => (bool) ($activeTenant->is_online ?? false),
-                                        'bg-slate-400' => ! (bool) ($activeTenant->is_online ?? false),
-                                    ])></span>
+                                @php($isTenantOnline = (bool) ($activeTenant->is_online ?? false))
+                                <span data-tenant-status-badge="{{ $activeTenant->id }}" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {{ $isTenantOnline ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20' }}">
+                                    <span class="h-1.5 w-1.5 rounded-full {{ $isTenantOnline ? 'bg-emerald-600' : 'bg-slate-400' }}"></span>
                                     {{ (bool) ($activeTenant->is_online ?? false) ? 'Online' : 'Offline / Logout' }}
                                 </span>
                             </div>
@@ -293,13 +286,15 @@
                                 <div class="text-xs text-slate-500">{{ $analysis->tenant?->subdomain ?? '-' }}</div>
                             </td>
                             <td class="whitespace-nowrap px-4 py-3">
-                                <span @class([
-                                    'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
-                                    'bg-slate-50 text-slate-700 ring-slate-600/20' => $analysis->risk_level === 'low',
-                                    'bg-amber-50 text-amber-700 ring-amber-600/20' => $analysis->risk_level === 'medium',
-                                    'bg-orange-50 text-orange-700 ring-orange-600/20' => $analysis->risk_level === 'high',
-                                    'bg-red-50 text-red-700 ring-red-600/20' => $analysis->risk_level === 'critical',
-                                ])>{{ $analysis->risk_score }}/100 · {{ str($analysis->risk_level)->title() }}</span>
+                                @php
+                                    $riskBadgeClasses = [
+                                        'low' => 'bg-slate-50 text-slate-700 ring-slate-600/20',
+                                        'medium' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+                                        'high' => 'bg-orange-50 text-orange-700 ring-orange-600/20',
+                                        'critical' => 'bg-red-50 text-red-700 ring-red-600/20',
+                                    ][$analysis->risk_level] ?? 'bg-slate-50 text-slate-700 ring-slate-600/20';
+                                @endphp
+                                <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $riskBadgeClasses }}">{{ $analysis->risk_score }}/100 · {{ str($analysis->risk_level)->title() }}</span>
                             </td>
                             <td class="max-w-md px-4 py-3 text-slate-600">{{ $analysis->ai_summary }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
