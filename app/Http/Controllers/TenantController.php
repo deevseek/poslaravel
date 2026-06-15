@@ -9,6 +9,7 @@ use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Models\TenantAuthLog;
+use App\Tenancy\Models\TenantScreenshotLog;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\TenantProvisioningService;
 use App\Tenancy\Support\TenantManager;
@@ -55,8 +56,13 @@ class TenantController extends Controller
             ->latest('occurred_at')
             ->limit(60)
             ->get();
+        $tenantScreenshotLogs = TenantScreenshotLog::query()
+            ->with('tenant:id,name,subdomain')
+            ->latest('occurred_at')
+            ->limit(60)
+            ->get();
 
-        return view('tenants.index', compact('tenants', 'tenantOptions', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs'));
+        return view('tenants.index', compact('tenants', 'tenantOptions', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs', 'tenantScreenshotLogs'));
     }
 
     public function create(): View
@@ -362,6 +368,94 @@ class TenantController extends Controller
         ]);
     }
 
+
+    public function storeScreenshotLog(Request $request): JsonResponse
+    {
+        $tenantManager = app(TenantManager::class);
+        $tenant = $tenantManager->current() ?? $tenantManager->resolve($request);
+
+        abort_if(! $tenant, 404);
+
+        $validated = $request->validate([
+            'detection_type' => ['nullable', 'string', 'max:80'],
+            'page_url' => ['nullable', 'string', 'max:2048'],
+            'route_name' => ['nullable', 'string', 'max:255'],
+            'metadata' => ['nullable', 'array'],
+        ]);
+
+        $user = $request->user();
+        $occurredAt = now();
+        $log = TenantScreenshotLog::create([
+            'tenant_id' => $tenant->id,
+            'tenant_user_id' => $user?->id,
+            'user_name' => $user?->name,
+            'user_email' => $user?->email,
+            'outlet_name' => $tenant->name,
+            'route_name' => $validated['route_name'] ?? $request->route()?->getName(),
+            'page_url' => $validated['page_url'] ?? $request->headers->get('referer'),
+            'detection_type' => $validated['detection_type'] ?? 'print_screen_key',
+            'metadata' => $validated['metadata'] ?? [],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'occurred_at' => $occurredAt,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'log_id' => $log->id,
+            'occurred_at' => $occurredAt->toIso8601String(),
+        ], 201);
+    }
+
+    public function screenshotLogsFeed(Request $request): JsonResponse
+    {
+        $since = null;
+        if ($request->filled('since')) {
+            try {
+                $since = Carbon::parse((string) $request->query('since'));
+            } catch (Throwable) {
+                $since = null;
+            }
+        }
+
+        $logs = TenantScreenshotLog::query()
+            ->with('tenant:id,name,subdomain')
+            ->when($request->filled('tenant_id'), fn ($query) => $query->where('tenant_id', $request->query('tenant_id')))
+            ->when($since, fn ($query) => $query->where('occurred_at', '>=', $since))
+            ->latest('occurred_at')
+            ->limit(60)
+            ->get();
+
+        return response()->json([
+            'server_time' => now()->toIso8601String(),
+            'logs' => $logs->map(fn (TenantScreenshotLog $log) => $this->formatScreenshotLog($log))->all(),
+        ]);
+    }
+
+    protected function formatScreenshotLog(TenantScreenshotLog $log): array
+    {
+        return [
+            'id' => $log->id,
+            'tenant' => [
+                'id' => $log->tenant?->id,
+                'name' => $log->tenant?->name,
+                'subdomain' => $log->tenant?->subdomain,
+            ],
+            'user' => [
+                'id' => $log->tenant_user_id,
+                'name' => $log->user_name,
+                'email' => $log->user_email,
+            ],
+            'outlet_name' => $log->outlet_name,
+            'detection_type' => $log->detection_type,
+            'route_name' => $log->route_name,
+            'page_url' => $log->page_url,
+            'ip_address' => $log->ip_address,
+            'occurred_at' => optional($log->occurred_at)->toIso8601String(),
+            'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
+        ];
+    }
+
     public function destroy(Tenant $tenant): RedirectResponse
     {
         $tenantName = $tenant->name;
@@ -372,6 +466,7 @@ class TenantController extends Controller
             Subscription::where('tenant_id', $tenant->id)->delete();
             TenantRegistration::where('tenant_id', $tenant->id)->delete();
             TenantAuthLog::where('tenant_id', $tenant->id)->delete();
+            TenantScreenshotLog::where('tenant_id', $tenant->id)->delete();
             TenantSubscriptionPayment::where('tenant_id', $tenant->id)->delete();
 
             // Hapus record tenant dari database central

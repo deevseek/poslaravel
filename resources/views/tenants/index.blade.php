@@ -250,6 +250,60 @@
     </div>
 </div>
 
+<div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
+        <div>
+            <h2 class="text-lg font-semibold text-gray-900">Log Deteksi Screenshot Tenant/Outlet</h2>
+            <p class="text-sm text-gray-500">Mencatat tenant/outlet dan user yang terdeteksi menekan tombol atau shortcut screenshot saat aplikasi digunakan.</p>
+            <p class="mt-1 text-xs text-amber-700">Catatan: browser hanya dapat mendeteksi sinyal keyboard tertentu seperti Print Screen atau shortcut sistem, bukan file screenshot yang dibuat di luar browser.</p>
+        </div>
+        <a href="{{ route('tenants.screenshot-logs.feed') }}" class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+            Feed JSON
+        </a>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-inner">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-amber-100 text-sm">
+                <thead class="bg-amber-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-amber-800">Waktu</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-amber-800">Tenant/Outlet</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-amber-800">User</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-amber-800">Deteksi</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-amber-800">Halaman</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-amber-800">IP</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-amber-50 bg-white">
+                    @forelse ($tenantScreenshotLogs as $log)
+                        <tr class="hover:bg-amber-50/60 transition">
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{{ $log->occurred_at?->format('d M Y H:i:s') ?? '-' }}</td>
+                            <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                                <div class="font-semibold">{{ $log->outlet_name ?: ($log->tenant?->name ?? 'Tenant') }}</div>
+                                <div class="text-xs text-slate-500">{{ $log->tenant?->subdomain ?? '-' }}</div>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                                <div>{{ $log->user_name ?? 'User' }}</div>
+                                <div class="text-xs text-slate-500">{{ $log->user_email ?? '-' }}</div>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3">
+                                <span class="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">{{ str($log->detection_type)->replace('_', ' ')->title() }}</span>
+                            </td>
+                            <td class="max-w-xs truncate px-4 py-3 text-slate-600" title="{{ $log->page_url }}">{{ $log->route_name ?: $log->page_url ?: '-' }}</td>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{{ $log->ip_address ?? '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500">Belum ada log deteksi screenshot.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
 
         <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">

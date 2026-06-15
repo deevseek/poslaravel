@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
@@ -166,6 +167,62 @@
             </div>
         </div>
     </div>
+
+
+    @auth
+        @if ($currentTenant)
+            <script>
+                (() => {
+                    const endpoint = @json(route('tenants.screenshot-logs.store'));
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+                    const routeName = document.body?.dataset?.routeName || null;
+                    let lastSentAt = 0;
+
+                    const sendScreenshotLog = (detectionType, metadata = {}) => {
+                        const now = Date.now();
+                        if (now - lastSentAt < 3000) {
+                            return;
+                        }
+                        lastSentAt = now;
+
+                        fetch(endpoint, {
+                            method: 'POST',
+                            keepalive: true,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                                'X-Requested-With': 'XMLHttpRequest',
+                                Accept: 'application/json',
+                            },
+                            body: JSON.stringify({
+                                detection_type: detectionType,
+                                page_url: window.location.href,
+                                route_name: routeName,
+                                metadata: {
+                                    ...metadata,
+                                    detected_at_client: new Date().toISOString(),
+                                    viewport: `${window.innerWidth}x${window.innerHeight}`,
+                                },
+                            }),
+                        }).catch(() => {});
+                    };
+
+                    document.addEventListener('keyup', (event) => {
+                        if (event.key === 'PrintScreen') {
+                            sendScreenshotLog('print_screen_key', { key: event.key });
+                        }
+                    });
+
+                    document.addEventListener('keydown', (event) => {
+                        const key = String(event.key || '').toLowerCase();
+                        if (event.metaKey && event.shiftKey && ['3', '4', '5', 's'].includes(key)) {
+                            sendScreenshotLog('os_screenshot_shortcut', { key: event.key, metaKey: true, shiftKey: true });
+                        }
+                    });
+                })();
+            </script>
+        @endif
+    @endauth
 
     
 <script>
