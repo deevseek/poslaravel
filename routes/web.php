@@ -547,6 +547,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('tenants.sync-migrations');
         Route::post('tenants/sync-roles', [TenantController::class, 'syncRoles'])
             ->name('tenants.sync-roles');
+        Route::post('tenants/analyze-reverse-engineering', [TenantController::class, 'analyzeReverseEngineering'])
+            ->name('tenants.analyze-reverse-engineering');
         Route::post('tenants/{tenant}/reset-database', [TenantController::class, 'resetDatabase'])
             ->name('tenants.reset-database');
         Route::post('tenants/{tenant}/reset-admin-credentials', [TenantController::class, 'resetAdminCredentials'])

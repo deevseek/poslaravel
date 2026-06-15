@@ -250,6 +250,76 @@
     </div>
 </div>
 
+
+<div class="rounded-2xl border border-rose-200 bg-rose-50/60 p-6 shadow-sm">
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
+        <div>
+            <h2 class="text-lg font-semibold text-gray-900">AI Deteksi Reverse Engineering Tenant</h2>
+            <p class="text-sm text-gray-500">Menganalisa sinyal screenshot, halaman sensitif, burst aktivitas, jam tidak wajar, dan IP untuk menemukan tenant yang berisiko meniru atau mendokumentasikan aplikasi.</p>
+            <p class="mt-1 text-xs text-rose-700">Hasil AI adalah indikasi awal dan wajib direview manual sebelum menyimpulkan pelanggaran.</p>
+        </div>
+        <form action="{{ route('tenants.analyze-reverse-engineering') }}" method="POST" class="flex items-center gap-2" data-confirm="Jalankan analisis AI reverse engineering untuk semua tenant?">
+            @csrf
+            <select name="days" class="rounded-lg border-rose-200 py-2 text-sm text-rose-700 shadow-sm focus:border-rose-500 focus:ring-rose-500">
+                <option value="7">7 hari</option>
+                <option value="30" selected>30 hari</option>
+                <option value="90">90 hari</option>
+            </select>
+            <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:ring-2 focus:ring-rose-500 focus:ring-offset-2">
+                <span>🤖</span>
+                <span>Analisa AI</span>
+            </button>
+        </form>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-rose-200 bg-white shadow-inner">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-rose-100 text-sm">
+                <thead class="bg-rose-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-800">Tenant</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-800">Skor</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-800">Ringkasan AI</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-800">Sinyal Utama</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-rose-800">Dianalisa</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-rose-50 bg-white">
+                    @forelse ($reverseEngineeringAnalyses as $analysis)
+                        @php($signals = $analysis->signals ?? [])
+                        <tr class="hover:bg-rose-50/60 transition">
+                            <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                                <div class="font-semibold">{{ $analysis->tenant?->name ?? 'Tenant' }}</div>
+                                <div class="text-xs text-slate-500">{{ $analysis->tenant?->subdomain ?? '-' }}</div>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3">
+                                <span @class([
+                                    'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset',
+                                    'bg-slate-50 text-slate-700 ring-slate-600/20' => $analysis->risk_level === 'low',
+                                    'bg-amber-50 text-amber-700 ring-amber-600/20' => $analysis->risk_level === 'medium',
+                                    'bg-orange-50 text-orange-700 ring-orange-600/20' => $analysis->risk_level === 'high',
+                                    'bg-red-50 text-red-700 ring-red-600/20' => $analysis->risk_level === 'critical',
+                                ])>{{ $analysis->risk_score }}/100 · {{ str($analysis->risk_level)->title() }}</span>
+                            </td>
+                            <td class="max-w-md px-4 py-3 text-slate-600">{{ $analysis->ai_summary }}</td>
+                            <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
+                                <div>Screenshot: {{ $signals['screenshot_count'] ?? 0 }}</div>
+                                <div>Halaman sensitif: {{ $signals['sensitive_page_screenshot_count'] ?? 0 }}</div>
+                                <div>Burst/jam: {{ $signals['screenshot_burst_hours'] ?? 0 }}</div>
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{{ $analysis->created_at?->format('d M Y H:i') ?? '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-4 py-6 text-center text-xs text-slate-500">Belum ada hasil analisis. Klik Analisa AI untuk membuat baseline risiko tenant.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm">
     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
         <div>
