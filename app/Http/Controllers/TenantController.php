@@ -8,10 +8,12 @@ use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
+use App\Tenancy\Models\TenantReverseEngineeringAnalysis;
 use App\Tenancy\Models\TenantAuthLog;
 use App\Tenancy\Models\TenantScreenshotLog;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\TenantProvisioningService;
+use App\Services\TenantSecurity\ReverseEngineeringAiAnalysisService;
 use App\Tenancy\Support\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -61,8 +63,14 @@ class TenantController extends Controller
             ->latest('occurred_at')
             ->limit(60)
             ->get();
+        $reverseEngineeringAnalyses = TenantReverseEngineeringAnalysis::query()
+            ->with('tenant:id,name,subdomain')
+            ->latest('risk_score')
+            ->latest()
+            ->limit(20)
+            ->get();
 
-        return view('tenants.index', compact('tenants', 'tenantOptions', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs', 'tenantScreenshotLogs'));
+        return view('tenants.index', compact('tenants', 'tenantOptions', 'activeTenantsForUser', 'plans', 'filters', 'tenantAuthLogs', 'tenantScreenshotLogs', 'reverseEngineeringAnalyses'));
     }
 
     public function create(): View
@@ -312,6 +320,21 @@ class TenantController extends Controller
             ->with('success', $adminUserCreated
                 ? "User admin tenant tidak ditemukan, akun baru dibuat dengan username {$resetEmail} dan password admin123."
                 : "Username tenant direset ke {$resetEmail} dan password menjadi admin123.");
+    }
+
+
+    public function analyzeReverseEngineering(Request $request, ReverseEngineeringAiAnalysisService $service): RedirectResponse
+    {
+        $validated = $request->validate([
+            'days' => ['nullable', 'integer', 'min:1', 'max:180'],
+        ]);
+
+        $analyses = $service->analyzeAll((int) ($validated['days'] ?? 30));
+        $flagged = $analyses->whereIn('risk_level', ['medium', 'high', 'critical'])->count();
+
+        return redirect()
+            ->route('tenants.index')
+            ->with('success', "Analisis AI reverse engineering selesai untuk {$analyses->count()} tenant. {$flagged} tenant perlu review manual.");
     }
 
     public function authLogsFeed(Request $request): JsonResponse
