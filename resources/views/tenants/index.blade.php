@@ -163,31 +163,35 @@
             </form>
         </div>
 
+        @php
+            $initialTenantAuthLogs = $tenantAuthLogs->map(function ($log) {
+                return [
+                    'id' => $log->id,
+                    'tenant' => [
+                        'id' => $log->tenant?->id,
+                        'name' => $log->tenant?->name,
+                        'subdomain' => $log->tenant?->subdomain,
+                    ],
+                    'user' => [
+                        'id' => $log->tenant_user_id,
+                        'name' => $log->user_name,
+                        'email' => $log->user_email,
+                    ],
+                    'event' => $log->event,
+                    'event_label' => $log->event === 'login' ? 'Login' : 'Logout',
+                    'guard' => $log->guard,
+                    'ip_address' => $log->ip_address,
+                    'occurred_at' => optional($log->occurred_at)->toIso8601String(),
+                    'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
+                ];
+            })->values()->all();
+        @endphp
+
         <div 
     class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm" 
     x-data="tenantAuthRealtime({
         feedUrl: '{{ route('tenants.auth-logs.feed') }}',
-        initialLogs: @js($tenantAuthLogs->map(function ($log) {
-            return [
-                'id' => $log->id,
-                'tenant' => [
-                    'id' => $log->tenant?->id,
-                    'name' => $log->tenant?->name,
-                    'subdomain' => $log->tenant?->subdomain,
-                ],
-                'user' => [
-                    'id' => $log->tenant_user_id,
-                    'name' => $log->user_name,
-                    'email' => $log->user_email,
-                ],
-                'event' => $log->event,
-                'event_label' => $log->event === 'login' ? 'Login' : 'Logout',
-                'guard' => $log->guard,
-                'ip_address' => $log->ip_address,
-                'occurred_at' => optional($log->occurred_at)->toIso8601String(),
-                'occurred_at_human' => optional($log->occurred_at)->format('d M Y H:i:s'),
-            ];
-        })->values()->all())
+        initialLogs: @js($initialTenantAuthLogs)
     })" 
     x-init="start()"
 >
