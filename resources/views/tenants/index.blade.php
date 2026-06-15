@@ -82,7 +82,9 @@
                                 <p class="mt-1 text-sm text-gray-500 truncate">{{ $activeTenant->subdomain }}.{{ config('app.domain', 'contoh.com') }}</p>
                             </div>
                             <div class="mt-4 flex items-center">
-                                @php($isTenantOnline = (bool) ($activeTenant->is_online ?? false))
+                                @php
+                                    $isTenantOnline = (bool) ($activeTenant->is_online ?? false);
+                                @endphp
                                 <span data-tenant-status-badge="{{ $activeTenant->id }}" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {{ $isTenantOnline ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20' : 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/20' }}">
                                     <span class="h-1.5 w-1.5 rounded-full {{ $isTenantOnline ? 'bg-emerald-600' : 'bg-slate-400' }}"></span>
                                     {{ (bool) ($activeTenant->is_online ?? false) ? 'Online' : 'Offline / Logout' }}
@@ -293,7 +295,9 @@
                 </thead>
                 <tbody class="divide-y divide-rose-50 bg-white">
                     @forelse ($reverseEngineeringAnalyses as $analysis)
-                        @php($signals = $analysis->signals ?? [])
+                        @php
+                            $signals = $analysis->signals ?? [];
+                        @endphp
                         <tr class="hover:bg-rose-50/60 transition">
                             <td class="whitespace-nowrap px-4 py-3 text-slate-700">
                                 <div class="font-semibold">{{ $analysis->tenant?->name ?? 'Tenant' }}</div>
