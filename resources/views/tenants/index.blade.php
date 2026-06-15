@@ -199,10 +199,9 @@
             );
         @endphp
 
-        <div 
-    class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm" 
+        <div
+    class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 shadow-sm"
     data-feed-url="{{ $tenantAuthFeedUrl }}"
-    data-initial-logs="{{ $initialTenantAuthLogsJson }}"
     x-data="tenantAuthRealtime($el)"
     x-init="start()"
 >
@@ -487,8 +486,10 @@
     </div>
 
     <script>
+        window.initialTenantAuthLogs = {!! $initialTenantAuthLogsJson ?: '[]' !!};
+
         function tenantAuthRealtime(element) {
-            const initialLogs = JSON.parse(element.dataset.initialLogs || '[]');
+            const initialLogs = Array.isArray(window.initialTenantAuthLogs) ? window.initialTenantAuthLogs : [];
 
             return {
                 feedUrl: element.dataset.feedUrl,
