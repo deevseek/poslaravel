@@ -96,6 +96,8 @@ Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
 Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('/notifications/summary', [NotificationCenterController::class, 'index'])
         ->name('notifications.summary');
+    Route::post('/tenant-screenshot-logs', [TenantController::class, 'storeScreenshotLog'])
+        ->name('tenants.screenshot-logs.store');
 
     if (app()->environment('local')) {
         Route::get('/notifications/debug', function () {
@@ -551,6 +553,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('tenants.reset-admin-credentials');
         Route::get('tenants/auth-logs/feed', [TenantController::class, 'authLogsFeed'])
             ->name('tenants.auth-logs.feed');
+        Route::get('tenants/screenshot-logs/feed', [TenantController::class, 'screenshotLogsFeed'])
+            ->name('tenants.screenshot-logs.feed');
 
         Route::get('tenant-registrations', [TenantRegistrationController::class, 'index'])
             ->name('tenant-registrations.index');
