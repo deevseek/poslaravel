@@ -38,7 +38,7 @@ return new class extends Migration
             $table->foreignId('tenant_referral_id')->constrained('tenant_referrals')->cascadeOnDelete();
             $table->foreignId('referrer_tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignId('referred_tenant_id')->constrained('tenants')->cascadeOnDelete();
-            $table->foreignId('tenant_subscription_payment_id')->nullable()->constrained('tenant_subscription_payments')->nullOnDelete();
+            $table->foreignId('tenant_subscription_payment_id')->nullable();
             $table->foreignId('tenant_registration_id')->nullable()->constrained('tenant_registrations')->nullOnDelete();
             $table->unsignedTinyInteger('period_month');
             $table->unsignedSmallInteger('period_year');
@@ -51,6 +51,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
             $table->unique('tenant_subscription_payment_id', 'tenant_referral_commissions_payment_unique');
+            $table->foreign('tenant_subscription_payment_id', 'trc_payment_fk')->references('id')->on('tenant_subscription_payments')->nullOnDelete();
             $table->unique('tenant_registration_id', 'tenant_referral_commissions_registration_unique');
             $table->index(['referrer_tenant_id', 'status']);
         });
@@ -75,8 +76,10 @@ return new class extends Migration
 
         Schema::create('tenant_referral_commission_withdrawal', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('tenant_referral_withdrawal_id')->constrained('tenant_referral_withdrawals')->cascadeOnDelete();
-            $table->foreignId('tenant_referral_commission_id')->unique()->constrained('tenant_referral_commissions')->cascadeOnDelete();
+            $table->foreignId('tenant_referral_withdrawal_id');
+            $table->foreignId('tenant_referral_commission_id')->unique();
+            $table->foreign('tenant_referral_withdrawal_id', 'trcw_withdrawal_fk')->references('id')->on('tenant_referral_withdrawals')->cascadeOnDelete();
+            $table->foreign('tenant_referral_commission_id', 'trcw_commission_fk')->references('id')->on('tenant_referral_commissions')->cascadeOnDelete();
             $table->timestamps();
         });
     }
