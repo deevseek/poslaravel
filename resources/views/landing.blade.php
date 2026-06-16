@@ -909,6 +909,11 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                                     @error('voucher_code')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Kode Referral (Opsional)</label>
+                                    <input id="referral_code" name="referral_code" type="text" value="{{ old('referral_code', request('ref')) }}" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none" placeholder="Kode referral tenant">
+                                    @error('referral_code')<p class="mt-2 text-xs text-red-400">{{ $message }}</p>@enderror
+                                </div>
+                                <div>
                                     <label class="block text-xs font-semibold text-slate-400 mb-2 ml-1">Harga Total</label>
                                     <input id="total_price_display" type="text" value="Pilih paket terlebih dahulu" class="w-full rounded-xl border border-white/10 bg-[#0B1120] px-4 py-3.5 text-sm text-white/90 focus:outline-none" readonly>
                                     <p id="total_price_original_display" class="mt-2 text-xs text-slate-400"></p>

@@ -13,6 +13,7 @@ use App\Tenancy\Services\LandingGrowthService;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Services\TenantRegistrationActivationService;
 use App\Tenancy\Support\TenantManager;
+use App\Services\TenantReferralCommissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -256,6 +257,7 @@ class TenantRegistrationController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'agreement' => ['required', 'accepted'],
             'voucher_code' => ['nullable', 'string', 'max:100'],
+            'referral_code' => ['nullable', 'string', 'max:100'],
         ]);
 
         $subdomain = Str::slug($validated['subdomain']);
@@ -267,6 +269,7 @@ class TenantRegistrationController extends Controller
         }
 
         $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
+        $referrer = app(TenantReferralCommissionService::class)->resolveActiveReferrer($validated['referral_code'] ?? $request->query('ref'));
         $voucher = null;
         $freeMonths = 0;
         $isFreeByVoucher = false;
@@ -309,6 +312,8 @@ class TenantRegistrationController extends Controller
             'voucher_id' => $voucher?->id,
             'voucher_code' => $voucher?->kode_voucher,
             'voucher_free_months' => $freeMonths,
+            'referrer_tenant_id' => $referrer?->id,
+            'referral_code' => $referrer?->referral_code,
         ]);
 
         if ($isFreeByVoucher) {

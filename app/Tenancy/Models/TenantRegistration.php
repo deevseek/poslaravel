@@ -36,6 +36,8 @@ class TenantRegistration extends Model
         'voucher_id',
         'voucher_code',
         'voucher_free_months',
+        'referrer_tenant_id',
+        'referral_code',
         'approved_at',
         'rejected_at',
         'admin_note',
@@ -58,6 +60,11 @@ class TenantRegistration extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
+
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class, 'referrer_tenant_id');
     }
 
     public function tenant(): BelongsTo
