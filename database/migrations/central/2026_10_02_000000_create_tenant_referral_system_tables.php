@@ -98,7 +98,7 @@ return new class extends Migration
             Schema::create('tenant_referral_commission_withdrawal', function (Blueprint $table): void {
                 $table->id();
                 $table->foreignId('tenant_referral_withdrawal_id');
-                $table->foreignId('tenant_referral_commission_id')->unique();
+                $table->foreignId('tenant_referral_commission_id')->unique('trcw_commission_unique');
                 $table->foreign('tenant_referral_withdrawal_id', 'trcw_withdrawal_fk')->references('id')->on('tenant_referral_withdrawals')->cascadeOnDelete();
                 $table->foreign('tenant_referral_commission_id', 'trcw_commission_fk')->references('id')->on('tenant_referral_commissions')->cascadeOnDelete();
                 $table->timestamps();
