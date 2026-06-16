@@ -108,13 +108,9 @@ return new class extends Migration
 
     private function hasColumn(string $table, string $column): bool
     {
-        $database = DB::connection()->getDatabaseName();
+        $quotedTable = str_replace('`', '``', $table);
 
-        return DB::table('information_schema.columns')
-            ->where('table_schema', $database)
-            ->where('table_name', $table)
-            ->where('column_name', $column)
-            ->exists();
+        return ! empty(DB::select("SHOW COLUMNS FROM `{$quotedTable}` LIKE ?", [$column]));
     }
 
     public function down(): void
