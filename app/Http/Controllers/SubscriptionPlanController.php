@@ -40,6 +40,8 @@ class SubscriptionPlanController extends Controller
             'billing_cycle' => ['required', Rule::in(SubscriptionPlan::billingCycleValidValues())],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', Rule::in($featureValues)],
+            'show_on_landing' => ['nullable', 'boolean'],
+            'show_on_referral' => ['nullable', 'boolean'],
         ]);
 
         $features = $this->normalizeFeatures($validated['features'] ?? [], $featureOptions);
@@ -51,6 +53,8 @@ class SubscriptionPlanController extends Controller
             'discount_percentage' => $validated['discount_percentage'] ?? 0,
             'billing_cycle' => SubscriptionPlan::normalizeBillingCycle((string) $validated['billing_cycle']),
             'features' => $features ?: null,
+            'show_on_landing' => $request->boolean('show_on_landing'),
+            'show_on_referral' => $request->boolean('show_on_referral'),
         ]);
 
         return redirect()->route('subscription-plans.index')
@@ -80,6 +84,8 @@ class SubscriptionPlanController extends Controller
             'billing_cycle' => ['required', Rule::in(SubscriptionPlan::billingCycleValidValues())],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', Rule::in($featureValues)],
+            'show_on_landing' => ['nullable', 'boolean'],
+            'show_on_referral' => ['nullable', 'boolean'],
         ]);
 
         $features = $this->normalizeFeatures($validated['features'] ?? [], $featureOptions);
@@ -91,6 +97,8 @@ class SubscriptionPlanController extends Controller
             'discount_percentage' => $validated['discount_percentage'] ?? 0,
             'billing_cycle' => SubscriptionPlan::normalizeBillingCycle((string) $validated['billing_cycle']),
             'features' => $features ?: null,
+            'show_on_landing' => $request->boolean('show_on_landing'),
+            'show_on_referral' => $request->boolean('show_on_referral'),
         ]);
 
         return redirect()->route('subscription-plans.index')
@@ -119,6 +127,16 @@ class SubscriptionPlanController extends Controller
 
         return redirect()->route('subscription-plans.index')
             ->with('success', 'Visibilitas paket di landing page berhasil diperbarui.');
+    }
+
+    public function toggleReferralVisibility(SubscriptionPlan $subscriptionPlan): RedirectResponse
+    {
+        $subscriptionPlan->update([
+            'show_on_referral' => ! $subscriptionPlan->show_on_referral,
+        ]);
+
+        return redirect()->route('subscription-plans.index')
+            ->with('success', 'Visibilitas paket di link referral berhasil diperbarui.');
     }
 
     private function normalizeFeatures(array $features, array $availableFeatures): array

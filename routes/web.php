@@ -589,6 +589,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::patch('tenant-referral-withdrawals/{withdrawal}/paid', [TenantReferralWithdrawalController::class, 'markPaid'])->name('tenant-referral-withdrawals.paid');
         Route::patch('subscription-plans/{subscriptionPlan}/toggle-landing-visibility', [SubscriptionPlanController::class, 'toggleLandingVisibility'])
             ->name('subscription-plans.toggle-landing-visibility');
+        Route::patch('subscription-plans/{subscriptionPlan}/toggle-referral-visibility', [SubscriptionPlanController::class, 'toggleReferralVisibility'])
+            ->name('subscription-plans.toggle-referral-visibility');
 
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
         Route::get('landing-growth', [LandingGrowthController::class, 'index'])
