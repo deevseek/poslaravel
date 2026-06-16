@@ -63,6 +63,23 @@
                 </div>
             </div>
 
+            <div class="grid gap-3 md:grid-cols-2">
+                <label class="flex items-start gap-3 rounded-lg border border-gray-200 px-3 py-3 text-sm text-gray-700">
+                    <input type="checkbox" name="show_on_landing" value="1" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" @checked(old('show_on_landing', true))>
+                    <span>
+                        <span class="font-semibold">Tampilkan di landing page utama</span>
+                        <span class="block text-xs text-gray-500">Paket muncul untuk pengunjung tanpa kode referral.</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 rounded-lg border border-gray-200 px-3 py-3 text-sm text-gray-700">
+                    <input type="checkbox" name="show_on_referral" value="1" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" @checked(old('show_on_referral', true))>
+                    <span>
+                        <span class="font-semibold">Tampilkan di link referral</span>
+                        <span class="block text-xs text-gray-500">Paket muncul saat pengunjung membuka landing page dengan parameter referral.</span>
+                    </span>
+                </label>
+            </div>
+
             <div>
                 <p class="block text-sm font-semibold text-gray-700">Fitur</p>
                 <div class="mt-2 grid gap-2 sm:grid-cols-2">

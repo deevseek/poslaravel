@@ -14,12 +14,14 @@ class SubscriptionPlan extends Model
         'billing_cycle',
         'features',
         'show_on_landing',
+        'show_on_referral',
     ];
 
     protected $casts = [
         'features' => 'array',
         'discount_percentage' => 'decimal:2',
         'show_on_landing' => 'boolean',
+        'show_on_referral' => 'boolean',
     ];
 
     public const BILLING_CYCLES = [

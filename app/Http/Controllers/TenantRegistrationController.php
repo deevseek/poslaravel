@@ -41,7 +41,7 @@ class TenantRegistrationController extends Controller
         $seoSetting = $landingGrowthService->activeSeoSetting();
 
         $plans = SubscriptionPlan::query()
-            ->where('show_on_landing', true)
+            ->where($request->filled('ref') ? 'show_on_referral' : 'show_on_landing', true)
             ->orderBy('price')
             ->get();
         $appUpdates = AppUpdate::query()
@@ -270,6 +270,13 @@ class TenantRegistrationController extends Controller
 
         $plan = SubscriptionPlan::findOrFail($validated['plan_id']);
         $referrer = app(TenantReferralCommissionService::class)->resolveActiveReferrer($validated['referral_code'] ?? $request->query('ref'));
+        $visibilityColumn = $referrer ? 'show_on_referral' : 'show_on_landing';
+
+        if (! $plan->{$visibilityColumn}) {
+            return back()
+                ->withInput()
+                ->withErrors(['plan_id' => 'Paket tidak tersedia untuk jalur pendaftaran ini.']);
+        }
         $voucher = null;
         $freeMonths = 0;
         $isFreeByVoucher = false;
