@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use App\Services\TenantReferralCommissionService;
+use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantReferralCommission;
 use App\Tenancy\Models\TenantReferralWithdrawal;
 use App\Tenancy\Support\TenantManager;
@@ -22,10 +23,24 @@ class TenantReferralWithdrawalController extends Controller
     public function approve(TenantReferralWithdrawal $withdrawal): RedirectResponse { $withdrawal->update(['status'=>'approved','approved_at'=>now(),'admin_id'=>auth()->id()]); return back()->with('success','Withdraw disetujui.'); }
     public function reject(Request $request, TenantReferralWithdrawal $withdrawal): RedirectResponse { $data=$request->validate(['rejection_note'=>'required|string|max:1000']); $withdrawal->commissions()->detach(); $withdrawal->update(['status'=>'rejected','rejected_at'=>now(),'rejection_note'=>$data['rejection_note'],'admin_id'=>auth()->id()]); return back()->with('success','Withdraw ditolak.'); }
     public function markPaid(TenantReferralWithdrawal $withdrawal, TenantReferralCommissionService $service): RedirectResponse { $service->markCommissionsAsPaid($withdrawal); return back()->with('success','Withdraw ditandai paid dan ledger komisi diperbarui.'); }
-    public function my(TenantManager $tenantManager, TenantReferralCommissionService $service): View { $tenant=$tenantManager->current(); $balances=$tenant ? $service->balances($tenant) : []; $commissions=$tenant?TenantReferralCommission::where('referrer_tenant_id',$tenant->id)->latest()->paginate(15):collect(); $withdrawals=$tenant?TenantReferralWithdrawal::where('tenant_id',$tenant->id)->latest()->get():collect(); return view('tenants.referrals.my', compact('tenant','balances','commissions','withdrawals')); }
+    public function my(TenantManager $tenantManager, TenantReferralCommissionService $service): View
+    {
+        $tenant = $this->activeReferralTenant($tenantManager);
+        $balances = $service->balances($tenant);
+        $minimumWithdrawalAmount = (float) Setting::getValue(Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT, 50000);
+        $referrals = $tenant->referralsMade()->with('referred')->latest()->get();
+        $referralStats = [
+            'total' => $referrals->count(),
+            'active' => $referrals->where('status', 'active')->count(),
+        ];
+        $commissions = TenantReferralCommission::where('referrer_tenant_id', $tenant->id)->latest()->paginate(15);
+        $withdrawals = TenantReferralWithdrawal::where('tenant_id', $tenant->id)->latest()->get();
+
+        return view('tenants.referrals.my', compact('tenant', 'balances', 'minimumWithdrawalAmount', 'referrals', 'referralStats', 'commissions', 'withdrawals'));
+    }
     public function store(Request $request, TenantManager $tenantManager): RedirectResponse
     {
-        $tenant=$tenantManager->current(); abort_unless($tenant, 403);
+        $tenant = $this->activeReferralTenant($tenantManager);
         $data=$request->validate(['amount'=>'required|numeric|min:1','bank_name'=>'required|string|max:255','bank_account_name'=>'required|string|max:255','bank_account_number'=>'required|string|max:100']);
         $min=(float) Setting::getValue(Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT, 50000);
         if ((float)$data['amount'] < $min) return back()->withErrors(['amount'=>'Minimal withdraw Rp '.number_format($min,0,',','.')]);
@@ -37,5 +52,17 @@ class TenantReferralWithdrawalController extends Controller
             $w->commissions()->attach($selected->pluck('id'));
         });
         return back()->with('success','Pengajuan withdraw berhasil dikirim.');
+    }
+
+    private function activeReferralTenant(TenantManager $tenantManager): Tenant
+    {
+        $tenant = $tenantManager->current();
+
+        abort_unless(
+            $tenant && $tenant->referral_enabled && $tenant->referral_status === 'active' && filled($tenant->referral_code),
+            404
+        );
+
+        return $tenant;
     }
 }

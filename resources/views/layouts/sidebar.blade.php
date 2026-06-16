@@ -424,12 +424,15 @@
                                 <i class="fas fa-history w-5 shrink-0 text-center text-base"></i>
                                 <span>History Update</span>
                             </a>
-                            @permission('tenant.referral.view')
-                                <a href="{{ route('tenant-referrals.my') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referrals.my') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-share-alt w-5 shrink-0 text-center text-base"></i>
-                                    <span>Referral Saya</span>
-                                </a>
-                            @endpermission
+                            @php($currentTenant = app(\App\Tenancy\Support\TenantManager::class)->current())
+                            @if($currentTenant?->referral_enabled && $currentTenant?->referral_status === 'active' && filled($currentTenant?->referral_code))
+                                @permission('tenant.referral.view')
+                                    <a href="{{ route('tenant-referrals.my') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referrals.my') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                        <i class="fas fa-share-alt w-5 shrink-0 text-center text-base"></i>
+                                        <span>Referral Saya</span>
+                                    </a>
+                                @endpermission
+                            @endif
                         @endif
                     @endpermission
                 @endfeature
