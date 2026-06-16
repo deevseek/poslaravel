@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 class TenantSubscriptionMidtransWebhookService
 {
-    public function __construct(private TenantRegistrationActivationService $activationService)
+    public function __construct(private TenantRegistrationActivationService $activationService, private TenantReferralCommissionService $referralCommissionService)
     {
     }
 
@@ -90,6 +90,9 @@ class TenantSubscriptionMidtransWebhookService
         ]);
 
         if (! $isPaid) {
+            if ($isClosed) {
+                $this->referralCommissionService->cancelCommissionForPayment($payment);
+            }
             return response()->json(['success' => true, 'message' => 'Tenant subscription pending/failed status updated.']);
         }
 
@@ -121,6 +124,7 @@ class TenantSubscriptionMidtransWebhookService
         }
 
         $tenant->update(['status' => 'active', 'plan_id' => $plan->id]);
+        $this->referralCommissionService->createCommissionForSubscriptionPayment($tenant, $payment->fresh());
 
         return response()->json(['success' => true, 'message' => 'Tenant subscription paid processed.']);
     }

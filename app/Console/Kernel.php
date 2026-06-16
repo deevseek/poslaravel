@@ -17,6 +17,7 @@ use App\Console\Commands\GeneratePhotobookDesignSchemaCommand;
 use App\Console\Commands\DebugPhotobookIdmlTextsCommand;
 use App\Console\Commands\GeneratePhotobookPagePreviewsCommand;
 use App\Console\Commands\ReverbStartFallbackCommand;
+use App\Console\Commands\ReleaseTenantReferralCommissionsCommand;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -38,12 +39,17 @@ class Kernel extends ConsoleKernel
         TenantMigrateCommand::class,
         TenantRegistrationMidtransSyncCommand::class,
         TenantSeedCommand::class,
+        ReleaseTenantReferralCommissionsCommand::class,
     ];
 
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('tenant-registrations:sync-midtrans')
             ->everyFiveMinutes()
+            ->withoutOverlapping();
+
+        $schedule->command('tenant-referrals:release-commissions')
+            ->hourly()
             ->withoutOverlapping();
     }
 }

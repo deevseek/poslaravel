@@ -57,6 +57,11 @@ class Setting extends Model
     public const MIDTRANS_SERVER_KEY = 'midtrans_server_key';
     public const MIDTRANS_CLIENT_KEY = 'midtrans_client_key';
     public const MIDTRANS_FINISH_REDIRECT_URL = 'midtrans_finish_redirect_url';
+    public const TENANT_REFERRAL_ENABLED = 'tenant_referral_enabled';
+    public const TENANT_REFERRAL_DEFAULT_COMMISSION_PERCENTAGE = 'tenant_referral_default_commission_percentage';
+    public const TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT = 'tenant_referral_minimum_withdrawal_amount';
+    public const TENANT_REFERRAL_COMMISSION_HOLD_DAYS = 'tenant_referral_commission_hold_days';
+    public const TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION = 'tenant_referral_allow_recurring_commission';
     public const POS_INVOICE_TEMPLATE_HTML = 'pos_invoice_template_html';
     public const SERVICE_INVOICE_TEMPLATE_HTML = 'service_invoice_template_html';
     public const SERVICE_RECEIPT_TEMPLATE_HTML = 'service_receipt_template_html';

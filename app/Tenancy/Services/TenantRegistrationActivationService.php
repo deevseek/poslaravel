@@ -10,6 +10,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use App\Services\TenantReferralCommissionService;
 use Throwable;
 
 class TenantRegistrationActivationService
@@ -76,6 +77,10 @@ class TenantRegistrationActivationService
             'approved_at' => now(),
             'tenant_id' => $tenant->id,
         ]);
+
+        $referralService = app(TenantReferralCommissionService::class);
+        $referralService->createReferralFromRegistration($tenant);
+        $referralService->createCommissionForRegistrationPayment($tenant, $registration->fresh());
 
         $domain = config('app.domain', parse_url(config('app.url'), PHP_URL_HOST) ?? 'contoh.com');
         $loginUrl = 'https://'.$registration->subdomain.'.'.$domain;
