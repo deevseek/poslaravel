@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -17,18 +18,18 @@ return new class extends Migration
         ];
 
         foreach ($tenantColumns as $column => $definition) {
-            if (! Schema::hasColumn('tenants', $column)) {
+            if (! $this->hasColumn('tenants', $column)) {
                 Schema::table('tenants', fn (Blueprint $table) => $definition($table));
             }
         }
 
-        if (! Schema::hasColumn('tenant_registrations', 'referrer_tenant_id')) {
+        if (! $this->hasColumn('tenant_registrations', 'referrer_tenant_id')) {
             Schema::table('tenant_registrations', function (Blueprint $table): void {
                 $table->foreignId('referrer_tenant_id')->nullable()->after('voucher_free_months')->constrained('tenants')->nullOnDelete();
             });
         }
 
-        if (! Schema::hasColumn('tenant_registrations', 'referral_code')) {
+        if (! $this->hasColumn('tenant_registrations', 'referral_code')) {
             Schema::table('tenant_registrations', function (Blueprint $table): void {
                 $table->string('referral_code')->nullable()->after('referrer_tenant_id');
             });
@@ -103,6 +104,17 @@ return new class extends Migration
                 $table->timestamps();
             });
         }
+    }
+
+    private function hasColumn(string $table, string $column): bool
+    {
+        $database = DB::connection()->getDatabaseName();
+
+        return DB::table('information_schema.columns')
+            ->where('table_schema', $database)
+            ->where('table_name', $table)
+            ->where('column_name', $column)
+            ->exists();
     }
 
     public function down(): void
