@@ -109,8 +109,9 @@ return new class extends Migration
     private function hasColumn(string $table, string $column): bool
     {
         $quotedTable = str_replace('`', '``', $table);
+        $quotedColumn = DB::connection()->getPdo()->quote($column);
 
-        return ! empty(DB::select("SHOW COLUMNS FROM `{$quotedTable}` LIKE ?", [$column]));
+        return ! empty(DB::select("SHOW COLUMNS FROM `{$quotedTable}` LIKE {$quotedColumn}"));
     }
 
     public function down(): void
