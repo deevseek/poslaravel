@@ -85,6 +85,11 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Kelola Role', 'slug' => 'role.manage'],
             ['name' => 'Kelola Permission', 'slug' => 'permission.manage'],
             ['name' => 'Kelola Tenant', 'slug' => 'tenant.manage'],
+            ['name' => 'Lihat Referral Tenant', 'slug' => 'tenant.referral.view'],
+            ['name' => 'Kelola Referral Tenant', 'slug' => 'tenant.referral.manage'],
+            ['name' => 'Lihat Withdraw Referral', 'slug' => 'tenant.referral.withdraw.view'],
+            ['name' => 'Kelola Withdraw Referral', 'slug' => 'tenant.referral.withdraw.manage'],
+            ['name' => 'Ajukan Withdraw Referral', 'slug' => 'tenant.referral.withdraw.request'],
         ])->mapWithKeys(fn ($permission) => [
             $permission['slug'] => Permission::firstOrCreate(
                 ['slug' => $permission['slug']],
@@ -362,6 +367,11 @@ class RolesAndPermissionsSeeder extends Seeder
                 'permissions' => $permissions->only([
                     'dashboard.view',
                     'tenant.manage',
+                    'tenant.referral.view',
+                    'tenant.referral.manage',
+                    'tenant.referral.withdraw.view',
+                    'tenant.referral.withdraw.manage',
+                    'tenant.referral.withdraw.request',
                 ])->pluck('id'),
             ],
         ];

@@ -31,6 +31,11 @@ class TenantSettingController extends Controller
             Setting::MIDTRANS_MERCHANT_ID,
             Setting::MIDTRANS_SERVER_KEY,
             Setting::MIDTRANS_CLIENT_KEY,
+            Setting::TENANT_REFERRAL_ENABLED,
+            Setting::TENANT_REFERRAL_DEFAULT_COMMISSION_PERCENTAGE,
+            Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT,
+            Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS,
+            Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION,
         ])->pluck('value', 'key');
 
         $selectedFeatures = [];
@@ -53,6 +58,11 @@ class TenantSettingController extends Controller
         $midtransMerchantId = $settings[Setting::MIDTRANS_MERCHANT_ID] ?? '';
         $midtransServerKey = $settings[Setting::MIDTRANS_SERVER_KEY] ?? '';
         $midtransClientKey = $settings[Setting::MIDTRANS_CLIENT_KEY] ?? '';
+        $referralEnabled = filter_var($settings[Setting::TENANT_REFERRAL_ENABLED] ?? false, FILTER_VALIDATE_BOOL);
+        $defaultCommissionPercentage = $settings[Setting::TENANT_REFERRAL_DEFAULT_COMMISSION_PERCENTAGE] ?? '10';
+        $minimumWithdrawalAmount = $settings[Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT] ?? '50000';
+        $commissionHoldDays = $settings[Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS] ?? '7';
+        $allowRecurringCommission = filter_var($settings[Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION] ?? true, FILTER_VALIDATE_BOOL);
 
         return view('tenants.settings.index', compact(
             'plans',
@@ -68,6 +78,11 @@ class TenantSettingController extends Controller
             'midtransMerchantId',
             'midtransServerKey',
             'midtransClientKey',
+            'referralEnabled',
+            'defaultCommissionPercentage',
+            'minimumWithdrawalAmount',
+            'commissionHoldDays',
+            'allowRecurringCommission',
         ));
     }
 
@@ -89,6 +104,11 @@ class TenantSettingController extends Controller
             'midtrans_merchant_id' => ['nullable', 'string', 'max:255'],
             'midtrans_server_key' => ['nullable', 'string', 'max:255'],
             'midtrans_client_key' => ['nullable', 'string', 'max:255'],
+            'referral_enabled' => ['nullable', 'boolean'],
+            'default_commission_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
+            'minimum_withdrawal_amount' => ['required', 'numeric', 'min:0'],
+            'commission_hold_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'allow_recurring_commission' => ['nullable', 'boolean'],
         ]);
 
         Setting::setValue(Setting::TENANT_DEFAULT_PLAN_ID, $validated['default_plan_id'] ?? '');
@@ -102,6 +122,11 @@ class TenantSettingController extends Controller
         Setting::setValue(Setting::MIDTRANS_MERCHANT_ID, $validated['midtrans_merchant_id'] ?? '');
         Setting::setValue(Setting::MIDTRANS_SERVER_KEY, $validated['midtrans_server_key'] ?? '');
         Setting::setValue(Setting::MIDTRANS_CLIENT_KEY, $validated['midtrans_client_key'] ?? '');
+        Setting::setValue(Setting::TENANT_REFERRAL_ENABLED, (string) ($request->boolean('referral_enabled') ? '1' : '0'));
+        Setting::setValue(Setting::TENANT_REFERRAL_DEFAULT_COMMISSION_PERCENTAGE, $validated['default_commission_percentage']);
+        Setting::setValue(Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT, $validated['minimum_withdrawal_amount']);
+        Setting::setValue(Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS, $validated['commission_hold_days']);
+        Setting::setValue(Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION, (string) ($request->boolean('allow_recurring_commission') ? '1' : '0'));
 
         return back()->with('success', 'Pengaturan tenant berhasil diperbarui.');
     }

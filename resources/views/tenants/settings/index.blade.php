@@ -156,6 +156,18 @@
                 </div>
             </div>
 
+            <div class="rounded-lg border border-purple-100 bg-purple-50 p-5 dark:border-purple-900 dark:bg-purple-950/30">
+                <h2 class="text-lg font-semibold text-purple-900 dark:text-purple-100">Pengaturan Referral Global</h2>
+                <p class="mt-1 text-sm text-purple-700 dark:text-purple-200">Komisi dihitung recurring dari pembayaran subscription paid/settlement dan dicatat di ledger.</p>
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200"><input type="checkbox" name="referral_enabled" value="1" @checked(old('referral_enabled', $referralEnabled))> Aktifkan referral global</label>
+                    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200"><input type="checkbox" name="allow_recurring_commission" value="1" @checked(old('allow_recurring_commission', $allowRecurringCommission))> Izinkan komisi recurring</label>
+                    <div><label class="block text-sm font-medium text-gray-700">Default komisi (%)</label><input name="default_commission_percentage" type="number" step="0.01" value="{{ old('default_commission_percentage', $defaultCommissionPercentage) }}" class="mt-2 w-full rounded-lg border-gray-300"></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Minimum withdraw</label><input name="minimum_withdrawal_amount" type="number" value="{{ old('minimum_withdrawal_amount', $minimumWithdrawalAmount) }}" class="mt-2 w-full rounded-lg border-gray-300"></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Hold days</label><input name="commission_hold_days" type="number" value="{{ old('commission_hold_days', $commissionHoldDays) }}" class="mt-2 w-full rounded-lg border-gray-300"></div>
+                </div>
+            </div>
+
             <div class="flex items-center justify-end gap-3">
                 <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
             </div>
