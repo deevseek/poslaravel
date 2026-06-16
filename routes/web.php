@@ -44,6 +44,8 @@ use App\Http\Controllers\PricelistGatewayController;
 use App\Http\Controllers\SalesAiDiagnosisController;
 use App\Http\Controllers\LandingGrowthController;
 use App\Http\Controllers\NotificationCenterController;
+use App\Http\Controllers\TenantReferralController;
+use App\Http\Controllers\TenantReferralWithdrawalController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -127,6 +129,12 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::post('settings/subscription/renew', [SettingController::class, 'renewSubscription'])
         ->middleware(['feature:settings', 'can:settings.update'])
         ->name('settings.subscription.renew');
+    Route::get('my-referrals', [TenantReferralWithdrawalController::class, 'my'])
+        ->middleware(['can:tenant.referral.view'])
+        ->name('tenant-referrals.my');
+    Route::post('my-referrals/withdraw', [TenantReferralWithdrawalController::class, 'store'])
+        ->middleware(['can:tenant.referral.withdraw.request'])
+        ->name('tenant-referrals.withdraw.store');
 
     Route::get('update-history', [UpdateHistoryController::class, 'index'])
         ->middleware(['feature:settings', 'can:settings.view'])
@@ -571,6 +579,14 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->name('vouchers.suggestions');
         Route::resource('vouchers', VoucherController::class)
             ->except(['show']);
+        Route::get('tenant-referrals', [TenantReferralController::class, 'index'])->name('tenant-referrals.index');
+        Route::get('tenant-referrals/{tenant}', [TenantReferralController::class, 'show'])->name('tenant-referrals.show');
+        Route::patch('tenant-referrals/{tenant}', [TenantReferralController::class, 'update'])->name('tenant-referrals.update');
+        Route::post('tenant-referrals/{tenant}/regenerate-code', [TenantReferralController::class, 'regenerateCode'])->name('tenant-referrals.regenerate-code');
+        Route::get('tenant-referral-withdrawals', [TenantReferralWithdrawalController::class, 'index'])->name('tenant-referral-withdrawals.index');
+        Route::patch('tenant-referral-withdrawals/{withdrawal}/approve', [TenantReferralWithdrawalController::class, 'approve'])->name('tenant-referral-withdrawals.approve');
+        Route::patch('tenant-referral-withdrawals/{withdrawal}/reject', [TenantReferralWithdrawalController::class, 'reject'])->name('tenant-referral-withdrawals.reject');
+        Route::patch('tenant-referral-withdrawals/{withdrawal}/paid', [TenantReferralWithdrawalController::class, 'markPaid'])->name('tenant-referral-withdrawals.paid');
         Route::patch('subscription-plans/{subscriptionPlan}/toggle-landing-visibility', [SubscriptionPlanController::class, 'toggleLandingVisibility'])
             ->name('subscription-plans.toggle-landing-visibility');
 

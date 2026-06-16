@@ -19,10 +19,17 @@ class Tenant extends Model
         'status',
         'plan_id',
         'feature_overrides',
+        'referral_enabled',
+        'referral_code',
+        'commission_percentage',
+        'referral_status',
+        'referral_notes',
     ];
 
     protected $casts = [
         'feature_overrides' => 'array',
+        'referral_enabled' => 'boolean',
+        'commission_percentage' => 'decimal:2',
     ];
 
     public function getConnectionName()
@@ -43,6 +50,26 @@ class Tenant extends Model
     public function latestSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)->latestOfMany('start_date');
+    }
+
+    public function referralsMade(): HasMany
+    {
+        return $this->hasMany(TenantReferral::class, 'referrer_tenant_id');
+    }
+
+    public function referralReceived(): HasOne
+    {
+        return $this->hasOne(TenantReferral::class, 'referred_tenant_id');
+    }
+
+    public function referralCommissions(): HasMany
+    {
+        return $this->hasMany(TenantReferralCommission::class, 'referrer_tenant_id');
+    }
+
+    public function referralWithdrawals(): HasMany
+    {
+        return $this->hasMany(TenantReferralWithdrawal::class);
     }
 
     public function registration(): HasOne

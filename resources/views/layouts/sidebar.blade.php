@@ -424,6 +424,12 @@
                                 <i class="fas fa-history w-5 shrink-0 text-center text-base"></i>
                                 <span>History Update</span>
                             </a>
+                            @permission('tenant.referral.view')
+                                <a href="{{ route('tenant-referrals.my') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referrals.my') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-share-alt w-5 shrink-0 text-center text-base"></i>
+                                    <span>Referral Saya</span>
+                                </a>
+                            @endpermission
                         @endif
                     @endpermission
                 @endfeature
@@ -459,6 +465,14 @@
                                 <a href="{{ route('landing-growth.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('landing-growth.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-chart-line w-5 shrink-0 text-center text-base"></i>
                                     <span>Landing Growth & SEO</span>
+                                </a>
+                                <a href="{{ route('tenant-referrals.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referrals.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-share-nodes w-5 shrink-0 text-center text-base"></i>
+                                    <span>Referral Tenant</span>
+                                </a>
+                                <a href="{{ route('tenant-referral-withdrawals.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referral-withdrawals.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-money-bill-transfer w-5 shrink-0 text-center text-base"></i>
+                                    <span>Withdraw Referral</span>
                                 </a>
                                 <a href="{{ route('tenant-settings.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-sliders-h w-5 shrink-0 text-center text-base"></i>
