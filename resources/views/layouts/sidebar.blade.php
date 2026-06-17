@@ -345,7 +345,7 @@
                             @if($hasEmployeePartLoanFeature && $canViewEmployeePartLoan)
                                 <a href="{{ route('employee-part-loans.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('employee-part-loans.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-tools w-5 shrink-0 text-center text-base"></i>
-                                    <span>Bon Sparepart Karyawan</span>
+                                    <span>Bon Barang</span>
                                 </a>
                             @endif
 
@@ -367,7 +367,7 @@
                         @if($hasEmployeePartLoanFeature && $canViewEmployeePartLoan && ! $hasHrdFeature)
                             <a href="{{ route('employee-part-loans.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('employee-part-loans.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                 <i class="fas fa-tools w-5 shrink-0 text-center text-base"></i>
-                                <span>Bon Sparepart Karyawan</span>
+                                <span>Bon Barang</span>
                             </a>
                         @endif
 
