@@ -36,6 +36,22 @@ class TenantSettingController extends Controller
             Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT,
             Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS,
             Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION,
+            Setting::JNT_ENABLED,
+            Setting::JNT_ENV,
+            Setting::JNT_ORDER_ENDPOINT,
+            Setting::JNT_TARIFF_ENDPOINT,
+            Setting::JNT_TRACK_ENDPOINT,
+            Setting::JNT_CANCEL_ENDPOINT,
+            Setting::JNT_USERNAME,
+            Setting::JNT_API_KEY,
+            Setting::JNT_ORDER_KEY,
+            Setting::JNT_TARIFF_KEY,
+            Setting::JNT_CANCEL_KEY,
+            Setting::JNT_SIGNATURE_KEY,
+            Setting::JNT_CUS_NAME,
+            Setting::JNT_ECCOMPANY_ID,
+            Setting::JNT_TRACK_BASIC_USERNAME,
+            Setting::JNT_TRACK_BASIC_PASSWORD,
         ])->pluck('value', 'key');
 
         $selectedFeatures = [];
@@ -64,6 +80,25 @@ class TenantSettingController extends Controller
         $commissionHoldDays = $settings[Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS] ?? '7';
         $allowRecurringCommission = filter_var($settings[Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION] ?? true, FILTER_VALIDATE_BOOL);
 
+        $jntSettings = $settings->only([
+            Setting::JNT_ENABLED,
+            Setting::JNT_ENV,
+            Setting::JNT_ORDER_ENDPOINT,
+            Setting::JNT_TARIFF_ENDPOINT,
+            Setting::JNT_TRACK_ENDPOINT,
+            Setting::JNT_CANCEL_ENDPOINT,
+            Setting::JNT_USERNAME,
+            Setting::JNT_API_KEY,
+            Setting::JNT_ORDER_KEY,
+            Setting::JNT_TARIFF_KEY,
+            Setting::JNT_CANCEL_KEY,
+            Setting::JNT_SIGNATURE_KEY,
+            Setting::JNT_CUS_NAME,
+            Setting::JNT_ECCOMPANY_ID,
+            Setting::JNT_TRACK_BASIC_USERNAME,
+            Setting::JNT_TRACK_BASIC_PASSWORD,
+        ]);
+
         return view('tenants.settings.index', compact(
             'plans',
             'featureOptions',
@@ -83,6 +118,7 @@ class TenantSettingController extends Controller
             'minimumWithdrawalAmount',
             'commissionHoldDays',
             'allowRecurringCommission',
+            'jntSettings',
         ));
     }
 
@@ -109,6 +145,22 @@ class TenantSettingController extends Controller
             'minimum_withdrawal_amount' => ['required', 'numeric', 'min:0'],
             'commission_hold_days' => ['required', 'integer', 'min:0', 'max:365'],
             'allow_recurring_commission' => ['nullable', 'boolean'],
+            Setting::JNT_ENABLED => ['nullable', 'boolean'],
+            Setting::JNT_ENV => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_ORDER_ENDPOINT => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_TARIFF_ENDPOINT => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_TRACK_ENDPOINT => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_CANCEL_ENDPOINT => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_USERNAME => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_API_KEY => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_ORDER_KEY => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_TARIFF_KEY => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_CANCEL_KEY => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_SIGNATURE_KEY => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_CUS_NAME => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_ECCOMPANY_ID => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_TRACK_BASIC_USERNAME => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_TRACK_BASIC_PASSWORD => ['nullable', 'string', 'max:5000'],
         ]);
 
         Setting::setValue(Setting::TENANT_DEFAULT_PLAN_ID, $validated['default_plan_id'] ?? '');
@@ -127,6 +179,41 @@ class TenantSettingController extends Controller
         Setting::setValue(Setting::TENANT_REFERRAL_MINIMUM_WITHDRAWAL_AMOUNT, $validated['minimum_withdrawal_amount']);
         Setting::setValue(Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS, $validated['commission_hold_days']);
         Setting::setValue(Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION, (string) ($request->boolean('allow_recurring_commission') ? '1' : '0'));
+
+
+        $currentJntSettings = Setting::whereIn('key', [
+            Setting::JNT_USERNAME,
+            Setting::JNT_API_KEY,
+            Setting::JNT_ORDER_KEY,
+            Setting::JNT_TARIFF_KEY,
+            Setting::JNT_CANCEL_KEY,
+            Setting::JNT_SIGNATURE_KEY,
+            Setting::JNT_TRACK_BASIC_USERNAME,
+            Setting::JNT_TRACK_BASIC_PASSWORD,
+        ])->pluck('value', 'key');
+
+        $jntPayload = [
+            Setting::JNT_ENABLED => $request->boolean(Setting::JNT_ENABLED) ? '1' : '0',
+            Setting::JNT_ENV => $validated[Setting::JNT_ENV] ?? 'sandbox',
+            Setting::JNT_ORDER_ENDPOINT => $validated[Setting::JNT_ORDER_ENDPOINT] ?? '',
+            Setting::JNT_TARIFF_ENDPOINT => $validated[Setting::JNT_TARIFF_ENDPOINT] ?? '',
+            Setting::JNT_TRACK_ENDPOINT => $validated[Setting::JNT_TRACK_ENDPOINT] ?? '',
+            Setting::JNT_CANCEL_ENDPOINT => $validated[Setting::JNT_CANCEL_ENDPOINT] ?? '',
+            Setting::JNT_USERNAME => $request->filled(Setting::JNT_USERNAME) ? $validated[Setting::JNT_USERNAME] : ($currentJntSettings[Setting::JNT_USERNAME] ?? ''),
+            Setting::JNT_API_KEY => $request->filled(Setting::JNT_API_KEY) ? $validated[Setting::JNT_API_KEY] : ($currentJntSettings[Setting::JNT_API_KEY] ?? ''),
+            Setting::JNT_ORDER_KEY => $request->filled(Setting::JNT_ORDER_KEY) ? $validated[Setting::JNT_ORDER_KEY] : ($currentJntSettings[Setting::JNT_ORDER_KEY] ?? ''),
+            Setting::JNT_TARIFF_KEY => $request->filled(Setting::JNT_TARIFF_KEY) ? $validated[Setting::JNT_TARIFF_KEY] : ($currentJntSettings[Setting::JNT_TARIFF_KEY] ?? ''),
+            Setting::JNT_CANCEL_KEY => $request->filled(Setting::JNT_CANCEL_KEY) ? $validated[Setting::JNT_CANCEL_KEY] : ($currentJntSettings[Setting::JNT_CANCEL_KEY] ?? ''),
+            Setting::JNT_SIGNATURE_KEY => $request->filled(Setting::JNT_SIGNATURE_KEY) ? $validated[Setting::JNT_SIGNATURE_KEY] : ($currentJntSettings[Setting::JNT_SIGNATURE_KEY] ?? ''),
+            Setting::JNT_CUS_NAME => $validated[Setting::JNT_CUS_NAME] ?? '',
+            Setting::JNT_ECCOMPANY_ID => $validated[Setting::JNT_ECCOMPANY_ID] ?? '',
+            Setting::JNT_TRACK_BASIC_USERNAME => $request->filled(Setting::JNT_TRACK_BASIC_USERNAME) ? $validated[Setting::JNT_TRACK_BASIC_USERNAME] : ($currentJntSettings[Setting::JNT_TRACK_BASIC_USERNAME] ?? ''),
+            Setting::JNT_TRACK_BASIC_PASSWORD => $request->filled(Setting::JNT_TRACK_BASIC_PASSWORD) ? $validated[Setting::JNT_TRACK_BASIC_PASSWORD] : ($currentJntSettings[Setting::JNT_TRACK_BASIC_PASSWORD] ?? ''),
+        ];
+
+        foreach ($jntPayload as $key => $value) {
+            Setting::setValue($key, $value);
+        }
 
         return back()->with('success', 'Pengaturan tenant berhasil diperbarui.');
     }

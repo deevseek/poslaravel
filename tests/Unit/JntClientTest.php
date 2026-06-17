@@ -5,17 +5,115 @@ namespace Tests\Unit;
 use App\Models\Setting;
 use App\Services\Jnt\JntClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Tests\TestCase;
 
 class JntClientTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_signature_uses_base64_encoded_md5_hex(): void
+    public function test_signature_uses_base64_encoded_md5_hex_with_explicit_key(): void
     {
-        Setting::setValue(Setting::JNT_SIGNATURE_KEY, 'secret');
         $json = '{"weight":"1"}';
 
-        $this->assertSame(base64_encode(md5($json.'secret')), app(JntClient::class)->sign($json));
+        $this->assertSame(base64_encode(md5($json.'secret')), app(JntClient::class)->signWithKey($json, 'secret'));
+    }
+
+    public function test_rate_uses_tariff_key_not_order_key(): void
+    {
+        $this->enableJnt([Setting::JNT_TARIFF_ENDPOINT => 'https://jnt.test/tariff', Setting::JNT_ORDER_KEY => 'order-key', Setting::JNT_TARIFF_KEY => 'tariff-key']);
+        Http::fake(['https://jnt.test/tariff' => Http::response(['is_success' => 'true', 'content' => []])]);
+
+        app(JntClient::class)->rate(['weight' => '1']);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data()['data'];
+            return $request->url() === 'https://jnt.test/tariff'
+                && $request->data()['sign'] === base64_encode(md5($data.'tariff-key'))
+                && $request->data()['sign'] !== base64_encode(md5($data.'order-key'));
+        });
+    }
+
+    public function test_create_order_uses_order_key(): void
+    {
+        $this->enableJnt([Setting::JNT_ORDER_ENDPOINT => 'https://jnt.test/order', Setting::JNT_ORDER_KEY => 'order-key']);
+        Http::fake(['https://jnt.test/order' => Http::response(['detail' => [['status' => 'success']]])]);
+
+        app(JntClient::class)->createOrder(['orderid' => 'ORDER-1']);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data()['data_param'];
+            return $request->data()['data_sign'] === base64_encode(md5($data.'order-key'));
+        });
+    }
+
+    public function test_cancel_uses_cancel_key(): void
+    {
+        $this->enableJnt([Setting::JNT_CANCEL_ENDPOINT => 'https://jnt.test/cancel', Setting::JNT_CANCEL_KEY => 'cancel-key']);
+        Http::fake(['https://jnt.test/cancel' => Http::response(['success' => true])]);
+
+        app(JntClient::class)->cancel('ORDER-1');
+
+        Http::assertSent(function ($request) {
+            $data = $request->data()['data_param'];
+            return $request->data()['data_sign'] === base64_encode(md5($data.'cancel-key'));
+        });
+    }
+
+    public function test_tracking_uses_basic_auth_username_and_password(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_TRACK_ENDPOINT => 'https://jnt.test/track',
+            Setting::JNT_TRACK_BASIC_USERNAME => 'track-user',
+            Setting::JNT_TRACK_BASIC_PASSWORD => 'track-password',
+        ]);
+        Http::fake(['https://jnt.test/track' => Http::response(['ok' => true])]);
+
+        app(JntClient::class)->track('AWB1');
+
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Basic '.base64_encode('track-user:track-password')));
+    }
+
+    public function test_empty_credentials_return_clear_errors(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_ORDER_ENDPOINT => 'https://jnt.test/order',
+            Setting::JNT_TARIFF_ENDPOINT => 'https://jnt.test/tariff',
+            Setting::JNT_CANCEL_ENDPOINT => 'https://jnt.test/cancel',
+        ]);
+
+        $client = app(JntClient::class);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Tariff key J&T belum diisi.');
+        $client->rate(['weight' => '1']);
+    }
+
+    public function test_enabled_jnt_requires_endpoint(): void
+    {
+        $this->enableJnt([Setting::JNT_ORDER_KEY => 'order-key']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Endpoint J&T belum diisi.');
+        app(JntClient::class)->createOrder(['orderid' => 'ORDER-1']);
+    }
+
+    public function test_env_example_does_not_contain_testing_credentials(): void
+    {
+        $envExample = file_get_contents(base_path('.env.example'));
+
+        $this->assertDoesNotMatchRegularExpression('/^[A-Z]{6,}SERVIS$/m', $envExample);
+        $this->assertStringContainsString('JNT_ORDER_KEY=', $envExample);
+        $this->assertStringContainsString('JNT_TARIFF_KEY=', $envExample);
+        $this->assertStringContainsString('JNT_CANCEL_KEY=', $envExample);
+    }
+
+    private function enableJnt(array $values = []): void
+    {
+        Setting::setValue(Setting::JNT_ENABLED, '1');
+        foreach ($values as $key => $value) {
+            Setting::setValue($key, $value);
+        }
     }
 }

@@ -74,6 +74,9 @@ class Setting extends Model
     public const JNT_CANCEL_ENDPOINT = 'jnt_cancel_endpoint';
     public const JNT_USERNAME = 'jnt_username';
     public const JNT_API_KEY = 'jnt_api_key';
+    public const JNT_ORDER_KEY = 'jnt_order_key';
+    public const JNT_TARIFF_KEY = 'jnt_tariff_key';
+    public const JNT_CANCEL_KEY = 'jnt_cancel_key';
     public const JNT_SIGNATURE_KEY = 'jnt_signature_key';
     public const JNT_CUS_NAME = 'jnt_cus_name';
     public const JNT_ECCOMPANY_ID = 'jnt_eccompany_id';
