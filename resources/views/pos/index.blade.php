@@ -303,7 +303,23 @@
                                 <div class="grid gap-3 sm:grid-cols-2"><div><label class="app-label">Penerima</label><input name="receiver_name" class="app-input mt-1" value="{{ old('receiver_name') }}"></div><div><label class="app-label">No HP Penerima</label><input name="receiver_phone" class="app-input mt-1" value="{{ old('receiver_phone') }}"></div></div>
                                 <div><label class="app-label">Alamat Lengkap</label><textarea name="receiver_address" rows="2" class="app-textarea mt-1">{{ old('receiver_address') }}</textarea></div>
                                 <div class="grid gap-3 sm:grid-cols-2"><div><label class="app-label">Kode Pos</label><input name="receiver_zip" class="app-input mt-1" value="{{ old('receiver_zip') }}"></div><div><label class="app-label">Berat (kg)</label><input type="number" step="0.01" min="0.1" max="100" name="weight_kg" value="{{ old('weight_kg', 1) }}" class="app-input mt-1"></div></div>
-                                <div><label class="app-label">Mapping Area J&T</label><select name="mapping_id" class="app-select mt-1"><option value="">Pilih kecamatan/kota</option>@foreach($jntAreaMappings as $mapping)<option value="{{ $mapping->id }}">{{ $mapping->district }} - {{ $mapping->city }} ({{ $mapping->dest_area_code }})</option>@endforeach</select></div>
+                                <div>
+                                    <label for="jnt_mapping_search" class="app-label">Mapping Area J&T</label>
+                                    <input type="text" id="jnt_mapping_search" class="app-input mt-1" placeholder="Cari kecamatan, kota, kode pos, receiver area, atau destAreaCode...">
+                                    <select name="mapping_id" id="jnt_mapping_id" class="app-select mt-2">
+                                        <option value="">Pilih kecamatan/kota</option>
+                                        @foreach($jntAreaMappings as $mapping)
+                                            <option value="{{ $mapping->id }}" data-search="{{ strtolower(trim(($mapping->district ?? '').' '.($mapping->city ?? '').' '.($mapping->province ?? '').' '.($mapping->postal_code ?? '').' '.($mapping->destination_code ?? '').' '.($mapping->receiver_area ?? '').' '.($mapping->send_site_code ?? '').' '.($mapping->dest_area_code ?? ''))) }}">
+                                                {{ $mapping->district ?: 'Tanpa kecamatan' }} - {{ $mapping->city ?: 'Tanpa kota' }}{{ $mapping->postal_code ? ' '.$mapping->postal_code : '' }} ({{ $mapping->dest_area_code }}{{ $mapping->receiver_area ? ' / '.$mapping->receiver_area : '' }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if($jntAreaMappings->isEmpty())
+                                        <p class="mt-2 text-xs font-semibold text-amber-600">Mapping J&T belum tersedia. Import CSV mapping dari J&T terlebih dahulu di menu Pengiriman &gt; Mapping Area.</p>
+                                    @else
+                                        <p class="mt-2 text-xs font-medium text-slate-500">Sesuai dokumentasi J&T, kode order memakai destination_code + receiver_area, sedangkan cek ongkir memakai sendSiteCode + destAreaCode.</p>
+                                    @endif
+                                </div>
                                 <button type="button" id="check-jnt-rate" class="app-btn-secondary w-full"><i class="fas fa-truck-fast"></i> Cek Ongkir</button>
                                 <p id="jnt-rate-message" class="text-sm font-semibold text-slate-600"></p>
                                 <div id="jnt-rate-results" class="space-y-2"></div>
@@ -516,6 +532,36 @@
                 paidAmountInput.value = grandTotal.toFixed(2);
             };
 
+
+
+            const jntMappingSearch = checkoutForm.querySelector('#jnt_mapping_search');
+            const jntMappingSelect = checkoutForm.querySelector('#jnt_mapping_id');
+            if (jntMappingSearch && jntMappingSelect) {
+                const filterJntMappings = () => {
+                    const keyword = jntMappingSearch.value.trim().toLowerCase();
+                    Array.from(jntMappingSelect.options).forEach((option) => {
+                        if (!option.value) {
+                            option.hidden = false;
+                            return;
+                        }
+
+                        const searchValue = option.dataset.search || option.textContent.toLowerCase();
+                        option.hidden = keyword.length > 0 && !searchValue.includes(keyword);
+                    });
+
+                    const selectedOption = jntMappingSelect.options[jntMappingSelect.selectedIndex];
+                    if (selectedOption?.hidden) {
+                        jntMappingSelect.value = '';
+                    }
+                };
+
+                jntMappingSearch.addEventListener('input', filterJntMappings);
+                jntMappingSearch.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                    }
+                });
+            }
 
             const jntFields = checkoutForm.querySelector('#jnt-shipping-fields');
             const rateButton = checkoutForm.querySelector('#check-jnt-rate');
