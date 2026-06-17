@@ -168,6 +168,32 @@
                 </div>
             </div>
 
+
+            <div class="space-y-4 border-t border-gray-100 pt-6">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">Integrasi J&T Express Global</h2>
+                    <p class="mt-1 text-xs text-gray-500">Pengaturan ini berlaku untuk semua tenant. Jangan isi credential asli di repository; simpan di .env server atau di pengaturan tenant ini.</p>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="{{ App\Models\Setting::JNT_ENABLED }}" value="1" @checked(old(App\Models\Setting::JNT_ENABLED, $jntSettings[App\Models\Setting::JNT_ENABLED] ?? '0') == '1') class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    Aktifkan J&T untuk semua tenant
+                </label>
+                <div class="grid gap-4 md:grid-cols-2">
+                    @foreach ([App\Models\Setting::JNT_ENV=>'Mode sandbox/production',App\Models\Setting::JNT_ORDER_ENDPOINT=>'Endpoint order',App\Models\Setting::JNT_TARIFF_ENDPOINT=>'Endpoint tariff',App\Models\Setting::JNT_TRACK_ENDPOINT=>'Endpoint tracking',App\Models\Setting::JNT_CANCEL_ENDPOINT=>'Endpoint cancel',App\Models\Setting::JNT_CUS_NAME=>'Customer name / cusName',App\Models\Setting::JNT_ECCOMPANY_ID=>'eccompanyid'] as $key => $label)
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">{{ $label }}</label>
+                            <input name="{{ $key }}" value="{{ old($key, $jntSettings[$key] ?? ($key === App\Models\Setting::JNT_ENV ? 'sandbox' : '')) }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        </div>
+                    @endforeach
+                    @foreach ([App\Models\Setting::JNT_USERNAME=>'Username',App\Models\Setting::JNT_API_KEY=>'API key',App\Models\Setting::JNT_ORDER_KEY=>'Order signature key',App\Models\Setting::JNT_TARIFF_KEY=>'Tariff check key',App\Models\Setting::JNT_CANCEL_KEY=>'Cancel signature key',App\Models\Setting::JNT_TRACK_BASIC_USERNAME=>'Tracking basic auth username / e-company ID',App\Models\Setting::JNT_TRACK_BASIC_PASSWORD=>'Tracking basic auth password',App\Models\Setting::JNT_SIGNATURE_KEY=>'Legacy signature key (fallback)'] as $key => $label)
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">{{ $label }}</label>
+                            <input type="password" name="{{ $key }}" placeholder="Kosongkan jika tidak ingin mengubah" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="flex items-center justify-end gap-3">
                 <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
             </div>

@@ -316,20 +316,6 @@
                 </div>
 
 
-                <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                    <h2 class="text-lg font-semibold text-gray-900">Integrasi J&T Express</h2>
-                    <label class="mt-3 flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="{{ App\Models\Setting::JNT_ENABLED }}" value="1" @checked(old(App\Models\Setting::JNT_ENABLED, $settings[App\Models\Setting::JNT_ENABLED] ?? '0') == '1')> Aktifkan J&T</label>
-                    <div class="mt-3 grid gap-3 md:grid-cols-2">
-                        @foreach ([App\Models\Setting::JNT_ENV=>'Mode sandbox/production',App\Models\Setting::JNT_ORDER_ENDPOINT=>'Endpoint order',App\Models\Setting::JNT_TARIFF_ENDPOINT=>'Endpoint tariff',App\Models\Setting::JNT_TRACK_ENDPOINT=>'Endpoint tracking',App\Models\Setting::JNT_CANCEL_ENDPOINT=>'Endpoint cancel',App\Models\Setting::JNT_CUS_NAME=>'Customer name/cusName',App\Models\Setting::JNT_ECCOMPANY_ID=>'eccompanyid',App\Models\Setting::JNT_SHIPPER_NAME=>'Nama pengirim',App\Models\Setting::JNT_SHIPPER_CONTACT=>'Kontak pengirim',App\Models\Setting::JNT_SHIPPER_PHONE=>'HP pengirim',App\Models\Setting::JNT_ORIGIN_CODE=>'origin_code',App\Models\Setting::JNT_SEND_SITE_CODE=>'sendSiteCode',App\Models\Setting::JNT_DEFAULT_SERVICE_TYPE=>'Default service type',App\Models\Setting::JNT_DEFAULT_EXPRESS_TYPE=>'Default express type',App\Models\Setting::JNT_DEFAULT_PRODUCT_TYPE=>'Default product type'] as $key=>$label)
-                            <div><label class="block text-sm font-medium text-gray-700">{{ $label }}</label><input name="{{ $key }}" value="{{ old($key, $settings[$key] ?? ($key === App\Models\Setting::JNT_ENV ? 'sandbox' : ($key === App\Models\Setting::JNT_DEFAULT_PRODUCT_TYPE ? 'EZ' : ''))) }}" class="mt-1 w-full rounded-lg border-gray-300"></div>
-                        @endforeach
-                        @foreach ([App\Models\Setting::JNT_USERNAME=>'Username',App\Models\Setting::JNT_API_KEY=>'API key',App\Models\Setting::JNT_SIGNATURE_KEY=>'Signature key',App\Models\Setting::JNT_TRACK_BASIC_USERNAME=>'Basic auth username',App\Models\Setting::JNT_TRACK_BASIC_PASSWORD=>'Basic auth password'] as $key=>$label)
-                            <div><label class="block text-sm font-medium text-gray-700">{{ $label }}</label><input type="password" name="{{ $key }}" placeholder="Kosongkan jika tidak ingin mengubah" class="mt-1 w-full rounded-lg border-gray-300"></div>
-                        @endforeach
-                        <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700">Alamat pengirim</label><textarea name="{{ App\Models\Setting::JNT_SHIPPER_ADDRESS }}" class="mt-1 w-full rounded-lg border-gray-300">{{ old(App\Models\Setting::JNT_SHIPPER_ADDRESS, $settings[App\Models\Setting::JNT_SHIPPER_ADDRESS] ?? '') }}</textarea></div>
-                    </div>
-                </div>
-
                 <div class="flex justify-end">
                     <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
                 </div>

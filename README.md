@@ -104,3 +104,33 @@ Profesional Servis dibuat untuk mempercepat operasional toko servis/retail denga
 
 Jika upload gagal dengan `413 Request Entity Too Large` (terutama di aaPanel/BT Panel), lihat panduan: `docs/troubleshooting-413-nginx.md`.
 
+
+## Deployment credential testing J&T
+
+Jangan commit credential J&T asli ke repository. Untuk server production/testing, isi nilai berikut di `.env` server atau simpan lewat menu **Pengaturan Tenant** agar menjadi satu konfigurasi global untuk semua tenant:
+
+```dotenv
+JNT_ENABLED=true
+JNT_ENV=sandbox
+JNT_ORDER_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/create
+JNT_TARIFF_ENDPOINT=https://demo-general.inuat-jntexpress.id/jandt_track/inquiry.action
+JNT_TRACK_ENDPOINT=https://demo-general.inuat-jntexpress.id/jandt_track/track/trackAction!tracking.action
+JNT_CANCEL_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/cancel
+JNT_USERNAME=
+JNT_API_KEY=
+JNT_ORDER_KEY=
+JNT_TARIFF_KEY=
+JNT_CANCEL_KEY=
+JNT_CUS_NAME=
+JNT_ECCOMPANY_ID=
+JNT_TRACK_BASIC_USERNAME=
+JNT_TRACK_BASIC_PASSWORD=
+```
+
+Setelah `.env` server diperbarui, jalankan:
+
+```bash
+php artisan config:clear
+php artisan cache:clear
+php artisan jnt:install-testing-credentials
+```

@@ -18,10 +18,10 @@ class JntShipmentService
         $input = $data instanceof Request ? $data->all() : $data;
         return [
             'weight' => (string) min(max((float) ($input['weight_kg'] ?? 1), 0.1), 100),
-            'sendSiteCode' => (string) ($input['send_site_code'] ?? Setting::getValue(Setting::JNT_SEND_SITE_CODE, env('JNT_SEND_SITE_CODE', ''))),
+            'sendSiteCode' => (string) ($input['send_site_code'] ?? $this->client->setting(Setting::JNT_SEND_SITE_CODE, env('JNT_SEND_SITE_CODE', ''))),
             'destAreaCode' => (string) ($input['dest_area_code'] ?? ''),
-            'cusName' => (string) Setting::getValue(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME', '')),
-            'productType' => (string) Setting::getValue(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
+            'cusName' => (string) $this->client->setting(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME', '')),
+            'productType' => (string) $this->client->setting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
         ];
     }
     public function getRates(array $data): array { return $this->client->rate($this->buildRatePayload($data)); }
@@ -34,14 +34,14 @@ class JntShipmentService
             'status' => $transaction->payment_method === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING,
             'internal_status' => $transaction->payment_method === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING,
             'service_code' => $service['code'] ?? $service['name'] ?? null, 'service_name' => $service['name'] ?? 'J&T',
-            'product_type' => $service['productType'] ?? Setting::getValue(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
-            'service_type' => (int) Setting::getValue(Setting::JNT_DEFAULT_SERVICE_TYPE, 1), 'express_type' => (string) Setting::getValue(Setting::JNT_DEFAULT_EXPRESS_TYPE, '1'),
+            'product_type' => $service['productType'] ?? $this->client->setting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
+            'service_type' => (int) $this->client->setting(Setting::JNT_DEFAULT_SERVICE_TYPE, 1), 'express_type' => (string) $this->client->setting(Setting::JNT_DEFAULT_EXPRESS_TYPE, '1'),
             'shipping_cost' => (float) ($service['cost'] ?? 0), 'weight_kg' => min(max((float) ($quote['weight_kg'] ?? 1), 0.1), 100),
             'qty' => max(1, $transaction->items()->sum('quantity')), 'goods_value' => $transaction->subtotal,
             'goods_desc' => $this->buildGoodsDescription($transaction->items), 'item_name' => $this->client->sanitizeText($this->buildGoodsDescription($transaction->items), 50),
             'shipper_name' => Setting::getValue(Setting::JNT_SHIPPER_NAME, Setting::getValue(Setting::STORE_NAME, '')), 'shipper_contact' => Setting::getValue(Setting::JNT_SHIPPER_CONTACT, ''),
             'shipper_phone' => $this->phone((string) Setting::getValue(Setting::JNT_SHIPPER_PHONE, Setting::getValue(Setting::STORE_PHONE, ''))), 'shipper_address' => Setting::getValue(Setting::JNT_SHIPPER_ADDRESS, Setting::getValue(Setting::STORE_ADDRESS, '')),
-            'origin_code' => $checkoutData['origin_code'] ?? Setting::getValue(Setting::JNT_ORIGIN_CODE, ''), 'send_site_code' => $quote['send_site_code'] ?? Setting::getValue(Setting::JNT_SEND_SITE_CODE, ''),
+            'origin_code' => $checkoutData['origin_code'] ?? Setting::getValue(Setting::JNT_ORIGIN_CODE, ''), 'send_site_code' => $quote['send_site_code'] ?? $this->client->setting(Setting::JNT_SEND_SITE_CODE, ''),
             'receiver_name' => $checkoutData['receiver_name'] ?? $transaction->customer?->name, 'receiver_phone' => $this->phone((string) ($checkoutData['receiver_phone'] ?? $transaction->customer?->phone ?? '')),
             'receiver_address' => $this->client->sanitizeText((string) ($checkoutData['receiver_address'] ?? $transaction->customer?->address ?? ''), 200), 'receiver_zip' => $checkoutData['receiver_zip'] ?: '00000',
             'destination_code' => $quote['destination_code'] ?? null, 'receiver_area' => $quote['receiver_area'] ?? null, 'dest_area_code' => $quote['dest_area_code'] ?? null, 'etd' => $service['etd'] ?? null,
@@ -63,5 +63,5 @@ class JntShipmentService
     public function buildGoodsDescription(Collection|array $items): string { return $this->client->sanitizeText(collect($items)->map(fn($i)=>$i->product->name ?? 'Barang')->take(3)->implode(', '), 40) ?: 'Barang POS'; }
     private function orderId(Transaction $t): string { $id=str_replace('/','-',$t->invoice_number); return strlen($id)<=20 ? $id : 'POS-'.$t->created_at->format('ymd').'-'.$t->id; }
     private function phone(string $p): string { $n=preg_replace('/\D+/','',$p) ?: ''; return str_starts_with($n,'0')?'+62'.substr($n,1):(str_starts_with($n,'62')?'+'.$n:$p); }
-    private function orderPayload(Shipment $s): array { return ['username'=>Setting::getValue(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>Setting::getValue(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>now()->format('Y-m-d H:i:s'),'sendendtime'=>now()->addDay()->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value]; }
+    private function orderPayload(Shipment $s): array { return ['username'=>$this->client->setting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->setting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>now()->format('Y-m-d H:i:s'),'sendendtime'=>now()->addDay()->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value]; }
 }
