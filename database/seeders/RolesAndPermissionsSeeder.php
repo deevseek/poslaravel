@@ -90,6 +90,10 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Lihat Withdraw Referral', 'slug' => 'tenant.referral.withdraw.view'],
             ['name' => 'Kelola Withdraw Referral', 'slug' => 'tenant.referral.withdraw.manage'],
             ['name' => 'Ajukan Withdraw Referral', 'slug' => 'tenant.referral.withdraw.request'],
+            ['name' => 'Lihat Pengiriman', 'slug' => 'shipping.view'],
+            ['name' => 'Kelola Pengiriman', 'slug' => 'shipping.manage'],
+            ['name' => 'Cetak Label Pengiriman', 'slug' => 'shipping.print'],
+            ['name' => 'Batalkan Pengiriman', 'slug' => 'shipping.cancel'],
         ])->mapWithKeys(fn ($permission) => [
             $permission['slug'] => Permission::firstOrCreate(
                 ['slug' => $permission['slug']],
@@ -135,6 +139,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'print.report.view',
             'print.master.manage',
             'print.finance.view',
+            'shipping.view',
+            'shipping.manage',
+            'shipping.print',
         ])->pluck('id');
 
         $roles = [
@@ -164,6 +171,9 @@ class RolesAndPermissionsSeeder extends Seeder
                     'employee_part_loan.return',
                     'employee_part_loan.report',
                     'report.view',
+                    'shipping.view',
+                    'shipping.manage',
+                    'shipping.print',
                 ])->pluck('id'),
             ],
             'kasir' => [
@@ -198,6 +208,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'employee_part_loan.view',
                     'employee_part_loan.pay',
                     'employee_part_loan.report',
+                    'shipping.view',
                 ])->pluck('id'),
             ],
             'teknisi' => [

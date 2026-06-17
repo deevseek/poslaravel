@@ -7,6 +7,8 @@ use App\Models\CashAccount;
 use App\Models\CashSession;
 use App\Models\Category;
 use App\Models\Finance;
+use App\Models\JntAreaMapping;
+use App\Models\Shipment;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\StockMovement;
@@ -14,6 +16,8 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
+use App\Jobs\CreateJntShipmentJob;
+use App\Services\Jnt\JntShipmentService;
 use App\Services\TransactionWhatsAppNotification;
 use App\Support\DocumentTemplate;
 use App\Support\SequentialDocumentNumber;
@@ -80,6 +84,7 @@ class PosController extends Controller
             'soldProductDateFrom' => $soldProductsReport['dateFrom'],
             'soldProductDateTo' => $soldProductsReport['dateTo'],
             'customers' => Customer::orderBy('name')->get(),
+            'jntAreaMappings' => JntAreaMapping::where('is_active', true)->orderBy('city')->orderBy('district')->get(),
             'productCategories' => Category::withCount('products')->orderBy('name')->get(),
             'selectedProductCategoryId' => $request->integer('category_id') ?: null,
             'transactions' => Transaction::with('customer')
@@ -419,6 +424,15 @@ class PosController extends Controller
             'new_customer_email' => 'nullable|email|max:255',
             'new_customer_phone' => 'nullable|string|max:50',
             'new_customer_address' => 'nullable|string',
+            'delivery_method' => ['required', 'in:pickup,jnt'],
+            'shipping_quote_id' => ['nullable', 'string'],
+            'shipping_service_id' => ['nullable', 'string'],
+            'receiver_name' => ['nullable', 'required_if:delivery_method,jnt', 'string', 'max:255'],
+            'receiver_phone' => ['nullable', 'required_if:delivery_method,jnt', 'string', 'max:50'],
+            'receiver_address' => ['nullable', 'required_if:delivery_method,jnt', 'string', 'max:200'],
+            'receiver_zip' => ['nullable', 'string', 'max:20'],
+            'mapping_id' => ['nullable', 'required_if:delivery_method,jnt', 'exists:jnt_area_mappings,id'],
+            'weight_kg' => ['nullable', 'numeric', 'min:0.1', 'max:100'],
         ]);
 
         $this->recalculateCartPricesForCustomerId(
@@ -437,7 +451,20 @@ class PosController extends Controller
         $taxRate = (float) ($validated['tax_rate'] ?? $this->defaultTaxRate());
         $taxSummary = $this->calculateTaxSummary($subtotal, $discount, $taxRate);
         $taxAmount = $taxSummary['tax_amount'];
-        $total = $taxSummary['grand_total'];
+        $shippingCost = 0.0;
+        $shippingQuote = null;
+        if (($validated['delivery_method'] ?? 'pickup') === 'jnt') {
+            $shippingQuote = session('pos_shipping_quote');
+            if (! is_array($shippingQuote) || ($shippingQuote['id'] ?? null) !== ($validated['shipping_quote_id'] ?? null) || now()->greaterThan(\Illuminate\Support\Carbon::parse($shippingQuote['expires_at'] ?? now()->subMinute()))) {
+                return back()->withErrors(['shipping_quote_id' => 'Quote ongkir J&T tidak valid atau sudah kedaluwarsa.'])->withInput();
+            }
+            $selectedService = collect($shippingQuote['services'] ?? [])->firstWhere('id', $validated['shipping_service_id'] ?? null);
+            if (! $selectedService) {
+                return back()->withErrors(['shipping_service_id' => 'Pilih layanan J&T dari hasil cek ongkir.'])->withInput();
+            }
+            $shippingCost = (float) ($selectedService['cost'] ?? 0);
+        }
+        $total = $taxSummary['grand_total'] + $shippingCost;
         $paidAmount = $validated['paid_amount'];
 
         // Ensure customer_id is either a valid integer or null
@@ -492,7 +519,7 @@ class PosController extends Controller
         }
 
         try {
-            $transaction = DB::transaction(function () use ($cartItems, $discount, $subtotal, $taxRate, $taxAmount, $total, $customerId, $validated, $paidAmount) {
+            $transaction = DB::transaction(function () use ($cartItems, $discount, $subtotal, $taxRate, $taxAmount, $shippingCost, $shippingQuote, $total, $customerId, $validated, $paidAmount) {
                 $totalHpp = 0;
                 $session = CashSession::active()->latest('opened_at')->first();
 
@@ -503,6 +530,9 @@ class PosController extends Controller
                     'discount' => $discount,
                     'tax_rate' => $taxRate,
                     'tax_amount' => $taxAmount,
+                    'shipping_cost' => $shippingCost,
+                    'shipping_provider' => ($validated['delivery_method'] ?? 'pickup') === 'jnt' ? 'jnt' : null,
+                    'shipping_status' => ($validated['delivery_method'] ?? 'pickup') === 'jnt' ? ($validated['payment_method'] === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING) : null,
                     'total' => $total,
                     'payment_method' => $validated['payment_method'],
                     'paid_amount' => $paidAmount,
@@ -617,13 +647,21 @@ class PosController extends Controller
                     'created_by' => auth()->id(),
                 ]);
 
+                if (($validated['delivery_method'] ?? 'pickup') === 'jnt') {
+                    $transaction->load('items.product', 'customer');
+                    $shipment = app(JntShipmentService::class)->prepareShipmentFromTransaction($transaction, $validated, $shippingQuote ?? []);
+                    if ($validated['payment_method'] !== 'debt') {
+                        DB::afterCommit(fn () => CreateJntShipmentJob::dispatch($shipment->id));
+                    }
+                }
+
                 return $transaction;
             });
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
         }
 
-        session()->forget(['cart', 'pos_selected_customer_id']);
+        session()->forget(['cart', 'pos_selected_customer_id', 'pos_shipping_quote']);
 
         return redirect()->route('pos.receipt', $transaction)->with('success', 'Transaksi berhasil disimpan.');
     }
@@ -725,7 +763,7 @@ class PosController extends Controller
             return redirect()->route('services.invoice', $service);
         }
 
-        $transaction->load(['items.product', 'customer']);
+        $transaction->load(['items.product', 'customer', 'shipment']);
 
         $store = $this->storeProfile();
         $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
@@ -1164,7 +1202,7 @@ class PosController extends Controller
             return;
         }
 
-        session()->forget(['cart', 'pos_selected_customer_id']);
+        session()->forget(['cart', 'pos_selected_customer_id', 'pos_shipping_quote']);
     }
 
     protected function cartItems(): array

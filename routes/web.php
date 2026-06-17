@@ -46,6 +46,9 @@ use App\Http\Controllers\LandingGrowthController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\TenantReferralController;
 use App\Http\Controllers\TenantReferralWithdrawalController;
+use App\Http\Controllers\JntAreaMappingController;
+use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\PosShippingController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -529,6 +532,19 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:printing', 'can:printing.access'])
             ->name('ink-profiles.store');
     });
+
+
+    Route::post('pos/shipping/jnt/rates', [PosShippingController::class, 'rates'])->name('pos.shipping.jnt.rates')->middleware(['feature:pos', 'can:pos.create']);
+
+    Route::get('shipments', [ShipmentController::class, 'index'])->name('shipments.index')->middleware(['feature:pos', 'can:shipping.view']);
+    Route::get('shipments/{shipment}', [ShipmentController::class, 'show'])->name('shipments.show')->middleware(['feature:pos', 'can:shipping.view']);
+    Route::post('shipments/{shipment}/create-billing', [ShipmentController::class, 'createBilling'])->name('shipments.create-billing')->middleware(['feature:pos', 'can:shipping.manage']);
+    Route::post('shipments/{shipment}/track', [ShipmentController::class, 'track'])->name('shipments.track')->middleware(['feature:pos', 'can:shipping.manage']);
+    Route::post('shipments/{shipment}/cancel', [ShipmentController::class, 'cancel'])->name('shipments.cancel')->middleware(['feature:pos', 'can:shipping.cancel']);
+    Route::get('shipments/{shipment}/label', [ShipmentController::class, 'label'])->name('shipments.label')->middleware(['feature:pos', 'can:shipping.print']);
+
+    Route::post('jnt-area-mappings/import', [JntAreaMappingController::class, 'import'])->name('jnt-area-mappings.import')->middleware(['feature:pos', 'can:shipping.manage']);
+    Route::resource('jnt-area-mappings', JntAreaMappingController::class)->except(['create', 'edit', 'show'])->middleware(['feature:pos', 'can:shipping.manage']);
 
     Route::controller(PosController::class)->group(function () {
         Route::get('pos', 'index')->name('pos.index')->middleware(['feature:pos', 'can:pos.access']);

@@ -285,9 +285,32 @@
                             </details>
                         </div>
 
+
                         <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                             <div class="flex items-center gap-3">
                                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">3</span>
+                                <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Pengiriman Barang</h2><p class="text-sm font-medium text-slate-600 dark:text-slate-400">Ambil di toko atau kirim J&T.</p></div>
+                            </div>
+                            <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                                <label class="rounded-xl border p-3 text-sm font-bold"><input type="radio" name="delivery_method" value="pickup" checked class="mr-2">Ambil di toko</label>
+                                <label class="rounded-xl border p-3 text-sm font-bold"><input type="radio" name="delivery_method" value="jnt" class="mr-2">Kirim J&T</label>
+                            </div>
+                            <div id="jnt-shipping-fields" class="mt-4 hidden space-y-3">
+                                <input type="hidden" name="shipping_quote_id" id="shipping_quote_id">
+                                <input type="hidden" name="shipping_service_id" id="shipping_service_id">
+                                <div class="grid gap-3 sm:grid-cols-2"><div><label class="app-label">Penerima</label><input name="receiver_name" class="app-input mt-1" value="{{ old('receiver_name') }}"></div><div><label class="app-label">No HP Penerima</label><input name="receiver_phone" class="app-input mt-1" value="{{ old('receiver_phone') }}"></div></div>
+                                <div><label class="app-label">Alamat Lengkap</label><textarea name="receiver_address" rows="2" class="app-textarea mt-1">{{ old('receiver_address') }}</textarea></div>
+                                <div class="grid gap-3 sm:grid-cols-2"><div><label class="app-label">Kode Pos</label><input name="receiver_zip" class="app-input mt-1" value="{{ old('receiver_zip') }}"></div><div><label class="app-label">Berat (kg)</label><input type="number" step="0.01" min="0.1" max="100" name="weight_kg" value="{{ old('weight_kg', 1) }}" class="app-input mt-1"></div></div>
+                                <div><label class="app-label">Mapping Area J&T</label><select name="mapping_id" class="app-select mt-1"><option value="">Pilih kecamatan/kota</option>@foreach($jntAreaMappings as $mapping)<option value="{{ $mapping->id }}">{{ $mapping->district }} - {{ $mapping->city }} ({{ $mapping->dest_area_code }})</option>@endforeach</select></div>
+                                <button type="button" id="check-jnt-rate" class="app-btn-secondary w-full"><i class="fas fa-truck-fast"></i> Cek Ongkir</button>
+                                <p id="jnt-rate-message" class="text-sm font-semibold text-slate-600"></p>
+                                <div id="jnt-rate-results" class="space-y-2"></div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">4</span>
                                 <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Ringkasan Tagihan</h2><p class="text-sm font-medium text-slate-600 dark:text-slate-400">Diskon, PPN, dan total transaksi.</p></div>
                             </div>
                             <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -297,13 +320,14 @@
                             <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white">
                                 <div class="flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">Subtotal / DPP</span><span id="tax_base_preview" class="text-slate-900 dark:text-white">Rp {{ number_format($defaultGrandTotal - $defaultTaxAmount, 0, ',', '.') }}</span></div>
                                 <div class="mt-2 flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">PPN Keluaran</span><span id="tax_amount_preview" class="text-slate-900 dark:text-white">Rp {{ number_format($defaultTaxAmount, 0, ',', '.') }}</span></div>
+                                <div class="mt-2 flex items-center justify-between"><span class="text-slate-600 dark:text-slate-300">Ongkos Kirim J&T</span><span id="shipping_cost_preview" class="text-slate-900 dark:text-white">Rp 0</span></div>
                                 <div class="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-lg font-extrabold text-blue-600 dark:border-slate-700 dark:text-blue-400"><span>Total Tagihan</span><span id="grand_total_preview">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</span></div>
                             </div>
                         </div>
 
                         <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                             <div class="flex items-center gap-3">
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">4</span>
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">5</span>
                                 <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Metode Pembayaran</h2>
                             </div>
                             <select id="payment_method" name="payment_method" class="app-select mt-4">
@@ -315,7 +339,7 @@
 
                         <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                             <div class="flex items-center gap-3">
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">5</span>
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">6</span>
                                 <h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Jumlah Bayar</h2>
                             </div>
                             <input type="number" step="0.01" name="paid_amount" id="paid_amount" value="{{ old('paid_amount', $defaultGrandTotal) }}" min="0" class="app-input mt-4 text-lg font-extrabold" />
@@ -446,6 +470,8 @@
             const taxBasePreview = checkoutForm.querySelector('#tax_base_preview');
             const taxAmountPreview = checkoutForm.querySelector('#tax_amount_preview');
             const grandTotalPreview = checkoutForm.querySelector('#grand_total_preview');
+            const shippingCostPreview = checkoutForm.querySelector('#shipping_cost_preview');
+            let shippingCost = 0;
             const parseNumber = (value) => {
                 if (typeof value === 'number') {
                     return Number.isFinite(value) ? value : 0;
@@ -472,10 +498,11 @@
                 const taxRate = Math.min(Math.max(parseNumber(taxRateInput?.value || 0), 0), 100);
                 const taxBase = Math.max(safeSubtotal - normalizedDiscount, 0);
                 const taxAmount = Math.max(taxBase * (taxRate / 100), 0);
-                const grandTotal = taxBase + taxAmount;
+                const grandTotal = taxBase + taxAmount + shippingCost;
 
                 if (taxBasePreview) taxBasePreview.textContent = formatCurrency(taxBase);
                 if (taxAmountPreview) taxAmountPreview.textContent = formatCurrency(taxAmount);
+                if (shippingCostPreview) shippingCostPreview.textContent = formatCurrency(shippingCost);
                 if (grandTotalPreview) grandTotalPreview.textContent = formatCurrency(grandTotal);
 
                 if ((paymentMethodSelect?.value || '') === 'debt') {
@@ -485,6 +512,29 @@
 
                 paidAmountInput.value = grandTotal.toFixed(2);
             };
+
+
+            const jntFields = checkoutForm.querySelector('#jnt-shipping-fields');
+            const rateButton = checkoutForm.querySelector('#check-jnt-rate');
+            const rateMessage = checkoutForm.querySelector('#jnt-rate-message');
+            const rateResults = checkoutForm.querySelector('#jnt-rate-results');
+            checkoutForm.querySelectorAll('input[name="delivery_method"]').forEach((radio) => radio.addEventListener('change', () => { if (jntFields) jntFields.classList.toggle('hidden', radio.value !== 'jnt' || !radio.checked); if (radio.value === 'pickup' && radio.checked) { shippingCost = 0; updatePaidAmount(); } }));
+            rateButton?.addEventListener('click', async () => {
+                rateMessage.textContent = 'Mengecek ongkir...'; rateResults.innerHTML = ''; shippingCost = 0; updatePaidAmount();
+                const formData = new FormData(checkoutForm);
+                try {
+                    const response = await fetch('{{ route('pos.shipping.jnt.rates') }}', {method:'POST', headers:{'X-CSRF-TOKEN': '{{ csrf_token() }}','Accept':'application/json'}, body: formData});
+                    const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Gagal cek ongkir J&T');
+                    checkoutForm.querySelector('#shipping_quote_id').value = data.id;
+                    rateMessage.textContent = 'Pilih layanan J&T:';
+                    (data.services || []).forEach((service) => {
+                        const label = document.createElement('label'); label.className = 'block rounded-xl border p-3 text-sm font-bold';
+                        label.innerHTML = `<input type="radio" name="jnt_service_radio" class="mr-2">${service.name} - ${formatCurrency(service.cost)} ${service.etd ? ' • ETD '+service.etd : ''}`;
+                        label.querySelector('input').addEventListener('change', () => { checkoutForm.querySelector('#shipping_service_id').value = service.id; shippingCost = parseNumber(service.cost); updatePaidAmount(); });
+                        rateResults.appendChild(label);
+                    });
+                } catch (error) { rateMessage.textContent = error.message; }
+            });
 
             discountInput?.addEventListener('input', () => updatePaidAmount());
             taxRateInput?.addEventListener('input', () => updatePaidAmount());
