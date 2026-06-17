@@ -7,7 +7,13 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('jnt_area_mappings', function (Blueprint $table): void {
+        $schema = Schema::connection(config('tenancy.central_connection', config('database.default')));
+
+        if ($schema->hasTable('jnt_area_mappings')) {
+            return;
+        }
+
+        $schema->create('jnt_area_mappings', function (Blueprint $table): void {
             $table->id();
             $table->string('province')->nullable();
             $table->string('city')->nullable();
@@ -23,5 +29,5 @@ return new class extends Migration {
             $table->index(['city', 'district', 'postal_code']);
         });
     }
-    public function down(): void { Schema::dropIfExists('jnt_area_mappings'); }
+    public function down(): void { Schema::connection(config('tenancy.central_connection', config('database.default')))->dropIfExists('jnt_area_mappings'); }
 };
