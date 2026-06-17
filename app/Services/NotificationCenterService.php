@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\ContributorPricelist;
 use App\Models\EmployeePartLoan;
 use App\Models\LeaveRequest;
 use App\Models\Product;
@@ -32,6 +33,7 @@ class NotificationCenterService
         $this->appendEmployeePartLoanNotifications($items);
         $this->appendWarrantyNotifications($items);
         $this->appendTenantLoginNotifications($items);
+        $this->appendPricelistGatewayNotifications($items);
 
         $total = collect($items)->sum(fn (array $item): int => (int) ($item['count'] ?? 1));
 
@@ -385,6 +387,59 @@ class NotificationCenterService
                 );
             }
         }, 'tenant_login_notifications');
+    }
+
+    private function appendPricelistGatewayNotifications(array &$items): void
+    {
+        $user = auth()->user();
+
+        if (! $user || ! (method_exists($user, 'hasRole') && $user->hasRole(['admin', 'owner', 'marketing', 'kasir']))) {
+            return;
+        }
+
+        $this->safely(function () use (&$items): void {
+            $updatedSince = now()->subDay();
+            $changeQuery = ContributorPricelist::query()
+                ->whereIn('unit', ['UP', 'DOWN'])
+                ->where('created_at', '>=', $updatedSince);
+
+            $changeCount = (clone $changeQuery)->count();
+
+            if ($changeCount === 0) {
+                return;
+            }
+
+            $upCount = (clone $changeQuery)->where('unit', 'UP')->count();
+            $downCount = (clone $changeQuery)->where('unit', 'DOWN')->count();
+            $latestChange = (clone $changeQuery)
+                ->latest()
+                ->first(['id', 'importer_name', 'product_name', 'unit', 'price', 'created_at']);
+
+            $messageParts = [];
+
+            if ($upCount > 0) {
+                $messageParts[] = $upCount.' harga naik';
+            }
+
+            if ($downCount > 0) {
+                $messageParts[] = $downCount.' harga turun';
+            }
+
+            $latestText = $latestChange
+                ? ' Update terbaru: '.$latestChange->importer_name.' - '.$latestChange->product_name.' ('.$this->formatRupiah((float) $latestChange->price).').'
+                : '';
+
+            $items[] = $this->item(
+                type: 'pricelist_gateway_updates_'.($latestChange?->id ?? now()->timestamp),
+                tone: $upCount > 0 ? 'warning' : 'success',
+                icon: $upCount > 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down',
+                title: 'Update Pricelist Gateway',
+                message: 'Ada '.implode(' dan ', $messageParts).' dalam 24 jam terakhir.'.$latestText,
+                url: route('pricelist-gateway.index', ['price_change' => $upCount > 0 ? 'UP' : 'DOWN']),
+                count: $changeCount,
+                status: '24 jam terakhir'
+            );
+        }, 'pricelist_gateway_notifications');
     }
 
     private function item(
