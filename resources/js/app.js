@@ -120,6 +120,7 @@ document.addEventListener('alpine:init', () => {
             await this.load();
             this.markTenantAuthNotificationsRead();
             this.markAttendanceNotificationsRead();
+            this.markPricelistGatewayNotificationsRead();
         },
 
         async load() {
@@ -191,6 +192,7 @@ document.addEventListener('alpine:init', () => {
             if (this.open) {
                 this.markTenantAuthNotificationsRead();
                 this.markAttendanceNotificationsRead();
+                this.markPricelistGatewayNotificationsRead();
             }
         },
 
@@ -242,8 +244,32 @@ document.addEventListener('alpine:init', () => {
             return this.attendanceReadSet().has(type);
         },
 
+        pricelistGatewayReadStorageKey() {
+            const tenantId = document.body?.dataset?.tenantId || 'central';
+            const userId = document.body?.dataset?.authUserId || 'guest';
+
+            return `pricelist-gateway-notifications-read:${tenantId}:${userId}`;
+        },
+
+        pricelistGatewayReadSet() {
+            try {
+                const stored = JSON.parse(localStorage.getItem(this.pricelistGatewayReadStorageKey()) || '[]');
+                return new Set(Array.isArray(stored) ? stored : []);
+            } catch (error) {
+                return new Set();
+            }
+        },
+
+        isPricelistGatewayNotification(item) {
+            return typeof item?.type === 'string' && item.type.startsWith('pricelist_gateway_');
+        },
+
+        isPricelistGatewayNotificationRead(type) {
+            return this.pricelistGatewayReadSet().has(type);
+        },
+
         isReadableNotification(item) {
-            return this.isTenantAuthNotification(item) || this.isAttendanceNotification(item);
+            return this.isTenantAuthNotification(item) || this.isAttendanceNotification(item) || this.isPricelistGatewayNotification(item);
         },
 
         isNotificationRead(item) {
@@ -253,6 +279,10 @@ document.addEventListener('alpine:init', () => {
 
             if (this.isAttendanceNotification(item)) {
                 return this.isAttendanceNotificationRead(item.type);
+            }
+
+            if (this.isPricelistGatewayNotification(item)) {
+                return this.isPricelistGatewayNotificationRead(item.type);
             }
 
             return false;
@@ -314,6 +344,26 @@ document.addEventListener('alpine:init', () => {
             this.total = Math.max(0, Number(this.total || 0) - newlyReadCount);
         },
 
+
+
+        markPricelistGatewayNotificationsRead() {
+            const readSet = this.pricelistGatewayReadSet();
+            let newlyReadCount = 0;
+
+            this.items = this.items.map((item) => {
+                if (!this.isPricelistGatewayNotification(item) || readSet.has(item.type)) {
+                    return item;
+                }
+
+                readSet.add(item.type);
+                newlyReadCount += Number(item.count || 1);
+
+                return { ...item, status: 'Terbaca' };
+            });
+
+            localStorage.setItem(this.pricelistGatewayReadStorageKey(), JSON.stringify([...readSet].slice(-100)));
+            this.total = Math.max(0, Number(this.total || 0) - newlyReadCount);
+        },
 
         badgeLabel() {
             if (this.total > 99) {
