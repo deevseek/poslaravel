@@ -16,6 +16,10 @@ class Transaction extends Model
         'discount',
         'tax_rate',
         'tax_amount',
+        'shipping_cost',
+        'shipping_provider',
+        'shipping_status',
+        'shipping_awb_no',
         'total',
         'payment_method',
         'paid_amount',
@@ -27,6 +31,7 @@ class Transaction extends Model
         'discount' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
+        'shipping_cost' => 'decimal:2',
         'total' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'change_amount' => 'decimal:2',
@@ -40,5 +45,10 @@ class Transaction extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function shipment()
+    {
+        return $this->hasOne(Shipment::class);
     }
 }
