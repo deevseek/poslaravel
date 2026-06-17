@@ -148,7 +148,7 @@
                     @endpermission
                 @endfeature
 
-                @feature('pos')
+                @feature('shipping')
                     @permission('shipping.view')
                         <p class="mt-6 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Pengiriman</p>
                         <a href="{{ route('shipments.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('shipments.*') || request()->routeIs('jnt-area-mappings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">

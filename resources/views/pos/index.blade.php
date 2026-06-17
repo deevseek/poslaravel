@@ -259,6 +259,7 @@
 
                     <form method="POST" action="{{ route('pos.checkout') }}" class="space-y-4" data-subtotal="{{ $subtotal }}" data-default-tax-rate="{{ $defaultTaxRate }}">
                         @csrf
+                        <input type="hidden" name="delivery_method" value="pickup" />
                         <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                             <div class="flex items-center gap-3">
                                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">2</span>
@@ -286,6 +287,7 @@
                         </div>
 
 
+                        @feature('shipping')
                         <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                             <div class="flex items-center gap-3">
                                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">3</span>
@@ -307,6 +309,7 @@
                                 <div id="jnt-rate-results" class="space-y-2"></div>
                             </div>
                         </div>
+                        @endfeature
 
                         <div class="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                             <div class="flex items-center gap-3">

@@ -4,6 +4,7 @@ return [
     'subscription_features' => [
         ['value' => 'dashboard', 'label' => 'Dashboard'],
         ['value' => 'pos', 'label' => 'Point of Sales'],
+        ['value' => 'shipping', 'label' => 'Pengiriman J&T'],
         ['value' => 'service', 'label' => 'Servis'],
         ['value' => 'warranty', 'label' => 'Garansi'],
         ['value' => 'product', 'label' => 'Produk'],
@@ -27,6 +28,7 @@ return [
     'subscription_feature_permissions' => [
         'dashboard' => ['dashboard.view'],
         'pos' => ['pos.access', 'pos.create', 'pos.print'],
+        'shipping' => ['shipping.view', 'shipping.manage', 'shipping.print', 'shipping.cancel'],
         'service' => ['service.access', 'service.create', 'service.update_status', 'service.add_sparepart', 'service.delete', 'service.spareparts_report'],
         'warranty' => ['warranty.view', 'warranty.claim', 'warranty.approve'],
         'product' => ['inventory.view', 'inventory.create', 'inventory.update'],
