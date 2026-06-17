@@ -42,7 +42,7 @@ class JntClient
         }
         $content = $response['content'] ?? '[]';
         $services = is_string($content) ? json_decode($content, true) : $content;
-        return ['services' => is_array($services) ? $services : [], 'raw' => $response];
+        return ['services' => is_array($services) ? $services : [], 'raw' => $response, 'request' => $payload];
     }
 
     public function createOrder(array $payload): array

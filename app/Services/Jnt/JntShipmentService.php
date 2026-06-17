@@ -18,13 +18,23 @@ class JntShipmentService
         $input = $data instanceof Request ? $data->all() : $data;
         return [
             'weight' => (string) min(max((float) ($input['weight_kg'] ?? 1), 0.1), 100),
-            'sendSiteCode' => (string) ($input['send_site_code'] ?? $this->client->setting(Setting::JNT_SEND_SITE_CODE, env('JNT_SEND_SITE_CODE', ''))),
-            'destAreaCode' => (string) ($input['dest_area_code'] ?? ''),
-            'cusName' => (string) $this->client->setting(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME', '')),
-            'productType' => (string) $this->client->setting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
+            'sendSiteCode' => $this->normalizeTariffCode((string) ($input['send_site_code'] ?? $this->client->setting(Setting::JNT_SEND_SITE_CODE, env('JNT_SEND_SITE_CODE', '')))),
+            'destAreaCode' => $this->normalizeTariffCode((string) ($input['dest_area_code'] ?? '')),
+            'cusName' => trim((string) $this->client->setting(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME', ''))),
+            'productType' => $this->normalizeTariffCode((string) $this->client->setting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ')),
         ];
     }
-    public function getRates(array $data): array { return $this->client->rate($this->buildRatePayload($data)); }
+    public function getRates(array $data): array
+    {
+        $payload = $this->buildRatePayload($data);
+        foreach (['sendSiteCode', 'destAreaCode', 'cusName', 'productType'] as $field) {
+            if (blank($payload[$field])) {
+                throw new \RuntimeException("Parameter {$field} cek ongkir J&T belum diisi.");
+            }
+        }
+
+        return $this->client->rate($payload);
+    }
 
     public function prepareShipmentFromTransaction(Transaction $transaction, array $checkoutData, array $quote): Shipment
     {
@@ -62,6 +72,7 @@ class JntShipmentService
     public function mapJntStatus(?string $statusCode, ?string $statusText): string { return match ((string)$statusCode) {'101'=>Shipment::STATUS_BILLING_CREATED,'100'=>Shipment::STATUS_IN_TRANSIT,'150','151','152'=>Shipment::STATUS_PROBLEM,'162','163'=>Shipment::STATUS_CANCELLED,'200'=>Shipment::STATUS_DELIVERED,'401','402'=>Shipment::STATUS_RETURNED,default=>Str::contains(Str::lower($statusText ?? ''),'deliver')?Shipment::STATUS_DELIVERED:Shipment::STATUS_IN_TRANSIT}; }
     public function buildGoodsDescription(Collection|array $items): string { return $this->client->sanitizeText(collect($items)->map(fn($i)=>$i->product->name ?? 'Barang')->take(3)->implode(', '), 40) ?: 'Barang POS'; }
     private function orderId(Transaction $t): string { $id=str_replace('/','-',$t->invoice_number); return strlen($id)<=20 ? $id : 'POS-'.$t->created_at->format('ymd').'-'.$t->id; }
+    private function normalizeTariffCode(string $value): string { return mb_strtoupper(trim($value)); }
     private function phone(string $p): string { $n=preg_replace('/\D+/','',$p) ?: ''; return str_starts_with($n,'0')?'+62'.substr($n,1):(str_starts_with($n,'62')?'+'.$n:$p); }
     private function orderPayload(Shipment $s): array { return ['username'=>$this->client->setting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->setting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>now()->format('Y-m-d H:i:s'),'sendendtime'=>now()->addDay()->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value]; }
 }
