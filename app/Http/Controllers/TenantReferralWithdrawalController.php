@@ -35,8 +35,9 @@ class TenantReferralWithdrawalController extends Controller
         ];
         $commissions = TenantReferralCommission::where('referrer_tenant_id', $tenant->id)->latest()->paginate(15);
         $withdrawals = TenantReferralWithdrawal::where('tenant_id', $tenant->id)->latest()->get();
+        $referralUrl = $service->referralUrl($tenant->referral_code);
 
-        return view('tenants.referrals.my', compact('tenant', 'balances', 'minimumWithdrawalAmount', 'referrals', 'referralStats', 'commissions', 'withdrawals'));
+        return view('tenants.referrals.my', compact('tenant', 'balances', 'minimumWithdrawalAmount', 'referrals', 'referralStats', 'commissions', 'withdrawals', 'referralUrl'));
     }
     public function store(Request $request, TenantManager $tenantManager): RedirectResponse
     {

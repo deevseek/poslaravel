@@ -16,11 +16,13 @@ class TenantReferralController extends Controller
         $tenants = Tenant::withCount('referralsMade')->withSum('referralCommissions as referral_commissions_sum', 'commission_amount')->latest()->paginate(15);
         return view('tenants.referrals.index', compact('tenants'));
     }
-    public function show(Tenant $tenant): View
+    public function show(Tenant $tenant, TenantReferralCommissionService $service): View
     {
         $tenant->load(['referralsMade.referred', 'referralCommissions.payment']);
         $commissions = TenantReferralCommission::with(['referred','payment'])->where('referrer_tenant_id', $tenant->id)->latest()->paginate(20);
-        return view('tenants.referrals.show', compact('tenant','commissions'));
+        $referralUrl = $service->referralUrl($tenant->referral_code);
+
+        return view('tenants.referrals.show', compact('tenant','commissions', 'referralUrl'));
     }
     public function update(Request $request, Tenant $tenant, TenantReferralCommissionService $service): RedirectResponse
     {
