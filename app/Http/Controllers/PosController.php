@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -40,6 +41,12 @@ class PosController extends Controller
     private const PRICE_TIER_REGULAR = 'regular';
     private const PRICE_TIER_WHOLESALE = 'wholesale';
     private const PRICE_TIER_RETAIL = 'retail';
+
+
+    private function centralJntAreaMappingTable(): string
+    {
+        return (new JntAreaMapping())->getConnectionName().'.'.(new JntAreaMapping())->getTable();
+    }
 
     public function index(Request $request)
     {
@@ -431,7 +438,7 @@ class PosController extends Controller
             'receiver_phone' => ['nullable', 'required_if:delivery_method,jnt', 'string', 'max:50'],
             'receiver_address' => ['nullable', 'required_if:delivery_method,jnt', 'string', 'max:200'],
             'receiver_zip' => ['nullable', 'string', 'max:20'],
-            'mapping_id' => ['nullable', 'required_if:delivery_method,jnt', 'exists:jnt_area_mappings,id'],
+            'mapping_id' => ['nullable', 'required_if:delivery_method,jnt', Rule::exists($this->centralJntAreaMappingTable(), 'id')->where('is_active', true)],
             'weight_kg' => ['nullable', 'numeric', 'min:0.1', 'max:100'],
         ]);
 
