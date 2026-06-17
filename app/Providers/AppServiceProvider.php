@@ -86,12 +86,28 @@ class AppServiceProvider extends ServiceProvider
             $allowedPermissions = $featureGate->filterPermissionsForTenant($permissionList);
 
             if (is_array($allowedPermissions)) {
-                if ($requireAll && array_diff($permissionList, $allowedPermissions) !== []) {
+                $subscriptionControlledPermissions = collect(config('modules.subscription_feature_permissions', []))
+                    ->flatMap(fn (array $permissions) => $permissions)
+                    ->filter(fn ($permission) => is_string($permission) && $permission !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $deniedPermissions = array_diff(
+                    array_intersect($permissionList, $subscriptionControlledPermissions),
+                    $allowedPermissions
+                );
+
+                if ($requireAll && $deniedPermissions !== []) {
                     return false;
                 }
 
                 if (! $requireAll) {
-                    $permissionList = array_values(array_intersect($permissionList, $allowedPermissions));
+                    $permissionList = array_values(array_filter(
+                        $permissionList,
+                        fn (string $permission) => ! in_array($permission, $subscriptionControlledPermissions, true)
+                            || in_array($permission, $allowedPermissions, true)
+                    ));
 
                     if ($permissionList === []) {
                         return false;

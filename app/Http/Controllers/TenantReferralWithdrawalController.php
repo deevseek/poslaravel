@@ -56,7 +56,7 @@ class TenantReferralWithdrawalController extends Controller
 
     private function activeReferralTenant(TenantManager $tenantManager): Tenant
     {
-        $tenant = $tenantManager->current();
+        $tenant = $tenantManager->current() ?? $tenantManager->resolve(request());
 
         abort_unless(
             $tenant && $tenant->referral_enabled && $tenant->referral_status === 'active' && filled($tenant->referral_code),
