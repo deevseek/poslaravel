@@ -66,6 +66,29 @@ class Setting extends Model
     public const SERVICE_INVOICE_TEMPLATE_HTML = 'service_invoice_template_html';
     public const SERVICE_RECEIPT_TEMPLATE_HTML = 'service_receipt_template_html';
 
+    public const JNT_ENABLED = 'jnt_enabled';
+    public const JNT_ENV = 'jnt_env';
+    public const JNT_ORDER_ENDPOINT = 'jnt_order_endpoint';
+    public const JNT_TARIFF_ENDPOINT = 'jnt_tariff_endpoint';
+    public const JNT_TRACK_ENDPOINT = 'jnt_track_endpoint';
+    public const JNT_CANCEL_ENDPOINT = 'jnt_cancel_endpoint';
+    public const JNT_USERNAME = 'jnt_username';
+    public const JNT_API_KEY = 'jnt_api_key';
+    public const JNT_SIGNATURE_KEY = 'jnt_signature_key';
+    public const JNT_CUS_NAME = 'jnt_cus_name';
+    public const JNT_ECCOMPANY_ID = 'jnt_eccompany_id';
+    public const JNT_TRACK_BASIC_USERNAME = 'jnt_track_basic_username';
+    public const JNT_TRACK_BASIC_PASSWORD = 'jnt_track_basic_password';
+    public const JNT_SHIPPER_NAME = 'jnt_shipper_name';
+    public const JNT_SHIPPER_CONTACT = 'jnt_shipper_contact';
+    public const JNT_SHIPPER_PHONE = 'jnt_shipper_phone';
+    public const JNT_SHIPPER_ADDRESS = 'jnt_shipper_address';
+    public const JNT_ORIGIN_CODE = 'jnt_origin_code';
+    public const JNT_SEND_SITE_CODE = 'jnt_send_site_code';
+    public const JNT_DEFAULT_SERVICE_TYPE = 'jnt_default_service_type';
+    public const JNT_DEFAULT_EXPRESS_TYPE = 'jnt_default_express_type';
+    public const JNT_DEFAULT_PRODUCT_TYPE = 'jnt_default_product_type';
+
     protected $fillable = [
         'key',
         'value',
