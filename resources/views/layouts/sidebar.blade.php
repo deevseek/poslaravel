@@ -410,6 +410,30 @@
                 </div>
             @endif
 
+            {{-- REFERRAL TENANT --}}
+            @if (! $isCentralDomain)
+                @php
+                    $tenantManager = app(\App\Tenancy\Support\TenantManager::class);
+                    $currentTenant = $tenantManager->current() ?? $tenantManager->resolve(request());
+                    $canViewTenantReferral = auth()->user()?->can('tenant.referral.view') ?? false;
+                    $hasActiveTenantReferral = $currentTenant?->referral_enabled
+                        && $currentTenant?->referral_status === 'active'
+                        && filled($currentTenant?->referral_code);
+                @endphp
+
+                @if($canViewTenantReferral && $hasActiveTenantReferral)
+                    <div class="space-y-2">
+                        <p class="mt-6 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Referral</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('tenant-referrals.my') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referrals.my') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <i class="fas fa-share-alt w-5 shrink-0 text-center text-base"></i>
+                                <span>Referral Saya</span>
+                            </a>
+                        </div>
+                    </div>
+                @endif
+            @endif
+
             {{-- PENGATURAN --}}
             <div class="space-y-1">
                 @feature('settings')
@@ -424,16 +448,6 @@
                                 <i class="fas fa-history w-5 shrink-0 text-center text-base"></i>
                                 <span>History Update</span>
                             </a>
-                            @php
-                                $currentTenant = app(\App\Tenancy\Support\TenantManager::class)->current();
-                                $canViewTenantReferral = auth()->user()?->hasAnyPermission('tenant.referral.view') ?? false;
-                            @endphp
-                            @if($canViewTenantReferral && $currentTenant?->referral_enabled && $currentTenant?->referral_status === 'active' && filled($currentTenant?->referral_code))
-                                <a href="{{ route('tenant-referrals.my') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referrals.my') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                                    <i class="fas fa-share-alt w-5 shrink-0 text-center text-base"></i>
-                                    <span>Referral Saya</span>
-                                </a>
-                            @endif
                         @endif
                     @endpermission
                 @endfeature
