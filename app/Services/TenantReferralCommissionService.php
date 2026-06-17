@@ -10,6 +10,7 @@ use App\Tenancy\Models\TenantReferralWithdrawal;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Models\TenantRegistration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class TenantReferralCommissionService
@@ -19,6 +20,35 @@ class TenantReferralCommissionService
         do { $code = strtoupper(Str::slug(substr($tenant->subdomain ?: $tenant->name, 0, 8), '').random_int(1000, 9999)); }
         while (Tenant::where('referral_code', $code)->whereKeyNot($tenant->id)->exists());
         return $code;
+    }
+
+    public function referralUrl(?string $code): string
+    {
+        if (blank($code)) {
+            return '-';
+        }
+
+        $baseUrl = $this->centralBaseUrl();
+
+        return $baseUrl.'/?ref='.urlencode(trim($code));
+    }
+
+    private function centralBaseUrl(): string
+    {
+        $domain = trim((string) config('app.domain', ''));
+
+        if ($domain !== '') {
+            if (parse_url($domain, PHP_URL_SCHEME)) {
+                return rtrim($domain, '/');
+            }
+
+            $appUrl = (string) config('app.url', '');
+            $scheme = parse_url($appUrl, PHP_URL_SCHEME) ?: (request()->isSecure() ? 'https' : 'http');
+
+            return $scheme.'://'.trim($domain, '/');
+        }
+
+        return rtrim(URL::to('/'), '/');
     }
 
     public function resolveActiveReferrer(?string $code): ?Tenant

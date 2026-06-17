@@ -45,7 +45,7 @@
             <h2 class="font-semibold text-gray-900 dark:text-white">Link Referral</h2>
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Bagikan link ini ke calon tenant. Komisi akan masuk setelah pembayaran referral tervalidasi.</p>
             <p class="mt-4 text-sm">Kode: <strong>{{ $tenant?->referral_code ?: '-' }}</strong></p>
-            <input readonly value="{{ $tenant?->referral_code ? url('/?ref='.$tenant->referral_code) : '-' }}" class="mt-3 w-full rounded-lg border-gray-300 bg-gray-50 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white">
+            <input readonly value="{{ $referralUrl }}" class="mt-3 w-full rounded-lg border-gray-300 bg-gray-50 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white">
         </div>
 
         <div class="rounded-lg border bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
