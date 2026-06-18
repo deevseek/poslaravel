@@ -10,7 +10,12 @@ abstract class BaseJntTestCommand extends Command
 {
     protected function switchTenant(TenantManager $tenantManager): void
     {
-        $tenant = Tenant::where('subdomain', $this->option('tenant'))->firstOrFail();
+        $slug = (string) $this->option('tenant');
+        if ($slug === '') {
+            throw new \InvalidArgumentException('Option --tenant=slug wajib diisi.');
+        }
+
+        $tenant = Tenant::where('subdomain', $slug)->firstOrFail();
         $tenantManager->setTenant($tenant);
         $tenantManager->switchToTenantConnection($tenant);
     }

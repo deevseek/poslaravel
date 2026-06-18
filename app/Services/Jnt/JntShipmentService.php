@@ -42,13 +42,13 @@ class JntShipmentService
         try {
             return $this->client->rate($payload);
         } catch (\Throwable $e) {
-            if ($this->shouldFallbackRate($e) && filter_var($this->client->tenantSetting('jnt_fallback_enabled', false), FILTER_VALIDATE_BOOLEAN)) {
+            if ($this->shouldFallbackRate($e) && filter_var($this->client->tenantSetting(Setting::JNT_FALLBACK_ENABLED, false), FILTER_VALIDATE_BOOLEAN)) {
                 return ['services' => [[
                     'id' => (string) Str::uuid(),
                     'code' => 'MANUAL',
-                    'name' => $this->client->tenantSetting('jnt_fallback_service_name', 'J&T Manual') ?: 'J&T Manual',
-                    'cost' => (float) $this->client->tenantSetting('jnt_fallback_cost', 0),
-                    'etd' => $this->client->tenantSetting('jnt_fallback_etd', null),
+                    'name' => $this->client->tenantSetting(Setting::JNT_FALLBACK_SERVICE_NAME, 'J&T Manual') ?: 'J&T Manual',
+                    'cost' => (float) $this->client->tenantSetting(Setting::JNT_FALLBACK_COST, 0),
+                    'etd' => $this->client->tenantSetting(Setting::JNT_FALLBACK_ETD, null),
                     'is_fallback' => true,
                     'warning' => 'Tarif J&T API belum aktif, menggunakan ongkir manual sementara.',
                 ]], 'raw' => ['fallback' => true, 'error' => $e->getMessage()], 'request' => $payload, 'is_fallback' => true, 'warning' => 'Tarif J&T API belum aktif, menggunakan ongkir manual sementara.'];

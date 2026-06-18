@@ -173,7 +173,7 @@ class JntClient
 
             return filled($value) ? $value : $default;
         } catch (\Throwable) {
-            return Setting::getValue($key, $default);
+            return $default;
         }
     }
 }
