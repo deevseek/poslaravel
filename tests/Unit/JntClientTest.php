@@ -150,15 +150,16 @@ class JntClientTest extends TestCase
         app(JntClient::class)->createOrder(['orderid' => 'ORDER-1']);
     }
 
-    public function test_env_example_contains_jnt_tariff_testing_defaults(): void
+    public function test_env_example_keeps_secrets_blank_but_documents_origin_fields(): void
     {
         $envExample = file_get_contents(base_path('.env.example'));
 
-        $this->assertStringContainsString('JNT_ENABLED=true', $envExample);
-        $this->assertStringContainsString('JNT_TARIFF_ENDPOINT=https://demo-general.inuat-jntexpress.id/jandt_track/inquiry.action', $envExample);
-        $this->assertStringContainsString('JNT_TARIFF_KEY=G4BShKoikLeq', $envExample);
-        $this->assertStringContainsString('JNT_CUS_NAME=PROFESIONALSERVIS', $envExample);
-        $this->assertStringContainsString('JNT_SEND_SITE_CODE=JAKARTA', $envExample);
+        $this->assertDoesNotMatchRegularExpression('/^[A-Z]{6,}SERVIS$/m', $envExample);
+        $this->assertStringContainsString('JNT_ENABLED=false', $envExample);
+        $this->assertStringContainsString('JNT_TARIFF_ENDPOINT=', $envExample);
+        $this->assertStringContainsString('JNT_TARIFF_KEY=', $envExample);
+        $this->assertStringContainsString('JNT_CUS_NAME=', $envExample);
+        $this->assertStringContainsString('JNT_SEND_SITE_CODE=', $envExample);
         $this->assertStringContainsString('JNT_DEFAULT_PRODUCT_TYPE=EZ', $envExample);
     }
 
@@ -209,6 +210,8 @@ class JntClientTest extends TestCase
 
         $this->assertStringContainsString('JNT_TARIFF_KEY=G4BShKoikLeq', $env);
         $this->assertStringContainsString('JNT_CUS_NAME=PROFESIONALSERVIS', $env);
+        $this->assertStringContainsString('JNT_SEND_SITE_CODE=JAKARTA', $env);
+        $this->assertStringContainsString('JNT_DEFAULT_PRODUCT_TYPE=EZ', $env);
         $this->assertStringContainsString('JNT_ORDER_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/create', $env);
     }
 
