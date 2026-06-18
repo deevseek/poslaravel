@@ -18,16 +18,22 @@ class JntShipmentService
         $input = $data instanceof Request ? $data->all() : $data;
         return [
             'weight' => (string) min(max((float) ($input['weight_kg'] ?? 1), 0.1), 100),
-            'sendSiteCode' => $this->normalizeTariffCode((string) ($input['send_site_code'] ?? $this->client->setting(Setting::JNT_SEND_SITE_CODE, env('JNT_SEND_SITE_CODE', '')))),
+            'sendSiteCode' => $this->normalizeTariffCode((string) $this->client->setting(Setting::JNT_SEND_SITE_CODE, env('JNT_SEND_SITE_CODE', ''))),
             'destAreaCode' => $this->normalizeTariffCode((string) ($input['dest_area_code'] ?? '')),
             'cusName' => $this->jntCustomerName(),
-            'productType' => $this->normalizeTariffCode((string) $this->client->setting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ')),
+            'productType' => $this->normalizeTariffCode((string) $this->client->setting(Setting::JNT_DEFAULT_PRODUCT_TYPE, env('JNT_DEFAULT_PRODUCT_TYPE', 'EZ'))),
         ];
     }
     public function getRates(array $data): array
     {
         $payload = $this->buildRatePayload($data);
-        foreach (['sendSiteCode', 'destAreaCode', 'cusName', 'productType'] as $field) {
+        if (blank($payload['sendSiteCode'])) {
+            throw new \RuntimeException('JNT_SEND_SITE_CODE belum diisi; origin/titik kirim toko wajib berasal dari config/env, bukan mapping tujuan.');
+        }
+        if (blank($payload['destAreaCode'])) {
+            throw new \RuntimeException('destAreaCode cek ongkir J&T belum diisi; tujuan wajib berasal dari mapping area J&T.');
+        }
+        foreach (['cusName', 'productType'] as $field) {
             if (blank($payload[$field])) {
                 throw new \RuntimeException("Parameter {$field} cek ongkir J&T belum diisi.");
             }

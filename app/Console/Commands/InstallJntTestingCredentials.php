@@ -39,21 +39,34 @@ class InstallJntTestingCredentials extends Command
             Setting::JNT_DEFAULT_PRODUCT_TYPE => 'JNT_DEFAULT_PRODUCT_TYPE',
         ];
 
+        $defaults = [
+            'JNT_ENABLED' => 'true',
+            'JNT_ENV' => 'sandbox',
+            'JNT_TARIFF_ENDPOINT' => 'https://demo-general.inuat-jntexpress.id/jandt_track/inquiry.action',
+            'JNT_TARIFF_KEY' => 'G4BShKoikLeq',
+            'JNT_CUS_NAME' => 'PROFESIONALSERVIS',
+            'JNT_SEND_SITE_CODE' => 'JAKARTA',
+            'JNT_DEFAULT_PRODUCT_TYPE' => 'EZ',
+        ];
+
         foreach ($keys as $settingKey => $envKey) {
-            $value = env($envKey);
+            $value = env($envKey, $defaults[$envKey] ?? null);
             if ($value !== null) {
                 Setting::setValue($settingKey, (string) $value);
             }
         }
 
-        $enabled = filter_var(env('JNT_ENABLED', false), FILTER_VALIDATE_BOOLEAN);
-        $endpointsConfigured = filled(env('JNT_ORDER_ENDPOINT')) && filled(env('JNT_TARIFF_ENDPOINT')) && filled(env('JNT_TRACK_ENDPOINT')) && filled(env('JNT_CANCEL_ENDPOINT'));
-        $keysConfigured = filled(env('JNT_API_KEY')) && filled(env('JNT_ORDER_KEY')) && filled(env('JNT_TARIFF_KEY')) && filled(env('JNT_CANCEL_KEY')) && filled(env('JNT_TRACK_BASIC_PASSWORD'));
+        $enabled = filter_var(Setting::getValue(Setting::JNT_ENABLED, 'false'), FILTER_VALIDATE_BOOLEAN);
+        $endpointsConfigured = filled(Setting::getValue(Setting::JNT_TARIFF_ENDPOINT, ''));
+        $keysConfigured = filled(Setting::getValue(Setting::JNT_TARIFF_KEY, ''));
 
         $this->line('J&T enabled: '.($enabled ? 'yes' : 'no'));
-        $this->line('env: '.(env('JNT_ENV', 'sandbox') ?: 'sandbox'));
+        $this->line('env: '.(Setting::getValue(Setting::JNT_ENV, 'sandbox') ?: 'sandbox'));
+        $this->line('tariff endpoint: '.Setting::getValue(Setting::JNT_TARIFF_ENDPOINT, ''));
+        $this->line('sendSiteCode: '.Setting::getValue(Setting::JNT_SEND_SITE_CODE, ''));
+        $this->line('cusName: '.Setting::getValue(Setting::JNT_CUS_NAME, ''));
         $this->line('endpoints configured: '.($endpointsConfigured ? 'yes' : 'no'));
-        $this->line('username: '.$this->mask((string) env('JNT_USERNAME', '')));
+        $this->line('username: '.$this->mask((string) Setting::getValue(Setting::JNT_USERNAME, '')));
         $this->line('keys configured: '.($keysConfigured ? 'yes' : 'no'));
 
         return self::SUCCESS;

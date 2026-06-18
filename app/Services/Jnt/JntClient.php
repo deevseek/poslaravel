@@ -38,6 +38,15 @@ class JntClient
         $json = json_encode($payload, self::JSON_FLAGS);
         $response = $this->postForm($endpoint, ['data' => $json, 'sign' => $this->signWithKey($json, $key)]);
         if (($response['is_success'] ?? null) !== 'true' && ($response['is_success'] ?? null) !== true) {
+            Log::debug('J&T tariff request failed', [
+                'endpoint' => $endpoint,
+                'cusName' => $payload['cusName'] ?? null,
+                'sendSiteCode' => $payload['sendSiteCode'] ?? null,
+                'destAreaCode' => $payload['destAreaCode'] ?? null,
+                'productType' => $payload['productType'] ?? null,
+                'weight' => $payload['weight'] ?? null,
+                'message' => $response['message'] ?? $response['desc'] ?? null,
+            ]);
             throw new RuntimeException($this->rateErrorMessage($response, $payload, $endpoint));
         }
         $content = $response['content'] ?? '[]';
@@ -84,7 +93,7 @@ class JntClient
     {
         if (! $this->isEnabled()) throw new RuntimeException('Integrasi J&T belum aktif.');
         if (blank($endpoint)) throw new RuntimeException('Endpoint J&T belum diisi.');
-        try { return Http::asForm()->timeout(20)->retry(2, 500)->post($endpoint, $form)->throw()->json() ?? []; }
+        try { return Http::acceptJson()->asForm()->timeout(20)->retry(2, 500)->post($endpoint, $form)->throw()->json() ?? []; }
         catch (\Throwable $e) { Log::warning('J&T request failed', ['endpoint' => $endpoint, 'error' => $e->getMessage()]); throw $e; }
     }
 
@@ -102,7 +111,7 @@ class JntClient
 
         return 'Cek ongkir J&T gagal: invalid Authorization. Periksa JNT_TARIFF_KEY, JNT_CUS_NAME, JNT_TARIFF_ENDPOINT, sendSiteCode, dan destAreaCode. '.
             'Untuk kredensial testing gunakan JNT_TARIFF_KEY=G4BShKoikLeq dan JNT_CUS_NAME=PROFESIONALSERVIS. '.
-            'Konteks: endpoint='.$endpoint.', cusName='.($payload['cusName'] ?? '(kosong)').', sendSiteCode='.($payload['sendSiteCode'] ?? '(kosong)').', destAreaCode='.($payload['destAreaCode'] ?? '(kosong)').'.';
+            'Konteks: endpoint='.$endpoint.', cusName='.($payload['cusName'] ?? '(kosong)').', sendSiteCode='.($payload['sendSiteCode'] ?? '(kosong)').', destAreaCode='.($payload['destAreaCode'] ?? '(kosong)').', productType='.($payload['productType'] ?? '(kosong)').', weight='.($payload['weight'] ?? '(kosong)').'.';
     }
 
     private function firstFilled(array $sources): string
