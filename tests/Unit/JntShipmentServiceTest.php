@@ -30,4 +30,19 @@ class JntShipmentServiceTest extends TestCase
             'productType' => 'EZ',
         ], $payload);
     }
+
+    public function test_tariff_payload_uses_mapping_send_site_code_when_provided(): void
+    {
+        Setting::setValue(Setting::JNT_SEND_SITE_CODE, 'GLOBAL');
+        Setting::setValue(Setting::JNT_CUS_NAME, 'CUSTOMER-NAME');
+
+        $payload = app(JntShipmentService::class)->buildRatePayload([
+            'weight_kg' => 1,
+            'send_site_code' => ' mapped-origin ',
+            'dest_area_code' => ' destination ',
+        ]);
+
+        $this->assertSame('MAPPED-ORIGIN', $payload['sendSiteCode']);
+        $this->assertSame('DESTINATION', $payload['destAreaCode']);
+    }
 }
