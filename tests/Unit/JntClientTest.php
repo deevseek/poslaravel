@@ -109,6 +109,13 @@ class JntClientTest extends TestCase
         $this->assertStringContainsString('JNT_CANCEL_KEY=', $envExample);
     }
 
+    public function test_blank_database_jnt_setting_falls_back_to_env_default(): void
+    {
+        Setting::setValue(Setting::JNT_USERNAME, '');
+
+        $this->assertSame('PROFESIONALSERVIS', app(JntClient::class)->setting(Setting::JNT_USERNAME, 'PROFESIONALSERVIS'));
+    }
+
     private function enableJnt(array $values = []): void
     {
         Setting::setValue(Setting::JNT_ENABLED, '1');
