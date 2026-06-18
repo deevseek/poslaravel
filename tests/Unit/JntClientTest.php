@@ -75,6 +75,27 @@ class JntClientTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Basic '.base64_encode('track-user:track-password')));
     }
 
+    public function test_tracking_uses_username_as_eccompanyid_and_basic_username_fallback(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_TRACK_ENDPOINT => 'https://jnt.test/track',
+            Setting::JNT_USERNAME => 'PROFESIONALSERVIS',
+            Setting::JNT_TRACK_BASIC_USERNAME => '',
+            Setting::JNT_ECCOMPANY_ID => '',
+            Setting::JNT_TRACK_BASIC_PASSWORD => 'G4BShKoikLeq',
+        ]);
+        Http::fake(['https://jnt.test/track' => Http::response(['ok' => true])]);
+
+        app(JntClient::class)->track('AWB1');
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return $request->hasHeader('Authorization', 'Basic '.base64_encode('PROFESIONALSERVIS:G4BShKoikLeq'))
+                && ($payload['eccompanyid'] ?? null) === 'PROFESIONALSERVIS';
+        });
+    }
+
     public function test_empty_credentials_return_clear_errors(): void
     {
         $this->enableJnt([
