@@ -65,8 +65,9 @@ class JntClient
         $endpoint = $this->endpoint(Setting::JNT_TRACK_ENDPOINT, 'JNT_TRACK_ENDPOINT');
         if (! $this->isEnabled()) throw new RuntimeException('Integrasi J&T belum aktif.');
         if (blank($endpoint)) throw new RuntimeException('Endpoint J&T belum diisi.');
-        $json = json_encode(['awb' => $awbNo, 'eccompanyid' => $this->setting(Setting::JNT_ECCOMPANY_ID, env('JNT_ECCOMPANY_ID', ''))], self::JSON_FLAGS);
-        return Http::withBasicAuth((string) $this->setting(Setting::JNT_TRACK_BASIC_USERNAME, env('JNT_TRACK_BASIC_USERNAME', '')), (string) $this->setting(Setting::JNT_TRACK_BASIC_PASSWORD, env('JNT_TRACK_BASIC_PASSWORD', '')))
+        $trackingUsername = $this->trackingUsername();
+        $json = json_encode(['awb' => $awbNo, 'eccompanyid' => $this->setting(Setting::JNT_ECCOMPANY_ID, env('JNT_ECCOMPANY_ID')) ?: $trackingUsername], self::JSON_FLAGS);
+        return Http::withBasicAuth($trackingUsername, (string) $this->setting(Setting::JNT_TRACK_BASIC_PASSWORD, env('JNT_TRACK_BASIC_PASSWORD', '')))
             ->timeout(20)->retry(2, 500)->withBody($json, 'text/plain')->post($endpoint)->throw()->json() ?? [];
     }
 
@@ -88,6 +89,7 @@ class JntClient
     }
 
     public function sanitizeText(string $value, int $maxLength): string { return mb_substr(trim(preg_replace('/[^\pL\pN\s.,\-\/]/u', ' ', $value) ?? ''), 0, $maxLength); }
+    private function trackingUsername(): string { return (string) ($this->setting(Setting::JNT_TRACK_BASIC_USERNAME, env('JNT_TRACK_BASIC_USERNAME')) ?: $this->setting(Setting::JNT_USERNAME, env('JNT_USERNAME', ''))); }
     private function endpoint(string $key, string $env): string { return (string) $this->setting($key, env($env, '')); }
 
     private function firstFilled(array $sources): string
@@ -117,7 +119,7 @@ class JntClient
             $connection = config('tenancy.central_connection', config('database.default'));
             $value = DB::connection($connection)->table('settings')->where('key', $key)->value('value');
 
-            return $value ?? $default;
+            return filled($value) ? $value : $default;
         } catch (\Throwable) {
             return Setting::getValue($key, $default);
         }

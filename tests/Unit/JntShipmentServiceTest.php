@@ -45,4 +45,18 @@ class JntShipmentServiceTest extends TestCase
         $this->assertSame('MAPPED-ORIGIN', $payload['sendSiteCode']);
         $this->assertSame('DESTINATION', $payload['destAreaCode']);
     }
+    public function test_tariff_customer_name_falls_back_to_jnt_username(): void
+    {
+        Setting::setValue(Setting::JNT_SEND_SITE_CODE, 'JAKARTA');
+        Setting::setValue(Setting::JNT_CUS_NAME, '');
+        Setting::setValue(Setting::JNT_USERNAME, 'PROFESIONALSERVIS');
+
+        $payload = app(JntShipmentService::class)->buildRatePayload([
+            'weight_kg' => 1,
+            'dest_area_code' => 'KALIDERES',
+        ]);
+
+        $this->assertSame('PROFESIONALSERVIS', $payload['cusName']);
+    }
+
 }
