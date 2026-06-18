@@ -1,0 +1,3 @@
+province,city,district,postal_code,origin_code,destination_code,receiver_area,send_site_code,dest_area_code,service_available,cod_available,pickup_available,notes
+DKI JAKARTA,JAKARTA,KALIDERES,00000,JKT,JKT,JKT001,JAKARTA,KALIDERES,yes,no,yes,Example only
+JAWA TENGAH,DEMAK,DEMAK,59511,,,,,,,,,Need J&T mapping
