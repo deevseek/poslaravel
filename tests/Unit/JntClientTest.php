@@ -137,6 +137,49 @@ class JntClientTest extends TestCase
         $this->assertSame('PROFESIONALSERVIS', app(JntClient::class)->setting(Setting::JNT_USERNAME, 'PROFESIONALSERVIS'));
     }
 
+    public function test_jnt_env_values_override_stale_database_settings(): void
+    {
+        Setting::setValue(Setting::JNT_TARIFF_KEY, 'stale-db-key');
+        putenv('JNT_TARIFF_KEY=G4BShKoikLeq');
+
+        try {
+            $this->assertSame('G4BShKoikLeq', app(JntClient::class)->tariffKey());
+        } finally {
+            putenv('JNT_TARIFF_KEY');
+        }
+    }
+
+    public function test_rate_invalid_authorization_error_includes_configuration_context(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_TARIFF_ENDPOINT => 'https://jnt.test/tariff',
+            Setting::JNT_TARIFF_KEY => 'wrong-key',
+        ]);
+        Http::fake(['https://jnt.test/tariff' => Http::response(['is_success' => 'false', 'message' => 'invalid Authorization'])]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cek ongkir J&T gagal: invalid Authorization.');
+        $this->expectExceptionMessage('JNT_TARIFF_KEY=G4BShKoikLeq');
+        $this->expectExceptionMessage('cusName=PROFESIONALSERVIS');
+
+        app(JntClient::class)->rate([
+            'weight' => '1',
+            'sendSiteCode' => 'JAKARTA',
+            'destAreaCode' => 'KALIDERES',
+            'cusName' => 'PROFESIONALSERVIS',
+            'productType' => 'EZ',
+        ]);
+    }
+
+    public function test_jnt_testing_env_template_is_available(): void
+    {
+        $env = file_get_contents(base_path('.env.jnt.testing.example'));
+
+        $this->assertStringContainsString('JNT_TARIFF_KEY=G4BShKoikLeq', $env);
+        $this->assertStringContainsString('JNT_CUS_NAME=PROFESIONALSERVIS', $env);
+        $this->assertStringContainsString('JNT_ORDER_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/create', $env);
+    }
+
     private function enableJnt(array $values = []): void
     {
         Setting::setValue(Setting::JNT_ENABLED, '1');

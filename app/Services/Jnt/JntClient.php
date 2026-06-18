@@ -38,7 +38,7 @@ class JntClient
         $json = json_encode($payload, self::JSON_FLAGS);
         $response = $this->postForm($endpoint, ['data' => $json, 'sign' => $this->signWithKey($json, $key)]);
         if (($response['is_success'] ?? null) !== 'true' && ($response['is_success'] ?? null) !== true) {
-            throw new RuntimeException($response['message'] ?? 'Gagal cek ongkir J&T.');
+            throw new RuntimeException($this->rateErrorMessage($response, $payload, $endpoint));
         }
         $content = $response['content'] ?? '[]';
         $services = is_string($content) ? json_decode($content, true) : $content;
@@ -92,6 +92,19 @@ class JntClient
     private function trackingUsername(): string { return (string) ($this->setting(Setting::JNT_TRACK_BASIC_USERNAME, env('JNT_TRACK_BASIC_USERNAME')) ?: $this->setting(Setting::JNT_USERNAME, env('JNT_USERNAME', ''))); }
     private function endpoint(string $key, string $env): string { return (string) $this->setting($key, env($env, '')); }
 
+    private function rateErrorMessage(array $response, array $payload, string $endpoint): string
+    {
+        $message = (string) ($response['message'] ?? 'Gagal cek ongkir J&T.');
+
+        if (strtolower($message) !== 'invalid authorization') {
+            return $message;
+        }
+
+        return 'Cek ongkir J&T gagal: invalid Authorization. Periksa JNT_TARIFF_KEY, JNT_CUS_NAME, JNT_TARIFF_ENDPOINT, sendSiteCode, dan destAreaCode. '.
+            'Untuk kredensial testing gunakan JNT_TARIFF_KEY=G4BShKoikLeq dan JNT_CUS_NAME=PROFESIONALSERVIS. '.
+            'Konteks: endpoint='.$endpoint.', cusName='.($payload['cusName'] ?? '(kosong)').', sendSiteCode='.($payload['sendSiteCode'] ?? '(kosong)').', destAreaCode='.($payload['destAreaCode'] ?? '(kosong)').'.';
+    }
+
     private function firstFilled(array $sources): string
     {
         foreach ($sources as $source) {
@@ -107,7 +120,9 @@ class JntClient
     public function setting(string $key, mixed $default = null): mixed
     {
         if (str_starts_with($key, 'jnt_')) {
-            return $this->centralSetting($key, $default);
+            $envValue = env(strtoupper($key));
+
+            return filled($envValue) ? $envValue : $this->centralSetting($key, $default);
         }
 
         return Setting::getValue($key, $default);
