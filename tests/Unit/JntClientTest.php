@@ -35,6 +35,36 @@ class JntClientTest extends TestCase
         });
     }
 
+
+    public function test_rate_posts_form_params_data_and_sign_without_bearer_authorization(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_TARIFF_ENDPOINT => 'https://jnt.test/tariff',
+            Setting::JNT_TARIFF_KEY => 'tariff-key',
+        ]);
+        Http::fake(['https://jnt.test/tariff' => Http::response(['is_success' => 'true', 'content' => []])]);
+
+        app(JntClient::class)->rate([
+            'weight' => '1',
+            'sendSiteCode' => 'JAKARTA',
+            'destAreaCode' => 'KALIDERES',
+            'cusName' => 'PROFESIONALSERVIS',
+            'productType' => 'EZ',
+        ]);
+
+        Http::assertSent(function ($request) {
+            $jsonData = $request->data()['data'] ?? '';
+
+            return $request->method() === 'POST'
+                && $request->url() === 'https://jnt.test/tariff'
+                && str_contains($request->header('Content-Type')[0] ?? '', 'application/x-www-form-urlencoded')
+                && $request->hasHeader('Accept', 'application/json')
+                && ! $request->hasHeader('Authorization')
+                && isset($request->data()['data'], $request->data()['sign'])
+                && ($request->data()['sign'] ?? null) === base64_encode(md5($jsonData.'tariff-key'));
+        });
+    }
+
     public function test_create_order_uses_order_key(): void
     {
         $this->enableJnt([Setting::JNT_ORDER_ENDPOINT => 'https://jnt.test/order', Setting::JNT_ORDER_KEY => 'order-key']);
@@ -120,14 +150,17 @@ class JntClientTest extends TestCase
         app(JntClient::class)->createOrder(['orderid' => 'ORDER-1']);
     }
 
-    public function test_env_example_does_not_contain_testing_credentials(): void
+    public function test_env_example_keeps_secrets_blank_but_documents_origin_fields(): void
     {
         $envExample = file_get_contents(base_path('.env.example'));
 
         $this->assertDoesNotMatchRegularExpression('/^[A-Z]{6,}SERVIS$/m', $envExample);
-        $this->assertStringContainsString('JNT_ORDER_KEY=', $envExample);
+        $this->assertStringContainsString('JNT_ENABLED=false', $envExample);
+        $this->assertStringContainsString('JNT_TARIFF_ENDPOINT=', $envExample);
         $this->assertStringContainsString('JNT_TARIFF_KEY=', $envExample);
-        $this->assertStringContainsString('JNT_CANCEL_KEY=', $envExample);
+        $this->assertStringContainsString('JNT_CUS_NAME=', $envExample);
+        $this->assertStringContainsString('JNT_SEND_SITE_CODE=', $envExample);
+        $this->assertStringContainsString('JNT_DEFAULT_PRODUCT_TYPE=EZ', $envExample);
     }
 
     public function test_blank_database_jnt_setting_falls_back_to_env_default(): void
@@ -177,6 +210,8 @@ class JntClientTest extends TestCase
 
         $this->assertStringContainsString('JNT_TARIFF_KEY=G4BShKoikLeq', $env);
         $this->assertStringContainsString('JNT_CUS_NAME=PROFESIONALSERVIS', $env);
+        $this->assertStringContainsString('JNT_SEND_SITE_CODE=JAKARTA', $env);
+        $this->assertStringContainsString('JNT_DEFAULT_PRODUCT_TYPE=EZ', $env);
         $this->assertStringContainsString('JNT_ORDER_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/create', $env);
     }
 
