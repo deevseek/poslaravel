@@ -117,7 +117,7 @@ class JntClient
             $connection = config('tenancy.central_connection', config('database.default'));
             $value = DB::connection($connection)->table('settings')->where('key', $key)->value('value');
 
-            return $value ?? $default;
+            return filled($value) ? $value : $default;
         } catch (\Throwable) {
             return Setting::getValue($key, $default);
         }
