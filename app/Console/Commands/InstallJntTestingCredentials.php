@@ -28,6 +28,15 @@ class InstallJntTestingCredentials extends Command
             Setting::JNT_ECCOMPANY_ID => 'JNT_ECCOMPANY_ID',
             Setting::JNT_TRACK_BASIC_USERNAME => 'JNT_TRACK_BASIC_USERNAME',
             Setting::JNT_TRACK_BASIC_PASSWORD => 'JNT_TRACK_BASIC_PASSWORD',
+            Setting::JNT_SHIPPER_NAME => 'JNT_SHIPPER_NAME',
+            Setting::JNT_SHIPPER_CONTACT => 'JNT_SHIPPER_CONTACT',
+            Setting::JNT_SHIPPER_PHONE => 'JNT_SHIPPER_PHONE',
+            Setting::JNT_SHIPPER_ADDRESS => 'JNT_SHIPPER_ADDRESS',
+            Setting::JNT_ORIGIN_CODE => 'JNT_ORIGIN_CODE',
+            Setting::JNT_SEND_SITE_CODE => 'JNT_SEND_SITE_CODE',
+            Setting::JNT_DEFAULT_SERVICE_TYPE => 'JNT_DEFAULT_SERVICE_TYPE',
+            Setting::JNT_DEFAULT_EXPRESS_TYPE => 'JNT_DEFAULT_EXPRESS_TYPE',
+            Setting::JNT_DEFAULT_PRODUCT_TYPE => 'JNT_DEFAULT_PRODUCT_TYPE',
         ];
 
         foreach ($keys as $settingKey => $envKey) {
