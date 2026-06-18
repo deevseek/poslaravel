@@ -9,6 +9,10 @@ use App\Console\Commands\TenantRegistrationMidtransSyncCommand;
 use App\Console\Commands\TenantSeedCommand;
 use App\Console\Commands\FaceApiCheckCommand;
 use App\Console\Commands\InstallJntTestingCredentials;
+use App\Console\Commands\JntTestCancelCommand;
+use App\Console\Commands\JntTestOrderCommand;
+use App\Console\Commands\JntTestTariffCommand;
+use App\Console\Commands\JntTestTrackCommand;
 use App\Console\Commands\CorrectEmployeePartLoanFinanceCommand;
 use App\Console\Commands\CreatePhotobookTestOrderCommand;
 use App\Console\Commands\DebugPhotobookPackageCommand;
@@ -35,6 +39,10 @@ class Kernel extends ConsoleKernel
         DebugPhotobookCleanBackgroundCommand::class,
         FaceApiCheckCommand::class,
         InstallJntTestingCredentials::class,
+        JntTestCancelCommand::class,
+        JntTestOrderCommand::class,
+        JntTestTariffCommand::class,
+        JntTestTrackCommand::class,
         ReverbStartFallbackCommand::class,
         TenantCreateCommand::class,
         TenantDeactivateCommand::class,

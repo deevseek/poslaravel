@@ -74,20 +74,22 @@ class JntClientTest extends TestCase
 
         Http::assertSent(function ($request) {
             $data = $request->data()['data_param'];
-            return $request->data()['data_sign'] === base64_encode(md5($data.'order-key'));
+            return $request->data()['data_sign'] === base64_encode(md5($data.'order-key'))
+                && isset(json_decode($data, true)['detail'][0]);
         });
     }
 
     public function test_cancel_uses_cancel_key(): void
     {
         $this->enableJnt([Setting::JNT_CANCEL_ENDPOINT => 'https://jnt.test/cancel', Setting::JNT_CANCEL_KEY => 'cancel-key']);
-        Http::fake(['https://jnt.test/cancel' => Http::response(['success' => true])]);
+        Http::fake(['https://jnt.test/cancel' => Http::response(['detail' => [['status' => 'success']]])]);
 
         app(JntClient::class)->cancel('ORDER-1');
 
         Http::assertSent(function ($request) {
             $data = $request->data()['data_param'];
-            return $request->data()['data_sign'] === base64_encode(md5($data.'cancel-key'));
+            return $request->data()['data_sign'] === base64_encode(md5($data.'cancel-key'))
+                && isset(json_decode($data, true)['detail'][0]);
         });
     }
 
@@ -159,7 +161,7 @@ class JntClientTest extends TestCase
         $this->assertStringContainsString('JNT_TARIFF_ENDPOINT=', $envExample);
         $this->assertStringContainsString('JNT_TARIFF_KEY=', $envExample);
         $this->assertStringContainsString('JNT_CUS_NAME=', $envExample);
-        $this->assertStringContainsString('JNT_SEND_SITE_CODE=', $envExample);
+        $this->assertStringContainsString('JNT_MODE=platform', $envExample);
         $this->assertStringContainsString('JNT_DEFAULT_PRODUCT_TYPE=EZ', $envExample);
     }
 
@@ -191,9 +193,7 @@ class JntClientTest extends TestCase
         Http::fake(['https://jnt.test/tariff' => Http::response(['is_success' => 'false', 'message' => 'invalid Authorization'])]);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cek ongkir J&T gagal: invalid Authorization.');
-        $this->expectExceptionMessage('JNT_TARIFF_KEY=G4BShKoikLeq');
-        $this->expectExceptionMessage('cusName=PROFESIONALSERVIS');
+        $this->expectExceptionMessage('Cek ongkir J&T gagal: credential ditolak oleh server J&T.');
 
         app(JntClient::class)->rate([
             'weight' => '1',
@@ -208,11 +208,27 @@ class JntClientTest extends TestCase
     {
         $env = file_get_contents(base_path('.env.jnt.testing.example'));
 
-        $this->assertStringContainsString('JNT_TARIFF_KEY=G4BShKoikLeq', $env);
-        $this->assertStringContainsString('JNT_CUS_NAME=PROFESIONALSERVIS', $env);
-        $this->assertStringContainsString('JNT_SEND_SITE_CODE=JAKARTA', $env);
+        $this->assertStringContainsString('JNT_TARIFF_KEY=', $env);
+        $this->assertStringContainsString('JNT_CUS_NAME=', $env);
+        $this->assertStringContainsString('authorized oleh tim J&T', $env);
         $this->assertStringContainsString('JNT_DEFAULT_PRODUCT_TYPE=EZ', $env);
-        $this->assertStringContainsString('JNT_ORDER_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/create', $env);
+        $this->assertStringContainsString('JNT_ORDER_ENDPOINT=', $env);
+    }
+
+
+    public function test_shipments_migration_does_not_add_tenant_id(): void
+    {
+        $migration = file_get_contents(base_path('database/migrations/2026_06_17_000002_create_shipments_table.php'));
+
+        $this->assertStringNotContainsString('tenant_id', $migration);
+    }
+
+    public function test_queue_jobs_carry_tenant_slug_and_shipment_id(): void
+    {
+        $job = new \App\Jobs\CreateJntShipmentJob('ipung', 123);
+
+        $this->assertSame('ipung', $job->tenantSlug);
+        $this->assertSame(123, $job->shipmentId);
     }
 
     private function enableJnt(array $values = []): void
