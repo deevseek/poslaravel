@@ -38,7 +38,7 @@ class JntClient
         $json = json_encode($payload, self::JSON_FLAGS);
         $response = $this->postForm($endpoint, ['data' => $json, 'sign' => $this->signWithKey($json, $key)]);
         if (($response['is_success'] ?? null) !== 'true' && ($response['is_success'] ?? null) !== true) {
-            throw new RuntimeException($response['message'] ?? 'Gagal cek ongkir J&T.');
+            throw new RuntimeException($this->rateErrorMessage($response, $payload, $endpoint));
         }
         $content = $response['content'] ?? '[]';
         $services = is_string($content) ? json_decode($content, true) : $content;
@@ -65,8 +65,9 @@ class JntClient
         $endpoint = $this->endpoint(Setting::JNT_TRACK_ENDPOINT, 'JNT_TRACK_ENDPOINT');
         if (! $this->isEnabled()) throw new RuntimeException('Integrasi J&T belum aktif.');
         if (blank($endpoint)) throw new RuntimeException('Endpoint J&T belum diisi.');
-        $json = json_encode(['awb' => $awbNo, 'eccompanyid' => $this->setting(Setting::JNT_ECCOMPANY_ID, env('JNT_ECCOMPANY_ID', ''))], self::JSON_FLAGS);
-        return Http::withBasicAuth((string) $this->setting(Setting::JNT_TRACK_BASIC_USERNAME, env('JNT_TRACK_BASIC_USERNAME', '')), (string) $this->setting(Setting::JNT_TRACK_BASIC_PASSWORD, env('JNT_TRACK_BASIC_PASSWORD', '')))
+        $trackingUsername = $this->trackingUsername();
+        $json = json_encode(['awb' => $awbNo, 'eccompanyid' => $this->setting(Setting::JNT_ECCOMPANY_ID, env('JNT_ECCOMPANY_ID')) ?: $trackingUsername], self::JSON_FLAGS);
+        return Http::withBasicAuth($trackingUsername, (string) $this->setting(Setting::JNT_TRACK_BASIC_PASSWORD, env('JNT_TRACK_BASIC_PASSWORD', '')))
             ->timeout(20)->retry(2, 500)->withBody($json, 'text/plain')->post($endpoint)->throw()->json() ?? [];
     }
 
@@ -88,7 +89,21 @@ class JntClient
     }
 
     public function sanitizeText(string $value, int $maxLength): string { return mb_substr(trim(preg_replace('/[^\pL\pN\s.,\-\/]/u', ' ', $value) ?? ''), 0, $maxLength); }
+    private function trackingUsername(): string { return (string) ($this->setting(Setting::JNT_TRACK_BASIC_USERNAME, env('JNT_TRACK_BASIC_USERNAME')) ?: $this->setting(Setting::JNT_USERNAME, env('JNT_USERNAME', ''))); }
     private function endpoint(string $key, string $env): string { return (string) $this->setting($key, env($env, '')); }
+
+    private function rateErrorMessage(array $response, array $payload, string $endpoint): string
+    {
+        $message = (string) ($response['message'] ?? 'Gagal cek ongkir J&T.');
+
+        if (strtolower($message) !== 'invalid authorization') {
+            return $message;
+        }
+
+        return 'Cek ongkir J&T gagal: invalid Authorization. Periksa JNT_TARIFF_KEY, JNT_CUS_NAME, JNT_TARIFF_ENDPOINT, sendSiteCode, dan destAreaCode. '.
+            'Untuk kredensial testing gunakan JNT_TARIFF_KEY=G4BShKoikLeq dan JNT_CUS_NAME=PROFESIONALSERVIS. '.
+            'Konteks: endpoint='.$endpoint.', cusName='.($payload['cusName'] ?? '(kosong)').', sendSiteCode='.($payload['sendSiteCode'] ?? '(kosong)').', destAreaCode='.($payload['destAreaCode'] ?? '(kosong)').'.';
+    }
 
     private function firstFilled(array $sources): string
     {
@@ -105,7 +120,9 @@ class JntClient
     public function setting(string $key, mixed $default = null): mixed
     {
         if (str_starts_with($key, 'jnt_')) {
-            return $this->centralSetting($key, $default);
+            $envValue = env(strtoupper($key));
+
+            return filled($envValue) ? $envValue : $this->centralSetting($key, $default);
         }
 
         return Setting::getValue($key, $default);
@@ -117,7 +134,7 @@ class JntClient
             $connection = config('tenancy.central_connection', config('database.default'));
             $value = DB::connection($connection)->table('settings')->where('key', $key)->value('value');
 
-            return $value ?? $default;
+            return filled($value) ? $value : $default;
         } catch (\Throwable) {
             return Setting::getValue($key, $default);
         }

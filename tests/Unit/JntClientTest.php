@@ -75,6 +75,27 @@ class JntClientTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Basic '.base64_encode('track-user:track-password')));
     }
 
+    public function test_tracking_uses_username_as_eccompanyid_and_basic_username_fallback(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_TRACK_ENDPOINT => 'https://jnt.test/track',
+            Setting::JNT_USERNAME => 'PROFESIONALSERVIS',
+            Setting::JNT_TRACK_BASIC_USERNAME => '',
+            Setting::JNT_ECCOMPANY_ID => '',
+            Setting::JNT_TRACK_BASIC_PASSWORD => 'G4BShKoikLeq',
+        ]);
+        Http::fake(['https://jnt.test/track' => Http::response(['ok' => true])]);
+
+        app(JntClient::class)->track('AWB1');
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return $request->hasHeader('Authorization', 'Basic '.base64_encode('PROFESIONALSERVIS:G4BShKoikLeq'))
+                && ($payload['eccompanyid'] ?? null) === 'PROFESIONALSERVIS';
+        });
+    }
+
     public function test_empty_credentials_return_clear_errors(): void
     {
         $this->enableJnt([
@@ -107,6 +128,56 @@ class JntClientTest extends TestCase
         $this->assertStringContainsString('JNT_ORDER_KEY=', $envExample);
         $this->assertStringContainsString('JNT_TARIFF_KEY=', $envExample);
         $this->assertStringContainsString('JNT_CANCEL_KEY=', $envExample);
+    }
+
+    public function test_blank_database_jnt_setting_falls_back_to_env_default(): void
+    {
+        Setting::setValue(Setting::JNT_USERNAME, '');
+
+        $this->assertSame('PROFESIONALSERVIS', app(JntClient::class)->setting(Setting::JNT_USERNAME, 'PROFESIONALSERVIS'));
+    }
+
+    public function test_jnt_env_values_override_stale_database_settings(): void
+    {
+        Setting::setValue(Setting::JNT_TARIFF_KEY, 'stale-db-key');
+        putenv('JNT_TARIFF_KEY=G4BShKoikLeq');
+
+        try {
+            $this->assertSame('G4BShKoikLeq', app(JntClient::class)->tariffKey());
+        } finally {
+            putenv('JNT_TARIFF_KEY');
+        }
+    }
+
+    public function test_rate_invalid_authorization_error_includes_configuration_context(): void
+    {
+        $this->enableJnt([
+            Setting::JNT_TARIFF_ENDPOINT => 'https://jnt.test/tariff',
+            Setting::JNT_TARIFF_KEY => 'wrong-key',
+        ]);
+        Http::fake(['https://jnt.test/tariff' => Http::response(['is_success' => 'false', 'message' => 'invalid Authorization'])]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cek ongkir J&T gagal: invalid Authorization.');
+        $this->expectExceptionMessage('JNT_TARIFF_KEY=G4BShKoikLeq');
+        $this->expectExceptionMessage('cusName=PROFESIONALSERVIS');
+
+        app(JntClient::class)->rate([
+            'weight' => '1',
+            'sendSiteCode' => 'JAKARTA',
+            'destAreaCode' => 'KALIDERES',
+            'cusName' => 'PROFESIONALSERVIS',
+            'productType' => 'EZ',
+        ]);
+    }
+
+    public function test_jnt_testing_env_template_is_available(): void
+    {
+        $env = file_get_contents(base_path('.env.jnt.testing.example'));
+
+        $this->assertStringContainsString('JNT_TARIFF_KEY=G4BShKoikLeq', $env);
+        $this->assertStringContainsString('JNT_CUS_NAME=PROFESIONALSERVIS', $env);
+        $this->assertStringContainsString('JNT_ORDER_ENDPOINT=https://demo-ecommerce.inuat-jntexpress.id/jts-idn-ecommerce-api/api/order/create', $env);
     }
 
     private function enableJnt(array $values = []): void
