@@ -63,10 +63,10 @@
                             </div>
                         </form>
 
-                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Keranjang</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
-                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Subtotal</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Keranjang</p><p id="pos-summary-cart-count" class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
+                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Subtotal</p><p id="pos-summary-subtotal" class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
                         <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Diskon</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p></div>
-                        <div class="app-stat-card app-total-card xl:col-span-1"><p class="app-total-label text-xs font-bold uppercase tracking-wide">Total</p><p class="app-total-value mt-1 text-2xl font-extrabold">Rp {{ number_format($defaultGrandTotal, 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card app-total-card xl:col-span-1"><p class="app-total-label text-xs font-bold uppercase tracking-wide">Total</p><p id="pos-summary-total" class="app-total-value mt-1 text-2xl font-extrabold">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
                     </div>
 
                     <div id="mobile-scan-barcode-panel" class="hidden rounded-2xl border border-blue-100 bg-white p-3 shadow-sm lg:hidden">
@@ -490,6 +490,9 @@
             const taxAmountPreview = checkoutForm.querySelector('#tax_amount_preview');
             const grandTotalPreview = checkoutForm.querySelector('#grand_total_preview');
             const shippingCostPreview = checkoutForm.querySelector('#shipping_cost_preview');
+            const summaryCartCount = document.querySelector('#pos-summary-cart-count');
+            const summarySubtotal = document.querySelector('#pos-summary-subtotal');
+            const summaryTotal = document.querySelector('#pos-summary-total');
             let shippingCost = 0;
             const parseNumber = (value) => {
                 if (typeof value === 'number') {
@@ -523,6 +526,7 @@
                 if (taxAmountPreview) taxAmountPreview.textContent = formatCurrency(taxAmount);
                 if (shippingCostPreview) shippingCostPreview.textContent = formatCurrency(shippingCost);
                 if (grandTotalPreview) grandTotalPreview.textContent = formatCurrency(grandTotal);
+                if (summaryTotal) summaryTotal.textContent = formatCurrency(safeSubtotal);
 
                 if ((paymentMethodSelect?.value || '') === 'debt') {
                     paidAmountInput.value = '0.00';
@@ -827,7 +831,9 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     if (!Array.isArray(data.cartItems) || data.cartItems.length === 0) {
                         cartItemsContainer.innerHTML = '<div class="px-4 py-8 text-center text-sm text-slate-600">Keranjang masih kosong.</div>';
                         cartCount.textContent = '0 Item';
+                        if (summaryCartCount) summaryCartCount.textContent = '0 item';
                         subtotalElement.textContent = 'Rp 0';
+                        if (summarySubtotal) summarySubtotal.textContent = formatCurrency(0);
                         subtotal = 0;
                         checkoutForm.dataset.subtotal = subtotal;
                         updatePaidAmount(subtotal);
@@ -858,7 +864,9 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                     `).join('');
 
                     cartCount.textContent = `${data.cartItems.length} Item`;
-                    subtotalElement.textContent = `Rp ${formatCurrency(data.subtotal)}`;
+                    if (summaryCartCount) summaryCartCount.textContent = `${data.cartItems.length} item`;
+                    subtotalElement.textContent = formatCurrency(data.subtotal);
+                    if (summarySubtotal) summarySubtotal.textContent = formatCurrency(data.subtotal);
                     subtotal = parseNumber(data.subtotal || 0);
                     checkoutForm.dataset.subtotal = subtotal;
                     updatePaidAmount(subtotal);
