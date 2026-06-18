@@ -316,6 +316,7 @@
                 </div>
 
 
+                @if($hasShippingFeature)
                 <div class="rounded-lg border border-orange-200 bg-orange-50 p-5">
                     <h2 class="text-lg font-semibold text-gray-900">J&amp;T Pickup / Origin Toko</h2>
                     <p class="mt-1 text-sm text-gray-600">Credential J&amp;T platform dikelola pusat. Tenant hanya mengatur pickup/origin toko dan fallback ongkir manual.</p>
@@ -351,6 +352,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 <div class="flex justify-end">
                     <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>

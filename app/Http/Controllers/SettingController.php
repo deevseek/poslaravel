@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Support\SubscriptionFeatureService;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Support\TenantManager;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 
 class SettingController extends Controller
 {
-    public function index(Request $request, TenantManager $tenantManager): View
+    public function index(Request $request, TenantManager $tenantManager, SubscriptionFeatureService $featureService): View
     {
         $keys = [
             Setting::STORE_NAME,
@@ -74,7 +75,9 @@ class SettingController extends Controller
                 ->first()
             : null;
 
-        return view('settings.index', compact('settings', 'tenant', 'subscription', 'latestPayment', 'pendingRenewalPayment'));
+        $hasShippingFeature = $featureService->hasFeature('shipping');
+
+        return view('settings.index', compact('settings', 'tenant', 'subscription', 'latestPayment', 'pendingRenewalPayment', 'hasShippingFeature'));
     }
 
     public function update(Request $request): RedirectResponse
