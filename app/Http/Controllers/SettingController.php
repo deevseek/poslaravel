@@ -36,6 +36,17 @@ class SettingController extends Controller
             Setting::POS_WARRANTY_TERMS,
             Setting::SERVICE_WARRANTY_TERMS,
             Setting::SERVICE_RECEIPT_TERMS,
+            Setting::JNT_TENANT_ENABLED,
+            Setting::JNT_SHIPPER_NAME,
+            Setting::JNT_SHIPPER_CONTACT,
+            Setting::JNT_SHIPPER_PHONE,
+            Setting::JNT_SHIPPER_ADDRESS,
+            Setting::JNT_ORIGIN_CODE,
+            Setting::JNT_SEND_SITE_CODE,
+            Setting::JNT_FALLBACK_ENABLED,
+            Setting::JNT_FALLBACK_COST,
+            Setting::JNT_FALLBACK_SERVICE_NAME,
+            Setting::JNT_FALLBACK_ETD,
         ];
 
         $settings = Setting::whereIn('key', $keys)->pluck('value', 'key');
@@ -86,6 +97,17 @@ class SettingController extends Controller
             Setting::POS_WARRANTY_TERMS,
             Setting::SERVICE_WARRANTY_TERMS,
             Setting::SERVICE_RECEIPT_TERMS,
+            Setting::JNT_TENANT_ENABLED,
+            Setting::JNT_SHIPPER_NAME,
+            Setting::JNT_SHIPPER_CONTACT,
+            Setting::JNT_SHIPPER_PHONE,
+            Setting::JNT_SHIPPER_ADDRESS,
+            Setting::JNT_ORIGIN_CODE,
+            Setting::JNT_SEND_SITE_CODE,
+            Setting::JNT_FALLBACK_ENABLED,
+            Setting::JNT_FALLBACK_COST,
+            Setting::JNT_FALLBACK_SERVICE_NAME,
+            Setting::JNT_FALLBACK_ETD,
         ])->pluck('value', 'key');
 
         $logoPath = $current[Setting::STORE_LOGO_PATH] ?? '';
@@ -116,6 +138,17 @@ class SettingController extends Controller
             Setting::POS_WARRANTY_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::POS_WARRANTY_TERMS, $current[Setting::POS_WARRANTY_TERMS] ?? Setting::defaultPosWarrantyTerms())),
             Setting::SERVICE_WARRANTY_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::SERVICE_WARRANTY_TERMS, $current[Setting::SERVICE_WARRANTY_TERMS] ?? Setting::defaultServiceWarrantyTerms())),
             Setting::SERVICE_RECEIPT_TERMS => Setting::normalizeWarrantyTerms($request->input(Setting::SERVICE_RECEIPT_TERMS, $current[Setting::SERVICE_RECEIPT_TERMS] ?? Setting::defaultServiceReceiptTerms())),
+            Setting::JNT_TENANT_ENABLED => $request->boolean(Setting::JNT_TENANT_ENABLED) ? '1' : '0',
+            Setting::JNT_SHIPPER_NAME => $request->input(Setting::JNT_SHIPPER_NAME, $current[Setting::JNT_SHIPPER_NAME] ?? ''),
+            Setting::JNT_SHIPPER_CONTACT => $request->input(Setting::JNT_SHIPPER_CONTACT, $current[Setting::JNT_SHIPPER_CONTACT] ?? ''),
+            Setting::JNT_SHIPPER_PHONE => $request->input(Setting::JNT_SHIPPER_PHONE, $current[Setting::JNT_SHIPPER_PHONE] ?? ''),
+            Setting::JNT_SHIPPER_ADDRESS => $request->input(Setting::JNT_SHIPPER_ADDRESS, $current[Setting::JNT_SHIPPER_ADDRESS] ?? ''),
+            Setting::JNT_ORIGIN_CODE => mb_strtoupper((string) $request->input(Setting::JNT_ORIGIN_CODE, $current[Setting::JNT_ORIGIN_CODE] ?? '')),
+            Setting::JNT_SEND_SITE_CODE => mb_strtoupper((string) $request->input(Setting::JNT_SEND_SITE_CODE, $current[Setting::JNT_SEND_SITE_CODE] ?? '')),
+            Setting::JNT_FALLBACK_ENABLED => $request->boolean(Setting::JNT_FALLBACK_ENABLED) ? '1' : '0',
+            Setting::JNT_FALLBACK_COST => $request->input(Setting::JNT_FALLBACK_COST, $current[Setting::JNT_FALLBACK_COST] ?? 0),
+            Setting::JNT_FALLBACK_SERVICE_NAME => $request->input(Setting::JNT_FALLBACK_SERVICE_NAME, $current[Setting::JNT_FALLBACK_SERVICE_NAME] ?? 'J&T Manual'),
+            Setting::JNT_FALLBACK_ETD => $request->input(Setting::JNT_FALLBACK_ETD, $current[Setting::JNT_FALLBACK_ETD] ?? ''),
 
         ];
 
@@ -137,6 +170,17 @@ class SettingController extends Controller
             Setting::POS_WARRANTY_TERMS => ['nullable', 'string', 'max:5000'],
             Setting::SERVICE_WARRANTY_TERMS => ['nullable', 'string', 'max:5000'],
             Setting::SERVICE_RECEIPT_TERMS => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_TENANT_ENABLED => ['nullable', 'in:0,1'],
+            Setting::JNT_SHIPPER_NAME => ['nullable', 'string', 'max:255'],
+            Setting::JNT_SHIPPER_CONTACT => ['nullable', 'string', 'max:255'],
+            Setting::JNT_SHIPPER_PHONE => ['nullable', 'string', 'max:15', 'regex:/^(\+62|62|0)\d{8,13}$/'],
+            Setting::JNT_SHIPPER_ADDRESS => ['nullable', 'string', 'max:200'],
+            Setting::JNT_ORIGIN_CODE => ['nullable', 'string', 'max:50'],
+            Setting::JNT_SEND_SITE_CODE => ['nullable', 'string', 'max:50'],
+            Setting::JNT_FALLBACK_ENABLED => ['nullable', 'in:0,1'],
+            Setting::JNT_FALLBACK_COST => ['nullable', 'numeric', 'min:0'],
+            Setting::JNT_FALLBACK_SERVICE_NAME => ['nullable', 'string', 'max:100'],
+            Setting::JNT_FALLBACK_ETD => ['nullable', 'string', 'max:50'],
         ])->validate();
 
         foreach ($validated as $key => $value) {

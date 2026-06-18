@@ -6,6 +6,7 @@ use App\Jobs\CreateJntShipmentJob;
 use App\Jobs\SyncJntTrackingJob;
 use App\Models\Shipment;
 use App\Services\Jnt\JntShipmentService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,7 +22,7 @@ class ShipmentController extends Controller
     }
     public function show(Shipment $shipment): View { return view('shipments.show', ['shipment'=>$shipment->load('transaction.customer')]); }
     public function label(Shipment $shipment): View { return view('shipments.label', ['shipment'=>$shipment->load('transaction.customer')]); }
-    public function createBilling(Shipment $shipment): RedirectResponse { if ($shipment->awb_no) return back()->withErrors(['shipment'=>'Resi sudah dibuat']); CreateJntShipmentJob::dispatchSync($shipment->id); return back()->with('success','Billing J&T diproses.'); }
-    public function track(Shipment $shipment): RedirectResponse { SyncJntTrackingJob::dispatchSync($shipment->id); return back()->with('success','Tracking disinkronkan.'); }
+    public function createBilling(Shipment $shipment, TenantManager $tenantManager): RedirectResponse { if ($shipment->awb_no) return back()->withErrors(['shipment'=>'Resi sudah dibuat']); $tenantSlug = $tenantManager->current()?->subdomain; abort_if(! $tenantSlug, 404, 'Tenant context required'); CreateJntShipmentJob::dispatchSync($tenantSlug, $shipment->id); return back()->with('success','Billing J&T diproses.'); }
+    public function track(Shipment $shipment, TenantManager $tenantManager): RedirectResponse { $tenantSlug = $tenantManager->current()?->subdomain; abort_if(! $tenantSlug, 404, 'Tenant context required'); SyncJntTrackingJob::dispatchSync($tenantSlug, $shipment->id); return back()->with('success','Tracking disinkronkan.'); }
     public function cancel(Request $request, Shipment $shipment, JntShipmentService $service): RedirectResponse { $service->cancelShipment($shipment, $request->input('remark','Canceled by POS')); $shipment->transaction?->update(['shipping_status'=>$shipment->status]); return back()->with('success','Pengiriman dibatalkan.'); }
 }
