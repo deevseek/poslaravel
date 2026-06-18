@@ -91,6 +91,11 @@ class Setting extends Model
     public const JNT_DEFAULT_SERVICE_TYPE = 'jnt_default_service_type';
     public const JNT_DEFAULT_EXPRESS_TYPE = 'jnt_default_express_type';
     public const JNT_DEFAULT_PRODUCT_TYPE = 'jnt_default_product_type';
+    public const JNT_TENANT_ENABLED = 'jnt_tenant_enabled';
+    public const JNT_FALLBACK_ENABLED = 'jnt_fallback_enabled';
+    public const JNT_FALLBACK_COST = 'jnt_fallback_cost';
+    public const JNT_FALLBACK_SERVICE_NAME = 'jnt_fallback_service_name';
+    public const JNT_FALLBACK_ETD = 'jnt_fallback_etd';
 
     protected $fillable = [
         'key',

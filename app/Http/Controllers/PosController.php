@@ -17,6 +17,7 @@ use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\Warranty;
 use App\Jobs\CreateJntShipmentJob;
+use App\Tenancy\Support\TenantManager;
 use App\Services\Jnt\JntShipmentService;
 use App\Services\TransactionWhatsAppNotification;
 use App\Support\DocumentTemplate;
@@ -658,7 +659,10 @@ class PosController extends Controller
                     $transaction->load('items.product', 'customer');
                     $shipment = app(JntShipmentService::class)->prepareShipmentFromTransaction($transaction, $validated, $shippingQuote ?? []);
                     if ($validated['payment_method'] !== 'debt') {
-                        DB::afterCommit(fn () => CreateJntShipmentJob::dispatch($shipment->id));
+                        $tenantSlug = app(TenantManager::class)->current()?->subdomain;
+                        if ($tenantSlug) {
+                            DB::afterCommit(fn () => CreateJntShipmentJob::dispatch($tenantSlug, $shipment->id));
+                        }
                     }
                 }
 

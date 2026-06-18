@@ -316,6 +316,42 @@
                 </div>
 
 
+                <div class="rounded-lg border border-orange-200 bg-orange-50 p-5">
+                    <h2 class="text-lg font-semibold text-gray-900">J&amp;T Pickup / Origin Toko</h2>
+                    <p class="mt-1 text-sm text-gray-600">Credential J&amp;T platform dikelola pusat. Tenant hanya mengatur pickup/origin toko dan fallback ongkir manual.</p>
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        @foreach ([App\Models\Setting::JNT_TENANT_ENABLED => 'Aktifkan J&T untuk toko ini', App\Models\Setting::JNT_FALLBACK_ENABLED => 'Aktifkan fallback ongkir manual'] as $key => $label)
+                            <label class="flex items-center gap-2 rounded-lg border border-orange-100 bg-white p-3 text-sm font-medium text-gray-700">
+                                <input type="checkbox" name="{{ $key }}" value="1" class="rounded border-gray-300 text-orange-600" @checked(old($key, $settings[$key] ?? false))>
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        @foreach ([
+                            App\Models\Setting::JNT_SHIPPER_NAME => 'Nama pengirim',
+                            App\Models\Setting::JNT_SHIPPER_CONTACT => 'Kontak pengirim',
+                            App\Models\Setting::JNT_SHIPPER_PHONE => 'Nomor HP pengirim (+62)',
+                            App\Models\Setting::JNT_ORIGIN_CODE => 'Origin Code J&T',
+                            App\Models\Setting::JNT_SEND_SITE_CODE => 'Send Site Code J&T',
+                            App\Models\Setting::JNT_FALLBACK_COST => 'Nominal fallback ongkir',
+                            App\Models\Setting::JNT_FALLBACK_SERVICE_NAME => 'Nama layanan fallback',
+                            App\Models\Setting::JNT_FALLBACK_ETD => 'ETD fallback',
+                        ] as $key => $label)
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700" for="{{ $key }}">{{ $label }}</label>
+                                <input type="text" id="{{ $key }}" name="{{ $key }}" value="{{ old($key, $settings[$key] ?? '') }}" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500">
+                                @error($key)<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                        @endforeach
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::JNT_SHIPPER_ADDRESS }}">Alamat pickup</label>
+                            <textarea id="{{ App\Models\Setting::JNT_SHIPPER_ADDRESS }}" name="{{ App\Models\Setting::JNT_SHIPPER_ADDRESS }}" rows="2" class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500">{{ old(App\Models\Setting::JNT_SHIPPER_ADDRESS, $settings[App\Models\Setting::JNT_SHIPPER_ADDRESS] ?? '') }}</textarea>
+                            @error(App\Models\Setting::JNT_SHIPPER_ADDRESS)<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end">
                     <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">Simpan Pengaturan</button>
                 </div>
