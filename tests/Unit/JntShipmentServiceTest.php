@@ -31,7 +31,7 @@ class JntShipmentServiceTest extends TestCase
         ], $payload);
     }
 
-    public function test_tariff_payload_uses_mapping_send_site_code_when_provided(): void
+    public function test_tariff_payload_ignores_mapping_send_site_code_when_provided(): void
     {
         Setting::setValue(Setting::JNT_SEND_SITE_CODE, 'GLOBAL');
         Setting::setValue(Setting::JNT_CUS_NAME, 'CUSTOMER-NAME');
@@ -42,7 +42,7 @@ class JntShipmentServiceTest extends TestCase
             'dest_area_code' => ' destination ',
         ]);
 
-        $this->assertSame('MAPPED-ORIGIN', $payload['sendSiteCode']);
+        $this->assertSame('GLOBAL', $payload['sendSiteCode']);
         $this->assertSame('DESTINATION', $payload['destAreaCode']);
     }
     public function test_tariff_customer_name_falls_back_to_jnt_username(): void
