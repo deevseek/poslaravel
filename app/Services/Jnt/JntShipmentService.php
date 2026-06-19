@@ -85,10 +85,23 @@ class JntShipmentService
     public function createBilling(Shipment $shipment): Shipment
     {
         try {
-            $payload = $this->orderPayload($shipment); $shipment->update(['request_payload' => $payload, 'billing_requested_at' => now(), 'error_message' => null]);
-            $response = $this->client->createOrder($payload); $detail = $response['detail'][0] ?? [];
-            $shipment->update(['response_payload' => $response, 'awb_no' => $detail['awb_no'] ?? $shipment->awb_no, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => Shipment::STATUS_BILLING_CREATED, 'internal_status' => Shipment::STATUS_BILLING_CREATED, 'billed_at' => now()]);
-        } catch (\Throwable $e) { $shipment->update(['status' => Shipment::STATUS_BILLING_FAILED, 'internal_status' => Shipment::STATUS_BILLING_FAILED, 'error_message' => $e->getMessage()]); $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_BILLING_FAILED, 'shipping_provider'=>'jnt']); }
+            $payload = $this->orderPayload($shipment);
+            $shipment->update(['request_payload' => $payload, 'billing_requested_at' => now(), 'error_message' => null]);
+
+            $response = $this->client->createOrder($payload);
+            $detail = $response['detail'][0] ?? [];
+            $awbNo = $detail['awb_no'] ?? null;
+            if (blank($awbNo)) {
+                throw new \RuntimeException('Order API J&T sukses tetapi awb_no tidak ditemukan di response.');
+            }
+
+            $shipment->update(['response_payload' => $response, 'awb_no' => $awbNo, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => Shipment::STATUS_BILLING_CREATED, 'internal_status' => Shipment::STATUS_BILLING_CREATED, 'billed_at' => now()]);
+            $shipment->transaction?->update(['shipping_status' => Shipment::STATUS_BILLING_CREATED, 'shipping_awb_no' => $awbNo, 'shipping_provider' => 'jnt']);
+        } catch (\Throwable $e) {
+            $shipment->update(['status' => Shipment::STATUS_BILLING_FAILED, 'internal_status' => Shipment::STATUS_BILLING_FAILED, 'error_message' => $e->getMessage()]);
+            $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_BILLING_FAILED, 'shipping_provider'=>'jnt']);
+            throw $e;
+        }
         return $shipment->refresh();
     }
     public function syncTracking(Shipment $shipment): Shipment { try { $r=$this->client->track((string)$shipment->awb_no); } catch (\Throwable $e) { $shipment->update(['error_message'=>$e->getMessage(), 'last_tracked_at'=>now()]); return $shipment->refresh(); } $status=$this->mapJntStatus((string)($r['status_code']??''), (string)($r['detail']??'')); $shipment->update(['tracking_payload'=>$r,'tracking_history'=>$r['history']??[],'jnt_status_code'=>$r['status_code']??null,'status'=>$status,'internal_status'=>$status,'last_tracked_at'=>now(),'delivered_at'=>$status===Shipment::STATUS_DELIVERED?now():$shipment->delivered_at]);  $shipment->transaction?->update(['shipping_status'=>$status,'shipping_awb_no'=>$shipment->awb_no,'shipping_provider'=>'jnt']); return $shipment->refresh(); }

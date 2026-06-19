@@ -658,10 +658,26 @@ class PosController extends Controller
                 if (($validated['delivery_method'] ?? 'pickup') === 'jnt') {
                     $transaction->load('items.product', 'customer');
                     $shipment = app(JntShipmentService::class)->prepareShipmentFromTransaction($transaction, $validated, $shippingQuote ?? []);
+                    Log::info('J&T shipment created from POS checkout', [
+                        'transaction_id' => $transaction->id,
+                        'invoice_number' => $transaction->invoice_number,
+                        'shipment_id' => $shipment->id,
+                        'status' => $shipment->status,
+                        'tenant_slug' => app(TenantManager::class)->current()?->subdomain,
+                        'shipping_cost' => $shipment->shipping_cost,
+                    ]);
+
                     if ($validated['payment_method'] !== 'debt') {
                         $tenantSlug = app(TenantManager::class)->current()?->subdomain;
                         if ($tenantSlug) {
-                            DB::afterCommit(fn () => CreateJntShipmentJob::dispatch($tenantSlug, $shipment->id));
+                            DB::afterCommit(function () use ($tenantSlug, $shipment): void {
+                                if (filter_var(env('JNT_CREATE_ORDER_SYNC', true), FILTER_VALIDATE_BOOLEAN)) {
+                                    CreateJntShipmentJob::dispatchSync($tenantSlug, $shipment->id);
+                                    return;
+                                }
+
+                                CreateJntShipmentJob::dispatch($tenantSlug, $shipment->id);
+                            });
                         }
                     }
                 }
