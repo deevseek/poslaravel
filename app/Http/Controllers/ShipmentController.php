@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\CreateJntShipmentJob;
 use App\Jobs\SyncJntTrackingJob;
 use App\Models\Shipment;
+use App\Models\Setting;
 use App\Services\Jnt\JntShipmentService;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
@@ -31,7 +32,15 @@ class ShipmentController extends Controller
                 ->withErrors(['shipment' => 'Label belum bisa dicetak karena AWB/resi belum dibuat.']);
         }
 
-        return view('shipments.label', ['shipment' => $shipment->load('transaction.customer')]);
+        $awbNo = (string) $shipment->awb_no;
+        $storeLogoPath = Setting::getValue(Setting::STORE_LOGO_PATH);
+
+        return view('shipments.label', [
+            'shipment' => $shipment->load('transaction.customer'),
+            'barcodeUrl' => 'https://bwipjs-api.metafloor.com/?bcid=code128&scale=3&height=21&paddingwidth=4&paddingheight=0&text=' . urlencode($awbNo),
+            'qrUrl' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=' . urlencode($awbNo),
+            'storeLogoUrl' => $storeLogoPath ? asset('storage/' . ltrim((string) $storeLogoPath, '/')) : null,
+        ]);
     }
     public function createBilling(Shipment $shipment, TenantManager $tenantManager): RedirectResponse
     {
