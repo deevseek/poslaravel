@@ -461,12 +461,7 @@
             <!-- HEADER -->
             <header class="label-header">
                 <div class="header-cell header-client">
-                    @if(isset($storeLogoUrl) && $storeLogoUrl)
-                        <img src="{{ $storeLogoUrl }}" alt="Logo klien">
-                    @else
-                        <span>Logo klien</span>
-                        <span>客户商标</span>
-                    @endif
+                    <img src="{{ $applicationLogoUrl ?? asset('favicon.png') }}" alt="Logo aplikasi">
                 </div>
                 <div class="header-cell header-brand">
                     <span class="brand-jnt">J&amp;T</span><span class="brand-express">EXPRESS</span>
