@@ -113,14 +113,14 @@
             left: 0;
             top: 0;
             width: 100mm;
-            height: 13mm;
+            height: 10mm;
             border-bottom: 0.3mm solid #000;
         }
 
         .header-cell {
             position: absolute;
             top: 0;
-            height: 13mm;
+            height: 10mm;
             display: flex;
             align-items: center;
             justify-content: center;
