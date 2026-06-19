@@ -271,7 +271,7 @@
                                 <select id="customer_id" name="customer_id" class="app-select mt-2">
                                     <option value="">Tanpa customer</option>
                                     @foreach ($customers as $customer)
-                                        <option value="{{ $customer->id }}" data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}" @selected(old('customer_id', $selectedCustomerId) == $customer->id)>{{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif</option>
+                                        <option value="{{ $customer->id }}" data-search="{{ strtolower($customer->name.' '.($customer->email ?? '').' '.($customer->phone ?? '').' '.($customer->category ?? '')) }}" data-name="{{ e($customer->name) }}" data-phone="{{ e($customer->phone ?? '') }}" data-address="{{ e($customer->address ?? '') }}" @selected(old('customer_id', $selectedCustomerId) == $customer->id)>{{ $customer->name }} - {{ $customer->phone ?? '-' }} @if($customer->category) ({{ $customer->category }}) @endif</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -301,7 +301,7 @@
                                 <input type="hidden" name="shipping_quote_id" id="shipping_quote_id">
                                 <input type="hidden" name="shipping_service_id" id="shipping_service_id">
                                 <div class="grid gap-3 sm:grid-cols-2"><div><label class="app-label">Penerima</label><input name="receiver_name" class="app-input mt-1" value="{{ old('receiver_name') }}"></div><div><label class="app-label">No HP Penerima</label><input name="receiver_phone" class="app-input mt-1" value="{{ old('receiver_phone') }}"></div></div>
-                                <div><label class="app-label">Alamat Lengkap</label><textarea name="receiver_address" rows="2" class="app-textarea mt-1">{{ old('receiver_address') }}</textarea></div>
+                                <div><label class="app-label">Alamat Lengkap</label><textarea name="receiver_address" rows="2" class="app-textarea mt-1">{{ old('receiver_address') }}</textarea><p class="mt-1 text-xs font-medium text-slate-500">Otomatis terisi dari alamat customer yang dipilih jika tersedia.</p></div>
                                 <div class="grid gap-3 sm:grid-cols-2"><div><label class="app-label">Kode Pos</label><input name="receiver_zip" class="app-input mt-1" value="{{ old('receiver_zip') }}"></div><div><label class="app-label">Berat (kg)</label><input type="number" step="0.01" min="0.1" max="100" name="weight_kg" value="{{ old('weight_kg', 1) }}" class="app-input mt-1"></div></div>
                                 <div>
                                     <label for="jnt_mapping_search" class="app-label">Mapping Area J&T</label>
@@ -571,7 +571,36 @@
             const rateButton = checkoutForm.querySelector('#check-jnt-rate');
             const rateMessage = checkoutForm.querySelector('#jnt-rate-message');
             const rateResults = checkoutForm.querySelector('#jnt-rate-results');
-            checkoutForm.querySelectorAll('input[name="delivery_method"]').forEach((radio) => radio.addEventListener('change', () => { if (jntFields) jntFields.classList.toggle('hidden', radio.value !== 'jnt' || !radio.checked); if (radio.value === 'pickup' && radio.checked) { shippingCost = 0; updatePaidAmount(); } }));
+            const receiverNameInput = checkoutForm.querySelector('[name="receiver_name"]');
+            const receiverPhoneInput = checkoutForm.querySelector('[name="receiver_phone"]');
+            const receiverAddressInput = checkoutForm.querySelector('[name="receiver_address"]');
+
+            const fillJntReceiverFromCustomer = (force = false) => {
+                const customerSelect = checkoutForm.querySelector('#customer_id');
+                const selectedOption = customerSelect?.selectedOptions?.[0];
+
+                if (!selectedOption?.value) {
+                    return;
+                }
+
+                const fieldMappings = [
+                    [receiverNameInput, selectedOption.dataset.name || ''],
+                    [receiverPhoneInput, selectedOption.dataset.phone || ''],
+                    [receiverAddressInput, selectedOption.dataset.address || ''],
+                ];
+
+                fieldMappings.forEach(([field, value]) => {
+                    if (!field || !value) {
+                        return;
+                    }
+
+                    if (force || field.value.trim() === '') {
+                        field.value = value;
+                    }
+                });
+            };
+
+            checkoutForm.querySelectorAll('input[name="delivery_method"]').forEach((radio) => radio.addEventListener('change', () => { if (jntFields) jntFields.classList.toggle('hidden', radio.value !== 'jnt' || !radio.checked); if (radio.value === 'jnt' && radio.checked) { fillJntReceiverFromCustomer(); } if (radio.value === 'pickup' && radio.checked) { shippingCost = 0; updatePaidAmount(); } }));
             rateButton?.addEventListener('click', async () => {
                 rateMessage.textContent = 'Mengecek ongkir...'; rateResults.innerHTML = ''; shippingCost = 0; updatePaidAmount();
                 const formData = new FormData(checkoutForm);
@@ -875,6 +904,7 @@ const customerSearchInput = checkoutForm.querySelector('#customer_search');
                 const applySelectedCustomer = async () => {
                     const selectedValue = customerSelect.value;
                     updateAddFormCustomerId(selectedValue);
+                    fillJntReceiverFromCustomer(true);
 
                     if (selectedValue) {
                         // Customer selected from dropdown - clear new customer fields
