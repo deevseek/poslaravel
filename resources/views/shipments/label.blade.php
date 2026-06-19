@@ -141,19 +141,22 @@
         .side-left { border-right: 1px solid #000; }
         .side-right { border-left: 1px solid #000; }
 
+        /* Teks resi 4 baris, font diatur 6.5pt agar muat sempurna di lebar 88mm */
         .serial-txt-l {
             position: absolute; top: 88mm; left: 0;
             transform-origin: top left; transform: rotate(-90deg);
             width: 88mm; height: 6mm;
-            display: flex; justify-content: space-around; align-items: center;
-            font-size: 7pt; font-weight: bold; letter-spacing: 0.5px;
+            display: flex; justify-content: space-evenly; align-items: center;
+            font-size: 6.5pt; font-weight: bold; letter-spacing: 0.5px;
+            white-space: nowrap;
         }
         .serial-txt-r {
             position: absolute; top: 0; left: 6mm;
             transform-origin: top left; transform: rotate(90deg);
             width: 88mm; height: 6mm;
-            display: flex; justify-content: space-around; align-items: center;
-            font-size: 7pt; font-weight: bold; letter-spacing: 0.5px;
+            display: flex; justify-content: space-evenly; align-items: center;
+            font-size: 6.5pt; font-weight: bold; letter-spacing: 0.5px;
+            white-space: nowrap;
         }
 
         /* --- KONTEN TENGAH (Lebar 88mm, Tinggi 88mm) --- */
@@ -197,17 +200,16 @@
             display: flex; flex-direction: column;
         }
         
-        /* PADDING DAN FONT DIKECILKAN AGAR TEKS TIDAK TERPOTONG GARIS */
         .sender-box {
             height: 10mm;
             border-bottom: 1px solid #000;
-            padding: 0.5mm 1.5mm; /* Padding diperkecil */
+            padding: 0.5mm 1.5mm; 
             box-sizing: border-box;
             overflow: hidden;
         }
         .receiver-box {
             height: 14mm;
-            padding: 0.5mm 1.5mm; /* Padding diperkecil */
+            padding: 0.5mm 1.5mm; 
             box-sizing: border-box;
             overflow: hidden;
         }
@@ -218,7 +220,7 @@
             line-height: 1; margin-bottom: 0.5mm; 
         }
         .p-addr {
-            font-size: 5.5pt; /* Font diperkecil agar leluasa */
+            font-size: 5.5pt; 
             line-height: 1.1;
         }
 
@@ -301,8 +303,10 @@
 
         <div class="awb-label">
             
+            <!-- 10 CM ATAS -->
             <div class="top-10cm">
                 
+                <!-- HEADER -->
                 <div class="header">
                     <div class="h-logo">
                         <img src="{{ $applicationLogoUrl ?? asset('favicon.png') }}" alt="Logo">
@@ -316,16 +320,20 @@
                     </div>
                 </div>
 
+                <!-- WRAPPER TENGAH -->
                 <div class="mid-wrapper">
                     
+                    <!-- SERIAL KIRI (4 Buah) -->
                     <div class="side-serial side-left">
                         <div class="serial-txt-l">
+                            <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                         </div>
                     </div>
 
+                    <!-- KONTEN TENGAH -->
                     <div class="center-content">
                         
                         <div class="barcode-sec">
@@ -374,8 +382,10 @@
 
                     </div>
 
+                    <!-- SERIAL KANAN (4 Buah) -->
                     <div class="side-serial side-right">
                         <div class="serial-txt-r">
+                            <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
@@ -385,6 +395,7 @@
                 </div>
             </div>
 
+            <!-- 5 CM BAWAH -->
             <div class="bot-5cm">
                 @if($showClientExtra)
                     <div>
