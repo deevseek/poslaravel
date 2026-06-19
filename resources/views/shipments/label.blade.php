@@ -56,7 +56,7 @@
             print-color-adjust: exact;
         }
 
-        /* PEMBUNGKUS UTAMA LAYAR */
+        /* PEMBUNGKUS LAYAR (UNTUK PREVIEW) */
         .screen-wrapper {
             padding-top: 10px;
             display: flex;
@@ -64,15 +64,13 @@
             align-items: flex-start;
         }
 
-        /* TOMBOL MENU */
         .no-print {
             margin-bottom: 10px;
             display: flex;
             gap: 10px;
         }
 
-        .no-print a,
-        .no-print button {
+        .no-print a, .no-print button {
             border: 1px solid #000;
             background: #fff;
             color: #000;
@@ -83,7 +81,7 @@
             text-decoration: none;
         }
 
-        /* KANVAS LABEL AWB (10x15 CM) */
+        /* CONTAINER LABEL UTAMA 10x15 CM */
         .awb-label {
             position: relative;
             width: 100mm;
@@ -94,49 +92,54 @@
             overflow: hidden;
         }
 
-        /* BAGIAN ATAS (10 CM) */
+        /* BAGIAN ATAS (10 CM - LABEL UTAMA) */
         .main-section {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100mm;
+            width: 100%;
             height: 100mm;
             border-bottom: 1px dashed #000;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* 1. HEADER (Tinggi: 12mm) - Tanpa garis vertikal */
+        /* 1. HEADER (Tinggi 12mm) - Sesuai SS, Tanpa Garis Vertikal */
         .label-header {
             height: 12mm;
             border-bottom: 1px solid #000;
             display: flex;
-            padding: 0 2mm; /* Jarak kiri kanan agar tidak menempel garis luar */
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2mm;
         }
 
-        .header-cell {
-            height: 100%;
+        .header-left {
+            width: 32mm;
             display: flex;
             align-items: center;
-            /* Garis vertikal (border-right) telah DIHAPUS di sini */
+            justify-content: flex-start;
+        }
+        
+        /* LOGO KLIEN */
+        .header-left img {
+            max-width: 30mm;
+            max-height: 10mm;
+            object-fit: contain;
         }
 
-        .header-client {
-            width: 30mm;
-            font-size: 8px;
-            font-weight: bold;
-            justify-content: flex-start; /* Rata Kiri */
-        }
-
-        .header-brand {
-            flex: 1; /* Mengisi sisa ruang kosong di tengah */
-            justify-content: center; /* Rata Tengah */
+        .header-center {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
         .brand-jnt { font-size: 18px; font-style: italic; font-weight: 900; letter-spacing: -0.5px; }
         .brand-express { font-size: 8px; font-weight: 900; margin-left: 1mm; }
 
-        .header-service {
-            width: 35mm;
-            justify-content: flex-end; /* Rata Kanan */
+        .header-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            width: 32mm;
         }
 
         .srv-label { font-size: 8px; font-weight: bold; line-height: 1.2; text-align: right; }
@@ -144,64 +147,55 @@
         /* ATURAN: Types of Service Font Size 48 */
         .srv-val { font-size: 48px; font-weight: 900; line-height: 1; margin-left: 2mm; }
 
-        /* AREA TENGAH (Tinggi: 88mm) */
+        /* AREA TENGAH (Di Bawah Header, Tinggi 88mm) */
         .middle-wrapper {
-            position: relative;
-            width: 100mm;
-            height: 88mm;
+            flex: 1;
+            display: flex;
+            width: 100%;
         }
 
-        /* SIDE SERIALS */
+        /* SIDE SERIALS (Kolom Teks Vertikal J016...) */
         .side-serial-left {
-            position: absolute; top: 0; left: 0;
-            width: 7mm; height: 88mm;
+            width: 7mm;
             border-right: 1px solid #000;
-            overflow: hidden;
+            position: relative;
         }
         
         .side-serial-right {
-            position: absolute; top: 0; right: 0;
-            width: 7mm; height: 88mm;
+            width: 7mm;
             border-left: 1px solid #000;
-            overflow: hidden;
+            position: relative;
         }
 
-        .serial-text {
-            position: absolute;
-            width: 88mm;
-            height: 7mm;
-            display: flex;
-            justify-content: space-between;
-            padding: 0 10mm;
-            align-items: center;
-            font-size: 10px;
-            font-weight: bold;
-            letter-spacing: 1.5px;
-            white-space: nowrap;
-        }
-
+        /* Teks Rotasi Aman & Anti Numpuk */
         .rotate-left {
-            top: 88mm; left: 0;
-            transform-origin: top left;
+            position: absolute;
+            bottom: 0; left: 0;
+            transform-origin: bottom left;
             transform: rotate(-90deg);
+            width: 88mm; height: 7mm;
+            display: flex; justify-content: space-around; align-items: center;
+            font-size: 10px; font-weight: bold; letter-spacing: 1px; white-space: nowrap;
         }
 
         .rotate-right {
+            position: absolute;
             top: 0; left: 7mm;
             transform-origin: top left;
             transform: rotate(90deg);
+            width: 88mm; height: 7mm;
+            display: flex; justify-content: space-around; align-items: center;
+            font-size: 10px; font-weight: bold; letter-spacing: 1px; white-space: nowrap;
         }
 
-        /* KONTEN TENGAH (Lebar: 86mm) */
+        /* KONTEN TENGAH (Lebar 86mm) */
         .center-content {
-            position: absolute;
-            top: 0; left: 7mm;
-            width: 86mm; height: 88mm;
+            width: 86mm;
             display: flex;
             flex-direction: column;
         }
 
-        /* 2. BARCODE (Tinggi: 32mm) */
+        /* 2. BARCODE SECTION */
         .barcode-section {
             height: 32mm;
             border-bottom: 1px solid #000;
@@ -211,13 +205,13 @@
             justify-content: center;
         }
         
-        /* Barcode dipadatkan ke 80x20mm */
+        /* ATURAN: Barcode size 12x3 cm (Skala dipadatkan di kolom 8.6cm) */
         .barcode-section img { height: 20mm; width: 80mm; object-fit: fill; }
         
         /* ATURAN: Airwaybill No Font Size 18 */
-        .awb-text { font-size: 18px; font-weight: 900; letter-spacing: 1px; margin-top: 2mm; }
+        .awb-text { font-size: 18px; font-weight: 900; letter-spacing: 1px; margin-top: 2px; }
 
-        /* 3. TLC (Tinggi: 16mm) */
+        /* 3. TLC SECTION */
         .tlc-section {
             height: 16mm;
             border-bottom: 1px solid #000;
@@ -230,7 +224,7 @@
             letter-spacing: -1px;
         }
 
-        /* 4. PENGIRIM, PENERIMA, & QR (Tinggi: 24mm) */
+        /* 4. SENDER, RECEIVER & QR */
         .party-qr-section {
             height: 24mm;
             border-bottom: 1px solid #000;
@@ -247,18 +241,22 @@
         .sender-block {
             height: 10mm;
             border-bottom: 1px solid #000;
-            padding: 1mm 2mm;
+            padding: 2px 3mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         .receiver-block {
             height: 14mm;
-            padding: 1mm 2mm;
+            padding: 2px 3mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
         .flex-row { display: flex; justify-content: space-between; font-size: 9px; align-items: baseline; }
         .bold { font-weight: bold; }
-        
-        /* Alamat di-setting agar tidak kebesaran */
         .address { font-size: 8px; line-height: 1.2; margin-top: 1mm; padding-right: 2mm; }
         
         .qr-block {
@@ -269,56 +267,85 @@
             justify-content: center;
         }
         
-        .qr-block img { width: 15mm; height: 15mm; object-fit: contain; margin-bottom: 1mm; }
-        .qr-caption { font-size: 6px; font-weight: bold; }
+        .qr-block img { width: 16mm; height: 16mm; object-fit: contain; margin-bottom: 2px; }
+        .qr-caption { font-size: 7px; font-weight: bold; }
 
-        /* 5. TABEL BAWAH (Tinggi: 16mm) */
+        /* 5. TABEL BAWAH */
         .table-section {
             height: 16mm;
             display: flex;
             flex-direction: column;
         }
-        .t-row { display: flex; width: 100%; border-bottom: 1px solid #000; }
-        .t-row:last-child { border-bottom: none; flex: 1; }
         
-        .t-cell {
-            border-right: 1px solid #000;
-            padding: 1mm 2mm;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+        .t-row { display: flex; width: 100%; }
+        
+        /* Baris 1: COD, Berat, Upaya 1 2 3 */
+        .t-row-1 { height: 9mm; border-bottom: 1px solid #000; }
+        
+        .cell-cod { 
+            width: 38mm; 
+            border-right: 1px solid #000; 
+            padding: 2px 3mm; 
+            display: flex; 
+            align-items: center; 
+            font-size: 10px; 
+            font-weight: bold; 
         }
-        .t-cell:last-child { border-right: none; }
-
-        /* Baris 1: Tinggi 9mm */
-        .t-row-1 { height: 9mm; }
         
-        /* Mengatur posisi COD tanpa tulisan mandarin */
-        .cell-cod { width: 38mm; align-items: flex-start; }
-        .cod-val { font-size: 10px; font-weight: bold; }
+        .cell-weight { 
+            width: 24mm; 
+            border-right: 1px solid #000; 
+            padding: 2px 3mm; 
+            display: flex; 
+            align-items: center; 
+            font-size: 9px; 
+            font-weight: bold; 
+        }
         
-        .cell-weight { width: 24mm; }
-        .weight-val { font-size: 9px; font-weight: bold; }
+        .cell-attempt { 
+            width: 8mm; 
+            border-right: 1px solid #000; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 11px; 
+            font-weight: bold; 
+        }
+        .cell-attempt.last { border-right: none; }
+
+        /* Baris 2: Order ID, Tanggal Order */
+        .t-row-2 { height: 7mm; }
         
-        .cell-attempt { width: 8mm; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; padding: 0; }
+        /* Garis vertikal ini presisi lurus dengan garis batas COD & Berat (38mm) */
+        .cell-order { 
+            width: 38mm; 
+            border-right: 1px solid #000; 
+            padding: 0 3mm; 
+            display: flex; 
+            align-items: center; 
+            font-size: 8px; 
+        }
+        
+        .cell-date { 
+            flex: 1; /* Sisa 48mm */
+            padding: 0 3mm; 
+            display: flex; 
+            align-items: center; 
+            font-size: 8px; 
+        }
 
-        /* Baris 2: Sisa tinggi */
-        .cell-order { width: 38mm; font-size: 8px; }
-        .cell-date { width: 48mm; font-size: 8px; }
-
-        /* BAGIAN BAWAH (5 CM CLIENT SECTION) */
+        /* BAGIAN BAWAH 5 CM (Client Extra Section) */
         .client-section {
             position: absolute;
             left: 0;
             top: 100mm;
-            width: 100mm;
+            width: 100%;
             height: 50mm;
             padding: 3mm;
             font-size: 10px;
             line-height: 1.5;
         }
 
-        /* SAAT CETAK, HILANGKAN WARNA LATAR & TOMBOL */
         @media print {
             body { background: #fff; padding: 0; }
             .no-print { display: none !important; }
@@ -334,20 +361,16 @@
         </div>
 
         <div class="awb-label">
-            <section class="main-section">
+            <div class="main-section">
                 
                 <header class="label-header">
-                    <div class="header-cell header-client">
-                        @if(isset($applicationLogoUrl) && $applicationLogoUrl)
-                            <img src="{{ $applicationLogoUrl }}" alt="Logo" style="max-height: 8mm; max-width: 26mm; object-fit: contain;">
-                        @else
-                            Logo klien
-                        @endif
+                    <div class="header-left">
+                        <img src="{{ $applicationLogoUrl ?? asset('favicon.png') }}" alt="Logo Klien">
                     </div>
-                    <div class="header-cell header-brand">
+                    <div class="header-center">
                         <span class="brand-jnt">J&amp;T</span><span class="brand-express">EXPRESS</span>
                     </div>
-                    <div class="header-cell header-service">
+                    <div class="header-right">
                         <div class="srv-label">Jenis layanan</div>
                         <div class="srv-val">{{ $serviceType }}</div>
                     </div>
@@ -356,7 +379,7 @@
                 <div class="middle-wrapper">
                     
                     <div class="side-serial-left">
-                        <div class="serial-text rotate-left">
+                        <div class="rotate-left">
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                         </div>
@@ -397,37 +420,29 @@
 
                         <div class="table-section">
                             <div class="t-row t-row-1">
-                                <div class="t-cell cell-cod">
-                                    <span class="cod-val">{{ $codLabel }}</span>
-                                </div>
-                                <div class="t-cell cell-weight">
-                                    <div class="weight-val">Berat : {{ number_format((float) ($shipment->weight_kg ?? 0), 2, ',', '.') }} kg</div>
-                                </div>
-                                <div class="t-cell cell-attempt">1</div>
-                                <div class="t-cell cell-attempt">2</div>
-                                <div class="t-cell cell-attempt">3</div>
+                                <div class="cell-cod">{{ $codLabel }}</div>
+                                <div class="cell-weight">Berat : {{ number_format((float) ($shipment->weight_kg ?? 0), 2, ',', '.') }} kg</div>
+                                <div class="cell-attempt">1</div>
+                                <div class="cell-attempt">2</div>
+                                <div class="cell-attempt last">3</div>
                             </div>
-                            <div class="t-row">
-                                <div class="t-cell cell-order">
-                                    Order ID: {{ $orderId }}
-                                </div>
-                                <div class="t-cell cell-date">
-                                    Tanggal Order: {{ $orderDate }}
-                                </div>
+                            <div class="t-row t-row-2">
+                                <div class="cell-order">Order ID: {{ $orderId }}</div>
+                                <div class="cell-date">Tanggal Order: {{ $orderDate }}</div>
                             </div>
                         </div>
 
                     </div>
 
                     <div class="side-serial-right">
-                        <div class="serial-text rotate-right">
+                        <div class="rotate-right">
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                         </div>
                     </div>
 
                 </div>
-            </section>
+            </div>
 
             <section class="client-section">
                 @if($showClientExtra)
