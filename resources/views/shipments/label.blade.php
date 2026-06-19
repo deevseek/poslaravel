@@ -94,7 +94,6 @@
 
         /* =========================================
            BAGIAN 10 CM ATAS (INFO PAKET)
-           Total Tinggi: 100mm
            ========================================= */
         .top-10cm {
             position: absolute;
@@ -142,7 +141,6 @@
         .side-left { border-right: 1px solid #000; }
         .side-right { border-left: 1px solid #000; }
 
-        /* DIKEMBALIKAN JADI 3 SESUAI GAMBAR ASLI */
         .serial-txt-l {
             position: absolute; top: 88mm; left: 0;
             transform-origin: top left; transform: rotate(-90deg);
@@ -199,24 +197,29 @@
             display: flex; flex-direction: column;
         }
         
+        /* PADDING DAN FONT DIKECILKAN AGAR TEKS TIDAK TERPOTONG GARIS */
         .sender-box {
             height: 10mm;
             border-bottom: 1px solid #000;
-            padding: 1mm 2mm;
-            display: flex; flex-direction: column; justify-content: center;
+            padding: 0.5mm 1.5mm; /* Padding diperkecil */
+            box-sizing: border-box;
             overflow: hidden;
         }
         .receiver-box {
             height: 14mm;
-            padding: 1mm 2mm;
-            display: flex; flex-direction: column; justify-content: center;
+            padding: 0.5mm 1.5mm; /* Padding diperkecil */
+            box-sizing: border-box;
             overflow: hidden;
         }
 
-        .p-row { display: flex; justify-content: space-between; font-size: 7.5pt; font-weight: bold; }
+        .p-row { 
+            display: flex; justify-content: space-between; 
+            font-size: 6.5pt; font-weight: bold; 
+            line-height: 1; margin-bottom: 0.5mm; 
+        }
         .p-addr {
-            font-size: 6.5pt; line-height: 1.1; margin-top: 0.5mm;
-            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+            font-size: 5.5pt; /* Font diperkecil agar leluasa */
+            line-height: 1.1;
         }
 
         .qr-col {
@@ -272,7 +275,6 @@
 
         /* =========================================
            BAGIAN 5 CM BAWAH (KEPERLUAN KLIEN)
-           Total Tinggi: 50mm
            ========================================= */
         .bot-5cm {
             position: absolute;
