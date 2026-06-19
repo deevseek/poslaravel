@@ -48,6 +48,8 @@ return [
         'enabled' => env('MIDTRANS_ENABLED', false),
         'finish_redirect_url' => env('MIDTRANS_FINISH_REDIRECT_URL'),
         'validate_signature' => env('MIDTRANS_VALIDATE_SIGNATURE', true),
+        'is_sanitized' => env('MIDTRANS_IS_SANITIZED', true),
+        'is_3ds' => env('MIDTRANS_IS_3DS', true),
     ],
 
     'openai' => [

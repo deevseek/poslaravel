@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\CreateJntShipmentJob;
 use App\Jobs\SyncJntTrackingJob;
 use App\Models\Shipment;
+use App\Models\ShippingWalletTransaction;
 use App\Services\Jnt\JntShipmentService;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
@@ -22,7 +23,7 @@ class ShipmentController extends Controller
         $query->when($request->filled('search'), fn($q)=>$q->where(fn($s)=>$s->where('awb_no','like','%'.$request->search.'%')->orWhereHas('transaction', fn($t)=>$t->where('invoice_number','like','%'.$request->search.'%')->orWhereHas('customer', fn($c)=>$c->where('name','like','%'.$request->search.'%')))));
         return view('shipments.index', ['shipments'=>$query->paginate(15)->withQueryString(), 'stats'=>['total'=>Shipment::count(),'pending'=>Shipment::whereIn('status',['pending_billing','billing_failed'])->count(),'pickup'=>Shipment::where('status','waiting_pickup')->count(),'transit'=>Shipment::where('status','in_transit')->count(),'delivered'=>Shipment::where('status','delivered')->count(),'problem'=>Shipment::where('status','problem')->count()]]);
     }
-    public function show(Shipment $shipment): View { return view('shipments.show', ['shipment'=>$shipment->load('transaction.customer')]); }
+    public function show(Shipment $shipment): View { return view('shipments.show', ['shipment'=>$shipment->load('transaction.customer'), 'walletTransactions'=>ShippingWalletTransaction::where('tenant_shipment_id', $shipment->id)->latest()->get()]); }
     public function label(Shipment $shipment): View|RedirectResponse
     {
         if (blank($shipment->awb_no)) {

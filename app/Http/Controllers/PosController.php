@@ -19,6 +19,7 @@ use App\Models\Warranty;
 use App\Jobs\CreateJntShipmentJob;
 use App\Tenancy\Support\TenantManager;
 use App\Services\Jnt\JntShipmentService;
+use App\Services\Shipping\ShippingWalletService;
 use App\Services\TransactionWhatsAppNotification;
 use App\Support\DocumentTemplate;
 use App\Support\SequentialDocumentNumber;
@@ -471,6 +472,15 @@ class PosController extends Controller
                 return back()->withErrors(['shipping_service_id' => 'Pilih layanan J&T dari hasil cek ongkir.'])->withInput();
             }
             $shippingCost = (float) ($selectedService['cost'] ?? 0);
+            $tenant = app(TenantManager::class)->current() ?: app(TenantManager::class)->resolve($request);
+            if (! $tenant) {
+                return back()->withErrors(['shipping_wallet' => 'Tenant context tidak terbaca untuk validasi saldo pengiriman.'])->withInput();
+            }
+            try {
+                app(ShippingWalletService::class)->assertSufficientAvailableBalance($tenant, $shippingCost);
+            } catch (ValidationException $exception) {
+                return back()->withErrors($exception->errors())->withInput();
+            }
         }
         $total = $taxSummary['grand_total'] + $shippingCost;
         $paidAmount = $validated['paid_amount'];
