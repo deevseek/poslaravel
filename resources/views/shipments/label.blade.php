@@ -20,10 +20,10 @@
     $desCode = $desCode ?: '-';
 
     $codAmount = (float) ($shipment->cod ?? 0);
-    $codLabel = $codAmount > 0 ? 'TANPA UANG TUNAI' : 'NON COD';
+    $codLabel = $codAmount > 0 ? 'COD' : 'TANPA UANG TUNAI';
     $orderId = $transaction?->invoice_number ?: $shipment->provider_order_id ?: '-';
     $orderDateSource = $shipment->billed_at ?: $shipment->created_at;
-    $orderDate = $orderDateSource ? $orderDateSource->format('d/m/Y H:i') : '-';
+    $orderDate = $orderDateSource ? $orderDateSource->format('Y-m-d H:i') : '-';
     $receiverAddress = trim(collect([$shipment->receiver_address, $shipment->receiver_area, $shipment->receiver_zip])->filter()->implode(', '));
     $shipperContact = $shipment->shipper_contact ?: $shipment->shipper_phone;
     $showClientExtra = (bool) ($showClientExtra ?? false);
@@ -84,7 +84,7 @@
             position: relative;
             width: 100mm;
             height: 150mm;
-            border: 0.3mm solid #000;
+            border: 0.25mm solid #000;
             background: #fff;
             overflow: hidden;
             color: #000;
@@ -113,14 +113,14 @@
             left: 0;
             top: 0;
             width: 100mm;
-            height: 13mm;
+            height: 10mm;
             border-bottom: 0.3mm solid #000;
         }
 
         .header-cell {
             position: absolute;
             top: 0;
-            height: 13mm;
+            height: 10mm;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -130,11 +130,11 @@
 
         .header-client {
             left: 0;
-            width: 32mm;
+            width: 35mm;
             border-right: 0.3mm solid #000;
             flex-direction: column;
-            font-size: 6pt;
-            font-weight: 700;
+            font-size: 7pt;
+            font-weight: 900;
             line-height: 1.15;
         }
 
@@ -145,10 +145,10 @@
         }
 
         .header-brand {
-            left: 32mm;
-            width: 36mm;
+            left: 35mm;
+            width: 35mm;
             border-right: 0.3mm solid #000;
-            font-size: 14pt;
+            font-size: 15pt;
             font-weight: 900;
             letter-spacing: -0.2mm;
             line-height: 1;
@@ -156,8 +156,8 @@
         }
 
         .header-service {
-            left: 68mm;
-            width: 32mm;
+            left: 70mm;
+            width: 30mm;
             flex-direction: column;
             line-height: 1;
         }
@@ -165,7 +165,7 @@
         .service-label {
             display: block;
             margin-bottom: 0.8mm;
-            font-size: 5.5pt;
+            font-size: 5.8pt;
             font-weight: 700;
         }
 
@@ -176,55 +176,70 @@
             letter-spacing: -0.3mm;
         }
 
-        .barcode-section {
+        .side-serial {
             position: absolute;
-            left: 0;
-            top: 13mm;
-            width: 100mm;
-            height: 35mm;
-            border-bottom: 0.3mm solid #000;
+            top: 10mm;
+            width: 7mm;
+            height: 90mm;
+            z-index: 3;
+            display: grid;
+            grid-template-rows: repeat(4, 1fr);
+            border-right: 0.3mm solid #000;
+            background: #fff;
         }
 
-        .vertical-awb {
-            position: absolute;
-            top: 0;
-            width: 7mm;
-            height: 35mm;
+        .side-serial.right {
+            right: 0;
+            border-right: 0;
+            border-left: 0.3mm solid #000;
+        }
+
+        .side-serial.left { left: 0; }
+
+        .serial-item {
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            font-size: 6pt;
-            font-weight: 700;
+            font-size: 7pt;
+            font-weight: 900;
             line-height: 1;
             white-space: nowrap;
             writing-mode: vertical-rl;
             text-orientation: mixed;
         }
 
-        .vertical-awb.left { left: 0; transform: rotate(180deg); }
-        .vertical-awb.right { right: 0; }
+        .side-serial.left .serial-item { transform: rotate(180deg); }
+
+        .barcode-section {
+            position: absolute;
+            left: 7mm;
+            top: 10mm;
+            width: 86mm;
+            height: 36mm;
+            border-bottom: 0.3mm solid #000;
+        }
 
         .barcode-main {
             position: absolute;
-            left: 8mm;
+            left: 5mm;
             top: 3mm;
-            width: 84mm;
-            height: 23mm;
+            width: 76mm;
+            height: 25mm;
         }
 
         .barcode-main img {
             display: block;
-            width: 84mm;
-            height: 23mm;
+            width: 76mm;
+            height: 25mm;
             object-fit: fill;
         }
 
         .awb-text {
             position: absolute;
-            left: 8mm;
-            top: 26mm;
-            width: 84mm;
+            left: 5mm;
+            top: 27.5mm;
+            width: 76mm;
             height: 7mm;
             overflow: hidden;
             font-size: 15pt;
@@ -237,26 +252,26 @@
 
         .routing-code {
             position: absolute;
-            left: 0;
-            top: 48mm;
-            width: 100mm;
-            height: 16mm;
+            left: 7mm;
+            top: 46mm;
+            width: 86mm;
+            height: 17mm;
             border-bottom: 0.3mm solid #000;
             overflow: hidden;
             font-size: 38pt;
             font-weight: 900;
             letter-spacing: -0.5mm;
-            line-height: 16mm;
+            line-height: 17mm;
             text-align: center;
             white-space: nowrap;
         }
 
         .party-qr-section {
             position: absolute;
-            left: 0;
-            top: 64mm;
-            width: 100mm;
-            height: 24mm;
+            left: 7mm;
+            top: 63mm;
+            width: 86mm;
+            height: 25mm;
             border-bottom: 0.3mm solid #000;
         }
 
@@ -264,21 +279,21 @@
         .receiver-block {
             position: absolute;
             left: 0;
-            width: 72mm;
+            width: 61mm;
             overflow: hidden;
             padding: 0.8mm 1mm;
         }
 
         .sender-block {
             top: 0;
-            height: 9mm;
+            height: 10mm;
             border-bottom: 0.25mm solid #000;
             font-size: 6pt;
             line-height: 1.12;
         }
 
         .receiver-block {
-            top: 9mm;
+            top: 10mm;
             height: 15mm;
             font-size: 7pt;
             font-weight: 700;
@@ -296,20 +311,20 @@
 
         .receiver-phone {
             float: right;
-            max-width: 28mm;
+            max-width: 23mm;
             overflow: hidden;
-            font-size: 6pt;
-            font-weight: 700;
+            font-size: 7pt;
+            font-weight: 900;
             text-align: right;
             white-space: nowrap;
         }
 
         .qr-block {
             position: absolute;
-            left: 72mm;
+            left: 61mm;
             top: 0;
-            width: 28mm;
-            height: 24mm;
+            width: 25mm;
+            height: 25mm;
             border-left: 0.3mm solid #000;
             overflow: hidden;
             text-align: center;
@@ -326,8 +341,8 @@
 
         .qr-block img {
             display: block;
-            width: 20mm;
-            height: 20mm;
+            width: 19mm;
+            height: 19mm;
             margin: 0 auto;
             object-fit: contain;
         }
@@ -343,13 +358,13 @@
 
         .bottom-table {
             position: absolute;
-            left: 0;
+            left: 7mm;
             top: 88mm;
-            width: 100mm;
+            width: 86mm;
             height: 12mm;
             border-bottom: 0.3mm solid #000;
             overflow: hidden;
-            font-size: 5.5pt;
+            font-size: 5.8pt;
             line-height: 1.05;
         }
 
@@ -362,13 +377,13 @@
             border-right: 0.25mm solid #000;
         }
 
-        .pay-cell { left: 0; width: 20mm; }
-        .weight-cell { left: 20mm; width: 16mm; }
-        .attempt-cell { width: 12mm; text-align: center; }
-        .attempt-one { left: 36mm; }
+        .pay-cell { left: 0; width: 27mm; }
+        .weight-cell { left: 27mm; width: 13mm; }
+        .attempt-cell { width: 8mm; text-align: center; }
+        .attempt-one { left: 40mm; }
         .attempt-two { left: 48mm; }
-        .attempt-three { left: 60mm; }
-        .order-cell { left: 72mm; width: 28mm; border-right: 0; }
+        .attempt-three { left: 56mm; }
+        .order-cell { left: 64mm; width: 22mm; border-right: 0; }
 
         .table-label {
             display: block;
@@ -406,6 +421,10 @@
             padding: 0 0.8mm;
         }
 
+        .brand-jnt { font-size: 17pt; font-style: italic; letter-spacing: -0.8mm; }
+
+        .brand-express { margin-left: 1mm; font-size: 6pt; font-weight: 900; letter-spacing: 0; }
+
         .client-extra {
             padding: 1.5mm;
             font-size: 6pt;
@@ -442,6 +461,17 @@
 
     <main class="awb-label">
         <section class="main-section">
+            <div class="side-serial left" aria-hidden="true">
+                @for($i = 0; $i < 4; $i++)
+                    <span class="serial-item">{{ $awbNo }}</span>
+                @endfor
+            </div>
+            <div class="side-serial right" aria-hidden="true">
+                @for($i = 0; $i < 4; $i++)
+                    <span class="serial-item">{{ $awbNo }}</span>
+                @endfor
+            </div>
+
             <header class="label-header">
                 <div class="header-cell header-client">
                     @if($storeLogoUrl)
@@ -451,7 +481,7 @@
                         <span>客户商标</span>
                     @endif
                 </div>
-                <div class="header-cell header-brand">J&amp;T EXPRESS</div>
+                <div class="header-cell header-brand"><span class="brand-jnt">J&amp;T</span><span class="brand-express">EXPRESS</span></div>
                 <div class="header-cell header-service">
                     <span class="service-label">Jenis layanan<br>产品类型</span>
                     <span class="service-value">{{ $serviceType }}</span>
@@ -459,12 +489,10 @@
             </header>
 
             <section class="barcode-section">
-                <div class="vertical-awb left">{{ $awbNo }}</div>
                 <div class="barcode-main">
                     <img src="{{ $barcodeUrl }}" alt="Barcode Code128 AWB {{ $awbNo }}">
                 </div>
                 <div class="awb-text">{{ $awbNo }}</div>
-                <div class="vertical-awb right">{{ $awbNo }}</div>
             </section>
 
             <section class="routing-code">{{ $desCode }}</section>
