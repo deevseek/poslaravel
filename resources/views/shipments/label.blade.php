@@ -123,7 +123,7 @@
         
         .h-srv { width: 35mm; display: flex; align-items: center; justify-content: flex-end; }
         .h-srv-lbl { font-size: 7pt; font-weight: bold; line-height: 1.1; text-align: right; margin-right: 2mm; }
-        .h-srv-val { font-size: 34pt; font-weight: 900; line-height: 0.8; } /* Dikunci agar tidak keluar batas */
+        .h-srv-val { font-size: 34pt; font-weight: 900; line-height: 0.8; }
 
         /* 2. BUNGKUSAN TENGAH (Tinggi Sisa: 88mm) */
         .mid-wrapper {
@@ -142,19 +142,20 @@
         .side-left { border-right: 1px solid #000; }
         .side-right { border-left: 1px solid #000; }
 
+        /* DIKEMBALIKAN JADI 3 SESUAI GAMBAR ASLI */
         .serial-txt-l {
             position: absolute; top: 88mm; left: 0;
             transform-origin: top left; transform: rotate(-90deg);
             width: 88mm; height: 6mm;
-            display: flex; justify-content: space-evenly; align-items: center;
-            font-size: 8pt; font-weight: bold; letter-spacing: 1px;
+            display: flex; justify-content: space-around; align-items: center;
+            font-size: 7pt; font-weight: bold; letter-spacing: 0.5px;
         }
         .serial-txt-r {
             position: absolute; top: 0; left: 6mm;
             transform-origin: top left; transform: rotate(90deg);
             width: 88mm; height: 6mm;
-            display: flex; justify-content: space-evenly; align-items: center;
-            font-size: 8pt; font-weight: bold; letter-spacing: 1px;
+            display: flex; justify-content: space-around; align-items: center;
+            font-size: 7pt; font-weight: bold; letter-spacing: 0.5px;
         }
 
         /* --- KONTEN TENGAH (Lebar 88mm, Tinggi 88mm) --- */
@@ -193,12 +194,11 @@
         }
         
         .party-col {
-            width: 62mm; /* DIKUNCI 62mm AGAR LURUS DENGAN GARIS BAWAHNYA */
+            width: 62mm;
             border-right: 1px solid #000;
             display: flex; flex-direction: column;
         }
         
-        /* OVERFLOW HIDDEN untuk mencegah teks nembus garis! */
         .sender-box {
             height: 10mm;
             border-bottom: 1px solid #000;
@@ -220,7 +220,7 @@
         }
 
         .qr-col {
-            width: 26mm; /* Sisa dari 88mm - 62mm */
+            width: 26mm;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             overflow: hidden;
         }
@@ -234,13 +234,13 @@
             display: flex;
         }
         .t1-cod {
-            width: 38mm; /* DIKUNCI LURUS DENGAN ORDER ID DI BAWAH */
+            width: 38mm; 
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 8.5pt; font-weight: bold; overflow: hidden;
         }
         .t1-weight {
-            width: 24mm; /* 38 + 24 = 62mm (LURUS DENGAN GARIS QR CODE DI ATAS) */
+            width: 24mm; 
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7.5pt; font-weight: bold; overflow: hidden;
@@ -259,13 +259,13 @@
             display: flex;
         }
         .t2-order {
-            width: 38mm; /* LURUS SEMPURNA DENGAN GARIS COD */
+            width: 38mm; 
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
         }
         .t2-date {
-            width: 50mm; /* Sisa ruang */
+            width: 50mm; 
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
         }
@@ -318,6 +318,7 @@
                     
                     <div class="side-serial side-left">
                         <div class="serial-txt-l">
+                            <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                         </div>
@@ -373,6 +374,7 @@
 
                     <div class="side-serial side-right">
                         <div class="serial-txt-r">
+                            <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                             <span>{{ $awbNo }}</span>
                         </div>
