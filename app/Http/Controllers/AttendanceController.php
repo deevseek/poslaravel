@@ -385,7 +385,7 @@ class AttendanceController extends Controller
         }
 
         $attendanceDate = $validated['attendance_type'] === 'checkout'
-            ? Carbon::today()->toDateString()
+            ? $this->storeNow()->toDateString()
             : $validated['attendance_date'];
 
         $attendance = Attendance::where('employee_id', $employee->id)
@@ -409,8 +409,8 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
-            $checkIn = Carbon::parse($attendance->check_in_time);
-            $checkOut = Carbon::now();
+            $checkIn = $this->parseTimeValue((string) $attendance->check_in_time);
+            $checkOut = $this->storeNow()->startOfMinute();
 
             $minimumCheckoutTime = $workEndTime->copy();
             if ($minimumCheckoutTime->lessThanOrEqualTo($workStartTime)) {
@@ -756,6 +756,20 @@ class AttendanceController extends Controller
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
+    }
+
+    private function storeNow(): Carbon
+    {
+        return Carbon::now($this->storeTimezone());
+    }
+
+    private function storeTimezone(): string
+    {
+        $timezone = Setting::getValue(Setting::STORE_TIMEZONE, config('app.timezone'));
+
+        return is_string($timezone) && in_array($timezone, ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'], true)
+            ? $timezone
+            : config('app.timezone', 'UTC');
     }
 
     private function parseTimeValue(string $value): Carbon
