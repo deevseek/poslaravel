@@ -104,7 +104,33 @@ class JntShipmentService
         }
         return $shipment->refresh();
     }
-    public function syncTracking(Shipment $shipment): Shipment { try { $r=$this->client->track((string)$shipment->awb_no); } catch (\Throwable $e) { $shipment->update(['error_message'=>$e->getMessage(), 'last_tracked_at'=>now()]); return $shipment->refresh(); } $status=$this->mapJntStatus((string)($r['status_code']??''), (string)($r['detail']??'')); $shipment->update(['tracking_payload'=>$r,'tracking_history'=>$r['history']??[],'jnt_status_code'=>$r['status_code']??null,'status'=>$status,'internal_status'=>$status,'last_tracked_at'=>now(),'delivered_at'=>$status===Shipment::STATUS_DELIVERED?now():$shipment->delivered_at]);  $shipment->transaction?->update(['shipping_status'=>$status,'shipping_awb_no'=>$shipment->awb_no,'shipping_provider'=>'jnt']); return $shipment->refresh(); }
+    public function syncTracking(Shipment $shipment): Shipment
+    {
+        try {
+            $response = $this->client->track((string) $shipment->awb_no);
+        } catch (\Throwable $e) {
+            $shipment->update(['error_message' => $e->getMessage(), 'last_tracked_at' => now()]);
+
+            return $shipment->refresh();
+        }
+
+        $statusCode = $this->trackingString($response['status_code'] ?? $response['status'] ?? null);
+        $statusText = $this->trackingString($response['detail'] ?? $response['message'] ?? $response['desc'] ?? null);
+        $status = $this->mapJntStatus($statusCode, $statusText);
+
+        $shipment->update([
+            'tracking_payload' => $response,
+            'tracking_history' => $this->trackingHistory($response),
+            'jnt_status_code' => $statusCode ?: null,
+            'status' => $status,
+            'internal_status' => $status,
+            'last_tracked_at' => now(),
+            'delivered_at' => $status === Shipment::STATUS_DELIVERED ? now() : $shipment->delivered_at,
+        ]);
+        $shipment->transaction?->update(['shipping_status' => $status, 'shipping_awb_no' => $shipment->awb_no, 'shipping_provider' => 'jnt']);
+
+        return $shipment->refresh();
+    }
     public function cancelShipment(Shipment $shipment, string $remark): Shipment { try { $r=$this->client->cancel((string)$shipment->provider_order_id,$remark); } catch (\Throwable $e) { $shipment->update(['error_message'=>$e->getMessage()]); return $shipment->refresh(); } $shipment->update(['response_payload'=>$r,'status'=>Shipment::STATUS_CANCELLED,'internal_status'=>Shipment::STATUS_CANCELLED,'cancelled_at'=>now()]); $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_CANCELLED,'shipping_provider'=>'jnt']); return $shipment; }
     public function mapJntStatus(?string $statusCode, ?string $statusText): string { return match ((string)$statusCode) {'101'=>Shipment::STATUS_BILLING_CREATED,'100'=>Shipment::STATUS_IN_TRANSIT,'150','151','152'=>Shipment::STATUS_PROBLEM,'162','163'=>Shipment::STATUS_CANCELLED,'200'=>Shipment::STATUS_DELIVERED,'401','402'=>Shipment::STATUS_RETURNED,default=>Str::contains(Str::lower($statusText ?? ''),'deliver')?Shipment::STATUS_DELIVERED:Shipment::STATUS_IN_TRANSIT}; }
     public function buildGoodsDescription(Collection|array $items): string { return $this->client->sanitizeText(collect($items)->map(fn($i)=>$i->product->name ?? 'Barang')->take(3)->implode(', '), 40) ?: 'Barang POS'; }
@@ -114,6 +140,41 @@ class JntShipmentService
     private function phone(string $p): string { $n=preg_replace('/\D+/','',$p) ?: ''; return str_starts_with($n,'0')?'+62'.substr($n,1):(str_starts_with($n,'62')?'+'.$n:$p); }
     private function tenantPickup(string $key, string $fallbackKey): mixed { return $this->client->tenantSetting($key) ?: $this->client->tenantSetting($fallbackKey, ''); }
     private function shouldFallbackRate(\Throwable $e): bool { $m = strtolower($e->getMessage()); return str_contains($m, 'authorization') || str_contains($m, 'timeout') || str_contains($m, 'connection') || str_contains($m, 'invalid'); }
+
+    private function trackingString(mixed $value): string
+    {
+        if (is_scalar($value) || $value === null) {
+            return trim((string) $value);
+        }
+
+        if (is_array($value)) {
+            foreach (['status_code', 'status', 'detail', 'message', 'desc', 'scanstatus', 'scan_status'] as $key) {
+                if (array_key_exists($key, $value)) {
+                    $normalized = $this->trackingString($value[$key]);
+                    if ($normalized !== '') {
+                        return $normalized;
+                    }
+                }
+            }
+
+            foreach ($value as $item) {
+                $normalized = $this->trackingString($item);
+                if ($normalized !== '') {
+                    return $normalized;
+                }
+            }
+        }
+
+        return '';
+    }
+
+    private function trackingHistory(array $response): array
+    {
+        $history = $response['history'] ?? $response['details'] ?? $response['detail'] ?? [];
+
+        return is_array($history) ? $history : [];
+    }
+
     private function orderPayload(Shipment $s): array { $this->validateShipment($s); return ['username'=>$this->client->platformSetting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->platformSetting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>now()->format('Y-m-d H:i:s'),'sendendtime'=>now()->addDay()->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value]; }
     private function validateShipment(Shipment $s): void {
         foreach (['origin_code','destination_code','receiver_area','send_site_code','dest_area_code'] as $field) { if (blank($s->{$field})) throw new \RuntimeException('Data mapping J&T belum lengkap: '.$field); $s->{$field} = $this->normalizeTariffCode((string) $s->{$field}); }
