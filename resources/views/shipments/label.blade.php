@@ -37,6 +37,7 @@
     <title>Label AWB J&amp;T {{ $awbNo }}</title>
     <style>
         @page {
+            /* Sesuai instruksi: Panjang 15cm, lebar 10cm */
             size: 100mm 150mm;
             margin: 0;
         }
@@ -91,7 +92,7 @@
             color: #000;
         }
 
-        /* BAGIAN ATAS (10 CM) */
+        /* BAGIAN ATAS (10 CM - Tidak dapat diubah) */
         .main-section {
             position: absolute;
             left: 0;
@@ -140,7 +141,9 @@
         }
 
         .srv-label { font-size: 5pt; font-weight: bold; line-height: 1.2; }
-        .srv-val { font-size: 24pt; font-weight: 900; line-height: 1; margin-left: 1mm; }
+        
+        /* ATURAN: Types of Service Font Size 48 (36pt setara 48px) */
+        .srv-val { font-size: 36pt; font-weight: 900; line-height: 1; margin-left: 1mm; }
 
         /* AREA TENGAH (Tinggi: 88mm) */
         .middle-wrapper {
@@ -149,7 +152,7 @@
             height: 88mm;
         }
 
-        /* SIDE SERIALS - Dibuat Absolute agar anti-gencet */
+        /* SIDE SERIALS - Dibuat Absolute agar layout tak pecah */
         .side-serial-left, .side-serial-right {
             position: absolute;
             top: 0;
@@ -163,8 +166,8 @@
 
         .serial-text {
             position: absolute;
-            width: 88mm; /* Sepanjang tinggi container */
-            height: 7mm; /* Selebar kolom */
+            width: 88mm;
+            height: 7mm;
             display: flex;
             justify-content: space-around;
             align-items: center;
@@ -173,7 +176,6 @@
             letter-spacing: 2px;
         }
 
-        /* Rotasi sempurna yang didukung semua PDF maker */
         .rotate-left {
             top: 88mm; left: 0;
             transform-origin: 0 0;
@@ -191,7 +193,7 @@
             position: absolute;
             top: 0;
             left: 7mm;
-            width: 86mm; /* 100 - 7 - 7 */
+            width: 86mm; /* 100mm - (2 x 7mm) */
             height: 88mm;
             display: flex;
             flex-direction: column;
@@ -206,8 +208,12 @@
             align-items: center;
             justify-content: center;
         }
-        .barcode-section img { height: 18mm; max-width: 80mm; }
-        .awb-text { font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; }
+        
+        /* ATURAN: Barcode size 12x3 cm (Diskalakan ke kolom 8.6cm) */
+        .barcode-section img { height: 20mm; width: 80mm; object-fit: fill; }
+        
+        /* ATURAN: Airwaybill No Font Size 18 */
+        .awb-text { font-size: 18pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; }
 
         /* 3. TLC (Tinggi: 16mm) */
         .tlc-section {
@@ -216,7 +222,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 34pt;
+            /* ATURAN: TLC Font Size 48 (36pt setara 48px) */
+            font-size: 36pt;
             font-weight: 900;
             letter-spacing: -0.5mm;
         }
@@ -296,7 +303,7 @@
         
         .cell-attempt { width: 8mm; align-items: center; font-size: 8pt; font-weight: bold; padding: 0; }
 
-        /* Baris 2: Sisa tinggi */
+        /* Baris 2: Sisa tinggi (Dapat disesuaikan klien) */
         .cell-order { width: 38mm; font-size: 6pt; }
         .cell-date { width: 48mm; font-size: 6pt; }
 
