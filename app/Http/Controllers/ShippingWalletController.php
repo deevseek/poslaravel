@@ -27,9 +27,20 @@ class ShippingWalletController extends Controller
         catch (\Throwable $e) { return back()->withErrors(['amount'=>$e->getMessage()])->withInput(); }
         return redirect()->route('shipping-wallet.deposits.show', $order)->with('success', 'Order deposit dibuat. Silakan bayar via Midtrans.');
     }
-    public function show(ShippingDepositOrder $depositOrder, TenantManager $tenantManager): View
+    public function show(ShippingDepositOrder $depositOrder, TenantManager $tenantManager, ShippingDepositService $deposits): View
     {
         $tenant = $tenantManager->current() ?: $tenantManager->resolve(request()); abort_unless($tenant && (int)$depositOrder->tenant_id === (int)$tenant->id, 404);
+        if ($depositOrder->status === 'pending' && filled($depositOrder->midtrans_order_id)) {
+            try { $depositOrder = $deposits->syncMidtransStatus($depositOrder); } catch (\Throwable) { /* manual refresh button remains available */ }
+        }
         return view('shipping-wallet.show', ['order'=>$depositOrder]);
+    }
+
+    public function refresh(ShippingDepositOrder $depositOrder, TenantManager $tenantManager, ShippingDepositService $deposits): RedirectResponse
+    {
+        $tenant = $tenantManager->current() ?: $tenantManager->resolve(request()); abort_unless($tenant && (int)$depositOrder->tenant_id === (int)$tenant->id, 404);
+        try { blank($depositOrder->midtrans_order_id) ? $deposits->createMidtransSnap($depositOrder) : $deposits->syncMidtransStatus($depositOrder); }
+        catch (\Throwable $e) { return back()->withErrors(['deposit' => 'Gagal cek status Midtrans: '.$e->getMessage()]); }
+        return back()->with('success', 'Status/link pembayaran Midtrans berhasil disinkronkan.');
     }
 }

@@ -87,6 +87,7 @@ Route::get('tenant-registrations/payment-finish', [TenantRegistrationController:
     ->middleware('central.domain')
     ->name('tenant-registrations.payment-finish');
 Route::post('/midtrans/shipping-deposit/webhook', MidtransShippingDepositWebhookController::class)
+    ->withoutMiddleware([\App\Tenancy\Middleware\InitializeTenant::class])
     ->name('midtrans.shipping-deposit.webhook');
 
 Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
@@ -542,6 +543,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('shipping-wallet', [ShippingWalletController::class, 'index'])->name('shipping-wallet.index')->middleware(['feature:shipping', 'can:shipping.view']);
     Route::post('shipping-wallet/deposits', [ShippingWalletController::class, 'store'])->name('shipping-wallet.deposits.store')->middleware(['feature:shipping', 'can:shipping.manage']);
     Route::get('shipping-wallet/deposits/{depositOrder}', [ShippingWalletController::class, 'show'])->name('shipping-wallet.deposits.show')->middleware(['feature:shipping', 'can:shipping.view']);
+    Route::post('shipping-wallet/deposits/{depositOrder}/refresh', [ShippingWalletController::class, 'refresh'])->name('shipping-wallet.deposits.refresh')->middleware(['feature:shipping', 'can:shipping.manage']);
 
     Route::post('pos/shipping/jnt/rates', [PosShippingController::class, 'rates'])->name('pos.shipping.jnt.rates')->middleware(['feature:pos,shipping', 'can:pos.create']);
 

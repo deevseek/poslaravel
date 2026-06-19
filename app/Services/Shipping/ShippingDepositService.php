@@ -29,8 +29,29 @@ class ShippingDepositService
     public function handleMidtransNotification(array $payload): ShippingDepositOrder
     {
         $this->verifySignature($payload);
-        $order = ShippingDepositOrder::where('midtrans_order_id', $payload['order_id'] ?? null)->firstOrFail();
+        $midtransOrderId = (string) ($payload['order_id'] ?? '');
+        $order = $this->findOrderByMidtransOrderId($midtransOrderId);
+
+        if (blank($order->midtrans_order_id)) {
+            $order->forceFill(['midtrans_order_id' => $midtransOrderId])->save();
+        }
+
         return $this->markPaidIfValid($order, $payload);
+    }
+
+    public function syncMidtransStatus(ShippingDepositOrder $order): ShippingDepositOrder
+    {
+        if (blank($order->midtrans_order_id)) {
+            return $order;
+        }
+
+        $payload = Http::withBasicAuth($this->serverKey(), '')
+            ->acceptJson()
+            ->get($this->apiBaseUrl().'/v2/'.rawurlencode((string) $order->midtrans_order_id).'/status')
+            ->throw()
+            ->json();
+
+        return $this->markPaidIfValid($order, is_array($payload) ? $payload : []);
     }
     public function markPaidIfValid(ShippingDepositOrder $order, array $payload): ShippingDepositOrder
     {
@@ -46,6 +67,19 @@ class ShippingDepositService
         return $order->refresh();
     }
     public function expirePendingOrder(ShippingDepositOrder $order): ShippingDepositOrder { if ($order->status === 'pending') $order->update(['status'=>'expired']); return $order; }
+    private function findOrderByMidtransOrderId(string $midtransOrderId): ShippingDepositOrder
+    {
+        $order = ShippingDepositOrder::where('midtrans_order_id', $midtransOrderId)->first();
+        if ($order) return $order;
+
+        if (preg_match('/^SHIPDEP-(\d+)-/i', $midtransOrderId, $matches)) {
+            $order = ShippingDepositOrder::find((int) $matches[1]);
+            if ($order) return $order;
+        }
+
+        return ShippingDepositOrder::where('order_no', $midtransOrderId)->firstOrFail();
+    }
+
     private function verifySignature(array $payload): void
     {
         if (! filter_var(config('services.midtrans.validate_signature', true), FILTER_VALIDATE_BOOLEAN)) return;
@@ -54,4 +88,5 @@ class ShippingDepositService
     }
     private function serverKey(): string { return (string)(Setting::where('key', Setting::MIDTRANS_SERVER_KEY)->value('value') ?: config('services.midtrans.server_key')); }
     private function snapBaseUrl(): string { return filter_var(config('services.midtrans.is_production'), FILTER_VALIDATE_BOOLEAN) ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com'; }
+    private function apiBaseUrl(): string { return filter_var(config('services.midtrans.is_production'), FILTER_VALIDATE_BOOLEAN) ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com'; }
 }
