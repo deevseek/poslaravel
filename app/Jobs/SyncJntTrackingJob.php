@@ -20,7 +20,13 @@ class SyncJntTrackingJob implements ShouldQueue
 
     public function handle(JntShipmentService $service, TenantManager $tenantManager): void
     {
-        $tenant = Tenant::query()->where('subdomain', $this->tenantSlug)->orWhereKey($this->tenantSlug)->firstOrFail();
+        $tenantQuery = Tenant::query()->where('subdomain', $this->tenantSlug);
+
+        if (ctype_digit($this->tenantSlug)) {
+            $tenantQuery->orWhere((new Tenant)->getKeyName(), (int) $this->tenantSlug);
+        }
+
+        $tenant = $tenantQuery->firstOrFail();
         $tenantManager->setTenant($tenant);
         $tenantManager->switchToTenantConnection($tenant);
 
