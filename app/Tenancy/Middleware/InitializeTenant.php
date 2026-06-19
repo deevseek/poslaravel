@@ -5,6 +5,7 @@ namespace App\Tenancy\Middleware;
 use App\Tenancy\Support\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class InitializeTenant
@@ -34,6 +35,13 @@ class InitializeTenant
         }
 
         $this->tenantManager->switchToTenantConnection($tenant);
+
+        Log::debug('Tenant initialized', [
+            'host' => $request->getHost(),
+            'tenant_id' => $tenant->id,
+            'subdomain' => $tenant->subdomain,
+            'database_name' => $tenant->database_name,
+        ]);
 
         return $next($request);
     }
