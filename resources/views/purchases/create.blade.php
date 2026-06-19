@@ -98,7 +98,7 @@
                 <div class="space-y-3" id="purchase-items">
                     @foreach ($oldItems as $index => $item)
                         <div class="rounded-lg border border-gray-200 p-3" data-item-row>
-                            <div class="grid gap-3 md:grid-cols-3 md:items-end">
+                            <div class="grid gap-3 md:grid-cols-5 md:items-end">
                                 <div>
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_search">Cari Produk</label>
                                     <input type="text" id="items_{{ $index }}_product_search" placeholder="Ketik nama produk..."
@@ -115,6 +115,7 @@
                                             <option value="{{ $product->id }}"
                                                 data-pricing-mode="{{ $product->pricing_mode }}"
                                                 data-selling-price="{{ $product->price }}"
+                                                data-cost-price="{{ $product->cost_price }}"
                                                 data-margin-percentage="{{ $product->margin_percentage }}"
                                                 data-retail-pricing-mode="{{ $product->retail_pricing_mode }}"
                                                 data-retail-price="{{ $product->retail_price }}"
@@ -145,6 +146,12 @@
                                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                     @enderror
                                 </div>
+                                <div>
+                                    <label class="block text-sm text-gray-700">HPP Terakhir</label>
+                                    <input type="text" value="-" readonly data-last-hpp
+                                        class="mt-2 w-full rounded-lg border-gray-200 bg-gray-50 text-gray-700 shadow-sm focus:border-gray-200 focus:ring-0">
+                                    <p class="mt-1 text-xs text-gray-500">Diambil dari HPP produk saat ini.</p>
+                                </div>
                             </div>
                             @include('purchases.partials.pricing-fields', ['index' => $index, 'item' => $item])
                             <div class="flex justify-end mt-2">
@@ -174,7 +181,7 @@
 
     <template id="purchase-item-template">
         <div class="rounded-lg border border-gray-200 p-3" data-item-row>
-            <div class="grid gap-3 md:grid-cols-3 md:items-end">
+            <div class="grid gap-3 md:grid-cols-5 md:items-end">
                 <div>
                     <label class="block text-sm text-gray-700">Cari Produk</label>
                     <input type="text" placeholder="Ketik nama produk..."
@@ -191,6 +198,7 @@
                             <option value="{{ $product->id }}"
                                 data-pricing-mode="{{ $product->pricing_mode }}"
                                 data-selling-price="{{ $product->price }}"
+                                data-cost-price="{{ $product->cost_price }}"
                                 data-margin-percentage="{{ $product->margin_percentage }}"
                                 data-retail-pricing-mode="{{ $product->retail_pricing_mode }}"
                                 data-retail-price="{{ $product->retail_price }}"
@@ -210,6 +218,12 @@
                     <label class="block text-sm text-gray-700">Harga Beli</label>
                     <input type="number" step="0.01" name="items[__INDEX__][price]" value="0" required
                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-700">HPP Terakhir</label>
+                    <input type="text" value="-" readonly data-last-hpp
+                        class="mt-2 w-full rounded-lg border-gray-200 bg-gray-50 text-gray-700 shadow-sm focus:border-gray-200 focus:ring-0">
+                    <p class="mt-1 text-xs text-gray-500">Diambil dari HPP produk saat ini.</p>
                 </div>
             </div>
             @include('purchases.partials.pricing-fields', ['index' => '__INDEX__', 'item' => [
@@ -236,6 +250,22 @@
             const template = document.querySelector('#purchase-item-template').innerHTML;
 
             let itemIndex = itemsContainer.querySelectorAll('[data-item-row]').length;
+            const rupiahFormatter = new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+            });
+
+            const formatRupiah = (value) => {
+                const amount = Number.parseFloat(value);
+
+                if (Number.isNaN(amount) || amount <= 0) {
+                    return '-';
+                }
+
+                return rupiahFormatter.format(amount);
+            };
 
             const setupPricingModeToggle = (row) => {
                 row.querySelectorAll('[data-price-tier]').forEach((tier) => {
@@ -270,13 +300,28 @@
 
                 const getVisibleOptions = () => [...productSelect.options].filter((option, index) => index > 0 && !option.hidden);
 
+                const setLastHppFromSelected = () => {
+                    const hppInput = row.querySelector('[data-last-hpp]');
+                    const selectedOption = productSelect.options[productSelect.selectedIndex];
+
+                    if (!hppInput) {
+                        return;
+                    }
+
+                    hppInput.value = selectedOption && selectedOption.value
+                        ? formatRupiah(selectedOption.dataset.costPrice)
+                        : '-';
+                };
+
                 const setSearchFromSelected = () => {
                     const selectedOption = productSelect.options[productSelect.selectedIndex];
                     if (!selectedOption || !selectedOption.value) {
+                        setLastHppFromSelected();
                         return;
                     }
 
                     searchInput.value = selectedOption.text.replace(/\s*\(Stok:.*\)$/i, '').trim();
+                    setLastHppFromSelected();
                 };
 
                 const filterOptions = () => {
@@ -299,6 +344,8 @@
                     if (visibleOptions.length > 0 && !selectedStillVisible) {
                         productSelect.value = visibleOptions[0].value;
                     }
+
+                    setLastHppFromSelected();
                 };
 
                 if (productSelect.value) {
@@ -342,6 +389,7 @@
 
                 productSelect.addEventListener('change', () => {
                     setSearchFromSelected();
+                    setLastHppFromSelected();
                     syncPricingFromSelected();
                 });
 
