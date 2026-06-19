@@ -3,7 +3,16 @@
     $transaction = $shipment->transaction;
     $customer = $transaction?->customer;
     $serviceType = strtoupper((string) ($shipment->product_type ?: $shipment->service_code ?: 'EZ'));
-    $sortingCode = strtoupper((string) ($shipment->send_site_code ?: $shipment->destination_code ?: $shipment->dest_area_code ?: 'JKT-JKT01'));
+    $desCode = data_get($shipment->response_payload, 'detail.0.desCode');
+
+    if (! $desCode) {
+        $destinationCode = trim((string) ($shipment->destination_code ?? ''));
+        $receiverArea = trim((string) ($shipment->receiver_area ?? ''));
+
+        $desCode = trim($destinationCode . '-' . $receiverArea, '-');
+    }
+
+    $desCode = $desCode ?: '-';
     $codAmount = (float) ($shipment->cod ?? 0);
     $codLabel = $codAmount > 0 ? 'COD Rp '.number_format($codAmount, 0, ',', '.') : 'Non COD';
     $orderId = $shipment->provider_order_id ?: $transaction?->invoice_number ?: ('SHIP-'.$shipment->id);
@@ -76,7 +85,7 @@
                 <img src="{{ $barcodeUrl }}" alt="Barcode Code 128 AWB {{ $awbNo }}">
                 <div class="awb-text">{{ $awbNo }}</div>
             </div>
-            <div class="sort-code">{{ $sortingCode }}</div>
+            <div class="sort-code">{{ $desCode }}</div>
             <div class="row party-grid">
                 <div class="party-info">
                     <div class="section sender"><span class="section-title">Pengirim</span> <span class="strong">{{ $shipment->shipper_name ?: config('app.name') }}</span>{{ $shipperContact ? ' / '.$shipperContact : '' }}<br>{{ $shipment->shipper_address ?: '-' }}</div>
