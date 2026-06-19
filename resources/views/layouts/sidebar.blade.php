@@ -148,6 +148,16 @@
                     @endpermission
                 @endfeature
 
+
+                @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('finance') || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('debt_receivable_report'))
+                    @permission('finance.debt_report')
+                        <a href="{{ route('finances.debt-report') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('finances.debt-report') || request()->routeIs('finances.debt-report.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-file-invoice-dollar w-5 shrink-0 text-center text-base"></i>
+                            <span>Laporan Utang Piutang</span>
+                        </a>
+                    @endpermission
+                @endif
+
                 @feature('shipping')
                     @permission('shipping.view')
                         <p class="mt-6 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Pengiriman</p>
@@ -162,14 +172,6 @@
                     @endpermission
                 @endfeature
 
-                @if(app(\App\Support\SubscriptionFeatureService::class)->hasFeature('finance') || app(\App\Support\SubscriptionFeatureService::class)->hasFeature('debt_receivable_report'))
-                    @permission('finance.debt_report')
-                        <a href="{{ route('finances.debt-report') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('finances.debt-report') || request()->routeIs('finances.debt-report.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
-                            <i class="fas fa-file-invoice-dollar w-5 shrink-0 text-center text-base"></i>
-                            <span>Laporan Hutang Piutang</span>
-                        </a>
-                    @endpermission
-                @endif
 
             {{-- MODUL HRD --}}
             @php
