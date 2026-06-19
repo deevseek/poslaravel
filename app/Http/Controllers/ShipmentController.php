@@ -38,7 +38,7 @@ class ShipmentController extends Controller
         return view('shipments.label', [
             'shipment' => $shipment->load('transaction.customer'),
             'barcodeUrl' => 'https://bwipjs-api.metafloor.com/?bcid=code128&scale=3&height=21&paddingwidth=4&paddingheight=0&text=' . urlencode($awbNo),
-            'qrUrl' => 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=' . urlencode($awbNo),
+            'qrUrl' => 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' . urlencode($awbNo),
             'storeLogoUrl' => $storeLogoPath ? asset('storage/' . ltrim((string) $storeLogoPath, '/')) : null,
         ]);
     }
