@@ -117,8 +117,29 @@
         .h-logo { width: 30mm; display: flex; align-items: center; }
         .h-logo img { max-width: 28mm; max-height: 10mm; object-fit: contain; }
         
-        .h-jnt { flex: 1; text-align: center; font-size: 18pt; font-style: italic; font-weight: 900; letter-spacing: -1px; }
-        .h-jnt span { font-size: 8pt; font-style: normal; margin-left: 1mm; }
+        .h-jnt { 
+            flex: 1; 
+            display: flex; 
+            align-items: baseline; 
+            justify-content: center; 
+        }
+        .brand-jnt {
+            font-family: "Arial Black", Arial, sans-serif;
+            font-size: 20pt;
+            font-style: italic;
+            font-weight: 900;
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+        .brand-express {
+            font-family: Arial, sans-serif;
+            font-size: 7.5pt;
+            font-style: normal; 
+            font-weight: 900;
+            margin-left: 1.5px;
+            letter-spacing: 0.5px;
+            line-height: 1;
+        }
         
         .h-srv { width: 35mm; display: flex; align-items: center; justify-content: flex-end; }
         .h-srv-lbl { font-size: 7pt; font-weight: bold; line-height: 1.1; text-align: right; margin-right: 2mm; }
@@ -141,7 +162,6 @@
         .side-left { border-right: 1px solid #000; }
         .side-right { border-left: 1px solid #000; }
 
-        /* Teks resi 4 baris, font diatur 6.5pt agar muat sempurna di lebar 88mm */
         .serial-txt-l {
             position: absolute; top: 88mm; left: 0;
             transform-origin: top left; transform: rotate(-90deg);
@@ -241,9 +261,13 @@
         .t1-cod {
             width: 38mm; 
             border-right: 1px solid #000;
-            padding-left: 2mm; display: flex; align-items: center;
-            font-size: 8.5pt; font-weight: bold; overflow: hidden;
+            padding: 0 1.5mm; /* Disesuaikan agar muat 2 tulisan */
+            display: flex; align-items: center; justify-content: space-between;
+            overflow: hidden;
         }
+        .cod-val { font-size: 8.5pt; font-weight: bold; }
+        .cod-lbl { font-size: 5pt; font-weight: bold; text-align: right; line-height: 1.1; }
+
         .t1-weight {
             width: 24mm; 
             border-right: 1px solid #000;
@@ -303,27 +327,26 @@
 
         <div class="awb-label">
             
-            <!-- 10 CM ATAS -->
             <div class="top-10cm">
                 
-                <!-- HEADER -->
                 <div class="header">
                     <div class="h-logo">
                         <img src="{{ $applicationLogoUrl ?? asset('favicon.png') }}" alt="Logo">
                     </div>
+                    
                     <div class="h-jnt">
-                        J&amp;T<span>EXPRESS</span>
+                        <span class="brand-jnt">J&amp;T</span>
+                        <span class="brand-express">EXPRESS</span>
                     </div>
+                    
                     <div class="h-srv">
                         <div class="h-srv-lbl">Jenis<br>layanan</div>
                         <div class="h-srv-val">{{ $serviceType }}</div>
                     </div>
                 </div>
 
-                <!-- WRAPPER TENGAH -->
                 <div class="mid-wrapper">
                     
-                    <!-- SERIAL KIRI (4 Buah) -->
                     <div class="side-serial side-left">
                         <div class="serial-txt-l">
                             <span>{{ $awbNo }}</span>
@@ -333,7 +356,6 @@
                         </div>
                     </div>
 
-                    <!-- KONTEN TENGAH -->
                     <div class="center-content">
                         
                         <div class="barcode-sec">
@@ -368,7 +390,10 @@
                         </div>
 
                         <div class="t1-sec">
-                            <div class="t1-cod">{{ $codLabel }}</div>
+                            <div class="t1-cod">
+                                <span class="cod-val">{{ $codLabel }}</span>
+                                <span class="cod-lbl">COD</span>
+                            </div>
                             <div class="t1-weight">Berat : {{ number_format((float) ($shipment->weight_kg ?? 0), 2, ',', '.') }} kg</div>
                             <div class="t1-num">1</div>
                             <div class="t1-num">2</div>
@@ -382,7 +407,6 @@
 
                     </div>
 
-                    <!-- SERIAL KANAN (4 Buah) -->
                     <div class="side-serial side-right">
                         <div class="serial-txt-r">
                             <span>{{ $awbNo }}</span>
@@ -395,7 +419,6 @@
                 </div>
             </div>
 
-            <!-- 5 CM BAWAH -->
             <div class="bot-5cm">
                 @if($showClientExtra)
                     <div>
