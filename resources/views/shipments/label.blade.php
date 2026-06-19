@@ -67,6 +67,7 @@
             display: flex;
             gap: 8px;
             font-family: Arial, Helvetica, sans-serif;
+            z-index: 100;
         }
 
         .no-print a,
@@ -84,7 +85,7 @@
             position: relative;
             width: 100mm;
             height: 150mm;
-            border: 0.25mm solid #000;
+            border: 1px solid #000;
             background: #fff;
             overflow: hidden;
             color: #000;
@@ -96,46 +97,34 @@
             top: 0;
             width: 100mm;
             height: 100mm;
-            border-bottom: 0.25mm dashed #000;
+            border-bottom: 1px dashed #000;
         }
 
-        .client-section {
-            position: absolute;
-            left: 0;
-            top: 100mm;
-            width: 100mm;
-            height: 50mm;
-            background: #fff;
-        }
-
+        /* HEADER SECTION */
         .label-header {
             position: absolute;
             left: 0;
             top: 0;
             width: 100mm;
-            height: 10mm;
-            border-bottom: 0.3mm solid #000;
+            height: 12mm;
+            border-bottom: 1px solid #000;
+            display: flex;
         }
 
         .header-cell {
-            position: absolute;
-            top: 0;
-            height: 10mm;
+            height: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
-            text-align: center;
+            border-right: 1px solid #000;
         }
 
         .header-client {
-            left: 0;
-            width: 35mm;
-            border-right: 0.3mm solid #000;
+            width: 32mm;
             flex-direction: column;
-            font-size: 7pt;
-            font-weight: 900;
-            line-height: 1.15;
+            font-size: 6pt;
+            font-weight: 700;
+            line-height: 1.2;
         }
 
         .header-client img {
@@ -145,313 +134,318 @@
         }
 
         .header-brand {
-            left: 35mm;
-            width: 35mm;
-            border-right: 0.3mm solid #000;
-            font-size: 15pt;
+            width: 40mm;
+        }
+        
+        .brand-jnt {
+            font-size: 16pt;
+            font-style: italic;
             font-weight: 900;
-            letter-spacing: -0.2mm;
-            line-height: 1;
-            text-transform: uppercase;
+            letter-spacing: -0.5mm;
+        }
+
+        .brand-express {
+            font-size: 6pt;
+            font-weight: 900;
+            margin-left: 1mm;
         }
 
         .header-service {
-            left: 70mm;
-            width: 30mm;
-            flex-direction: column;
-            line-height: 1;
+            width: 28mm;
+            border-right: none;
+            justify-content: space-between;
+            padding: 0 2mm;
         }
 
-        .service-label {
-            display: block;
-            margin-bottom: 0.8mm;
-            font-size: 5.8pt;
+        .service-text {
+            display: flex;
+            flex-direction: column;
+            font-size: 5pt;
             font-weight: 700;
+            line-height: 1.2;
         }
 
         .service-value {
-            display: block;
-            font-size: 48px;
+            font-size: 26pt; /* Disesuaikan agar muat & proporsional */
             font-weight: 900;
-            letter-spacing: -0.3mm;
+            letter-spacing: -0.5mm;
+            line-height: 1;
         }
 
+        /* SIDE SERIALS */
         .side-serial {
             position: absolute;
-            top: 13mm;
+            top: 12mm;
             width: 7mm;
-            height: 87mm;
-            z-index: 3;
-            display: grid;
-            grid-template-rows: repeat(3, 1fr);
-            border-right: 0.3mm solid #000;
-            background: #fff;
+            height: 88mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 2mm 0;
+        }
+
+        .side-serial.left {
+            left: 0;
+            border-right: 1px solid #000;
         }
 
         .side-serial.right {
             right: 0;
-            border-right: 0;
-            border-left: 0.3mm solid #000;
+            border-left: 1px solid #000;
         }
 
-        .side-serial.left { left: 0; }
-
         .serial-item {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            font-size: 5.4pt;
-            font-weight: 900;
-            line-height: 1;
-            letter-spacing: -0.1mm;
+            font-size: 6.5pt;
+            font-weight: 700;
             white-space: nowrap;
             writing-mode: vertical-rl;
             text-orientation: mixed;
+            letter-spacing: 0.5mm;
         }
 
-        .side-serial.left .serial-item { transform: rotate(180deg); }
+        .side-serial.left .serial-item {
+            transform: rotate(180deg);
+        }
 
-        .barcode-section {
+        /* MIDDLE COLUMN */
+        .middle-column {
             position: absolute;
             left: 7mm;
-            top: 13mm;
+            top: 12mm;
             width: 86mm;
-            height: 37mm;
-            border-bottom: 0.3mm solid #000;
+            height: 88mm;
         }
 
-        .barcode-main {
-            position: absolute;
-            left: 0;
-            top: 2mm;
-            width: 86mm;
-            height: 30mm;
+        /* BARCODE SECTION */
+        .barcode-section {
+            height: 32mm;
+            border-bottom: 1px solid #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding-top: 2mm;
         }
 
         .barcode-main img {
             display: block;
-            width: 86mm;
-            height: 30mm;
+            width: 76mm;
+            height: 20mm;
             object-fit: fill;
         }
 
         .awb-text {
-            position: absolute;
-            left: 0;
-            top: 32mm;
-            width: 86mm;
-            height: 6mm;
-            overflow: hidden;
-            font-size: 18px;
+            font-size: 14pt;
             font-weight: 900;
             letter-spacing: 0.5mm;
-            line-height: 6mm;
-            text-align: center;
-            white-space: nowrap;
+            margin-top: 1mm;
         }
 
+        /* ROUTING CODE (TLC) */
         .routing-code {
-            position: absolute;
-            left: 7mm;
-            top: 50mm;
-            width: 86mm;
-            height: 17mm;
-            border-bottom: 0.3mm solid #000;
-            overflow: hidden;
-            font-size: 48px;
+            height: 16mm;
+            border-bottom: 1px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38pt;
             font-weight: 900;
             letter-spacing: -0.5mm;
-            line-height: 17mm;
-            text-align: center;
-            white-space: nowrap;
         }
 
+        /* SENDER / RECEIVER / QR */
         .party-qr-section {
-            position: absolute;
-            left: 7mm;
-            top: 67mm;
-            width: 86mm;
-            height: 21mm;
-            border-bottom: 0.3mm solid #000;
+            height: 25mm;
+            border-bottom: 1px solid #000;
+            display: flex;
         }
 
-        .sender-block,
-        .receiver-block {
-            position: absolute;
-            left: 0;
+        .party-block {
             width: 61mm;
-            overflow: hidden;
-            padding: 0.8mm 1mm;
+            display: flex;
+            flex-direction: column;
         }
 
         .sender-block {
-            top: 0;
-            height: 8mm;
-            border-bottom: 0.25mm solid #000;
+            height: 10mm;
+            border-bottom: 1px solid #000;
+            padding: 1mm;
             font-size: 6pt;
-            line-height: 1.12;
         }
 
         .receiver-block {
-            top: 8mm;
-            height: 13mm;
-            font-size: 7pt;
-            font-weight: 700;
-            line-height: 1.15;
+            height: 15mm;
+            padding: 1mm;
+            font-size: 6.5pt;
+            position: relative;
+        }
+
+        .party-row {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 0.5mm;
         }
 
         .party-label {
-            font-size: 5.8pt;
             font-weight: 900;
+            margin-right: 2mm;
         }
 
-        .party-name {
-            font-weight: 900;
+        .party-meta-right {
+            margin-left: auto;
+            font-weight: 700;
+            font-size: 5.5pt;
         }
 
-        .receiver-phone {
-            float: right;
-            max-width: 23mm;
-            overflow: hidden;
-            font-size: 7pt;
-            font-weight: 900;
-            text-align: right;
-            white-space: nowrap;
+        .party-address {
+            line-height: 1.2;
+            padding-right: 2mm;
+        }
+
+        .receiver-meta-bottom {
+            position: absolute;
+            bottom: 1mm;
+            right: 1mm;
+            font-size: 5.5pt;
+            font-weight: 700;
         }
 
         .qr-block {
-            position: absolute;
-            left: 61mm;
-            top: 0;
             width: 25mm;
-            height: 21mm;
-            border-left: 0.3mm solid #000;
-            overflow: hidden;
-            text-align: center;
+            border-left: 1px solid #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
 
         .qr-title {
-            display: block;
-            height: 2.5mm;
-            overflow: hidden;
             font-size: 4.5pt;
             font-weight: 700;
-            line-height: 2.5mm;
+            margin-bottom: 0.5mm;
         }
 
         .qr-block img {
-            display: block;
-            width: 16.5mm;
-            height: 16.5mm;
-            margin: 0 auto;
+            width: 17mm;
+            height: 17mm;
             object-fit: contain;
         }
 
         .qr-caption {
-            display: block;
-            height: 1.5mm;
-            overflow: hidden;
+            font-size: 4.5pt;
+            font-weight: 700;
+            margin-top: 0.5mm;
+        }
+
+        /* BOTTOM TABLE */
+        .bottom-table {
+            height: 15mm;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .t-row {
+            display: flex;
+            width: 100%;
+        }
+
+        .t-row-1 {
+            height: 9mm;
+            border-bottom: 1px solid #000;
+        }
+
+        .t-row-2 {
+            height: 6mm;
+        }
+
+        .t-cell {
+            border-right: 1px solid #000;
+            padding: 0.5mm 1mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .t-cell:last-child {
+            border-right: none;
+        }
+
+        /* Table Row 1 Cells */
+        .cod-cell {
+            width: 34mm;
+            position: relative;
+        }
+        
+        .cod-cn {
+            position: absolute;
+            top: 0.5mm;
+            right: 1mm;
+            font-size: 4.5pt;
+            text-align: right;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        
+        .cod-val {
+            position: absolute;
+            bottom: 1mm;
+            left: 1mm;
+            font-size: 6.5pt;
+            font-weight: 900;
+        }
+
+        .weight-cell {
+            width: 28mm;
+        }
+
+        .weight-cn {
             font-size: 5pt;
             font-weight: 700;
-            line-height: 1.5mm;
+            margin-bottom: 1mm;
         }
 
-        .bottom-table {
-            position: absolute;
-            left: 7mm;
-            top: 88mm;
-            width: 86mm;
-            height: 12mm;
-            border-bottom: 0.3mm solid #000;
-            overflow: hidden;
-            font-size: 5.2pt;
-            line-height: 1.05;
-        }
-
-        .table-cell {
-            position: absolute;
-            top: 0;
-            height: 12mm;
-            overflow: hidden;
-            padding: 0.8mm 0.8mm;
-            border-right: 0.25mm solid #000;
-        }
-
-        .pay-cell { left: 0; width: 28mm; }
-        .weight-cell { left: 28mm; width: 13mm; }
-        .attempt-cell { width: 7mm; text-align: center; }
-        .attempt-one { left: 41mm; }
-        .attempt-two { left: 48mm; }
-        .attempt-three { left: 55mm; }
-        .order-cell { left: 62mm; width: 24mm; border-right: 0; }
-
-        .table-label {
-            display: block;
-            margin-bottom: 0.5mm;
-            font-size: 4.8pt;
-            font-weight: 900;
-        }
-
-        .table-value {
-            display: block;
-            font-size: 5.8pt;
-            font-weight: 800;
-            overflow-wrap: anywhere;
-        }
-
-        .attempt-number {
-            display: block;
-            margin-top: 1.8mm;
-            font-size: 12pt;
-            font-weight: 900;
-        }
-
-        .order-row {
-            height: 5.8mm;
-            overflow: hidden;
-        }
-
-        .order-row:first-child {
-            border-bottom: 0.25mm solid #000;
-            margin: -0.8mm -0.8mm 0.5mm;
-            padding: 0.7mm 0.8mm 0;
-        }
-
-        .order-row:last-child {
-            margin: 0 -0.8mm;
-            padding: 0 0.8mm;
-        }
-
-        .brand-jnt { font-size: 17pt; font-style: italic; letter-spacing: -0.8mm; }
-
-        .brand-express { margin-left: 1mm; font-size: 6pt; font-weight: 900; letter-spacing: 0; }
-
-        .client-extra {
-            padding: 1.5mm;
+        .weight-val {
             font-size: 6pt;
-            line-height: 1.2;
+            font-weight: 900;
+        }
+
+        .attempt-cell {
+            width: 8mm;
+            align-items: center;
+            font-size: 8pt;
+            font-weight: 900;
+        }
+
+        /* Table Row 2 Cells */
+        .order-cell {
+            width: 40mm;
+            font-size: 5.5pt;
+        }
+
+        .date-cell {
+            width: 46mm;
+            font-size: 5.5pt;
+        }
+
+        /* CLIENT SECTION (BOTTOM 50MM) */
+        .client-section {
+            position: absolute;
+            left: 0;
+            top: 100mm;
+            width: 100mm;
+            height: 50mm;
+            padding: 2mm;
+            background: #fff;
+            font-size: 7pt;
+            line-height: 1.4;
         }
 
         @media print {
-            .no-print {
-                display: none !important;
-            }
-
-            body * {
-                visibility: hidden;
-            }
-
-            .awb-label,
-            .awb-label * {
-                visibility: visible;
-            }
-
-            .awb-label {
-                position: absolute;
-                left: 0;
-                top: 0;
-            }
+            .no-print { display: none !important; }
+            body * { visibility: hidden; }
+            .awb-label, .awb-label * { visibility: visible; }
+            .awb-label { position: absolute; left: 0; top: 0; }
         }
     </style>
 </head>
@@ -463,76 +457,117 @@
 
     <main class="awb-label">
         <section class="main-section">
-            <div class="side-serial left" aria-hidden="true">
-                @for($i = 0; $i < 3; $i++)
-                    <span class="serial-item">{{ $awbNo }}</span>
-                @endfor
-            </div>
-            <div class="side-serial right" aria-hidden="true">
-                @for($i = 0; $i < 3; $i++)
-                    <span class="serial-item">{{ $awbNo }}</span>
-                @endfor
-            </div>
-
+            
+            <!-- HEADER -->
             <header class="label-header">
                 <div class="header-cell header-client">
-                    @if($storeLogoUrl)
+                    @if(isset($storeLogoUrl) && $storeLogoUrl)
                         <img src="{{ $storeLogoUrl }}" alt="Logo klien">
                     @else
                         <span>Logo klien</span>
+                        <span>客户商标</span>
                     @endif
                 </div>
-                <div class="header-cell header-brand"><span class="brand-jnt">J&amp;T</span><span class="brand-express">EXPRESS</span></div>
+                <div class="header-cell header-brand">
+                    <span class="brand-jnt">J&amp;T</span><span class="brand-express">EXPRESS</span>
+                </div>
                 <div class="header-cell header-service">
-                    <span class="service-label">Jenis layanan</span>
-                    <span class="service-value">{{ $serviceType }}</span>
+                    <div class="service-text">
+                        <span>Jenis layanan</span>
+                        <span>产品类型</span>
+                    </div>
+                    <div class="service-value">{{ $serviceType }}</div>
                 </div>
             </header>
 
-            <section class="barcode-section">
-                <div class="barcode-main">
-                    <img src="{{ $barcodeUrl }}" alt="Barcode Code128 AWB {{ $awbNo }}">
-                </div>
-                <div class="awb-text">{{ $awbNo }}</div>
-            </section>
+            <!-- SIDE SERIALS -->
+            <div class="side-serial left">
+                @for($i = 0; $i < 4; $i++)
+                    <span class="serial-item">{{ $awbNo }}</span>
+                @endfor
+            </div>
+            <div class="side-serial right">
+                @for($i = 0; $i < 4; $i++)
+                    <span class="serial-item">{{ $awbNo }}</span>
+                @endfor
+            </div>
 
-            <section class="routing-code">{{ $desCode }}</section>
+            <!-- MIDDLE COLUMN -->
+            <div class="middle-column">
+                
+                <!-- BARCODE -->
+                <section class="barcode-section">
+                    <div class="barcode-main">
+                        <img src="{{ $barcodeUrl ?? '' }}" alt="Barcode Code128 AWB {{ $awbNo }}">
+                    </div>
+                    <div class="awb-text">{{ $awbNo }}</div>
+                </section>
 
-            <section class="party-qr-section">
-                <div class="sender-block">
-                    <span class="party-label">Pengirim</span>
-                    <span class="party-name">{{ $shipment->shipper_name ?: config('app.name') }}</span>{{ $shipperContact ? ' / '.$shipperContact : '' }}<br>
-                    {{ $shipment->shipper_address ?: '-' }}
-                </div>
-                <div class="receiver-block">
-                    <span class="receiver-phone">{{ $shipment->receiver_phone ?: '-' }}</span>
-                    <span class="party-label">Penerima</span>
-                    <span class="party-name">{{ $shipment->receiver_name ?: $customer?->name ?: '-' }}</span><br>
-                    {{ $receiverAddress ?: '-' }}
-                </div>
-                <div class="qr-block">
-                    <span class="qr-title">Barcode AWB</span>
-                    <img src="{{ $qrUrl }}" alt="QR AWB {{ $awbNo }}">
-                    <span class="qr-caption">QR AWB</span>
-                </div>
-            </section>
+                <!-- TLC -->
+                <section class="routing-code">
+                    {{ $desCode }}
+                </section>
 
-            <section class="bottom-table">
-                <div class="table-cell pay-cell"><span class="table-label">COD/Non COD</span><span class="table-value">{{ $codLabel }}</span></div>
-                <div class="table-cell weight-cell"><span class="table-label">Berat</span><span class="table-value">{{ number_format((float) $shipment->weight_kg, 2, ',', '.') }} kg</span></div>
-                <div class="table-cell attempt-cell attempt-one"><span class="table-label">Try</span><span class="attempt-number">1</span></div>
-                <div class="table-cell attempt-cell attempt-two"><span class="table-label">Try</span><span class="attempt-number">2</span></div>
-                <div class="table-cell attempt-cell attempt-three"><span class="table-label">Try</span><span class="attempt-number">3</span></div>
-                <div class="table-cell order-cell">
-                    <div class="order-row"><span class="table-label">Order ID</span><span class="table-value">{{ $orderId }}</span></div>
-                    <div class="order-row"><span class="table-label">Tanggal Order</span><span class="table-value">{{ $orderDate }}</span></div>
-                </div>
-            </section>
+                <!-- SENDER & RECEIVER & QR -->
+                <section class="party-qr-section">
+                    <div class="party-block">
+                        <div class="sender-block">
+                            <div class="party-row">
+                                <span class="party-label">Pengirim</span>
+                                <span>{{ $shipment->shipper_name ?: config('app.name') }} {{ $shipperContact ? ' / '.$shipperContact : '' }}</span>
+                                <span class="party-meta-right">寄件人信息</span>
+                            </div>
+                            <div class="party-address">{{ $shipment->shipper_address ?: '-' }}</div>
+                        </div>
+                        <div class="receiver-block">
+                            <div class="party-row">
+                                <span class="party-label">Penerima</span>
+                                <span class="party-name">{{ $shipment->receiver_name ?: $customer?->name ?: '-' }}</span>
+                                <span class="party-meta-right">{{ $shipment->receiver_phone ?: '-' }}</span>
+                            </div>
+                            <div class="party-address">{{ $receiverAddress ?: '-' }}</div>
+                            <div class="receiver-meta-bottom">收件人信息</div>
+                        </div>
+                    </div>
+                    <div class="qr-block">
+                        <span class="qr-title">运单号的一维码</span>
+                        <img src="{{ $qrUrl ?? '' }}" alt="QR AWB {{ $awbNo }}">
+                        <span class="qr-caption">QR code no. AWB</span>
+                    </div>
+                </section>
+
+                <!-- BOTTOM TABLE -->
+                <section class="bottom-table">
+                    <div class="t-row t-row-1">
+                        <div class="t-cell cod-cell">
+                            <div class="cod-cn">COD或非COD<br>备注</div>
+                            <div class="cod-val">{{ $codLabel }}</div>
+                        </div>
+                        <div class="t-cell weight-cell">
+                            <div class="weight-cn">重量</div>
+                            <div class="weight-val">Berat : {{ number_format((float) ($shipment->weight_kg ?? 0), 2, ',', '.') }} kg</div>
+                        </div>
+                        <div class="t-cell attempt-cell">1</div>
+                        <div class="t-cell attempt-cell">2</div>
+                        <div class="t-cell attempt-cell">3</div>
+                    </div>
+                    <div class="t-row t-row-2">
+                        <div class="t-cell order-cell">
+                            Order ID: 订单号 {{ $orderId }}
+                        </div>
+                        <div class="t-cell date-cell">
+                            Tanggal Order: {{ $orderDate }}<br>买家在平台下单时间
+                        </div>
+                    </div>
+                </section>
+
+            </div>
         </section>
 
+        <!-- CLIENT SECTION (BOTTOM 5 CM) -->
         <section class="client-section">
             @if($showClientExtra)
-                <div class="client-extra">
+                <div>
                     <strong>Order:</strong> {{ $orderId }}<br>
                     <strong>Barang:</strong> {{ $itemName ?: '-' }}<br>
                     <strong>Catatan:</strong> {{ $transaction?->notes ?: '-' }}
