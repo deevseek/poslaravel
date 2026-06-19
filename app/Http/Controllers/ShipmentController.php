@@ -6,11 +6,12 @@ use App\Jobs\CreateJntShipmentJob;
 use App\Jobs\SyncJntTrackingJob;
 use App\Models\Shipment;
 use App\Services\Jnt\JntShipmentService;
+use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
 
 class ShipmentController extends Controller
 {
@@ -34,31 +35,33 @@ class ShipmentController extends Controller
     }
     public function createBilling(Shipment $shipment, TenantManager $tenantManager): RedirectResponse
     {
+        $tenant = $this->resolveTenantContext($tenantManager);
+
+        if (! $tenant) {
+            Log::warning('J&T create billing failed: tenant context missing', [
+                'host' => request()->getHost(),
+                'path' => request()->path(),
+                'method' => request()->method(),
+                'shipment_id' => $shipment->id,
+            ]);
+
+            return back()->withErrors([
+                'shipment' => 'Tenant context tidak terbaca. Pastikan tenant terdaftar dan akses melalui subdomain tenant yang benar.',
+            ]);
+        }
+
+        $tenantSlug = $tenant->subdomain;
+
         Log::info('J&T create billing requested', [
             'host' => request()->getHost(),
-            'path' => request()->path(),
-            'method' => request()->method(),
             'shipment_id' => $shipment->id,
-            'current_tenant' => $tenantManager->current()?->subdomain,
+            'tenant_slug' => $tenantSlug,
             'shipment_status' => $shipment->status,
             'awb_no' => $shipment->awb_no,
         ]);
 
         if ($shipment->awb_no) {
             return back()->withErrors(['shipment' => 'Resi sudah dibuat.']);
-        }
-
-        $tenantSlug = $tenantManager->current()?->subdomain;
-        if (! $tenantSlug) {
-            Log::warning('J&T create billing missing tenant context', [
-                'host' => request()->getHost(),
-                'path' => request()->path(),
-                'shipment_id' => $shipment->id,
-            ]);
-
-            return back()->withErrors([
-                'shipment' => 'Tenant context tidak terbaca. Pastikan akses melalui subdomain tenant, bukan domain pusat.',
-            ]);
         }
 
         try {
@@ -78,6 +81,43 @@ class ShipmentController extends Controller
 
         return back()->with('success', 'Billing/AWB J&T diproses.');
     }
-    public function track(Shipment $shipment, TenantManager $tenantManager): RedirectResponse { $tenantSlug = $tenantManager->current()?->subdomain; abort_if(! $tenantSlug, 404, 'Tenant context required'); SyncJntTrackingJob::dispatchSync($tenantSlug, $shipment->id); return back()->with('success','Tracking disinkronkan.'); }
+    public function track(Shipment $shipment, TenantManager $tenantManager): RedirectResponse
+    {
+        $tenant = $this->resolveTenantContext($tenantManager);
+
+        if (! $tenant) {
+            Log::warning('J&T tracking sync failed: tenant context missing', [
+                'host' => request()->getHost(),
+                'path' => request()->path(),
+                'method' => request()->method(),
+                'shipment_id' => $shipment->id,
+            ]);
+
+            return back()->withErrors([
+                'shipment' => 'Tenant context tidak terbaca. Pastikan tenant terdaftar dan akses melalui subdomain tenant yang benar.',
+            ]);
+        }
+
+        SyncJntTrackingJob::dispatchSync($tenant->subdomain, $shipment->id);
+
+        return back()->with('success','Tracking disinkronkan.');
+    }
+
     public function cancel(Request $request, Shipment $shipment, JntShipmentService $service): RedirectResponse { $service->cancelShipment($shipment, $request->input('remark','Canceled by POS')); $shipment->transaction?->update(['shipping_status'=>$shipment->status]); return back()->with('success','Pengiriman dibatalkan.'); }
+
+    private function resolveTenantContext(TenantManager $tenantManager): ?Tenant
+    {
+        $tenant = $tenantManager->current();
+
+        if (! $tenant) {
+            $tenant = $tenantManager->resolve(request());
+
+            if ($tenant) {
+                $tenantManager->setTenant($tenant);
+                $tenantManager->switchToTenantConnection($tenant);
+            }
+        }
+
+        return $tenant;
+    }
 }
