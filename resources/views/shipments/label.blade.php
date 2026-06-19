@@ -171,19 +171,19 @@
 
         .service-value {
             display: block;
-            font-size: 24pt;
+            font-size: 48px;
             font-weight: 900;
             letter-spacing: -0.3mm;
         }
 
         .side-serial {
             position: absolute;
-            top: 10mm;
+            top: 13mm;
             width: 7mm;
-            height: 90mm;
+            height: 87mm;
             z-index: 3;
             display: grid;
-            grid-template-rows: repeat(4, 1fr);
+            grid-template-rows: repeat(3, 1fr);
             border-right: 0.3mm solid #000;
             background: #fff;
         }
@@ -201,9 +201,10 @@
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            font-size: 7pt;
+            font-size: 5.4pt;
             font-weight: 900;
             line-height: 1;
+            letter-spacing: -0.1mm;
             white-space: nowrap;
             writing-mode: vertical-rl;
             text-orientation: mixed;
@@ -214,38 +215,38 @@
         .barcode-section {
             position: absolute;
             left: 7mm;
-            top: 10mm;
+            top: 13mm;
             width: 86mm;
-            height: 36mm;
+            height: 37mm;
             border-bottom: 0.3mm solid #000;
         }
 
         .barcode-main {
             position: absolute;
-            left: 5mm;
-            top: 3mm;
-            width: 76mm;
-            height: 25mm;
+            left: 0;
+            top: 2mm;
+            width: 86mm;
+            height: 30mm;
         }
 
         .barcode-main img {
             display: block;
-            width: 76mm;
-            height: 25mm;
+            width: 86mm;
+            height: 30mm;
             object-fit: fill;
         }
 
         .awb-text {
             position: absolute;
-            left: 5mm;
-            top: 27.5mm;
-            width: 76mm;
-            height: 7mm;
+            left: 0;
+            top: 32mm;
+            width: 86mm;
+            height: 6mm;
             overflow: hidden;
-            font-size: 15pt;
+            font-size: 18px;
             font-weight: 900;
             letter-spacing: 0.5mm;
-            line-height: 7mm;
+            line-height: 6mm;
             text-align: center;
             white-space: nowrap;
         }
@@ -253,12 +254,12 @@
         .routing-code {
             position: absolute;
             left: 7mm;
-            top: 46mm;
+            top: 50mm;
             width: 86mm;
             height: 17mm;
             border-bottom: 0.3mm solid #000;
             overflow: hidden;
-            font-size: 38pt;
+            font-size: 48px;
             font-weight: 900;
             letter-spacing: -0.5mm;
             line-height: 17mm;
@@ -269,9 +270,9 @@
         .party-qr-section {
             position: absolute;
             left: 7mm;
-            top: 63mm;
+            top: 67mm;
             width: 86mm;
-            height: 25mm;
+            height: 21mm;
             border-bottom: 0.3mm solid #000;
         }
 
@@ -286,15 +287,15 @@
 
         .sender-block {
             top: 0;
-            height: 10mm;
+            height: 8mm;
             border-bottom: 0.25mm solid #000;
             font-size: 6pt;
             line-height: 1.12;
         }
 
         .receiver-block {
-            top: 10mm;
-            height: 15mm;
+            top: 8mm;
+            height: 13mm;
             font-size: 7pt;
             font-weight: 700;
             line-height: 1.15;
@@ -324,7 +325,7 @@
             left: 61mm;
             top: 0;
             width: 25mm;
-            height: 25mm;
+            height: 21mm;
             border-left: 0.3mm solid #000;
             overflow: hidden;
             text-align: center;
@@ -341,8 +342,8 @@
 
         .qr-block img {
             display: block;
-            width: 19mm;
-            height: 19mm;
+            width: 16.5mm;
+            height: 16.5mm;
             margin: 0 auto;
             object-fit: contain;
         }
@@ -364,7 +365,7 @@
             height: 12mm;
             border-bottom: 0.3mm solid #000;
             overflow: hidden;
-            font-size: 5.8pt;
+            font-size: 5.2pt;
             line-height: 1.05;
         }
 
@@ -377,30 +378,31 @@
             border-right: 0.25mm solid #000;
         }
 
-        .pay-cell { left: 0; width: 27mm; }
-        .weight-cell { left: 27mm; width: 13mm; }
-        .attempt-cell { width: 8mm; text-align: center; }
-        .attempt-one { left: 40mm; }
+        .pay-cell { left: 0; width: 28mm; }
+        .weight-cell { left: 28mm; width: 13mm; }
+        .attempt-cell { width: 7mm; text-align: center; }
+        .attempt-one { left: 41mm; }
         .attempt-two { left: 48mm; }
-        .attempt-three { left: 56mm; }
-        .order-cell { left: 64mm; width: 22mm; border-right: 0; }
+        .attempt-three { left: 55mm; }
+        .order-cell { left: 62mm; width: 24mm; border-right: 0; }
 
         .table-label {
             display: block;
-            margin-bottom: 0.8mm;
+            margin-bottom: 0.5mm;
+            font-size: 4.8pt;
             font-weight: 900;
         }
 
         .table-value {
             display: block;
-            font-size: 6.5pt;
+            font-size: 5.8pt;
             font-weight: 800;
             overflow-wrap: anywhere;
         }
 
         .attempt-number {
             display: block;
-            margin-top: 2.7mm;
+            margin-top: 1.8mm;
             font-size: 12pt;
             font-weight: 900;
         }
@@ -462,12 +464,12 @@
     <main class="awb-label">
         <section class="main-section">
             <div class="side-serial left" aria-hidden="true">
-                @for($i = 0; $i < 4; $i++)
+                @for($i = 0; $i < 3; $i++)
                     <span class="serial-item">{{ $awbNo }}</span>
                 @endfor
             </div>
             <div class="side-serial right" aria-hidden="true">
-                @for($i = 0; $i < 4; $i++)
+                @for($i = 0; $i < 3; $i++)
                     <span class="serial-item">{{ $awbNo }}</span>
                 @endfor
             </div>
@@ -478,12 +480,11 @@
                         <img src="{{ $storeLogoUrl }}" alt="Logo klien">
                     @else
                         <span>Logo klien</span>
-                        <span>客户商标</span>
                     @endif
                 </div>
                 <div class="header-cell header-brand"><span class="brand-jnt">J&amp;T</span><span class="brand-express">EXPRESS</span></div>
                 <div class="header-cell header-service">
-                    <span class="service-label">Jenis layanan<br>产品类型</span>
+                    <span class="service-label">Jenis layanan</span>
                     <span class="service-value">{{ $serviceType }}</span>
                 </div>
             </header>
@@ -510,18 +511,18 @@
                     {{ $receiverAddress ?: '-' }}
                 </div>
                 <div class="qr-block">
-                    <span class="qr-title">运单号的一维码</span>
+                    <span class="qr-title">Barcode AWB</span>
                     <img src="{{ $qrUrl }}" alt="QR AWB {{ $awbNo }}">
-                    <span class="qr-caption">QR code no. AWB</span>
+                    <span class="qr-caption">QR AWB</span>
                 </div>
             </section>
 
             <section class="bottom-table">
-                <div class="table-cell pay-cell"><span class="table-label">COD或非COD</span><span class="table-value">{{ $codLabel }}</span></div>
-                <div class="table-cell weight-cell"><span class="table-label">重量</span><span class="table-value">{{ number_format((float) $shipment->weight_kg, 2, ',', '.') }} kg</span></div>
-                <div class="table-cell attempt-cell attempt-one"><span class="table-label">Attempt</span><span class="attempt-number">1</span></div>
-                <div class="table-cell attempt-cell attempt-two"><span class="table-label">Attempt</span><span class="attempt-number">2</span></div>
-                <div class="table-cell attempt-cell attempt-three"><span class="table-label">Attempt</span><span class="attempt-number">3</span></div>
+                <div class="table-cell pay-cell"><span class="table-label">COD/Non COD</span><span class="table-value">{{ $codLabel }}</span></div>
+                <div class="table-cell weight-cell"><span class="table-label">Berat</span><span class="table-value">{{ number_format((float) $shipment->weight_kg, 2, ',', '.') }} kg</span></div>
+                <div class="table-cell attempt-cell attempt-one"><span class="table-label">Try</span><span class="attempt-number">1</span></div>
+                <div class="table-cell attempt-cell attempt-two"><span class="table-label">Try</span><span class="attempt-number">2</span></div>
+                <div class="table-cell attempt-cell attempt-three"><span class="table-label">Try</span><span class="attempt-number">3</span></div>
                 <div class="table-cell order-cell">
                     <div class="order-row"><span class="table-label">Order ID</span><span class="table-value">{{ $orderId }}</span></div>
                     <div class="order-row"><span class="table-label">Tanggal Order</span><span class="table-value">{{ $orderDate }}</span></div>
