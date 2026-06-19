@@ -539,6 +539,13 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
     Route::get('shipments', [ShipmentController::class, 'index'])->name('shipments.index')->middleware(['feature:shipping', 'can:shipping.view']);
     Route::get('shipments/{shipment}', [ShipmentController::class, 'show'])->name('shipments.show')->middleware(['feature:shipping', 'can:shipping.view']);
     Route::post('shipments/{shipment}/create-billing', [ShipmentController::class, 'createBilling'])->name('shipments.create-billing')->middleware(['feature:shipping', 'can:shipping.manage']);
+    Route::get('shipments/{shipment}/create-billing', function (\App\Models\Shipment $shipment) {
+        return redirect()
+            ->route('shipments.show', $shipment)
+            ->withErrors([
+                'shipment' => 'Buat AWB harus dijalankan dari tombol/form, bukan membuka URL langsung.'
+            ]);
+    })->middleware(['feature:shipping', 'can:shipping.view']);
     Route::post('shipments/{shipment}/track', [ShipmentController::class, 'track'])->name('shipments.track')->middleware(['feature:shipping', 'can:shipping.manage']);
     Route::post('shipments/{shipment}/cancel', [ShipmentController::class, 'cancel'])->name('shipments.cancel')->middleware(['feature:shipping', 'can:shipping.cancel']);
     Route::get('shipments/{shipment}/label', [ShipmentController::class, 'label'])->name('shipments.label')->middleware(['feature:shipping', 'can:shipping.print']);

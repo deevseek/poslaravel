@@ -12,6 +12,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CreateJntShipmentJob implements ShouldQueue
 {
@@ -27,7 +28,23 @@ class CreateJntShipmentJob implements ShouldQueue
 
         DB::connection('tenant')->transaction(function () use ($service): void {
             $shipment = Shipment::query()->with('transaction')->lockForUpdate()->find($this->shipmentId);
-            if (! $shipment || $shipment->awb_no) return;
+            if (! $shipment) {
+                Log::warning('J&T create shipment job shipment not found', [
+                    'tenant_slug' => $this->tenantSlug,
+                    'shipment_id' => $this->shipmentId,
+                ]);
+                return;
+            }
+
+            if ($shipment->awb_no) {
+                Log::info('J&T create shipment job skipped existing AWB', [
+                    'tenant_slug' => $this->tenantSlug,
+                    'shipment_id' => $shipment->id,
+                    'awb_no' => $shipment->awb_no,
+                ]);
+                return;
+            }
+
             $service->createBilling($shipment);
             $shipment->refresh()->transaction?->update(['shipping_awb_no'=>$shipment->awb_no,'shipping_status'=>$shipment->status,'shipping_provider'=>'jnt']);
         });

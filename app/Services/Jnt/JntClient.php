@@ -60,12 +60,28 @@ class JntClient
         $key = $this->orderKey();
         if (blank($key)) throw new RuntimeException('Order key J&T belum diisi.');
         $json = json_encode(['detail' => [$payload]], self::JSON_FLAGS);
+        Log::info('J&T create order request', [
+            'endpoint' => $endpoint,
+            'orderid' => $payload['orderid'] ?? null,
+            'username' => $payload['username'] ?? null,
+            'origin_code' => $payload['origin_code'] ?? null,
+            'destination_code' => $payload['destination_code'] ?? null,
+            'receiver_area' => $payload['receiver_area'] ?? null,
+            'weight' => $payload['weight'] ?? null,
+        ]);
+
         $response = $this->postForm($endpoint, ['data_param' => $json, 'data_sign' => $this->signWithKey($json, $key)]);
         $detail = $response['detail'][0] ?? [];
         $status = strtolower((string) ($detail['status'] ?? ''));
         if (! in_array($status, ['sukses', 'success'], true)) {
             $reason = $detail['reason'] ?? $detail['msg'] ?? $detail['status'] ?? $response['desc'] ?? 'Billing J&T gagal.';
-            $response['error_type'] = $this->classifyOrderError((string) $reason);
+            $errorType = $this->classifyOrderError((string) $reason);
+            Log::warning('J&T create order failed', [
+                'endpoint' => $endpoint,
+                'orderid' => $payload['orderid'] ?? null,
+                'reason' => $reason,
+                'error_type' => $errorType,
+            ]);
             throw new RuntimeException($reason);
         }
         return $response;
