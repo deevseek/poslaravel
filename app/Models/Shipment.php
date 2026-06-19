@@ -30,6 +30,7 @@ class Shipment extends Model
         'response_payload' => 'array', 'tracking_payload' => 'array', 'tracking_history' => 'array',
         'send_start_time' => 'datetime', 'send_end_time' => 'datetime', 'billing_requested_at' => 'datetime',
         'billed_at' => 'datetime', 'last_tracked_at' => 'datetime', 'delivered_at' => 'datetime', 'cancelled_at' => 'datetime',
+        'wallet_reserved_at' => 'datetime', 'wallet_captured_at' => 'datetime', 'wallet_released_at' => 'datetime',
     ];
 
     public function transaction() { return $this->belongsTo(Transaction::class); }
