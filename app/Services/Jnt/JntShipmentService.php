@@ -97,11 +97,7 @@ class JntShipmentService
                 throw new \RuntimeException('Order API J&T sukses tetapi awb_no tidak ditemukan di response.');
             }
 
-            $shipment->update(['response_payload' => $response, 'awb_no' => $awbNo, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => Shipment::STATUS_BILLING_CREATED, 'internal_status' => Shipment::STATUS_BILLING_CREATED, 'billed_at' => now()]);
-            if ($tenant = $this->tenantManager?->current()) {
-                $tx = ($this->wallets ?? app(ShippingWalletService::class))->reserveForShipment($tenant, $shipment->refresh()->load('transaction'), (float) $shipment->shipping_cost);
-                $shipment->update(['response_payload' => array_merge($shipment->response_payload ?? [], ['wallet_reserve_transaction_id' => $tx->id])]);
-            }
+            $shipment->update(['response_payload' => $response, 'awb_no' => $awbNo, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => Shipment::STATUS_BILLING_CREATED, 'internal_status' => Shipment::STATUS_BILLING_CREATED, 'wallet_status' => 'awaiting_transit', 'billed_at' => now()]);
             $shipment->transaction?->update(['shipping_status' => Shipment::STATUS_BILLING_CREATED, 'shipping_awb_no' => $awbNo, 'shipping_provider' => 'jnt']);
         } catch (\Throwable $e) {
             $shipment->update(['status' => Shipment::STATUS_BILLING_FAILED, 'internal_status' => Shipment::STATUS_BILLING_FAILED, 'wallet_status' => 'failed', 'error_message' => $e->getMessage()]);
@@ -134,7 +130,7 @@ class JntShipmentService
             'delivered_at' => $status === Shipment::STATUS_DELIVERED ? now() : $shipment->delivered_at,
         ]);
         $shipment->transaction?->update(['shipping_status' => $status, 'shipping_awb_no' => $shipment->awb_no, 'shipping_provider' => 'jnt']);
-        if (JntStatusMapper::isManifest($statusCode, $statusText, $response['detail'] ?? null) && ($tenant = $this->tenantManager?->current())) {
+        if (in_array($status, [Shipment::STATUS_IN_TRANSIT, Shipment::STATUS_DELIVERED], true) && ! $shipment->wallet_capture_transaction_id && ($tenant = $this->tenantManager?->current())) {
             ($this->wallets ?? app(ShippingWalletService::class))->captureReservedShipment($tenant, $shipment->refresh()->load('transaction'));
         }
 

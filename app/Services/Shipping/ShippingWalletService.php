@@ -43,7 +43,7 @@ class ShippingWalletService
     }
     public function captureReservedShipment(Tenant $tenant, Shipment $shipment): ShippingWalletTransaction
     {
-        $tx = $this->ledger->record($this->getOrCreateWalletForTenant($tenant), 'capture', 'debit', (float)$shipment->shipping_cost, "shipment-capture:{$tenant->id}:{$shipment->id}:manifest", $this->shipmentLedgerAttributes($shipment, 'Capture ongkir J&T saat manifest'));
+        $tx = $this->ledger->record($this->getOrCreateWalletForTenant($tenant), 'capture', 'debit', (float)$shipment->shipping_cost, "shipment-capture:{$tenant->id}:{$shipment->id}:in-transit", $this->shipmentLedgerAttributes($shipment, 'Capture ongkir J&T saat in transit'));
         $shipment->update(['wallet_status'=>'captured','wallet_capture_transaction_id'=>$tx->id,'wallet_captured_at'=>now()]);
         return $tx;
     }
