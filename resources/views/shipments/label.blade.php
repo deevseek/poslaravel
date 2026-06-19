@@ -143,7 +143,8 @@
         
         .h-srv { width: 35mm; display: flex; align-items: center; justify-content: flex-end; }
         .h-srv-lbl { font-size: 7pt; font-weight: bold; line-height: 1.1; text-align: right; margin-right: 2mm; }
-        .h-srv-val { font-size: 34pt; font-weight: 900; line-height: 0.8; }
+        /* Font EZ disesuaikan agar tidak over-height di kotak 12mm */
+        .h-srv-val { font-size: 28pt; font-weight: 900; line-height: 1; } 
 
         /* 2. BUNGKUSAN TENGAH (Tinggi Sisa: 88mm) */
         .mid-wrapper {
@@ -196,14 +197,20 @@
             overflow: hidden;
         }
         .barcode-sec img { width: 76mm; height: 18mm; object-fit: fill; }
-        .awb-num { font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; }
+        .awb-num { font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; line-height: 1; }
 
         /* b. TLC (Tinggi: 14mm) */
         .tlc-sec {
             height: 14mm;
             border-bottom: 1px solid #000;
             display: flex; align-items: center; justify-content: center;
-            font-size: 34pt; font-weight: 900; letter-spacing: -1px;
+            
+            /* PERBAIKAN: Font size dikurangi & diwajibkan 1 baris agar tidak terpotong (kepotong) */
+            font-size: 26pt; 
+            font-weight: 900; 
+            letter-spacing: -0.5px;
+            line-height: 1;
+            white-space: nowrap; 
             overflow: hidden;
         }
 
@@ -261,7 +268,7 @@
         .t1-cod {
             width: 38mm; 
             border-right: 1px solid #000;
-            padding: 0 1.5mm; /* Disesuaikan agar muat 2 tulisan */
+            padding: 0 1.5mm;
             display: flex; align-items: center; justify-content: space-between;
             overflow: hidden;
         }
@@ -292,11 +299,13 @@
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
+            white-space: nowrap;
         }
         .t2-date {
             width: 50mm; 
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
+            white-space: nowrap;
         }
 
         /* =========================================
