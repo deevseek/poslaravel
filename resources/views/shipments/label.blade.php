@@ -44,11 +44,10 @@
         html, body {
             margin: 0;
             padding: 0;
-            background: #f4f4f4;
+            background: #f4f4f4; 
             font-family: Arial, Helvetica, sans-serif;
             display: flex;
             justify-content: center;
-            color: #000;
         }
 
         * {
@@ -57,6 +56,7 @@
             print-color-adjust: exact;
         }
 
+        /* --- PREVIEW DI LAYAR --- */
         .screen-wrapper {
             padding-top: 10px;
             display: flex;
@@ -81,211 +81,208 @@
             text-decoration: none;
         }
 
-        /* CONTAINER UTAMA (10 x 15 cm) */
+        /* --- CONTAINER UTAMA (10x15 CM) --- */
         .awb-label {
             position: relative;
             width: 100mm;
             height: 150mm;
             background: #fff;
+            color: #000;
             border: 1px solid #000;
             overflow: hidden;
         }
 
         /* =========================================
-           BAGIAN 10 CM ATAS (Sistem Koordinat Absolut)
+           BAGIAN 10 CM ATAS (INFO PAKET)
+           Total Tinggi: 100mm
            ========================================= */
-        .section-10cm {
+        .top-10cm {
             position: absolute;
             top: 0; left: 0;
-            width: 100mm; height: 100mm;
+            width: 100mm;
+            height: 100mm;
             border-bottom: 1px dashed #000;
         }
 
-        /* 1. HEADER (Tinggi 12mm) */
+        /* 1. HEADER (Tinggi: 12mm) */
         .header {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100mm; height: 12mm;
+            height: 12mm;
             border-bottom: 1px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2mm;
+            overflow: hidden;
         }
         
-        .h-logo {
-            position: absolute;
-            left: 2mm; top: 1mm;
-            width: 30mm; height: 10mm;
-            display: flex; align-items: center;
-        }
-        .h-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .h-logo { width: 30mm; display: flex; align-items: center; }
+        .h-logo img { max-width: 28mm; max-height: 10mm; object-fit: contain; }
         
-        .h-jnt {
-            position: absolute;
-            left: 0; top: 0;
-            width: 100mm; height: 12mm;
-            text-align: center; line-height: 12mm;
-            font-size: 16pt; font-style: italic; font-weight: 900; letter-spacing: -0.5px;
-        }
-        .h-jnt span { font-size: 7pt; font-style: normal; margin-left: 1mm; }
+        .h-jnt { flex: 1; text-align: center; font-size: 18pt; font-style: italic; font-weight: 900; letter-spacing: -1px; }
+        .h-jnt span { font-size: 8pt; font-style: normal; margin-left: 1mm; }
         
-        .h-srv-lbl {
-            position: absolute;
-            right: 22mm; top: 3mm; /* Posisikan presisi di sebelah kiri EZ */
-            font-size: 6pt; font-weight: bold;
-            text-align: right; line-height: 1.1;
-        }
-        .h-srv-val {
-            position: absolute;
-            right: 2mm; top: -1mm;
-            font-size: 38pt; font-weight: 900;
+        .h-srv { width: 35mm; display: flex; align-items: center; justify-content: flex-end; }
+        .h-srv-lbl { font-size: 7pt; font-weight: bold; line-height: 1.1; text-align: right; margin-right: 2mm; }
+        .h-srv-val { font-size: 34pt; font-weight: 900; line-height: 0.8; } /* Dikunci agar tidak keluar batas */
+
+        /* 2. BUNGKUSAN TENGAH (Tinggi Sisa: 88mm) */
+        .mid-wrapper {
+            display: flex;
+            height: 88mm;
+            width: 100mm;
         }
 
-        /* 2. KOLOM NOMOR SERI KIRI & KANAN (Tinggi 88mm) */
-        .serial-left-col {
-            position: absolute;
-            top: 12mm; left: 0;
-            width: 6mm; height: 88mm;
-            border-right: 1px solid #000;
+        /* --- KOLOM SERIAL KIRI & KANAN (Lebar 6mm, Tinggi 88mm) --- */
+        .side-serial {
+            width: 6mm;
+            height: 88mm;
+            position: relative;
+            overflow: hidden;
         }
-        .serial-right-col {
-            position: absolute;
-            top: 12mm; right: 0;
-            width: 6mm; height: 88mm;
-            border-left: 1px solid #000;
-        }
-        
-        /* Teknik Putar Teks Anti-Gagal (Pivot Tengah) */
-        .serial-text {
-            position: absolute;
+        .side-left { border-right: 1px solid #000; }
+        .side-right { border-left: 1px solid #000; }
+
+        .serial-txt-l {
+            position: absolute; top: 88mm; left: 0;
+            transform-origin: top left; transform: rotate(-90deg);
             width: 88mm; height: 6mm;
-            top: 41mm; left: -41mm; /* Menggeser center ke tengah kolom */
-            display: flex; justify-content: space-around; align-items: center;
+            display: flex; justify-content: space-evenly; align-items: center;
             font-size: 8pt; font-weight: bold; letter-spacing: 1px;
         }
-        .serial-left-col .serial-text { transform: rotate(-90deg); }
-        .serial-right-col .serial-text { transform: rotate(90deg); }
-
-        /* 3. KONTEN TENGAH (Lebar 88mm) */
-        .mid-content {
-            position: absolute;
-            top: 12mm; left: 6mm;
-            width: 88mm; height: 88mm;
+        .serial-txt-r {
+            position: absolute; top: 0; left: 6mm;
+            transform-origin: top left; transform: rotate(90deg);
+            width: 88mm; height: 6mm;
+            display: flex; justify-content: space-evenly; align-items: center;
+            font-size: 8pt; font-weight: bold; letter-spacing: 1px;
         }
 
-        /* --- Barcode (Tinggi 31mm) --- */
-        .barcode-box {
-            position: absolute;
-            top: 0; left: 0;
-            width: 88mm; height: 31mm;
+        /* --- KONTEN TENGAH (Lebar 88mm, Tinggi 88mm) --- */
+        .center-content {
+            width: 88mm;
+            height: 88mm;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* a. Barcode (Tinggi: 28mm) */
+        .barcode-sec {
+            height: 28mm;
             border-bottom: 1px solid #000;
             display: flex; flex-direction: column;
-            align-items: center; justify-content: flex-end;
-            padding-bottom: 1mm;
+            align-items: center; justify-content: center;
+            overflow: hidden;
         }
-        .barcode-box img { width: 75mm; height: 21mm; }
-        .awb-num { font-size: 14pt; font-weight: 900; margin-top: 1.5mm; letter-spacing: 1px; }
+        .barcode-sec img { width: 76mm; height: 18mm; object-fit: fill; }
+        .awb-num { font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; }
 
-        /* --- TLC (Tinggi 16mm) --- */
-        .tlc-box {
-            position: absolute;
-            top: 31mm; left: 0;
-            width: 88mm; height: 16mm;
+        /* b. TLC (Tinggi: 14mm) */
+        .tlc-sec {
+            height: 14mm;
             border-bottom: 1px solid #000;
             display: flex; align-items: center; justify-content: center;
-            font-size: 36pt; font-weight: 900; letter-spacing: -1px;
+            font-size: 34pt; font-weight: 900; letter-spacing: -1px;
+            overflow: hidden;
         }
 
-        /* --- SENDER / RECEIVER / QR (Tinggi 25mm) --- */
-        .party-box {
-            position: absolute;
-            top: 47mm; left: 0;
-            width: 88mm; height: 25mm;
+        /* c. Pengirim, Penerima, QR (Tinggi: 24mm) */
+        .party-qr-sec {
+            height: 24mm;
             border-bottom: 1px solid #000;
+            display: flex;
         }
-        .party-left {
-            position: absolute;
-            top: 0; left: 0;
-            width: 62mm; height: 25mm;
+        
+        .party-col {
+            width: 62mm; /* DIKUNCI 62mm AGAR LURUS DENGAN GARIS BAWAHNYA */
             border-right: 1px solid #000;
+            display: flex; flex-direction: column;
         }
-        .qr-right {
-            position: absolute;
-            top: 0; right: 0;
-            width: 26mm; height: 25mm;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-        }
-
-        .sender {
-            position: absolute;
-            top: 0; left: 0;
-            width: 62mm; height: 11mm;
+        
+        /* OVERFLOW HIDDEN untuk mencegah teks nembus garis! */
+        .sender-box {
+            height: 10mm;
             border-bottom: 1px solid #000;
-            padding: 1.5mm 2mm; box-sizing: border-box;
+            padding: 1mm 2mm;
+            display: flex; flex-direction: column; justify-content: center;
+            overflow: hidden;
         }
-        .receiver {
-            position: absolute;
-            top: 11mm; left: 0;
-            width: 62mm; height: 14mm;
-            padding: 1.5mm 2mm; box-sizing: border-box;
+        .receiver-box {
+            height: 14mm;
+            padding: 1mm 2mm;
+            display: flex; flex-direction: column; justify-content: center;
+            overflow: hidden;
         }
-        .p-title { font-size: 7.5pt; font-weight: bold; }
-        .p-name { font-size: 7.5pt; margin-left: 2mm; }
-        .p-phone { position: absolute; right: 2mm; top: 1.5mm; font-size: 7.5pt; font-weight: bold; }
-        .p-addr { font-size: 6.5pt; line-height: 1.1; margin-top: 1mm; }
 
-        .qr-img { width: 16mm; height: 16mm; }
+        .p-row { display: flex; justify-content: space-between; font-size: 7.5pt; font-weight: bold; }
+        .p-addr {
+            font-size: 6.5pt; line-height: 1.1; margin-top: 0.5mm;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+
+        .qr-col {
+            width: 26mm; /* Sisa dari 88mm - 62mm */
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        .qr-col img { width: 16mm; height: 16mm; object-fit: contain; }
         .qr-lbl { font-size: 5pt; font-weight: bold; margin-top: 1mm; }
 
-        /* --- TABLE ROW 1: COD, Berat, 1-2-3 (Tinggi 9mm) --- */
-        .t-row1 {
-            position: absolute;
-            top: 72mm; left: 0;
-            width: 88mm; height: 9mm;
+        /* d. Tabel Baris 1: COD, Berat, 1-2-3 (Tinggi: 10mm) */
+        .t1-sec {
+            height: 10mm;
             border-bottom: 1px solid #000;
+            display: flex;
         }
-        .t-cod {
-            position: absolute; top: 0; left: 0;
-            width: 38mm; height: 9mm; border-right: 1px solid #000;
-            display: flex; align-items: center; padding-left: 2mm;
-            font-size: 9pt; font-weight: bold; box-sizing: border-box;
+        .t1-cod {
+            width: 38mm; /* DIKUNCI LURUS DENGAN ORDER ID DI BAWAH */
+            border-right: 1px solid #000;
+            padding-left: 2mm; display: flex; align-items: center;
+            font-size: 8.5pt; font-weight: bold; overflow: hidden;
         }
-        .t-weight {
-            position: absolute; top: 0; left: 38mm;
-            width: 24mm; height: 9mm; border-right: 1px solid #000;
-            display: flex; align-items: center; padding-left: 2mm;
-            font-size: 7.5pt; font-weight: bold; box-sizing: border-box;
+        .t1-weight {
+            width: 24mm; /* 38 + 24 = 62mm (LURUS DENGAN GARIS QR CODE DI ATAS) */
+            border-right: 1px solid #000;
+            padding-left: 2mm; display: flex; align-items: center;
+            font-size: 7.5pt; font-weight: bold; overflow: hidden;
         }
-        .t-1 { position: absolute; top: 0; left: 62mm; width: 8.66mm; height: 9mm; border-right: 1px solid #000; display: flex; align-items: center; justify-content: center; font-size: 9pt; font-weight: bold; }
-        .t-2 { position: absolute; top: 0; left: 70.66mm; width: 8.66mm; height: 9mm; border-right: 1px solid #000; display: flex; align-items: center; justify-content: center; font-size: 9pt; font-weight: bold; }
-        .t-3 { position: absolute; top: 0; left: 79.33mm; width: 8.67mm; height: 9mm; display: flex; align-items: center; justify-content: center; font-size: 9pt; font-weight: bold; }
+        .t1-num {
+            width: 8.66mm;
+            border-right: 1px solid #000;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9pt; font-weight: bold;
+        }
+        .t1-num.last { border-right: none; width: 8.68mm; }
 
-        /* --- TABLE ROW 2: Order ID, Tanggal (Tinggi 7mm) --- */
-        .t-row2 {
-            position: absolute;
-            top: 81mm; left: 0;
-            width: 88mm; height: 7mm;
+        /* e. Tabel Baris 2: Order ID, Tanggal (Tinggi: 12mm) */
+        .t2-sec {
+            height: 12mm;
+            display: flex;
         }
-        .t-order {
-            position: absolute; top: 0; left: 0;
-            width: 38mm; height: 7mm; border-right: 1px solid #000;
-            display: flex; align-items: center; padding-left: 2mm;
-            font-size: 6.5pt; box-sizing: border-box;
+        .t2-order {
+            width: 38mm; /* LURUS SEMPURNA DENGAN GARIS COD */
+            border-right: 1px solid #000;
+            padding-left: 2mm; display: flex; align-items: center;
+            font-size: 7pt; overflow: hidden;
         }
-        .t-date {
-            position: absolute; top: 0; left: 38mm;
-            width: 50mm; height: 7mm;
-            display: flex; align-items: center; padding-left: 2mm;
-            font-size: 6.5pt; box-sizing: border-box;
+        .t2-date {
+            width: 50mm; /* Sisa ruang */
+            padding-left: 2mm; display: flex; align-items: center;
+            font-size: 7pt; overflow: hidden;
         }
 
         /* =========================================
-           BAGIAN 5 CM BAWAH (Keperluan Klien)
+           BAGIAN 5 CM BAWAH (KEPERLUAN KLIEN)
+           Total Tinggi: 50mm
            ========================================= */
-        .section-5cm {
+        .bot-5cm {
             position: absolute;
             top: 100mm; left: 0;
             width: 100mm; height: 50mm;
-            padding: 3mm; font-size: 8pt; line-height: 1.5; box-sizing: border-box;
+            padding: 3mm; font-size: 8pt; line-height: 1.5;
+            overflow: hidden;
         }
 
+        /* --- SAAT CETAK --- */
         @media print {
             body { background: #fff; padding: 0; }
             .no-print { display: none !important; }
@@ -302,7 +299,7 @@
 
         <div class="awb-label">
             
-            <div class="section-10cm">
+            <div class="top-10cm">
                 
                 <div class="header">
                     <div class="h-logo">
@@ -311,75 +308,80 @@
                     <div class="h-jnt">
                         J&amp;T<span>EXPRESS</span>
                     </div>
-                    <div class="h-srv-lbl">
-                        Jenis<br>layanan
-                    </div>
-                    <div class="h-srv-val">
-                        {{ $serviceType }}
+                    <div class="h-srv">
+                        <div class="h-srv-lbl">Jenis<br>layanan</div>
+                        <div class="h-srv-val">{{ $serviceType }}</div>
                     </div>
                 </div>
 
-                <div class="serial-left-col">
-                    <div class="serial-text">
-                        <span>{{ $awbNo }}</span>
-                        <span>{{ $awbNo }}</span>
-                    </div>
-                </div>
-
-                <div class="mid-content">
+                <div class="mid-wrapper">
                     
-                    <div class="barcode-box">
-                        <img src="{{ $barcodeUrl ?? '' }}" alt="Barcode">
-                        <div class="awb-num">{{ $awbNo }}</div>
-                    </div>
-
-                    <div class="tlc-box">
-                        {{ $desCode }}
-                    </div>
-
-                    <div class="party-box">
-                        <div class="party-left">
-                            <div class="sender">
-                                <div><span class="p-title">Pengirim</span> <span class="p-name">{{ $shipment->shipper_name ?: config('app.name') }}</span></div>
-                                <div class="p-addr">{{ $shipment->shipper_address ?: '-' }}</div>
-                            </div>
-                            <div class="receiver">
-                                <div><span class="p-title">Penerima</span> <span class="p-name">{{ $shipment->receiver_name ?: $customer?->name ?: '-' }}</span></div>
-                                <div class="p-phone">{{ $shipment->receiver_phone ?: '-' }}</div>
-                                <div class="p-addr">{{ $receiverAddress ?: '-' }}</div>
-                            </div>
-                        </div>
-                        <div class="qr-right">
-                            <img class="qr-img" src="{{ $qrUrl ?? '' }}" alt="QR">
-                            <div class="qr-lbl">QR code no. AWB</div>
+                    <div class="side-serial side-left">
+                        <div class="serial-txt-l">
+                            <span>{{ $awbNo }}</span>
+                            <span>{{ $awbNo }}</span>
                         </div>
                     </div>
 
-                    <div class="t-row1">
-                        <div class="t-cod">{{ $codLabel }}</div>
-                        <div class="t-weight">Berat : {{ number_format((float) ($shipment->weight_kg ?? 0), 2, ',', '.') }} kg</div>
-                        <div class="t-1">1</div>
-                        <div class="t-2">2</div>
-                        <div class="t-3">3</div>
+                    <div class="center-content">
+                        
+                        <div class="barcode-sec">
+                            <img src="{{ $barcodeUrl ?? '' }}" alt="Barcode">
+                            <div class="awb-num">{{ $awbNo }}</div>
+                        </div>
+
+                        <div class="tlc-sec">
+                            {{ $desCode }}
+                        </div>
+
+                        <div class="party-qr-sec">
+                            <div class="party-col">
+                                <div class="sender-box">
+                                    <div class="p-row">
+                                        <span>Pengirim <span style="margin-left:2mm; font-weight:normal;">{{ $shipment->shipper_name ?: config('app.name') }}</span></span>
+                                    </div>
+                                    <div class="p-addr">{{ $shipment->shipper_address ?: '-' }}</div>
+                                </div>
+                                <div class="receiver-box">
+                                    <div class="p-row">
+                                        <span>Penerima <span style="margin-left:2mm; font-weight:normal;">{{ $shipment->receiver_name ?: $customer?->name ?: '-' }}</span></span>
+                                        <span>{{ $shipment->receiver_phone ?: '-' }}</span>
+                                    </div>
+                                    <div class="p-addr">{{ $receiverAddress ?: '-' }}</div>
+                                </div>
+                            </div>
+                            <div class="qr-col">
+                                <img src="{{ $qrUrl ?? '' }}" alt="QR">
+                                <div class="qr-lbl">QR code no. AWB</div>
+                            </div>
+                        </div>
+
+                        <div class="t1-sec">
+                            <div class="t1-cod">{{ $codLabel }}</div>
+                            <div class="t1-weight">Berat : {{ number_format((float) ($shipment->weight_kg ?? 0), 2, ',', '.') }} kg</div>
+                            <div class="t1-num">1</div>
+                            <div class="t1-num">2</div>
+                            <div class="t1-num last">3</div>
+                        </div>
+
+                        <div class="t2-sec">
+                            <div class="t2-order">Order ID: {{ $orderId }}</div>
+                            <div class="t2-date">Tanggal Order: {{ $orderDate }}</div>
+                        </div>
+
                     </div>
 
-                    <div class="t-row2">
-                        <div class="t-order">Order ID: {{ $orderId }}</div>
-                        <div class="t-date">Tanggal Order: {{ $orderDate }}</div>
+                    <div class="side-serial side-right">
+                        <div class="serial-txt-r">
+                            <span>{{ $awbNo }}</span>
+                            <span>{{ $awbNo }}</span>
+                        </div>
                     </div>
 
                 </div>
-
-                <div class="serial-right-col">
-                    <div class="serial-text">
-                        <span>{{ $awbNo }}</span>
-                        <span>{{ $awbNo }}</span>
-                    </div>
-                </div>
-
             </div>
 
-            <div class="section-5cm">
+            <div class="bot-5cm">
                 @if($showClientExtra)
                     <div>
                         <strong>Order:</strong> {{ $orderId }}<br>
