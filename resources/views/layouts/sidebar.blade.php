@@ -155,6 +155,10 @@
                             <i class="fas fa-truck-fast w-5 shrink-0 text-center text-base"></i>
                             <span>Pengiriman</span>
                         </a>
+                        <a href="{{ route('shipping-wallet.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('shipping-wallet.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-wallet w-5 shrink-0 text-center text-base"></i>
+                            <span>Saldo Pengiriman</span>
+                        </a>
                     @endpermission
                 @endfeature
 
@@ -502,6 +506,10 @@
                                 <a href="{{ route('tenant-referral-withdrawals.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-referral-withdrawals.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-money-bill-transfer w-5 shrink-0 text-center text-base"></i>
                                     <span>Withdraw Referral</span>
+                                </a>
+                                <a href="{{ route('admin.shipping-wallets.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('admin.shipping-wallets.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-wallet w-5 shrink-0 text-center text-base"></i>
+                                    <span>Saldo Pengiriman Tenant</span>
                                 </a>
                                 <a href="{{ route('tenant-settings.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-settings.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-sliders-h w-5 shrink-0 text-center text-base"></i>
