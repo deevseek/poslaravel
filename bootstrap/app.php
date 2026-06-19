@@ -50,6 +50,10 @@ return Application::configure(basePath: dirname(__DIR__))
             InitializeTenant::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'midtrans/shipping-deposit/webhook',
+        ]);
+
         $middleware->api(prepend: [
             InitializeTenant::class,
         ]);

@@ -5,13 +5,15 @@ namespace App\Services\Jnt;
 use App\Models\Setting;
 use App\Models\Shipment;
 use App\Models\Transaction;
+use App\Services\Shipping\ShippingWalletService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class JntShipmentService
 {
-    public function __construct(private JntClient $client) {}
+    public function __construct(private JntClient $client, private ?ShippingWalletService $wallets = null, private ?TenantManager $tenantManager = null) {}
 
     public function buildRatePayload(Request|array $data): array
     {
@@ -78,7 +80,7 @@ class JntShipmentService
             'origin_code' => $this->normalizeTariffCode((string) $this->client->tenantSetting(Setting::JNT_ORIGIN_CODE, '')), 'send_site_code' => $this->normalizeTariffCode((string) ($quote['send_site_code'] ?? $this->client->tenantSetting(Setting::JNT_SEND_SITE_CODE, ''))),
             'receiver_name' => $checkoutData['receiver_name'] ?? $transaction->customer?->name, 'receiver_phone' => $this->phone((string) ($checkoutData['receiver_phone'] ?? $transaction->customer?->phone ?? '')),
             'receiver_address' => $this->client->sanitizeText((string) ($checkoutData['receiver_address'] ?? $transaction->customer?->address ?? ''), 200), 'receiver_zip' => $checkoutData['receiver_zip'] ?: '00000',
-            'destination_code' => $this->normalizeTariffCode((string) ($quote['destination_code'] ?? '')), 'receiver_area' => $this->normalizeTariffCode((string) ($quote['receiver_area'] ?? '')), 'dest_area_code' => $this->normalizeTariffCode((string) ($quote['dest_area_code'] ?? '')), 'etd' => $service['etd'] ?? null, 'request_payload' => ['is_fallback' => (bool) ($service['is_fallback'] ?? false), 'quote_id' => $quote['id'] ?? null],
+            'destination_code' => $this->normalizeTariffCode((string) ($quote['destination_code'] ?? '')), 'receiver_area' => $this->normalizeTariffCode((string) ($quote['receiver_area'] ?? '')), 'dest_area_code' => $this->normalizeTariffCode((string) ($quote['dest_area_code'] ?? '')), 'etd' => $service['etd'] ?? null, 'wallet_status' => 'not_reserved', 'request_payload' => ['is_fallback' => (bool) ($service['is_fallback'] ?? false), 'quote_id' => $quote['id'] ?? null],
         ]);
     }
 
@@ -96,9 +98,13 @@ class JntShipmentService
             }
 
             $shipment->update(['response_payload' => $response, 'awb_no' => $awbNo, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => Shipment::STATUS_BILLING_CREATED, 'internal_status' => Shipment::STATUS_BILLING_CREATED, 'billed_at' => now()]);
+            if ($tenant = $this->tenantManager?->current()) {
+                $tx = ($this->wallets ?? app(ShippingWalletService::class))->reserveForShipment($tenant, $shipment->refresh()->load('transaction'), (float) $shipment->shipping_cost);
+                $shipment->update(['response_payload' => array_merge($shipment->response_payload ?? [], ['wallet_reserve_transaction_id' => $tx->id])]);
+            }
             $shipment->transaction?->update(['shipping_status' => Shipment::STATUS_BILLING_CREATED, 'shipping_awb_no' => $awbNo, 'shipping_provider' => 'jnt']);
         } catch (\Throwable $e) {
-            $shipment->update(['status' => Shipment::STATUS_BILLING_FAILED, 'internal_status' => Shipment::STATUS_BILLING_FAILED, 'error_message' => $e->getMessage()]);
+            $shipment->update(['status' => Shipment::STATUS_BILLING_FAILED, 'internal_status' => Shipment::STATUS_BILLING_FAILED, 'wallet_status' => 'failed', 'error_message' => $e->getMessage()]);
             $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_BILLING_FAILED, 'shipping_provider'=>'jnt']);
             throw $e;
         }
@@ -116,7 +122,7 @@ class JntShipmentService
 
         $statusCode = $this->trackingString($response['status_code'] ?? $response['status'] ?? null);
         $statusText = $this->trackingString($response['detail'] ?? $response['message'] ?? $response['desc'] ?? null);
-        $status = $this->mapJntStatus($statusCode, $statusText);
+        $status = JntStatusMapper::map($statusCode, $statusText);
 
         $shipment->update([
             'tracking_payload' => $response,
@@ -128,11 +134,14 @@ class JntShipmentService
             'delivered_at' => $status === Shipment::STATUS_DELIVERED ? now() : $shipment->delivered_at,
         ]);
         $shipment->transaction?->update(['shipping_status' => $status, 'shipping_awb_no' => $shipment->awb_no, 'shipping_provider' => 'jnt']);
+        if (JntStatusMapper::isManifest($statusCode, $statusText, $response['detail'] ?? null) && ($tenant = $this->tenantManager?->current())) {
+            ($this->wallets ?? app(ShippingWalletService::class))->captureReservedShipment($tenant, $shipment->refresh()->load('transaction'));
+        }
 
         return $shipment->refresh();
     }
-    public function cancelShipment(Shipment $shipment, string $remark): Shipment { try { $r=$this->client->cancel((string)$shipment->provider_order_id,$remark); } catch (\Throwable $e) { $shipment->update(['error_message'=>$e->getMessage()]); return $shipment->refresh(); } $shipment->update(['response_payload'=>$r,'status'=>Shipment::STATUS_CANCELLED,'internal_status'=>Shipment::STATUS_CANCELLED,'cancelled_at'=>now()]); $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_CANCELLED,'shipping_provider'=>'jnt']); return $shipment; }
-    public function mapJntStatus(?string $statusCode, ?string $statusText): string { return match ((string)$statusCode) {'101'=>Shipment::STATUS_BILLING_CREATED,'100'=>Shipment::STATUS_IN_TRANSIT,'150','151','152'=>Shipment::STATUS_PROBLEM,'162','163'=>Shipment::STATUS_CANCELLED,'200'=>Shipment::STATUS_DELIVERED,'401','402'=>Shipment::STATUS_RETURNED,default=>Str::contains(Str::lower($statusText ?? ''),'deliver')?Shipment::STATUS_DELIVERED:Shipment::STATUS_IN_TRANSIT}; }
+    public function cancelShipment(Shipment $shipment, string $remark): Shipment { try { $r=$this->client->cancel((string)$shipment->provider_order_id,$remark); } catch (\Throwable $e) { $shipment->update(['error_message'=>$e->getMessage()]); return $shipment->refresh(); } if (($tenant = $this->tenantManager?->current()) && ! $shipment->wallet_capture_transaction_id) { ($this->wallets ?? app(ShippingWalletService::class))->releaseReservedShipment($tenant, $shipment->load('transaction')); } $shipment->update(['response_payload'=>$r,'status'=>Shipment::STATUS_CANCELLED,'internal_status'=>Shipment::STATUS_CANCELLED,'cancelled_at'=>now()]); $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_CANCELLED,'shipping_provider'=>'jnt']); return $shipment; }
+    public function mapJntStatus(?string $statusCode, ?string $statusText): string { return JntStatusMapper::map($statusCode, $statusText); }
     public function buildGoodsDescription(Collection|array $items): string { return $this->client->sanitizeText(collect($items)->map(fn($i)=>$i->product->name ?? 'Barang')->take(3)->implode(', '), 40) ?: 'Barang POS'; }
     private function orderId(Transaction $t): string { $id=str_replace('/','-',$t->invoice_number); return strlen($id)<=20 ? $id : 'POS-'.$t->created_at->format('ymd').'-'.$t->id; }
     private function jntCustomerName(): string { return trim((string) ($this->client->platformSetting(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME')) ?: $this->client->platformSetting(Setting::JNT_USERNAME, env('JNT_USERNAME', '')))); }

@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WarrantyClaimController;
 use App\Http\Controllers\Api\WarrantyController;
 use App\Http\Controllers\Api\MidtransWebhookDispatcherController;
+use App\Http\Controllers\MidtransShippingDepositWebhookController;
 use App\Http\Controllers\TenantRegistrationController;
 use App\Tenancy\Middleware\InitializeTenant;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,9 @@ Route::post('/midtrans/webhook', [MidtransWebhookDispatcherController::class, 'h
     ->withoutMiddleware([InitializeTenant::class]);
 Route::get('/midtrans/webhook/health', [MidtransWebhookDispatcherController::class, 'health'])
     ->withoutMiddleware([InitializeTenant::class]);
+Route::post('/midtrans/shipping-deposit/webhook', MidtransShippingDepositWebhookController::class)
+    ->withoutMiddleware([InitializeTenant::class])
+    ->name('api.midtrans.shipping-deposit.webhook');
 
 // Alias lama / kompatibilitas
 Route::post('/midtrans/webhook/tenant-subscription', [MidtransWebhookDispatcherController::class, 'handle'])
