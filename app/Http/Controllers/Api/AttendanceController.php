@@ -187,7 +187,7 @@ class AttendanceController extends BaseApiResourceController
         }
 
         $attendanceDate = $validated['attendance_type'] === 'checkout'
-            ? Carbon::today()->toDateString()
+            ? $this->storeNow()->toDateString()
             : $validated['attendance_date'];
 
         $attendance = Attendance::where('employee_id', $employee->id)
@@ -212,7 +212,22 @@ class AttendanceController extends BaseApiResourceController
             }
 
             $checkIn = $this->parseTimeValue((string) $attendance->check_in_time);
-            $checkOut = Carbon::now();
+            $checkOut = $this->storeNow()->startOfMinute();
+
+            $minimumCheckoutTime = $workEndTime->copy();
+            if ($minimumCheckoutTime->lessThanOrEqualTo($workStartTime)) {
+                $minimumCheckoutTime->addDay();
+
+                if ($checkOut->lessThan($workStartTime)) {
+                    $checkOut = $checkOut->copy()->addDay();
+                }
+            }
+
+            if ($checkOut->lessThan($minimumCheckoutTime)) {
+                throw ValidationException::withMessages([
+                    'check_out_time' => 'Checkout hanya bisa dilakukan mulai jam '. $minimumCheckoutTime->format('H:i') .'.',
+                ]);
+            }
 
             $attendance->update([
                 'check_out_time' => $checkOut->format('H:i'),
@@ -366,6 +381,20 @@ class AttendanceController extends BaseApiResourceController
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
+    }
+
+    private function storeNow(): Carbon
+    {
+        return Carbon::now($this->storeTimezone());
+    }
+
+    private function storeTimezone(): string
+    {
+        $timezone = Setting::getValue(Setting::STORE_TIMEZONE, config('app.timezone'));
+
+        return is_string($timezone) && in_array($timezone, ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'], true)
+            ? $timezone
+            : config('app.timezone', 'UTC');
     }
 
     private function parseTimeValue(string $value): Carbon
