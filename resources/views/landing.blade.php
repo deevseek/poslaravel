@@ -198,7 +198,6 @@ Kesiapan Akan Bertemu Kesempatan.</span>
                     <div class="mb-10 text-center">
                         <p class="text-blue-400 font-bold tracking-widest text-xs uppercase mb-3">Official Partner</p>
                         <h2 class="text-3xl font-bold text-white">Partner Resmi yang Tergabung</h2>
-                        <p class="mt-3 text-slate-400">Logo perusahaan partner ditampilkan langsung dari data tenant aktif.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
