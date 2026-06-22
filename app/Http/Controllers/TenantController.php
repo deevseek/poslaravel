@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\JsonResponse;
@@ -80,6 +81,105 @@ class TenantController extends Controller
         return view('tenants.create', compact('plans'));
     }
 
+    public function officialPartners(): View
+    {
+        $partners = Tenant::query()
+            ->where(function ($query): void {
+                $query->whereNotNull('official_partner_name')
+                    ->orWhereNotNull('official_partner_logo_path');
+            })
+            ->latest()
+            ->paginate(15);
+
+        return view('tenants.official-partners.index', compact('partners'));
+    }
+
+    public function createOfficialPartner(): View
+    {
+        $tenants = Tenant::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'subdomain']);
+
+        return view('tenants.official-partners.create', compact('tenants'));
+    }
+
+    public function storeOfficialPartner(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tenant_id' => ['required', 'exists:tenants,id'],
+            'official_partner_name' => ['required', 'string', 'max:255'],
+            'official_partner_logo' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+        ]);
+
+        $tenant = Tenant::findOrFail($validated['tenant_id']);
+
+        if ($tenant->official_partner_logo_path) {
+            Storage::disk('public')->delete($tenant->official_partner_logo_path);
+        }
+
+        $tenant->update([
+            'official_partner_name' => $validated['official_partner_name'],
+            'official_partner_logo_path' => $request->file('official_partner_logo')->store('official-partners', 'public'),
+        ]);
+
+        return redirect()
+            ->route('tenants.official-partners.index')
+            ->with('success', 'Official partner berhasil ditambahkan.');
+    }
+
+    public function editOfficialPartner(Tenant $tenant): View
+    {
+        return view('tenants.official-partners.edit', ['partner' => $tenant]);
+    }
+
+    public function updateOfficialPartner(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $validated = $request->validate([
+            'official_partner_name' => ['required', 'string', 'max:255'],
+            'official_partner_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+            'remove_official_partner_logo' => ['nullable', 'boolean'],
+        ]);
+
+        $payload = [
+            'official_partner_name' => $validated['official_partner_name'],
+        ];
+
+        if ($request->boolean('remove_official_partner_logo') && $tenant->official_partner_logo_path) {
+            Storage::disk('public')->delete($tenant->official_partner_logo_path);
+            $payload['official_partner_logo_path'] = null;
+        }
+
+        if ($request->hasFile('official_partner_logo')) {
+            if ($tenant->official_partner_logo_path) {
+                Storage::disk('public')->delete($tenant->official_partner_logo_path);
+            }
+
+            $payload['official_partner_logo_path'] = $request->file('official_partner_logo')->store('official-partners', 'public');
+        }
+
+        $tenant->update($payload);
+
+        return redirect()
+            ->route('tenants.official-partners.index')
+            ->with('success', 'Official partner berhasil diperbarui.');
+    }
+
+    public function destroyOfficialPartner(Tenant $tenant): RedirectResponse
+    {
+        if ($tenant->official_partner_logo_path) {
+            Storage::disk('public')->delete($tenant->official_partner_logo_path);
+        }
+
+        $tenant->update([
+            'official_partner_name' => null,
+            'official_partner_logo_path' => null,
+        ]);
+
+        return redirect()
+            ->route('tenants.official-partners.index')
+            ->with('success', 'Official partner berhasil dihapus.');
+    }
+
     public function store(Request $request, TenantProvisioningService $service): RedirectResponse
     {
         $validated = $request->validate([
@@ -89,7 +189,13 @@ class TenantController extends Controller
             'admin_name' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'official_partner_name' => ['nullable', 'string', 'max:255'],
+            'official_partner_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
         ]);
+
+        if ($request->hasFile('official_partner_logo')) {
+            $validated['official_partner_logo_path'] = $request->file('official_partner_logo')->store('official-partners', 'public');
+        }
 
         try {
             $service->provision($validated);
@@ -130,9 +236,28 @@ class TenantController extends Controller
             'auto_renew' => ['nullable', 'boolean'],
             'feature_overrides' => ['nullable', 'array'],
             'feature_overrides.*' => ['string', Rule::in($featureValues)],
+            'official_partner_name' => ['nullable', 'string', 'max:255'],
+            'official_partner_logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+            'remove_official_partner_logo' => ['nullable', 'boolean'],
         ]);
 
         $validated['feature_overrides'] = $validated['feature_overrides'] ?? [];
+
+        if ($request->boolean('remove_official_partner_logo') && $tenant->official_partner_logo_path) {
+            Storage::disk('public')->delete($tenant->official_partner_logo_path);
+            $validated['official_partner_logo_path'] = null;
+        }
+
+        if ($request->hasFile('official_partner_logo')) {
+            if ($tenant->official_partner_logo_path) {
+                Storage::disk('public')->delete($tenant->official_partner_logo_path);
+            }
+
+            $validated['official_partner_logo_path'] = $request->file('official_partner_logo')->store('official-partners', 'public');
+        }
+
+        unset($validated['official_partner_logo'], $validated['remove_official_partner_logo']);
+
         $tenant->update($validated);
         $this->syncSubscription($tenant, $validated);
 
