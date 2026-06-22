@@ -663,12 +663,10 @@
 
             if (
                 barcodeScanInput
+                && window.sessionStorage?.getItem(barcodeScanFocusStorageKey) === '1'
                 && window.sessionStorage?.getItem(productSearchFocusStorageKey) !== '1'
             ) {
-                if (window.sessionStorage?.getItem(barcodeScanFocusStorageKey) === '1') {
-                    window.sessionStorage.removeItem(barcodeScanFocusStorageKey);
-                }
-
+                window.sessionStorage.removeItem(barcodeScanFocusStorageKey);
                 window.setTimeout(focusBarcodeScanInput, 0);
             }
 
