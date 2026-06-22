@@ -47,7 +47,7 @@
                             <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id', $selectedCustomerId) }}" />
                             <div class="relative flex-1">
                                 <i class="fas fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"></i>
-                                <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="app-input pl-10" id="barcode-scan-input" autocomplete="off" />
+                                <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="app-input pl-10" id="barcode-scan-input" autocomplete="off" autofocus />
                             </div>
                             <button type="button" id="mobile-scan-barcode-btn" class="app-btn-primary px-3 lg:hidden">Scan</button>
                         </form>
@@ -635,6 +635,42 @@
             let mobileScanStream = null;
             let mobileScanIntervalId = null;
             let barcodeScanSubmitTimeout = null;
+            const barcodeScanFocusStorageKey = 'pos:restore-barcode-scan-focus';
+            const productSearchFocusStorageKey = 'pos:restore-product-search-focus';
+
+            const focusBarcodeScanInput = () => {
+                if (!barcodeScanInput) return;
+
+                const activeElement = document.activeElement;
+                const activeTagName = activeElement?.tagName?.toLowerCase();
+                const isUserTypingElsewhere = activeElement
+                    && activeElement !== document.body
+                    && activeElement !== barcodeScanInput
+                    && (
+                        activeTagName === 'input'
+                        || activeTagName === 'select'
+                        || activeTagName === 'textarea'
+                        || activeElement.isContentEditable
+                    );
+
+                if (isUserTypingElsewhere) {
+                    return;
+                }
+
+                barcodeScanInput.focus({ preventScroll: true });
+                barcodeScanInput.select();
+            };
+
+            if (
+                barcodeScanInput
+                && window.sessionStorage?.getItem(productSearchFocusStorageKey) !== '1'
+            ) {
+                if (window.sessionStorage?.getItem(barcodeScanFocusStorageKey) === '1') {
+                    window.sessionStorage.removeItem(barcodeScanFocusStorageKey);
+                }
+
+                window.setTimeout(focusBarcodeScanInput, 0);
+            }
 
             const isLikelyCompleteScanCode = (codeValue) => {
                 if (codeValue.length < 8) {
@@ -697,6 +733,10 @@
             };
 
             if (barcodeScanInput) {
+                barcodeScanForm?.addEventListener('submit', () => {
+                    window.sessionStorage?.setItem(barcodeScanFocusStorageKey, '1');
+                });
+
                 barcodeScanInput.addEventListener('input', () => {
                     queueBarcodeAutoSubmit();
                 });
