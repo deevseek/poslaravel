@@ -17,7 +17,7 @@
             </div>
         @endif
 
-        <form action="{{ route('tenant-settings.update') }}" method="POST" class="space-y-6">
+        <form action="{{ route('tenant-settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -178,6 +178,19 @@
                     <input type="checkbox" name="{{ App\Models\Setting::JNT_ENABLED }}" value="1" @checked(old(App\Models\Setting::JNT_ENABLED, $jntSettings[App\Models\Setting::JNT_ENABLED] ?? '0') == '1') class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                     Aktifkan J&T untuk semua tenant
                 </label>
+
+                <div class="rounded-lg border border-gray-200 p-4">
+                    <label class="block text-sm font-medium text-gray-700" for="{{ App\Models\Setting::JNT_LOGO_PATH }}">Logo J&T global</label>
+                    <input type="file" id="{{ App\Models\Setting::JNT_LOGO_PATH }}" name="{{ App\Models\Setting::JNT_LOGO_PATH }}" accept="image/*" class="mt-2 block w-full text-sm text-gray-700">
+                    <p class="mt-1 text-xs text-gray-500">Upload sekali di central; logo ini dipakai pada label J&T semua tenant.</p>
+                    @if (!empty($jntSettings[App\Models\Setting::JNT_LOGO_PATH]))
+                        <div class="mt-3 flex items-center gap-3">
+                            <img src="{{ asset(ltrim($jntSettings[App\Models\Setting::JNT_LOGO_PATH], '/')) }}" alt="Logo J&T global" class="h-12 w-24 rounded border object-contain p-1">
+                            <p class="text-xs text-gray-500">{{ $jntSettings[App\Models\Setting::JNT_LOGO_PATH] }}</p>
+                        </div>
+                    @endif
+                    @error(App\Models\Setting::JNT_LOGO_PATH)<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
                 <div class="grid gap-4 md:grid-cols-2">
                     @foreach ([App\Models\Setting::JNT_ENV=>'Mode sandbox/production',App\Models\Setting::JNT_ORDER_ENDPOINT=>'Endpoint order',App\Models\Setting::JNT_TARIFF_ENDPOINT=>'Endpoint tariff',App\Models\Setting::JNT_TRACK_ENDPOINT=>'Endpoint tracking',App\Models\Setting::JNT_CANCEL_ENDPOINT=>'Endpoint cancel',App\Models\Setting::JNT_CUS_NAME=>'Customer name / cusName',App\Models\Setting::JNT_ECCOMPANY_ID=>'eccompanyid'] as $key => $label)
                         <div>
