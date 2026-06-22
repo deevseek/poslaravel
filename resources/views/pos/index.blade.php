@@ -47,7 +47,7 @@
                             <input type="hidden" name="customer_id" id="scan-customer-id" value="{{ old('customer_id', $selectedCustomerId) }}" />
                             <div class="relative flex-1">
                                 <i class="fas fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"></i>
-                                <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="app-input pl-10" id="barcode-scan-input" autocomplete="off" />
+                                <input type="text" name="code" value="" placeholder="Scan barcode / ketik SKU lalu Enter" class="app-input pl-10" id="barcode-scan-input" autocomplete="off" autofocus />
                             </div>
                             <button type="button" id="mobile-scan-barcode-btn" class="app-btn-primary px-3 lg:hidden">Scan</button>
                         </form>
