@@ -24,6 +24,8 @@ class Tenant extends Model
         'commission_percentage',
         'referral_status',
         'referral_notes',
+        'official_partner_name',
+        'official_partner_logo_path',
     ];
 
     protected $casts = [
