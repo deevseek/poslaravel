@@ -635,6 +635,40 @@
             let mobileScanStream = null;
             let mobileScanIntervalId = null;
             let barcodeScanSubmitTimeout = null;
+            const barcodeScanFocusStorageKey = 'pos:restore-barcode-scan-focus';
+            const productSearchFocusStorageKey = 'pos:restore-product-search-focus';
+
+            const focusBarcodeScanInput = () => {
+                if (!barcodeScanInput) return;
+
+                const activeElement = document.activeElement;
+                const activeTagName = activeElement?.tagName?.toLowerCase();
+                const isUserTypingElsewhere = activeElement
+                    && activeElement !== document.body
+                    && activeElement !== barcodeScanInput
+                    && (
+                        activeTagName === 'input'
+                        || activeTagName === 'select'
+                        || activeTagName === 'textarea'
+                        || activeElement.isContentEditable
+                    );
+
+                if (isUserTypingElsewhere) {
+                    return;
+                }
+
+                barcodeScanInput.focus({ preventScroll: true });
+                barcodeScanInput.select();
+            };
+
+            if (
+                barcodeScanInput
+                && window.sessionStorage?.getItem(barcodeScanFocusStorageKey) === '1'
+                && window.sessionStorage?.getItem(productSearchFocusStorageKey) !== '1'
+            ) {
+                window.sessionStorage.removeItem(barcodeScanFocusStorageKey);
+                window.setTimeout(focusBarcodeScanInput, 0);
+            }
 
             const isLikelyCompleteScanCode = (codeValue) => {
                 if (codeValue.length < 8) {
@@ -697,6 +731,10 @@
             };
 
             if (barcodeScanInput) {
+                barcodeScanForm?.addEventListener('submit', () => {
+                    window.sessionStorage?.setItem(barcodeScanFocusStorageKey, '1');
+                });
+
                 barcodeScanInput.addEventListener('input', () => {
                     queueBarcodeAutoSubmit();
                 });
