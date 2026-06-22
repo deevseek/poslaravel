@@ -397,6 +397,7 @@
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Kategori</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nominal</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Catatan</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 bg-white">
@@ -431,10 +432,43 @@
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-700">Rp {{ number_format($finance->nominal, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-600">{{ $finance->note ?? '-' }}</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">
+                                            @php
+                                                $canEditManualFinance = in_array($finance->type, ['income', 'expense'], true) && is_null($finance->source) && is_null($finance->reference_id) && is_null($finance->reference_type);
+                                            @endphp
+                                            @if ($canEditManualFinance)
+                                                <details class="group">
+                                                    <summary class="cursor-pointer rounded-lg border border-blue-200 px-3 py-1 text-center text-xs font-semibold text-blue-700 hover:bg-blue-50">Edit</summary>
+                                                    <form action="{{ route('finances.manual.update', $finance) }}" method="POST" class="mt-3 min-w-64 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 shadow-sm">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <div>
+                                                            <label class="block text-xs font-medium text-gray-600" for="finance_{{ $finance->id }}_recorded_at">Tanggal</label>
+                                                            <input type="date" id="finance_{{ $finance->id }}_recorded_at" name="recorded_at" value="{{ old('recorded_at', $finance->recorded_at->toDateString()) }}" required class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-xs font-medium text-gray-600" for="finance_{{ $finance->id }}_category">Kategori</label>
+                                                            <input type="text" id="finance_{{ $finance->id }}_category" name="category" value="{{ old('category', $finance->category) }}" required class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-xs font-medium text-gray-600" for="finance_{{ $finance->id }}_nominal">Nominal</label>
+                                                            <input type="number" id="finance_{{ $finance->id }}_nominal" name="nominal" min="0" step="0.01" value="{{ old('nominal', $finance->nominal) }}" required class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500" />
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-xs font-medium text-gray-600" for="finance_{{ $finance->id }}_note">Catatan</label>
+                                                            <textarea id="finance_{{ $finance->id }}_note" name="note" rows="2" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('note', $finance->note) }}</textarea>
+                                                        </div>
+                                                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">Simpan Perubahan</button>
+                                                    </form>
+                                                </details>
+                                            @else
+                                                <span class="text-xs text-gray-400">Otomatis</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="px-4 py-4 text-center text-sm text-gray-500">Belum ada transaksi untuk periode ini.</td>
+                                        <td colspan="6" class="px-4 py-4 text-center text-sm text-gray-500">Belum ada transaksi untuk periode ini.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
