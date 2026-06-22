@@ -259,6 +259,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('finances/laporan-hutang-piutang/export-xlsx', 'exportDebtReportXlsx')->name('finances.debt-report.export.xlsx')->middleware(['feature:debt_receivable_report', 'can:finance.debt_report']);
         Route::post('finances/income', 'storeIncome')->name('finances.income.store')->middleware(['feature:finance', 'can:finance.create_income']);
         Route::post('finances/expense', 'storeExpense')->name('finances.expense.store')->middleware(['feature:finance', 'can:finance.create_expense']);
+        Route::put('finances/{finance}', 'updateManual')->name('finances.manual.update')->middleware(['feature:finance', 'can:finance.view']);
         Route::post('finances/cash/open', 'openCash')->name('finances.cash.open')->middleware(['feature:finance', 'can:finance.create_income']);
         Route::post('finances/cash/close', 'closeCash')->name('finances.cash.close')->middleware(['feature:finance', 'can:finance.close_cash']);
         Route::get('finances/export', 'export')->name('finances.export')->middleware(['feature:finance', 'can:finance.report']);

@@ -660,26 +660,7 @@ class FinanceController extends Controller
 
     protected function storeTransaction(Request $request, string $type): RedirectResponse
     {
-        $validated = $request->validate([
-            'category' => [
-                'required',
-                'string',
-                'max:100',
-                function (string $attribute, string $value, callable $fail): void {
-                    if (stripos($value, 'persediaan') !== false) {
-                        $fail('Kategori tidak boleh berisi Persediaan.');
-                    }
-
-                    if (strcasecmp(trim($value), 'Hutang') === 0) {
-                        $fail('Kategori Hutang/Piutang dicatat otomatis dari transaksi POS, service, dan pembelian.');
-                    }
-                },
-            ],
-            'nominal' => ['required', 'numeric', 'min:0'],
-            'note' => ['nullable', 'string', 'max:500'],
-            'recorded_at' => ['required', 'date'],
-            'debt_direction' => ['nullable', 'in:in,out'],
-        ]);
+        $validated = $this->validateManualTransaction($request);
 
         $session = CashSession::active()->latest('opened_at')->first();
         $isDebtCategory = strcasecmp($validated['category'], 'Hutang') === 0;
@@ -716,6 +697,82 @@ class FinanceController extends Controller
         });
 
         return redirect()->route('finances.index')->with('success', 'Transaksi keuangan berhasil dicatat.');
+    }
+
+
+    public function updateManual(Request $request, Finance $finance): RedirectResponse
+    {
+        if (! $this->isManualFinance($finance)) {
+            return redirect()->route('finances.index')->with('error', 'Hanya pemasukan/pengeluaran manual dari modul keuangan yang bisa diedit.');
+        }
+
+        $validated = $this->validateManualTransaction($request);
+        $oldCashImpact = $finance->impact_cash ? $this->signedCashAmount($finance->type, (float) $finance->nominal) : 0;
+        $isDebtCategory = strcasecmp($validated['category'], 'Hutang') === 0;
+        $impactCash = ($finance->type === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true)) && ! $isDebtCategory;
+        $newCashImpact = $impactCash ? $this->signedCashAmount($finance->type, (float) $validated['nominal']) : 0;
+
+        DB::transaction(function () use ($finance, $validated, $impactCash, $isDebtCategory, $oldCashImpact, $newCashImpact): void {
+            $finance->update([
+                'category' => $validated['category'],
+                'nominal' => $validated['nominal'],
+                'note' => $validated['note'] ?? null,
+                'recorded_at' => $validated['recorded_at'],
+                'impact_cash' => $impactCash,
+                'debt_direction' => $isDebtCategory ? ($validated['debt_direction'] ?? 'in') : null,
+            ]);
+
+            $cashDelta = $newCashImpact - $oldCashImpact;
+            if ($cashDelta !== 0.0) {
+                $cashAccount = CashAccount::query()->firstOrCreate(
+                    ['name' => 'Kas Toko'],
+                    ['balance' => 0]
+                );
+
+                $cashDelta > 0
+                    ? $cashAccount->increment('balance', $cashDelta)
+                    : $cashAccount->decrement('balance', abs($cashDelta));
+            }
+        });
+
+        return redirect()->route('finances.index')->with('success', 'Transaksi keuangan manual berhasil diperbarui.');
+    }
+
+    private function validateManualTransaction(Request $request): array
+    {
+        return $request->validate([
+            'category' => [
+                'required',
+                'string',
+                'max:100',
+                function (string $attribute, string $value, callable $fail): void {
+                    if (stripos($value, 'persediaan') !== false) {
+                        $fail('Kategori tidak boleh berisi Persediaan.');
+                    }
+
+                    if (strcasecmp(trim($value), 'Hutang') === 0) {
+                        $fail('Kategori Hutang/Piutang dicatat otomatis dari transaksi POS, service, dan pembelian.');
+                    }
+                },
+            ],
+            'nominal' => ['required', 'numeric', 'min:0'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'recorded_at' => ['required', 'date'],
+            'debt_direction' => ['nullable', 'in:in,out'],
+        ]);
+    }
+
+    private function isManualFinance(Finance $finance): bool
+    {
+        return in_array($finance->type, ['income', 'expense'], true)
+            && $finance->source === null
+            && $finance->reference_id === null
+            && $finance->reference_type === null;
+    }
+
+    private function signedCashAmount(string $type, float $nominal): float
+    {
+        return $type === 'income' ? $nominal : -$nominal;
     }
 
     public function openCash(Request $request): RedirectResponse
