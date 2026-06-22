@@ -51,6 +51,8 @@ class TenantProvisioningService
                 'status' => $payload['status'] ?? $status,
                 'plan_id' => $planId,
                 'feature_overrides' => $featureOverrides,
+                'official_partner_name' => $payload['official_partner_name'] ?? null,
+                'official_partner_logo_path' => $payload['official_partner_logo_path'] ?? null,
             ]);
 
             $this->attachSubscription($tenant, $planId);

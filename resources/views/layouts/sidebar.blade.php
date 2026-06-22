@@ -477,13 +477,17 @@
                         <div class="space-y-2">
                             <p class="mt-6 px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Tenant</p>
                             <div class="space-y-1">
-                                <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenants.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                <a href="{{ route('tenants.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenants.index', 'tenants.create', 'tenants.edit') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-building w-5 shrink-0 text-center text-base"></i>
                                     <span>Daftar Tenant</span>
                                 </a>
                                 <a href="{{ route('tenant-registrations.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenant-registrations.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-file-signature w-5 shrink-0 text-center text-base"></i>
                                     <span>Pendaftaran Tenant</span>
+                                </a>
+                                <a href="{{ route('tenants.official-partners') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenants.official-partners') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-handshake w-5 shrink-0 text-center text-base"></i>
+                                    <span>Official Partner</span>
                                 </a>
                                 <a href="{{ route('subscription-plans.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('subscription-plans.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-box w-5 shrink-0 text-center text-base"></i>

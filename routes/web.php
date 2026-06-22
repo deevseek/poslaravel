@@ -585,6 +585,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::middleware(['central.domain', 'feature:tenants', 'can:tenant.manage'])->group(function () {
         Route::get('admin/shipping-wallets', [AdminShippingWalletController::class, 'index'])->name('admin.shipping-wallets.index');
+        Route::get('tenants/official-partners', [TenantController::class, 'officialPartners'])
+            ->name('tenants.official-partners');
         Route::resource('tenants', TenantController::class)
             ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
         Route::post('tenants/sync-migrations', [TenantController::class, 'syncMigrations'])
