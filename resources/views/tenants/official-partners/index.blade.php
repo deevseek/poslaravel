@@ -4,9 +4,14 @@
             <h1 class="text-2xl font-semibold text-gray-900">Official Partner</h1>
             <p class="text-gray-600">Kelola tenant yang ditampilkan sebagai partner resmi di landing page.</p>
         </div>
-        <a href="{{ route('tenants.index') }}" class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            Kembali ke Tenant
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('tenants.index') }}" class="inline-flex items-center justify-center rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                Kembali ke Tenant
+            </a>
+            <a href="{{ route('tenants.official-partners.create') }}" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700">
+                Tambah Partner
+            </a>
+        </div>
     </div>
 
     <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -44,13 +49,20 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <a href="{{ route('tenants.edit', $partner) }}" class="text-sm font-semibold text-blue-600 hover:text-blue-900">Kelola</a>
+                            <div class="flex justify-end gap-3">
+                                <a href="{{ route('tenants.official-partners.edit', $partner) }}" class="text-sm font-semibold text-blue-600 hover:text-blue-900">Edit</a>
+                                <form action="{{ route('tenants.official-partners.destroy', $partner) }}" method="POST" data-confirm="Hapus official partner ini dari landing page?">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-sm font-semibold text-red-600 hover:text-red-900">Hapus</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="5" class="px-6 py-12 text-center text-sm text-gray-500">
-                            Belum ada official partner. Tambahkan nama perusahaan dan logo partner melalui halaman edit tenant.
+                            Belum ada official partner. Klik tombol Tambah Partner untuk membuat data partner baru.
                         </td>
                     </tr>
                 @endforelse
