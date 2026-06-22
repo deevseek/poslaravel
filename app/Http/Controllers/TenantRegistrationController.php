@@ -51,6 +51,15 @@ class TenantRegistrationController extends Controller
             ->take(6)
             ->get();
 
+        $officialPartners = Tenant::query()
+            ->where('status', 'active')
+            ->whereNotNull('official_partner_name')
+            ->where('official_partner_name', '!=', '')
+            ->whereNotNull('official_partner_logo_path')
+            ->latest()
+            ->take(24)
+            ->get(['id', 'official_partner_name', 'official_partner_logo_path']);
+
         $subscribedTenants = Tenant::query()
             ->where('status', 'active')
             ->whereHas('registration', fn ($query) => $query->whereNotNull('address')->where('address', '!=', ''))
@@ -59,7 +68,7 @@ class TenantRegistrationController extends Controller
             ->take(60)
             ->get(['id', 'name', 'subdomain']);
 
-        return view('landing', compact('plans', 'appUpdates', 'subscribedTenants', 'seoSetting', 'landingVisit'));
+        return view('landing', compact('plans', 'appUpdates', 'subscribedTenants', 'officialPartners', 'seoSetting', 'landingVisit'));
     }
 
     public function checkVoucher(Request $request): JsonResponse
