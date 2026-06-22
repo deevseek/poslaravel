@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Jobs\CreateJntShipmentJob;
 use App\Jobs\SyncJntTrackingJob;
 use App\Models\Shipment;
+use App\Models\Setting;
 use App\Models\ShippingWalletTransaction;
 use App\Services\Jnt\JntShipmentService;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -33,13 +35,19 @@ class ShipmentController extends Controller
         }
 
         $awbNo = (string) $shipment->awb_no;
+        $jntLogoPath = DB::connection(config('tenancy.central_connection', config('database.default')))
+            ->table('settings')
+            ->where('key', Setting::JNT_LOGO_PATH)
+            ->value('value');
         $applicationLogoUrl = asset('favicon.png');
+        $jntLogoUrl = $jntLogoPath ? asset(ltrim((string) $jntLogoPath, '/')) : $applicationLogoUrl;
 
         return view('shipments.label', [
             'shipment' => $shipment->load('transaction.customer'),
             'barcodeUrl' => 'https://bwipjs-api.metafloor.com/?bcid=code128&scale=3&height=21&paddingwidth=4&paddingheight=0&text=' . urlencode($awbNo),
             'qrUrl' => 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' . urlencode($awbNo),
             'applicationLogoUrl' => $applicationLogoUrl,
+            'jntLogoUrl' => $jntLogoUrl,
         ]);
     }
     public function createBilling(Shipment $shipment, TenantManager $tenantManager): RedirectResponse

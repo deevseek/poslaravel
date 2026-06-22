@@ -67,6 +67,7 @@ class Setting extends Model
     public const SERVICE_RECEIPT_TEMPLATE_HTML = 'service_receipt_template_html';
 
     public const JNT_ENABLED = 'jnt_enabled';
+    public const JNT_LOGO_PATH = 'jnt_logo_path';
     public const JNT_ENV = 'jnt_env';
     public const JNT_ORDER_ENDPOINT = 'jnt_order_endpoint';
     public const JNT_TARIFF_ENDPOINT = 'jnt_tariff_endpoint';

@@ -8,6 +8,7 @@ use App\Tenancy\Services\DatabaseBackupService;
 use App\Tenancy\Services\TenantPlanModuleSynchronizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
@@ -37,6 +38,7 @@ class TenantSettingController extends Controller
             Setting::TENANT_REFERRAL_COMMISSION_HOLD_DAYS,
             Setting::TENANT_REFERRAL_ALLOW_RECURRING_COMMISSION,
             Setting::JNT_ENABLED,
+            Setting::JNT_LOGO_PATH,
             Setting::JNT_ENV,
             Setting::JNT_ORDER_ENDPOINT,
             Setting::JNT_TARIFF_ENDPOINT,
@@ -82,6 +84,7 @@ class TenantSettingController extends Controller
 
         $jntSettings = $settings->only([
             Setting::JNT_ENABLED,
+            Setting::JNT_LOGO_PATH,
             Setting::JNT_ENV,
             Setting::JNT_ORDER_ENDPOINT,
             Setting::JNT_TARIFF_ENDPOINT,
@@ -161,6 +164,7 @@ class TenantSettingController extends Controller
             Setting::JNT_ECCOMPANY_ID => ['nullable', 'string', 'max:5000'],
             Setting::JNT_TRACK_BASIC_USERNAME => ['nullable', 'string', 'max:5000'],
             Setting::JNT_TRACK_BASIC_PASSWORD => ['nullable', 'string', 'max:5000'],
+            Setting::JNT_LOGO_PATH => ['nullable', 'image', 'max:2048'],
         ]);
 
         Setting::setValue(Setting::TENANT_DEFAULT_PLAN_ID, $validated['default_plan_id'] ?? '');
@@ -190,10 +194,18 @@ class TenantSettingController extends Controller
             Setting::JNT_SIGNATURE_KEY,
             Setting::JNT_TRACK_BASIC_USERNAME,
             Setting::JNT_TRACK_BASIC_PASSWORD,
+            Setting::JNT_LOGO_PATH,
         ])->pluck('value', 'key');
+
+        $jntLogoPath = $currentJntSettings[Setting::JNT_LOGO_PATH] ?? '';
+        if ($request->hasFile(Setting::JNT_LOGO_PATH)) {
+            $path = $request->file(Setting::JNT_LOGO_PATH)->store('jnt-logos', 'public');
+            $jntLogoPath = Storage::url($path);
+        }
 
         $jntPayload = [
             Setting::JNT_ENABLED => $request->boolean(Setting::JNT_ENABLED) ? '1' : '0',
+            Setting::JNT_LOGO_PATH => $jntLogoPath,
             Setting::JNT_ENV => $validated[Setting::JNT_ENV] ?? 'sandbox',
             Setting::JNT_ORDER_ENDPOINT => $validated[Setting::JNT_ORDER_ENDPOINT] ?? '',
             Setting::JNT_TARIFF_ENDPOINT => $validated[Setting::JNT_TARIFF_ENDPOINT] ?? '',

@@ -3,9 +3,9 @@
     $transaction = $shipment->transaction;
     $customer = $transaction?->customer;
 
-    $serviceType = $shipment->product_type
-        ?: $shipment->service_code
+    $serviceType = $shipment->service_code
         ?: $shipment->service_name
+        ?: $shipment->product_type
         ?: 'EZ';
     $serviceType = strtoupper(trim((string) $serviceType));
 
@@ -44,7 +44,7 @@
         html, body {
             margin: 0;
             padding: 0;
-            background: #f4f4f4; 
+            background: #f4f4f4;
             font-family: Arial, Helvetica, sans-serif;
             display: flex;
             justify-content: center;
@@ -113,38 +113,21 @@
             padding: 0 2mm;
             overflow: hidden;
         }
-        
+
         .h-logo { width: 30mm; display: flex; align-items: center; }
         .h-logo img { max-width: 28mm; max-height: 10mm; object-fit: contain; }
-        
-        .h-jnt { 
-            flex: 1; 
-            display: flex; 
-            align-items: baseline; 
-            justify-content: center; 
+
+        .h-jnt {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .brand-jnt {
-            font-family: "Arial Black", Arial, sans-serif;
-            font-size: 20pt;
-            font-style: italic;
-            font-weight: 900;
-            letter-spacing: -1px;
-            line-height: 1;
-        }
-        .brand-express {
-            font-family: Arial, sans-serif;
-            font-size: 7.5pt;
-            font-style: normal; 
-            font-weight: 900;
-            margin-left: 1.5px;
-            letter-spacing: 0.5px;
-            line-height: 1;
-        }
-        
+        .jnt-logo-img { max-width: 28mm; max-height: 10mm; object-fit: contain; }
+
         .h-srv { width: 35mm; display: flex; align-items: center; justify-content: flex-end; }
-        .h-srv-lbl { font-size: 7pt; font-weight: bold; line-height: 1.1; text-align: right; margin-right: 2mm; }
-        /* Font EZ disesuaikan agar tidak over-height di kotak 12mm */
-        .h-srv-val { font-size: 28pt; font-weight: 900; line-height: 1; } 
+        /* Nilai layanan diisi dari data layanan API J&T. */
+        .h-srv-val { font-size: 28pt; font-weight: 900; line-height: 1; }
 
         /* 2. BUNGKUSAN TENGAH (Tinggi Sisa: 88mm) */
         .mid-wrapper {
@@ -204,13 +187,13 @@
             height: 14mm;
             border-bottom: 1px solid #000;
             display: flex; align-items: center; justify-content: center;
-            
+
             /* PERBAIKAN: Font size dikurangi & diwajibkan 1 baris agar tidak terpotong (kepotong) */
-            font-size: 26pt; 
-            font-weight: 900; 
+            font-size: 26pt;
+            font-weight: 900;
             letter-spacing: -0.5px;
             line-height: 1;
-            white-space: nowrap; 
+            white-space: nowrap;
             overflow: hidden;
         }
 
@@ -220,34 +203,34 @@
             border-bottom: 1px solid #000;
             display: flex;
         }
-        
+
         .party-col {
             width: 62mm;
             border-right: 1px solid #000;
             display: flex; flex-direction: column;
         }
-        
+
         .sender-box {
             height: 10mm;
             border-bottom: 1px solid #000;
-            padding: 0.5mm 1.5mm; 
+            padding: 0.5mm 1.5mm;
             box-sizing: border-box;
             overflow: hidden;
         }
         .receiver-box {
             height: 14mm;
-            padding: 0.5mm 1.5mm; 
+            padding: 0.5mm 1.5mm;
             box-sizing: border-box;
             overflow: hidden;
         }
 
-        .p-row { 
-            display: flex; justify-content: space-between; 
-            font-size: 6.5pt; font-weight: bold; 
-            line-height: 1; margin-bottom: 0.5mm; 
+        .p-row {
+            display: flex; justify-content: space-between;
+            font-size: 6.5pt; font-weight: bold;
+            line-height: 1; margin-bottom: 0.5mm;
         }
         .p-addr {
-            font-size: 5.5pt; 
+            font-size: 5.5pt;
             line-height: 1.1;
         }
 
@@ -266,7 +249,7 @@
             display: flex;
         }
         .t1-cod {
-            width: 38mm; 
+            width: 38mm;
             border-right: 1px solid #000;
             padding: 0 1.5mm;
             display: flex; align-items: center; justify-content: space-between;
@@ -276,7 +259,7 @@
         .cod-lbl { font-size: 5pt; font-weight: bold; text-align: right; line-height: 1.1; }
 
         .t1-weight {
-            width: 24mm; 
+            width: 24mm;
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7.5pt; font-weight: bold; overflow: hidden;
@@ -295,14 +278,14 @@
             display: flex;
         }
         .t2-order {
-            width: 38mm; 
+            width: 38mm;
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
             white-space: nowrap;
         }
         .t2-date {
-            width: 50mm; 
+            width: 50mm;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
             white-space: nowrap;
@@ -335,27 +318,25 @@
         </div>
 
         <div class="awb-label">
-            
+
             <div class="top-10cm">
-                
+
                 <div class="header">
                     <div class="h-logo">
                         <img src="{{ $applicationLogoUrl ?? asset('favicon.png') }}" alt="Logo">
                     </div>
-                    
+
                     <div class="h-jnt">
-                        <span class="brand-jnt">J&amp;T</span>
-                        <span class="brand-express">EXPRESS</span>
+                        <img class="jnt-logo-img" src="{{ $jntLogoUrl ?? asset('favicon.png') }}" alt="Logo J&amp;T">
                     </div>
-                    
+
                     <div class="h-srv">
-                        <div class="h-srv-lbl">Jenis<br>layanan</div>
                         <div class="h-srv-val">{{ $serviceType }}</div>
                     </div>
                 </div>
 
                 <div class="mid-wrapper">
-                    
+
                     <div class="side-serial side-left">
                         <div class="serial-txt-l">
                             <span>{{ $awbNo }}</span>
@@ -366,7 +347,7 @@
                     </div>
 
                     <div class="center-content">
-                        
+
                         <div class="barcode-sec">
                             <img src="{{ $barcodeUrl ?? '' }}" alt="Barcode">
                             <div class="awb-num">{{ $awbNo }}</div>
