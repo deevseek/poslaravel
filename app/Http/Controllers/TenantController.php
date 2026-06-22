@@ -81,6 +81,19 @@ class TenantController extends Controller
         return view('tenants.create', compact('plans'));
     }
 
+    public function officialPartners(): View
+    {
+        $partners = Tenant::query()
+            ->where(function ($query): void {
+                $query->whereNotNull('official_partner_name')
+                    ->orWhereNotNull('official_partner_logo_path');
+            })
+            ->latest()
+            ->paginate(15);
+
+        return view('tenants.official-partners.index', compact('partners'));
+    }
+
     public function store(Request $request, TenantProvisioningService $service): RedirectResponse
     {
         $validated = $request->validate([
