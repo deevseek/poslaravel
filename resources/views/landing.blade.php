@@ -191,6 +191,27 @@ Kesiapan Akan Bertemu Kesempatan.</span>
             </div>
         </section>
 
+
+        @if ($officialPartners->isNotEmpty())
+            <section id="official-partner" class="py-16 border-y border-white/5 bg-[#0F1629]/70">
+                <div class="mx-auto max-w-7xl px-4 sm:px-6">
+                    <div class="mb-10 text-center">
+                        <p class="text-blue-400 font-bold tracking-widest text-xs uppercase mb-3">Official Partner</p>
+                        <h2 class="text-3xl font-bold text-white">Partner Resmi yang Tergabung</h2>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                        @foreach ($officialPartners as $partner)
+                            <div class="group flex min-h-32 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-center transition hover:-translate-y-1 hover:border-blue-400/40 hover:bg-white/[0.07]">
+                                <img src="{{ Storage::disk('public')->url($partner->official_partner_logo_path) }}" alt="Logo {{ $partner->official_partner_name }}" class="max-h-14 w-full object-contain brightness-95 transition group-hover:brightness-110">
+                                <p class="mt-4 text-xs font-semibold text-slate-300">{{ $partner->official_partner_name }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
         <section id="ai-diagnosis" class="py-24 border-y border-white/5 bg-[#0F1629]">
             <div class="mx-auto max-w-7xl px-4 sm:px-6">
                 <div class="grid gap-10 lg:grid-cols-12 lg:items-start">

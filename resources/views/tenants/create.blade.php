@@ -9,7 +9,7 @@
             <div class="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first('general') }}</div>
         @endif
 
-        <form action="{{ route('tenants.store') }}" method="POST" class="space-y-5">
+        <form action="{{ route('tenants.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
             @csrf
 
             <div class="grid gap-4 md:grid-cols-2">
@@ -59,6 +59,33 @@
                     @error('admin_name')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
+                </div>
+            </div>
+
+
+            <div class="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                <div class="mb-4">
+                    <h2 class="text-sm font-semibold text-blue-900">Official Partner</h2>
+                    <p class="mt-1 text-xs text-blue-700">Isi nama perusahaan partner dan unggah logo jika tenant ini ingin ditampilkan sebagai official partner di landing page.</p>
+                </div>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="official_partner_name">Nama Perusahaan Partner</label>
+                        <input type="text" id="official_partner_name" name="official_partner_name" value="{{ old('official_partner_name') }}"
+                            class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        @error('official_partner_name')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700" for="official_partner_logo">Logo Partner</label>
+                        <input type="file" id="official_partner_logo" name="official_partner_logo" accept="image/*"
+                            class="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                        <p class="mt-1 text-xs text-gray-500">Format: JPG, PNG, WEBP, atau SVG. Maksimal 2 MB.</p>
+                        @error('official_partner_logo')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
             </div>
 
