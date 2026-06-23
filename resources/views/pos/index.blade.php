@@ -608,10 +608,15 @@
                     const response = await fetch('{{ route('pos.shipping.jnt.rates') }}', {method:'POST', headers:{'X-CSRF-TOKEN': '{{ csrf_token() }}','Accept':'application/json'}, body: formData});
                     const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Gagal cek ongkir J&T');
                     checkoutForm.querySelector('#shipping_quote_id').value = data.id;
+                    const services = data.services || [];
+                    if (services.length === 0) {
+                        rateMessage.textContent = 'Tidak ada layanan J&T tersedia untuk rute ini. Periksa product type aktif, mapping area, dan aktivasi layanan J&T.';
+                        return;
+                    }
                     rateMessage.textContent = 'Pilih layanan J&T:';
-                    (data.services || []).forEach((service) => {
+                    services.forEach((service) => {
                         const label = document.createElement('label'); label.className = 'block rounded-xl border p-3 text-sm font-bold';
-                        label.innerHTML = `<input type="radio" name="jnt_service_radio" class="mr-2">${service.name} - ${formatCurrency(service.cost)} ${service.etd ? ' • ETD '+service.etd : ''}`;
+                        label.innerHTML = `<input type="radio" name="jnt_service_radio" class="mr-2">${service.name}${service.product_type ? ' ('+service.product_type+')' : ''} - ${formatCurrency(service.cost)} ${service.etd ? ' • ETD '+service.etd : ''}`;
                         label.querySelector('input').addEventListener('change', () => { checkoutForm.querySelector('#shipping_service_id').value = service.id; shippingCost = parseNumber(service.cost); updatePaidAmount(); });
                         rateResults.appendChild(label);
                     });

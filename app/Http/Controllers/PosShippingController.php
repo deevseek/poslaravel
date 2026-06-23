@@ -34,11 +34,16 @@ class PosShippingController extends Controller
             'id'=>$row['id'] ?? (string) Str::uuid(),
             'code'=>$row['code'] ?? $row['name'] ?? ('JNT-'.$i),
             'name'=>$row['name'] ?? 'J&T',
+            'product_type'=>$row['product_type'] ?? $row['productType'] ?? $row['code'] ?? null,
             'cost'=>(float)($row['cost'] ?? 0),
             'etd'=>$row['etd'] ?? null,
             'is_fallback'=>(bool)($row['is_fallback'] ?? false),
             'warning'=>$row['warning'] ?? null,
         ])->all();
+
+        if ($services === []) {
+            return response()->json(['message' => 'Tidak ada layanan J&T tersedia untuk rute ini. Periksa product type aktif, mapping area, dan aktivasi layanan J&T.'], 422);
+        }
 
         $isFallback = (bool) ($rates['is_fallback'] ?? collect($services)->contains('is_fallback', true));
         $quote = [
