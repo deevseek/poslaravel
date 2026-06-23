@@ -6,9 +6,9 @@
 ================================================== */
 @media print {
     @page { margin: 0; }
-    .print-container[data-format="standard"] { width: 210mm; }
-    .print-container[data-format="thermal80"] { width: 80mm; }
-    .print-container[data-format="thermal58"] { width: 58mm; }
+    .print-container[data-format="standard"] { width: 210mm !important; }
+    .print-container[data-format="thermal80"] { width: 80mm !important; }
+    .print-container[data-format="thermal58"] { width: 58mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -21,6 +21,14 @@
         width: 100%;
         padding: 4mm;
         box-sizing: border-box;
+    }
+
+    .print-container[data-format="thermal80"] {
+        padding: 2mm !important;
+    }
+
+    .print-container[data-format="thermal58"] {
+        padding: 1.5mm !important;
     }
     .no-print { display: none !important; }
 
@@ -94,7 +102,7 @@
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
 .print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
-.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 9pt; font-weight: bolder; }
+.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8pt; font-weight: bolder; }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.layout-table td, table.layout-table th,
@@ -399,9 +407,26 @@ function updateActiveFormatButton(format) {
         button.classList.toggle('bg-gray-600', !isActive);
     });
 }
+function syncPrintPageSize(format) {
+    const pageStyleId = 'dynamic-print-page-size';
+    const existingStyle = document.getElementById(pageStyleId);
+    if (existingStyle) existingStyle.remove();
+
+    const pageSizes = {
+        standard: 'A4',
+        thermal80: '80mm 297mm',
+        thermal58: '58mm 210mm',
+    };
+
+    const style = document.createElement('style');
+    style.id = pageStyleId;
+    style.textContent = `@media print { @page { size: ${pageSizes[format] || pageSizes.standard}; margin: 0; } }`;
+    document.head.appendChild(style);
+}
 function switchFormat(format) {
     const selectedFormat = ALLOWED_FORMATS.includes(format) ? format : 'standard';
     document.getElementById('printable-area').setAttribute('data-format', selectedFormat);
+    syncPrintPageSize(selectedFormat);
     updateActiveFormatButton(selectedFormat);
 }
 document.addEventListener('DOMContentLoaded', () => { switchFormat('standard'); });
