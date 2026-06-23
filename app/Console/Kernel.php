@@ -12,6 +12,7 @@ use App\Console\Commands\InstallJntTestingCredentials;
 use App\Console\Commands\JntTestCancelCommand;
 use App\Console\Commands\JntTestOrderCommand;
 use App\Console\Commands\JntTestTariffCommand;
+use App\Console\Commands\JntTestTariffProductsCommand;
 use App\Console\Commands\JntTestTrackCommand;
 use App\Console\Commands\CorrectEmployeePartLoanFinanceCommand;
 use App\Console\Commands\CreatePhotobookTestOrderCommand;
@@ -42,6 +43,7 @@ class Kernel extends ConsoleKernel
         JntTestCancelCommand::class,
         JntTestOrderCommand::class,
         JntTestTariffCommand::class,
+        JntTestTariffProductsCommand::class,
         JntTestTrackCommand::class,
         ReverbStartFallbackCommand::class,
         TenantCreateCommand::class,

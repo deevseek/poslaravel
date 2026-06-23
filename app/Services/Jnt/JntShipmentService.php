@@ -9,6 +9,7 @@ use App\Services\Shipping\ShippingWalletService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class JntShipmentService
@@ -35,14 +36,46 @@ class JntShipmentService
         if (blank($payload['destAreaCode'])) {
             throw new \RuntimeException('destAreaCode cek ongkir J&T belum diisi; tujuan wajib berasal dari mapping area J&T.');
         }
-        foreach (['cusName', 'productType'] as $field) {
-            if (blank($payload[$field])) {
-                throw new \RuntimeException("Parameter {$field} cek ongkir J&T belum diisi.");
-            }
+        if (blank($payload['cusName'])) {
+            throw new \RuntimeException('Parameter cusName cek ongkir J&T belum diisi.');
+        }
+
+        $productTypes = $this->enabledProductTypes();
+        if ($productTypes === []) {
+            throw new \RuntimeException('Parameter productType cek ongkir J&T belum diisi.');
         }
 
         try {
-            return $this->client->rate($payload);
+            $allServices = [];
+            $rawResponses = [];
+            $requests = [];
+
+            foreach ($productTypes as $productType) {
+                $productPayload = array_merge($payload, ['productType' => $productType]);
+                $response = $this->client->rate($productPayload);
+                $services = collect($response['services'] ?? [])
+                    ->map(fn ($service) => $this->normalizeRateService($service, $productType))
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                Log::info('J&T tariff product type checked', [
+                    'product_type' => $productType,
+                    'send_site_code' => $payload['sendSiteCode'],
+                    'dest_area_code' => $payload['destAreaCode'],
+                    'found_services' => count($services),
+                ]);
+
+                $allServices = array_merge($allServices, $services);
+                $rawResponses[$productType] = $response['raw'] ?? null;
+                $requests[$productType] = $productPayload;
+            }
+
+            if ($allServices === []) {
+                throw new \RuntimeException('Tidak ada layanan J&T tersedia untuk rute ini. Periksa product type aktif, mapping area, dan aktivasi layanan J&T.');
+            }
+
+            return ['services' => $allServices, 'raw' => $rawResponses, 'request' => $payload, 'requests' => $requests];
         } catch (\Throwable $e) {
             if ($this->shouldFallbackRate($e) && filter_var($this->client->tenantSetting(Setting::JNT_FALLBACK_ENABLED, false), FILTER_VALIDATE_BOOLEAN)) {
                 return ['services' => [[
@@ -59,6 +92,46 @@ class JntShipmentService
         }
     }
 
+
+    public function enabledProductTypes(): array
+    {
+        $configured = (string) $this->client->platformSetting(Setting::JNT_ENABLED_PRODUCT_TYPES, env('JNT_ENABLED_PRODUCT_TYPES', 'EZ,JND'));
+        $types = collect(explode(',', $configured))
+            ->map(fn ($type) => $this->normalizeTariffCode((string) $type))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($types !== []) {
+            return $types;
+        }
+
+        $default = $this->normalizeTariffCode((string) $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, env('JNT_DEFAULT_PRODUCT_TYPE', 'EZ')));
+
+        return $default === '' ? [] : [$default];
+    }
+
+    private function normalizeRateService(mixed $service, string $productType): ?array
+    {
+        if (! is_array($service)) {
+            return null;
+        }
+
+        $serviceProductType = $this->normalizeTariffCode((string) ($service['productType'] ?? $service['product_type'] ?? $productType));
+        $code = $this->normalizeTariffCode((string) ($service['code'] ?? $service['name'] ?? $serviceProductType));
+
+        return [
+            'id' => (string) Str::uuid(),
+            'code' => $code !== '' ? $code : $serviceProductType,
+            'name' => (string) ($service['name'] ?? $code ?: $serviceProductType),
+            'product_type' => $serviceProductType,
+            'productType' => $serviceProductType,
+            'cost' => (float) ($service['cost'] ?? 0),
+            'etd' => $service['etd'] ?? null,
+        ];
+    }
+
     public function prepareShipmentFromTransaction(Transaction $transaction, array $checkoutData, array $quote): Shipment
     {
         $service = collect($quote['services'] ?? [])->firstWhere('id', $checkoutData['shipping_service_id'] ?? null) ?? collect($quote['services'] ?? [])->first();
@@ -70,8 +143,8 @@ class JntShipmentService
             'status' => $transaction->payment_method === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING,
             'internal_status' => $transaction->payment_method === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING,
             'service_code' => $service['code'] ?? $service['name'] ?? null, 'service_name' => $service['name'] ?? 'J&T',
-            'product_type' => $service['productType'] ?? $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
-            'service_type' => (int) $this->client->platformSetting(Setting::JNT_DEFAULT_SERVICE_TYPE, 1), 'express_type' => (string) $this->client->platformSetting(Setting::JNT_DEFAULT_EXPRESS_TYPE, '1'),
+            'product_type' => $service['product_type'] ?? $service['productType'] ?? $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
+            'service_type' => (int) $this->client->platformSetting(Setting::JNT_DEFAULT_SERVICE_TYPE, 1), 'express_type' => (string) ($service['product_type'] ?? $service['productType'] ?? $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ')),
             'shipping_cost' => (float) ($service['cost'] ?? 0), 'weight_kg' => min(max((float) ($quote['weight_kg'] ?? 1), 0.1), 100),
             'qty' => max(1, $transaction->items()->sum('quantity')), 'goods_value' => $transaction->subtotal,
             'goods_desc' => $this->buildGoodsDescription($transaction->items), 'item_name' => $this->client->sanitizeText($this->buildGoodsDescription($transaction->items), 50),
@@ -180,7 +253,7 @@ class JntShipmentService
         return is_array($history) ? $history : [];
     }
 
-    private function orderPayload(Shipment $s): array { $this->validateShipment($s); return ['username'=>$this->client->platformSetting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->platformSetting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>now()->format('Y-m-d H:i:s'),'sendendtime'=>now()->addDay()->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value]; }
+    private function orderPayload(Shipment $s): array { $this->validateShipment($s); return ['username'=>$this->client->platformSetting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->platformSetting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>now()->format('Y-m-d H:i:s'),'sendendtime'=>now()->addDay()->format('Y-m-d H:i:s'),'expresstype'=>(string)($s->product_type ?: $s->express_type),'goodsvalue'=>(string)$s->goods_value]; }
     private function validateShipment(Shipment $s): void {
         foreach (['origin_code','destination_code','receiver_area','send_site_code','dest_area_code'] as $field) { if (blank($s->{$field})) throw new \RuntimeException('Data mapping J&T belum lengkap: '.$field); $s->{$field} = $this->normalizeTariffCode((string) $s->{$field}); }
         foreach (['shipper_phone','receiver_phone'] as $field) { if (! preg_match('/^\+62\d{8,12}$/', (string) $s->{$field})) throw new \RuntimeException('Format '.$field.' harus +62 dan maksimal 15 karakter.'); }

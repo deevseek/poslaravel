@@ -35,6 +35,7 @@ class PosShippingController extends Controller
             'code'=>$row['code'] ?? $row['name'] ?? ('JNT-'.$i),
             'name'=>$row['name'] ?? 'J&T',
             'cost'=>(float)($row['cost'] ?? 0),
+            'product_type'=>$row['product_type'] ?? $row['productType'] ?? $row['code'] ?? null,
             'etd'=>$row['etd'] ?? null,
             'is_fallback'=>(bool)($row['is_fallback'] ?? false),
             'warning'=>$row['warning'] ?? null,
