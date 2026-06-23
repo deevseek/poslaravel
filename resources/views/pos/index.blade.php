@@ -611,7 +611,7 @@
                     rateMessage.textContent = 'Pilih layanan J&T:';
                     (data.services || []).forEach((service) => {
                         const label = document.createElement('label'); label.className = 'block rounded-xl border p-3 text-sm font-bold';
-                        label.innerHTML = `<input type="radio" name="jnt_service_radio" class="mr-2">${service.name} - ${formatCurrency(service.cost)} ${service.etd ? ' • ETD '+service.etd : ''}`;
+                        label.innerHTML = `<input type="radio" name="jnt_service_radio" class="mr-2">${service.name}${service.product_type ? ' ('+service.product_type+')' : ''} - ${formatCurrency(service.cost)} ${service.etd ? ' • ETD '+service.etd : ''}`;
                         label.querySelector('input').addEventListener('change', () => { checkoutForm.querySelector('#shipping_service_id').value = service.id; shippingCost = parseNumber(service.cost); updatePaidAmount(); });
                         rateResults.appendChild(label);
                     });
