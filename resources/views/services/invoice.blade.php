@@ -412,15 +412,25 @@ function syncPrintPageSize(format) {
     const existingStyle = document.getElementById(pageStyleId);
     if (existingStyle) existingStyle.remove();
 
-    const pageSizes = {
-        standard: 'A4',
-        thermal80: '80mm 297mm',
-        thermal58: '58mm 210mm',
+    const printProfiles = {
+        standard: { page: 'A4', bodyWidth: '210mm' },
+        thermal80: { page: '80mm 297mm', bodyWidth: '80mm' },
+        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
     };
+    const profile = printProfiles[format] || printProfiles.standard;
 
     const style = document.createElement('style');
     style.id = pageStyleId;
-    style.textContent = `@media print { @page { size: ${pageSizes[format] || pageSizes.standard}; margin: 0; } }`;
+    style.textContent = `@media print {
+        @page { size: ${profile.page}; margin: 0; }
+        html, body {
+            width: ${profile.bodyWidth} !important;
+            min-width: ${profile.bodyWidth} !important;
+            max-width: ${profile.bodyWidth} !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }
+    }`;
     document.head.appendChild(style);
 }
 function switchFormat(format) {
