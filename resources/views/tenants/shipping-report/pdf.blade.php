@@ -103,6 +103,6 @@
     </tbody>
 </table>
 
-<div class="footer">Laporan ini dibuat otomatis dari modul Central Tenant Management.</div>
+<div class="footer">Profesional Servis - POS, Service, Management</div>
 </body>
 </html>
