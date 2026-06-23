@@ -45,6 +45,37 @@
 }
 
 /* =================================================
+    THERMAL 80/58 LONG TEXT PROTECTION
+================================================== */
+.print-container[data-format="thermal80"] .thermal-box,
+.print-container[data-format="thermal58"] .thermal-box {
+    border: 1px solid #000;
+    box-sizing: border-box;
+    display: block;
+    margin-bottom: 10px;
+    max-width: 100%;
+    padding: 8px;
+    width: 100%;
+}
+
+.print-container[data-format="thermal80"] .thermal-box-title,
+.print-container[data-format="thermal58"] .thermal-box-title {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 2px;
+}
+
+.print-container[data-format="thermal80"] .thermal-box-content,
+.print-container[data-format="thermal58"] .thermal-box-content {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+}
+
+/* =================================================
     DESAIN NOTA (GLOBAL BOLD)
 ================================================== */
 .print-container {
@@ -335,18 +366,14 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">MODEL/SERI: {{ strtoupper($modelSerial !== '' ? $modelSerial : '-') }}</div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</div>
 
-        <div style="margin-bottom: 10px;">
-            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
-                <tr><td style="font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
-                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
-            </table>
+        <div class="thermal-box" style="font-size: 8pt;">
+            <div class="thermal-box-title">DIAGNOSA:</div>
+            <div class="thermal-box-content">{{ $service->diagnosis ?? '-' }}</div>
         </div>
 
-        <div style="margin-bottom: 10px;">
-            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
-                <tr><td style="font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
-                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
-            </table>
+        <div class="thermal-box" style="font-size: 8pt;">
+            <div class="thermal-box-title">KETERANGAN:</div>
+            <div class="thermal-box-content">{{ $service->notes ?? '-' }}</div>
         </div>
         
         <div class="text-center" style="font-size: 8pt; font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
