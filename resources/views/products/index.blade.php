@@ -159,7 +159,7 @@
             <table class="min-w-[1500px] divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Nama</th>
+                    <th class="sticky left-0 z-20 min-w-56 bg-gray-50 px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 shadow-[1px_0_0_0_rgba(229,231,235,1)]">Nama</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">SKU</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Kategori</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -181,7 +181,7 @@
             <tbody class="divide-y divide-gray-100 bg-white">
                 @forelse ($products as $product)
                     <tr>
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $product->name }}</td>
+                        <td class="sticky left-0 z-10 min-w-56 bg-white px-6 py-4 text-sm font-medium text-gray-900 shadow-[1px_0_0_0_rgba(229,231,235,1)]">{{ $product->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $product->sku }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $product->category?->name ?? '-' }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
