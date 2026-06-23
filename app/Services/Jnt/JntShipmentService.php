@@ -9,6 +9,7 @@ use App\Services\Shipping\ShippingWalletService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class JntShipmentService
@@ -23,7 +24,7 @@ class JntShipmentService
             'sendSiteCode' => $this->normalizeTariffCode((string) $this->client->tenantSetting(Setting::JNT_SEND_SITE_CODE, '')),
             'destAreaCode' => $this->normalizeTariffCode((string) ($input['dest_area_code'] ?? '')),
             'cusName' => $this->jntCustomerName(),
-            'productType' => $this->normalizeTariffCode((string) $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, env('JNT_DEFAULT_PRODUCT_TYPE', 'EZ'))),
+            'productType' => $this->defaultProductType(),
         ];
     }
     public function getRates(array $data): array
@@ -41,14 +42,39 @@ class JntShipmentService
             }
         }
 
+        $services = [];
+        $rawResponses = [];
+
         try {
-            return $this->client->rate($payload);
+            foreach ($this->enabledProductTypes() as $productType) {
+                $productPayload = array_merge($payload, ['productType' => $productType]);
+                $rate = $this->client->rate($productPayload);
+                $productServices = collect($rate['services'] ?? [])->map(fn ($service) => $this->normalizeRateService($service, $productType))->values()->all();
+
+                Log::info('J&T tariff product type checked', [
+                    'product_type' => $productType,
+                    'send_site_code' => $productPayload['sendSiteCode'],
+                    'dest_area_code' => $productPayload['destAreaCode'],
+                    'found_services' => count($productServices),
+                ]);
+
+                if ($productServices === []) {
+                    $rawResponses[$productType] = $rate['raw'] ?? null;
+                    continue;
+                }
+
+                array_push($services, ...$productServices);
+                $rawResponses[$productType] = $rate['raw'] ?? null;
+            }
+
+            return ['services' => $services, 'raw' => $rawResponses, 'request' => $payload + ['productTypes' => $this->enabledProductTypes()]];
         } catch (\Throwable $e) {
             if ($this->shouldFallbackRate($e) && filter_var($this->client->tenantSetting(Setting::JNT_FALLBACK_ENABLED, false), FILTER_VALIDATE_BOOLEAN)) {
                 return ['services' => [[
                     'id' => (string) Str::uuid(),
                     'code' => 'MANUAL',
                     'name' => $this->client->tenantSetting(Setting::JNT_FALLBACK_SERVICE_NAME, 'J&T Manual') ?: 'J&T Manual',
+                    'product_type' => $this->defaultProductType(),
                     'cost' => (float) $this->client->tenantSetting(Setting::JNT_FALLBACK_COST, 0),
                     'etd' => $this->client->tenantSetting(Setting::JNT_FALLBACK_ETD, null),
                     'is_fallback' => true,
@@ -70,8 +96,8 @@ class JntShipmentService
             'status' => $transaction->payment_method === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING,
             'internal_status' => $transaction->payment_method === 'debt' ? Shipment::STATUS_PENDING_PAYMENT : Shipment::STATUS_PENDING_BILLING,
             'service_code' => $service['code'] ?? $service['name'] ?? null, 'service_name' => $service['name'] ?? 'J&T',
-            'product_type' => $service['productType'] ?? $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, 'EZ'),
-            'service_type' => (int) $this->client->platformSetting(Setting::JNT_DEFAULT_SERVICE_TYPE, 1), 'express_type' => (string) $this->client->platformSetting(Setting::JNT_DEFAULT_EXPRESS_TYPE, '1'),
+            'product_type' => $service['product_type'] ?? $service['productType'] ?? $this->defaultProductType(),
+            'service_type' => (int) $this->client->platformSetting(Setting::JNT_DEFAULT_SERVICE_TYPE, 1), 'express_type' => (string) ($service['product_type'] ?? $service['productType'] ?? $this->client->platformSetting(Setting::JNT_DEFAULT_EXPRESS_TYPE, '1')),
             'shipping_cost' => (float) ($service['cost'] ?? 0), 'weight_kg' => min(max((float) ($quote['weight_kg'] ?? 1), 0.1), 100),
             'qty' => max(1, $transaction->items()->sum('quantity')), 'goods_value' => $transaction->subtotal,
             'goods_desc' => $this->buildGoodsDescription($transaction->items), 'item_name' => $this->client->sanitizeText($this->buildGoodsDescription($transaction->items), 50),
@@ -140,6 +166,9 @@ class JntShipmentService
     public function mapJntStatus(?string $statusCode, ?string $statusText): string { return JntStatusMapper::map($statusCode, $statusText); }
     public function buildGoodsDescription(Collection|array $items): string { return $this->client->sanitizeText(collect($items)->map(fn($i)=>$i->product->name ?? 'Barang')->take(3)->implode(', '), 40) ?: 'Barang POS'; }
     private function orderId(Transaction $t): string { $id=str_replace('/','-',$t->invoice_number); return strlen($id)<=20 ? $id : 'POS-'.$t->created_at->format('ymd').'-'.$t->id; }
+    private function enabledProductTypes(): array { $configured = (string) $this->client->platformSetting(Setting::JNT_ENABLED_PRODUCT_TYPES, env('JNT_ENABLED_PRODUCT_TYPES', '')); $types = collect(explode(',', $configured))->map(fn ($type) => $this->normalizeTariffCode($type))->filter()->unique()->values()->all(); return $types !== [] ? $types : [$this->defaultProductType()]; }
+    private function defaultProductType(): string { return $this->normalizeTariffCode((string) $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, env('JNT_DEFAULT_PRODUCT_TYPE', 'EZ'))) ?: 'EZ'; }
+    private function normalizeRateService(mixed $service, string $productType): array { $row = is_array($service) ? $service : []; $code = $this->normalizeTariffCode((string) ($row['code'] ?? $row['productType'] ?? $row['product_type'] ?? $row['name'] ?? $productType)); return ['id' => (string) Str::uuid(), 'code' => $code ?: $productType, 'name' => (string) ($row['name'] ?? $row['serviceName'] ?? $row['productType'] ?? $productType), 'product_type' => $productType, 'cost' => (float) ($row['cost'] ?? $row['price'] ?? $row['tariff'] ?? $row['freight'] ?? 0), 'etd' => $row['etd'] ?? $row['deliveryTime'] ?? null, 'is_fallback' => false]; }
     private function jntCustomerName(): string { return trim((string) ($this->client->platformSetting(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME')) ?: $this->client->platformSetting(Setting::JNT_USERNAME, env('JNT_USERNAME', '')))); }
     private function normalizeTariffCode(string $value): string { return mb_strtoupper(trim($value)); }
     private function phone(string $p): string { $n=preg_replace('/\D+/','',$p) ?: ''; return str_starts_with($n,'0')?'+62'.substr($n,1):(str_starts_with($n,'62')?'+'.$n:$p); }
