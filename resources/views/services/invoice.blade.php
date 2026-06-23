@@ -6,9 +6,9 @@
 ================================================== */
 @media print {
     @page { margin: 0; }
-    .print-container[data-format="standard"] { width: 210mm; }
-    .print-container[data-format="thermal80"] { width: 80mm; }
-    .print-container[data-format="thermal58"] { width: 58mm; }
+    .print-container[data-format="standard"] { width: 210mm !important; }
+    .print-container[data-format="thermal80"] { width: 80mm !important; }
+    .print-container[data-format="thermal58"] { width: 58mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -21,6 +21,14 @@
         width: 100%;
         padding: 4mm;
         box-sizing: border-box;
+    }
+
+    .print-container[data-format="thermal80"] {
+        padding: 2mm !important;
+    }
+
+    .print-container[data-format="thermal58"] {
+        padding: 1.5mm !important;
     }
     .no-print { display: none !important; }
 
@@ -45,6 +53,37 @@
 }
 
 /* =================================================
+    THERMAL 80/58 LONG TEXT PROTECTION
+================================================== */
+.print-container[data-format="thermal80"] .thermal-box,
+.print-container[data-format="thermal58"] .thermal-box {
+    border: 1px solid #000;
+    box-sizing: border-box;
+    display: block;
+    margin-bottom: 10px;
+    max-width: 100%;
+    padding: 8px;
+    width: 100%;
+}
+
+.print-container[data-format="thermal80"] .thermal-box-title,
+.print-container[data-format="thermal58"] .thermal-box-title {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 2px;
+}
+
+.print-container[data-format="thermal80"] .thermal-box-content,
+.print-container[data-format="thermal58"] .thermal-box-content {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+}
+
+/* =================================================
     DESAIN NOTA (GLOBAL BOLD)
 ================================================== */
 .print-container {
@@ -63,7 +102,7 @@
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
 .print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
-.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 9pt; font-weight: bolder; }
+.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8pt; font-weight: bolder; }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.layout-table td, table.layout-table th,
@@ -335,18 +374,14 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">MODEL/SERI: {{ strtoupper($modelSerial !== '' ? $modelSerial : '-') }}</div>
         <div class="text-center" style="font-size: 8pt; margin-bottom: 5px;">GARANSI: {{ $warrantyDays > 0 ? $warrantyDays . ' HARI' : '-' }}</div>
 
-        <div style="margin-bottom: 10px;">
-            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
-                <tr><td style="font-weight: bold; margin-bottom: 2px;">DIAGNOSA:</td></tr>
-                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->diagnosis ?? '-' }}</td></tr>
-            </table>
+        <div class="thermal-box" style="font-size: 8pt;">
+            <div class="thermal-box-title">DIAGNOSA:</div>
+            <div class="thermal-box-content">{{ $service->diagnosis ?? '-' }}</div>
         </div>
 
-        <div style="margin-bottom: 10px;">
-            <table style="width: 100%; border: 1px solid #000; padding: 8px; font-size: 8pt;">
-                <tr><td style="font-weight: bold; margin-bottom: 2px;">KETERANGAN:</td></tr>
-                <tr><td style="word-wrap: break-word; white-space: normal;">{{ $service->notes ?? '-' }}</td></tr>
-            </table>
+        <div class="thermal-box" style="font-size: 8pt;">
+            <div class="thermal-box-title">KETERANGAN:</div>
+            <div class="thermal-box-content">{{ $service->notes ?? '-' }}</div>
         </div>
         
         <div class="text-center" style="font-size: 8pt; font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
@@ -372,9 +407,36 @@ function updateActiveFormatButton(format) {
         button.classList.toggle('bg-gray-600', !isActive);
     });
 }
+function syncPrintPageSize(format) {
+    const pageStyleId = 'dynamic-print-page-size';
+    const existingStyle = document.getElementById(pageStyleId);
+    if (existingStyle) existingStyle.remove();
+
+    const printProfiles = {
+        standard: { page: 'A4', bodyWidth: '210mm' },
+        thermal80: { page: '80mm 297mm', bodyWidth: '80mm' },
+        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
+    };
+    const profile = printProfiles[format] || printProfiles.standard;
+
+    const style = document.createElement('style');
+    style.id = pageStyleId;
+    style.textContent = `@media print {
+        @page { size: ${profile.page}; margin: 0; }
+        html, body {
+            width: ${profile.bodyWidth} !important;
+            min-width: ${profile.bodyWidth} !important;
+            max-width: ${profile.bodyWidth} !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }
+    }`;
+    document.head.appendChild(style);
+}
 function switchFormat(format) {
     const selectedFormat = ALLOWED_FORMATS.includes(format) ? format : 'standard';
     document.getElementById('printable-area').setAttribute('data-format', selectedFormat);
+    syncPrintPageSize(selectedFormat);
     updateActiveFormatButton(selectedFormat);
 }
 document.addEventListener('DOMContentLoaded', () => { switchFormat('standard'); });
