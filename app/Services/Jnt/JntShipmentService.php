@@ -166,8 +166,25 @@ class JntShipmentService
     public function mapJntStatus(?string $statusCode, ?string $statusText): string { return JntStatusMapper::map($statusCode, $statusText); }
     public function buildGoodsDescription(Collection|array $items): string { return $this->client->sanitizeText(collect($items)->map(fn($i)=>$i->product->name ?? 'Barang')->take(3)->implode(', '), 40) ?: 'Barang POS'; }
     private function orderId(Transaction $t): string { $id=str_replace('/','-',$t->invoice_number); return strlen($id)<=20 ? $id : 'POS-'.$t->created_at->format('ymd').'-'.$t->id; }
-    private function enabledProductTypes(): array { $configured = (string) $this->client->platformSetting(Setting::JNT_ENABLED_PRODUCT_TYPES, env('JNT_ENABLED_PRODUCT_TYPES', '')); $types = collect(explode(',', $configured))->map(fn ($type) => $this->normalizeTariffCode($type))->filter()->unique()->values()->all(); return $types !== [] ? $types : [$this->defaultProductType()]; }
+    private function enabledProductTypes(): array
+    {
+        $configured = (string) $this->client->platformSetting(Setting::JNT_ENABLED_PRODUCT_TYPES, env('JNT_ENABLED_PRODUCT_TYPES', ''));
+        $types = $this->parseProductTypes($configured);
+
+        if ($types !== []) {
+            return $types;
+        }
+
+        if ($this->isProfesionalServisAccount()) {
+            return ['EZ', 'JND'];
+        }
+
+        return [$this->defaultProductType()];
+    }
+
     private function defaultProductType(): string { return $this->normalizeTariffCode((string) $this->client->platformSetting(Setting::JNT_DEFAULT_PRODUCT_TYPE, env('JNT_DEFAULT_PRODUCT_TYPE', 'EZ'))) ?: 'EZ'; }
+    private function parseProductTypes(string $value): array { return collect(explode(',', $value))->map(fn ($type) => $this->normalizeTariffCode($type))->filter()->unique()->values()->all(); }
+    private function isProfesionalServisAccount(): bool { return $this->normalizeTariffCode($this->jntCustomerName()) === 'PROFESIONALSERVIS'; }
     private function normalizeRateService(mixed $service, string $productType): array { $row = is_array($service) ? $service : []; $code = $this->normalizeTariffCode((string) ($row['code'] ?? $row['productType'] ?? $row['product_type'] ?? $row['name'] ?? $productType)); return ['id' => (string) Str::uuid(), 'code' => $code ?: $productType, 'name' => (string) ($row['name'] ?? $row['serviceName'] ?? $row['productType'] ?? $productType), 'product_type' => $productType, 'cost' => (float) ($row['cost'] ?? $row['price'] ?? $row['tariff'] ?? $row['freight'] ?? 0), 'etd' => $row['etd'] ?? $row['deliveryTime'] ?? null, 'is_fallback' => false]; }
     private function jntCustomerName(): string { return trim((string) ($this->client->platformSetting(Setting::JNT_CUS_NAME, env('JNT_CUS_NAME')) ?: $this->client->platformSetting(Setting::JNT_USERNAME, env('JNT_USERNAME', '')))); }
     private function normalizeTariffCode(string $value): string { return mb_strtoupper(trim($value)); }

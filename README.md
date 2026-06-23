@@ -129,6 +129,8 @@ JNT_DEFAULT_PRODUCT_TYPE=EZ
 JNT_ENABLED_PRODUCT_TYPES=EZ,JND
 ```
 
+Untuk akun production `PROFESIONALSERVIS`, aplikasi juga otomatis mengecek `EZ,JND` saat `JNT_ENABLED_PRODUCT_TYPES` belum terisi. Tetap isi env/setting ini secara eksplisit agar daftar layanan aktif mudah diaudit dan dapat diubah tanpa deploy kode.
+
 Setelah `.env` server diperbarui, jalankan:
 
 ```bash
