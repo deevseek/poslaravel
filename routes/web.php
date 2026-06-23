@@ -52,6 +52,7 @@ use App\Http\Controllers\PosShippingController;
 use App\Http\Controllers\ShippingWalletController;
 use App\Http\Controllers\MidtransShippingDepositWebhookController;
 use App\Http\Controllers\AdminShippingWalletController;
+use App\Http\Controllers\CentralTenantShippingReportController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -585,6 +586,10 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::middleware(['central.domain', 'feature:tenants', 'can:tenant.manage'])->group(function () {
         Route::get('admin/shipping-wallets', [AdminShippingWalletController::class, 'index'])->name('admin.shipping-wallets.index');
+        Route::get('tenants/shipping-report', [CentralTenantShippingReportController::class, 'index'])->name('tenants.shipping-report.index');
+        Route::get('tenants/shipping-report/pdf', [CentralTenantShippingReportController::class, 'pdf'])->name('tenants.shipping-report.pdf');
+        Route::get('tenants/shipping-report/xlsx', [CentralTenantShippingReportController::class, 'xlsx'])->name('tenants.shipping-report.xlsx');
+        Route::post('tenants/shipping-report/{tenant}/{shipment}/track', [CentralTenantShippingReportController::class, 'track'])->name('tenants.shipping-report.track');
         Route::get('tenants/official-partners', [TenantController::class, 'officialPartners'])
             ->name('tenants.official-partners.index');
         Route::get('tenants/official-partners/create', [TenantController::class, 'createOfficialPartner'])
