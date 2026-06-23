@@ -485,6 +485,10 @@
                                     <i class="fas fa-file-signature w-5 shrink-0 text-center text-base"></i>
                                     <span>Pendaftaran Tenant</span>
                                 </a>
+                                <a href="{{ route('tenants.shipping-report.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenants.shipping-report.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                                    <i class="fas fa-boxes-packing w-5 shrink-0 text-center text-base"></i>
+                                    <span>Laporan Pengiriman Tenant</span>
+                                </a>
                                 <a href="{{ route('tenants.official-partners.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('tenants.official-partners.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
                                     <i class="fas fa-handshake w-5 shrink-0 text-center text-base"></i>
                                     <span>Official Partner</span>
