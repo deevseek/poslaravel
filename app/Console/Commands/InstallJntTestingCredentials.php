@@ -17,7 +17,7 @@ class InstallJntTestingCredentials extends Command
     {
         $this->warn('Credential testing/production harus berasal dari dashboard J&T dan harus authorized oleh tim J&T. Command ini tidak menganggap credential demo sebagai kebenaran final.');
 
-        $platformKeys = ['JNT_MODE','JNT_ENABLED','JNT_ENV','JNT_ORDER_ENDPOINT','JNT_TARIFF_ENDPOINT','JNT_TRACK_ENDPOINT','JNT_CANCEL_ENDPOINT','JNT_USERNAME','JNT_API_KEY','JNT_ORDER_KEY','JNT_TARIFF_KEY','JNT_CANCEL_KEY','JNT_CUS_NAME','JNT_ECCOMPANY_ID','JNT_TRACK_BASIC_USERNAME','JNT_TRACK_BASIC_PASSWORD','JNT_DEFAULT_SERVICE_TYPE','JNT_DEFAULT_EXPRESS_TYPE','JNT_DEFAULT_PRODUCT_TYPE'];
+        $platformKeys = ['JNT_MODE','JNT_ENABLED','JNT_ENV','JNT_ORDER_ENDPOINT','JNT_TARIFF_ENDPOINT','JNT_TRACK_ENDPOINT','JNT_CANCEL_ENDPOINT','JNT_USERNAME','JNT_API_KEY','JNT_ORDER_KEY','JNT_TARIFF_KEY','JNT_CANCEL_KEY','JNT_CUS_NAME','JNT_ECCOMPANY_ID','JNT_TRACK_BASIC_USERNAME','JNT_TRACK_BASIC_PASSWORD','JNT_DEFAULT_SERVICE_TYPE','JNT_DEFAULT_EXPRESS_TYPE','JNT_DEFAULT_PRODUCT_TYPE','JNT_ENABLED_PRODUCT_TYPES'];
         foreach ($platformKeys as $envKey) {
             $value = env($envKey);
             if ($value !== null) {
