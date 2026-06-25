@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
@@ -72,6 +73,12 @@ class Service extends Model
     public function warrantyClaim(): BelongsTo
     {
         return $this->belongsTo(WarrantyClaim::class);
+    }
+
+    public function serviceWarranty(): HasOne
+    {
+        return $this->hasOne(Warranty::class, 'reference_id')
+            ->where('type', Warranty::TYPE_SERVICE);
     }
 
     public function transaction(): BelongsTo
@@ -184,5 +191,60 @@ class Service extends Model
         $endedAt = $this->serviceEndedAt() ?? now();
 
         return $startedAt->copy()->startOfDay()->diffInDays($endedAt->copy()->startOfDay());
+    }
+
+    public function warrantyRemainingDays(): ?int
+    {
+        $warranty = $this->serviceWarranty;
+
+        if (! $warranty || ! $warranty->end_date) {
+            return null;
+        }
+
+        $today = now()->startOfDay();
+        $endDate = $warranty->end_date->copy()->startOfDay();
+
+        if ($endDate->lt($today) || $warranty->status === Warranty::STATUS_EXPIRED) {
+            return 0;
+        }
+
+        return $today->diffInDays($endDate);
+    }
+
+    public function isServiceWarrantyClaimable(): bool
+    {
+        $warranty = $this->serviceWarranty;
+
+        if (! $warranty || ! $warranty->end_date) {
+            return false;
+        }
+
+        return ! $warranty->end_date->copy()->startOfDay()->lt(now()->startOfDay())
+            && $warranty->canBeClaimed();
+    }
+
+    public function serviceWarrantyStatusLabel(): string
+    {
+        if ($this->warranty_days <= 0) {
+            return 'Tidak ada garansi';
+        }
+
+        if (! $this->serviceWarranty) {
+            return $this->status === self::STATUS_DIAMBIL
+                ? 'Garansi belum dibuat'
+                : 'Aktif setelah diambil';
+        }
+
+        $remainingDays = $this->warrantyRemainingDays();
+
+        if ($remainingDays === null) {
+            return 'Tanggal garansi belum tersedia';
+        }
+
+        if ($remainingDays <= 0 && ! $this->isServiceWarrantyClaimable()) {
+            return 'Garansi habis';
+        }
+
+        return $remainingDays . ' hari lagi';
     }
 }

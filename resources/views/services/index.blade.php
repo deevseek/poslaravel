@@ -107,6 +107,7 @@
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Lama Service</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status Garansi</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Diambil</th>
                     <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Aksi</th>
                 </tr>
@@ -132,15 +133,30 @@
                             {{ $serviceDays !== null ? $serviceDays . ' hari' : '-' }}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
+                            <div class="font-semibold text-gray-900">{{ $service->serviceWarrantyStatusLabel() }}</div>
+                            @if ($service->serviceWarranty)
+                                <div class="text-xs text-gray-500">s/d {{ $service->serviceWarranty->end_date?->format('d M Y') ?? '-' }}</div>
+                            @elseif ($service->warranty_days > 0)
+                                <div class="text-xs text-gray-500">Durasi {{ $service->warranty_days }} hari</div>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
                             {{ $service->picked_up_at?->format('d M Y H:i') ?? '-' }}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
-                            <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                            <div class="flex justify-end gap-2">
+                                <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                                @if ($service->isServiceWarrantyClaimable())
+                                    <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
+                                @else
+                                    <span class="rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">Garansi Habis</span>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
+                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -153,7 +169,7 @@
                 $sparepartTotal = (float) ($service->items_sum_total ?? 0);
                 $totalCost = (float) $service->service_fee + $sparepartTotal;
             @endphp
-            <a href="{{ route('services.show', $service) }}" class="block rounded-xl border border-gray-200 bg-white p-4 shadow-sm active:scale-[0.99]">
+            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div class="mb-2 flex items-start justify-between gap-3">
                     <div>
                         <p class="text-lg font-bold text-blue-700">{{ $service->service_number }}</p>
@@ -171,7 +187,22 @@
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
-            </a>
+                <div class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                    <p class="text-xs font-semibold uppercase text-gray-400">Status Garansi</p>
+                    <p class="font-semibold">{{ $service->serviceWarrantyStatusLabel() }}</p>
+                    @if ($service->serviceWarranty)
+                        <p class="text-xs text-gray-500">Berlaku s/d {{ $service->serviceWarranty->end_date?->format('d M Y') ?? '-' }}</p>
+                    @endif
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                    <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                    @if ($service->isServiceWarrantyClaimable())
+                        <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
+                    @else
+                        <span class="rounded-lg bg-gray-100 px-3 py-2 text-center text-xs font-semibold text-gray-500">Garansi Habis</span>
+                    @endif
+                </div>
+            </div>
         @empty
             <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
                 Belum ada data service.
