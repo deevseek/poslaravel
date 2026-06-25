@@ -424,6 +424,7 @@ class PosController extends Controller
         }
 
         $validated = $request->validate([
+            'discount_type' => ['nullable', 'in:nominal,percentage'],
             'discount' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
             'payment_method' => 'required|in:cash,transfer,e-wallet,debt',
@@ -456,7 +457,12 @@ class PosController extends Controller
             ]);
         }
 
-        $discount = min($validated['discount'] ?? 0, $subtotal);
+        $discountType = $validated['discount_type'] ?? 'nominal';
+        $discountInput = (float) ($validated['discount'] ?? 0);
+        if ($discountType === 'percentage') {
+            $discountInput = ($subtotal * min($discountInput, 100)) / 100;
+        }
+        $discount = round(min(max($discountInput, 0), $subtotal), 2);
         $taxRate = (float) ($validated['tax_rate'] ?? $this->defaultTaxRate());
         $taxSummary = $this->calculateTaxSummary($subtotal, $discount, $taxRate);
         $taxAmount = $taxSummary['tax_amount'];

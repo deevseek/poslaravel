@@ -332,8 +332,19 @@
                                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-extrabold text-white">4</span>
                                 <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Ringkasan Tagihan</h2><p class="text-sm font-medium text-slate-600 dark:text-slate-400">Diskon, PPN, dan total transaksi.</p></div>
                             </div>
-                            <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                                <div><label for="discount" class="app-label">Diskon</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
+                            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+                                <div>
+                                    <label for="discount_type" class="app-label">Tipe Diskon</label>
+                                    <select name="discount_type" id="discount_type" class="app-select mt-1">
+                                        <option value="nominal" @selected(old('discount_type', 'nominal') === 'nominal')>Nominal (Rp)</option>
+                                        <option value="percentage" @selected(old('discount_type') === 'percentage')>Persentase (%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="discount" class="app-label">Diskon <span id="discount_unit_label">(Rp)</span></label>
+                                    <input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" />
+                                    <p id="discount_nominal_preview" class="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400"></p>
+                                </div>
                                 <div><label for="tax_rate" class="app-label">PPN (%)</label><input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="app-input mt-1" /></div>
                             </div>
                             <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white">
@@ -482,7 +493,10 @@
             const checkoutForm = document.querySelector('form[action="{{ route('pos.checkout') }}"]');
             if (!checkoutForm) return;
 
+            const discountTypeSelect = checkoutForm.querySelector('#discount_type');
             const discountInput = checkoutForm.querySelector('#discount');
+            const discountUnitLabel = checkoutForm.querySelector('#discount_unit_label');
+            const discountNominalPreview = checkoutForm.querySelector('#discount_nominal_preview');
             const taxRateInput = checkoutForm.querySelector('#tax_rate');
             const paidAmountInput = checkoutForm.querySelector('#paid_amount');
             const paymentMethodSelect = checkoutForm.querySelector('#payment_method');
@@ -516,7 +530,21 @@
                 if (!discountInput || !paidAmountInput) return;
                 const safeSubtotal = Math.max(parseNumber(currentSubtotal), 0);
                 const discountValue = parseNumber(discountInput.value || 0);
-                const normalizedDiscount = Math.min(Math.max(discountValue, 0), safeSubtotal);
+                const discountType = discountTypeSelect?.value || 'nominal';
+                const normalizedDiscount = discountType === 'percentage'
+                    ? Math.min(Math.max(discountValue, 0), 100) / 100 * safeSubtotal
+                    : Math.min(Math.max(discountValue, 0), safeSubtotal);
+
+                if (discountInput) {
+                    discountInput.max = discountType === 'percentage' ? '100' : String(safeSubtotal);
+                    discountInput.placeholder = discountType === 'percentage' ? 'Contoh: 10' : 'Contoh: 10000';
+                }
+                if (discountUnitLabel) discountUnitLabel.textContent = discountType === 'percentage' ? '(%)' : '(Rp)';
+                if (discountNominalPreview) {
+                    discountNominalPreview.textContent = discountType === 'percentage'
+                        ? `Nominal diskon: ${formatCurrency(normalizedDiscount)}`
+                        : '';
+                }
                 const taxRate = Math.min(Math.max(parseNumber(taxRateInput?.value || 0), 0), 100);
                 const taxBase = Math.max(safeSubtotal - normalizedDiscount, 0);
                 const taxAmount = Math.max(taxBase * (taxRate / 100), 0);
@@ -623,6 +651,7 @@
                 } catch (error) { rateMessage.textContent = error.message; }
             });
 
+            discountTypeSelect?.addEventListener('change', () => updatePaidAmount());
             discountInput?.addEventListener('input', () => updatePaidAmount());
             taxRateInput?.addEventListener('input', () => updatePaidAmount());
             paymentMethodSelect?.addEventListener('change', () => updatePaidAmount());
