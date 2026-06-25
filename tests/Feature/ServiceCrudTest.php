@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Service;
 use App\Models\ServiceItem;
 use App\Models\StockMovement;
+use App\Models\Warranty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -112,6 +113,44 @@ class ServiceCrudTest extends TestCase
         ]);
         $this->assertSame(10, (int) $product->refresh()->stock);
         $this->assertSame(0, (int) CashAccount::where('name', 'Kas Toko')->value('balance'));
+    }
+
+    public function test_updating_warranty_days_after_service_was_picked_up_creates_service_warranty(): void
+    {
+        $this->withoutMiddleware();
+
+        $pickedUpAt = now()->subDays(2)->setTime(15, 30);
+        $customer = Customer::create([
+            'name' => 'Customer Warranty Late',
+            'phone' => '0888888888',
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Laptop Acer',
+            'complaint' => 'Mati total',
+            'service_fee' => 600000,
+            'warranty_days' => 0,
+            'status' => Service::STATUS_DIAMBIL,
+            'picked_up_at' => $pickedUpAt,
+        ]);
+
+        $response = $this->patch(route('services.update', $service), [
+            'diagnosis' => 'Done',
+            'notes' => 'OK',
+            'service_fee' => 600000,
+            'tax_rate' => 0,
+            'warranty_days' => 30,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('warranties', [
+            'type' => Warranty::TYPE_SERVICE,
+            'reference_id' => $service->id,
+            'customer_id' => $customer->id,
+            'start_date' => $pickedUpAt->toDateString(),
+            'end_date' => $pickedUpAt->copy()->addDays(30)->toDateString(),
+            'status' => Warranty::STATUS_ACTIVE,
+        ]);
     }
 
 }
