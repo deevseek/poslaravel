@@ -647,6 +647,11 @@ class ServiceController extends Controller
             $before = (int) ($original['warranty_days'] ?? 0);
             $after = (int) ($service->warranty_days ?? 0);
             $logMessages[] = "Garansi diperbarui: {$before} hari → {$after} hari";
+
+            if ($service->status === Service::STATUS_DIAMBIL && $after > 0) {
+                $this->createServiceWarranty($service);
+                $service->load('serviceWarranty');
+            }
         }
 
         if ($logMessages === []) {
@@ -1707,12 +1712,14 @@ class ServiceController extends Controller
             return;
         }
 
+        $startDate = ($service->picked_up_at ?? now())->copy()->startOfDay();
+
         Warranty::create([
             'type' => Warranty::TYPE_SERVICE,
             'reference_id' => $service->id,
             'customer_id' => $service->customer_id,
-            'start_date' => now()->toDateString(),
-            'end_date' => now()->addDays($service->warranty_days)->toDateString(),
+            'start_date' => $startDate->toDateString(),
+            'end_date' => $startDate->copy()->addDays($service->warranty_days)->toDateString(),
             'description' => 'Garansi layanan untuk ' . $service->device,
             'status' => Warranty::STATUS_ACTIVE,
         ]);
