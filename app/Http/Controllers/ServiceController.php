@@ -66,9 +66,7 @@ class ServiceController extends Controller
         $activeTab = $requestedSparepartsTab ? 'spareparts' : 'services';
         $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
-        Warranty::refreshExpired();
-
-        $services = Service::with(['customer', 'serviceWarranty'])
+        $services = Service::with(['customer'])
             ->withSum('items', 'total')
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
@@ -76,6 +74,7 @@ class ServiceController extends Controller
             ->when($search, function ($query) use ($search, $serviceNumber) {
                 $query->where(function ($query) use ($search, $serviceNumber) {
                     $query->where('device', 'like', '%' . $search . '%')
+                        ->orWhere('model', 'like', '%' . $search . '%')
                         ->orWhere('serial_number', 'like', '%' . $search . '%')
                         ->orWhereHas('customer', function ($query) use ($search) {
                             $query->where('name', 'like', '%' . $search . '%');
