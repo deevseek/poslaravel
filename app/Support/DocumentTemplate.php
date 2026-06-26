@@ -169,9 +169,19 @@ HTML;
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
 
-  <div>Cek status: {{progress_url}}</div>
-  <div style="margin-top:8px;">
-    <img src="{{progress_qr_url}}" style="width:120px;height:120px;" alt="QR Status Service">
+  <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+    <div>
+      <div>Cek status: {{progress_url}}</div>
+      <div style="margin-top:8px;">
+        <img src="{{progress_qr_url}}" style="width:120px;height:120px;" alt="QR Status Service">
+      </div>
+    </div>
+    <div>
+      <div>Buka service: {{service_url}}</div>
+      <div style="margin-top:8px;">
+        <img src="{{service_qr_url}}" style="width:120px;height:120px;" alt="QR Buka Service">
+      </div>
+    </div>
   </div>
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
