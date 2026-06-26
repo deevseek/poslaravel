@@ -169,9 +169,21 @@ HTML;
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
 
-  <div>Cek status: {{progress_url}}</div>
-  <div style="margin-top:8px;">
-    <img src="{{progress_qr_url}}" style="width:120px;height:120px;" alt="QR Status Service">
+  <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+    <div style="text-align:center;">
+      <div>Cek status: {{progress_url}}</div>
+      <div style="display:inline-block;text-align:center;margin-top:8px;">
+        <img src="{{progress_qr_url}}" style="width:120px;height:120px;display:block;" alt="QR Status Service">
+        <div style="font-size:11px;margin-top:4px;width:120px;line-height:1.1;">Status</div>
+      </div>
+    </div>
+    <div style="text-align:center;">
+      <div>Scan pengambilan barang: {{service_url}}</div>
+      <div style="display:inline-block;text-align:center;margin-top:8px;">
+        <img src="{{service_qr_url}}" style="width:120px;height:120px;display:block;" alt="QR Scan Pengambilan Barang">
+        <div style="font-size:11px;margin-top:4px;width:120px;line-height:1.1;">Scan Pengambilan Barang</div>
+      </div>
+    </div>
   </div>
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
