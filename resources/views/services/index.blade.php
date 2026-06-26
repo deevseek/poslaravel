@@ -142,6 +142,9 @@
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                                @if ($service->isServiceWarrantyClaimable())
+                                    <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -179,8 +182,11 @@
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
-                <div class="mt-3 grid grid-cols-1 gap-2">
+                <div class="mt-3 grid gap-2" style="grid-template-columns: repeat({{ $service->isServiceWarrantyClaimable() ? 2 : 1 }}, minmax(0, 1fr));">
                     <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                    @if ($service->isServiceWarrantyClaimable())
+                        <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
+                    @endif
                 </div>
             </div>
         @empty
