@@ -1766,7 +1766,9 @@ class ServiceController extends Controller
 
         $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
         $progressUrl = URL::to($progressPath);
+        $serviceUrl = route('services.show', $service);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
+        $serviceQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($serviceUrl);
         $receiptTermLines = Setting::warrantyTermLines(Setting::SERVICE_RECEIPT_TERMS);
 
         $customTemplate = $this->resolveCustomTemplate(
@@ -1780,6 +1782,8 @@ class ServiceController extends Controller
                 'store' => $store,
                 'progressUrl' => $progressUrl,
                 'progressQrUrl' => $progressQrUrl,
+                'serviceUrl' => $serviceUrl,
+                'serviceQrUrl' => $serviceQrUrl,
                 'receiptTermLines' => $receiptTermLines,
             ]);
         }
@@ -1804,6 +1808,8 @@ class ServiceController extends Controller
             'deposit' => e(number_format((float) ($service->deposit ?? 0), 0, ',', '.')),
             'progress_url' => e($progressUrl),
             'progress_qr_url' => e($progressQrUrl),
+            'service_url' => e($serviceUrl),
+            'service_qr_url' => e($serviceQrUrl),
             'receipt_terms' => Setting::warrantyTermsHtml(Setting::SERVICE_RECEIPT_TERMS),
         ]);
 

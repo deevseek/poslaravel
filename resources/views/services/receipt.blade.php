@@ -186,8 +186,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     </div>
                 </td>
                 <td width="15%" class="text-center">
-                    <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
-                    <div style="font-size: 8pt;">Tracking</div>
+                    <img src="{{ $serviceQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <div style="font-size: 8pt;">Buka Service</div>
                 </td>
             </tr>
         </table>
