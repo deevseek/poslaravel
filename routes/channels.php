@@ -19,8 +19,7 @@ Broadcast::channel('service.{id}', function ($user, int $id) {
     return auth()->check();
 });
 
-function userCanAccessTenantChannel(int $tenantId): bool
-{
+$userCanAccessTenantChannel = static function (int $tenantId): bool {
     if (! auth()->check()) {
         return false;
     }
@@ -30,10 +29,10 @@ function userCanAccessTenantChannel(int $tenantId): bool
         ?? $tenantManager->resolve(request())?->id;
 
     return $currentTenantId !== null && (int) $currentTenantId === $tenantId;
-}
+};
 
-Broadcast::channel('tenant.{tenantId}.service.{serviceId}', fn ($user, int $tenantId, int $serviceId): bool => userCanAccessTenantChannel($tenantId));
+Broadcast::channel('tenant.{tenantId}.service.{serviceId}', fn ($user, int $tenantId, int $serviceId): bool => $userCanAccessTenantChannel($tenantId));
 
-Broadcast::channel('tenant.{tenantId}.dashboard', fn ($user, int $tenantId): bool => userCanAccessTenantChannel($tenantId));
+Broadcast::channel('tenant.{tenantId}.dashboard', fn ($user, int $tenantId): bool => $userCanAccessTenantChannel($tenantId));
 
-Broadcast::channel('tenant.{tenantId}.modules', fn ($user, int $tenantId): bool => userCanAccessTenantChannel($tenantId));
+Broadcast::channel('tenant.{tenantId}.modules', fn ($user, int $tenantId): bool => $userCanAccessTenantChannel($tenantId));
