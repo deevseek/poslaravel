@@ -7,6 +7,7 @@ use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TenantPresenceService
 {
@@ -21,7 +22,7 @@ class TenantPresenceService
         string $guard = 'web',
         ?string $explicitKey = null,
     ): ?array {
-        if (! $user) {
+        if (! $user || ! $this->available()) {
             return null;
         }
 
@@ -30,6 +31,10 @@ class TenantPresenceService
 
     public function heartbeat(Request $request, string $guard = 'web'): ?array
     {
+        if (! $this->available()) {
+            return null;
+        }
+
         $tenant = $this->tenantManager->current() ?? $this->tenantManager->resolve($request);
         $user = $request->user();
 
@@ -40,6 +45,18 @@ class TenantPresenceService
         return $this->touch($tenant, $user, $request, $guard, null, false);
     }
 
+    public function logoutCurrent(Request $request, string $guard = 'web'): ?array
+    {
+        $tenant = $this->tenantManager->current() ?? $this->tenantManager->resolve($request);
+        $user = $request->user();
+
+        if (! $tenant || ! $user instanceof User) {
+            return null;
+        }
+
+        return $this->logout($tenant, $user, $request, $guard);
+    }
+
     public function logout(
         Tenant $tenant,
         ?User $user,
@@ -47,7 +64,7 @@ class TenantPresenceService
         string $guard = 'web',
         ?string $explicitKey = null,
     ): ?array {
-        if (! $user) {
+        if (! $user || ! $this->available()) {
             return null;
         }
 
@@ -88,6 +105,10 @@ class TenantPresenceService
 
     public function refreshStatuses(): void
     {
+        if (! $this->available()) {
+            return;
+        }
+
         $now = now();
         $onlineCutoff = $now->copy()->subSeconds((int) config('jarvis.presence.online_seconds', 75));
         $idleCutoff = $now->copy()->subSeconds((int) config('jarvis.presence.idle_seconds', 180));
@@ -101,6 +122,11 @@ class TenantPresenceService
             ->where('last_seen_at', '>=', $idleCutoff)
             ->update(['status' => 'idle']);
         (clone $table)->where('last_seen_at', '<', $idleCutoff)->update(['status' => 'disconnected']);
+    }
+
+    public function available(): bool
+    {
+        return Schema::connection($this->connection())->hasTable('tenant_user_sessions');
     }
 
     private function touch(
@@ -121,9 +147,13 @@ class TenantPresenceService
             'user_name' => $user->name,
             'user_email' => $user->email,
             'guard' => $guard,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
             'status' => 'online',
             'last_seen_at' => $now,
             'logout_at' => null,
+            'last_page' => $request->fullUrl(),
+            'page_visibility' => $request->input('visibility'),
             'updated_at' => $now,
         ];
 
