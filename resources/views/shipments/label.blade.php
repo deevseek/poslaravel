@@ -37,7 +37,7 @@
     <title>Label AWB J&amp;T {{ $awbNo }}</title>
     <style>
         @page {
-            size: 100mm 150mm;
+            size: 80mm 120mm;
             margin: 0;
         }
 
@@ -81,11 +81,11 @@
             text-decoration: none;
         }
 
-        /* --- CONTAINER UTAMA (10x15 CM) --- */
+        /* --- CONTAINER UTAMA (80mm thermal label) --- */
         .awb-label {
             position: relative;
-            width: 100mm;
-            height: 150mm;
+            width: 80mm;
+            height: 120mm;
             background: #fff;
             color: #000;
             border: 1px solid #000;
@@ -93,19 +93,19 @@
         }
 
         /* =========================================
-           BAGIAN 10 CM ATAS (INFO PAKET)
+           BAGIAN 80MM ATAS (INFO PAKET)
            ========================================= */
         .top-10cm {
             position: absolute;
             top: 0; left: 0;
-            width: 100mm;
-            height: 100mm;
+            width: 80mm;
+            height: 80mm;
             border-bottom: 1px dashed #000;
         }
 
-        /* 1. HEADER (Tinggi: 12mm) */
+        /* 1. HEADER (Tinggi: 10mm) */
         .header {
-            height: 12mm;
+            height: 10mm;
             border-bottom: 1px solid #000;
             display: flex;
             align-items: center;
@@ -114,8 +114,8 @@
             overflow: hidden;
         }
 
-        .h-logo { width: 30mm; display: flex; align-items: center; }
-        .h-logo img { max-width: 28mm; max-height: 10mm; object-fit: contain; }
+        .h-logo { width: 20mm; display: flex; align-items: center; }
+        .h-logo img { max-width: 18mm; max-height: 8mm; object-fit: contain; }
 
         .h-jnt {
             flex: 1;
@@ -123,23 +123,23 @@
             align-items: center;
             justify-content: center;
         }
-        .jnt-logo-img { max-width: 28mm; max-height: 10mm; object-fit: contain; }
+        .jnt-logo-img { max-width: 22mm; max-height: 8mm; object-fit: contain; }
 
-        .h-srv { width: 35mm; display: flex; align-items: center; justify-content: flex-end; }
+        .h-srv { width: 25mm; display: flex; align-items: center; justify-content: flex-end; }
         /* Nilai layanan diisi dari data layanan API J&T. */
-        .h-srv-val { font-size: 28pt; font-weight: 900; line-height: 1; }
+        .h-srv-val { font-size: 20pt; font-weight: 900; line-height: 1; }
 
-        /* 2. BUNGKUSAN TENGAH (Tinggi Sisa: 88mm) */
+        /* 2. BUNGKUSAN TENGAH (Tinggi Sisa: 70mm) */
         .mid-wrapper {
             display: flex;
-            height: 88mm;
-            width: 100mm;
+            height: 70mm;
+            width: 80mm;
         }
 
-        /* --- KOLOM SERIAL KIRI & KANAN (Lebar 6mm, Tinggi 88mm) --- */
+        /* --- KOLOM SERIAL KIRI & KANAN (Lebar 4.8mm, Tinggi 70mm) --- */
         .side-serial {
-            width: 6mm;
-            height: 88mm;
+            width: 4.8mm;
+            height: 70mm;
             position: relative;
             overflow: hidden;
         }
@@ -147,49 +147,49 @@
         .side-right { border-left: 1px solid #000; }
 
         .serial-txt-l {
-            position: absolute; top: 88mm; left: 0;
+            position: absolute; top: 70mm; left: 0;
             transform-origin: top left; transform: rotate(-90deg);
-            width: 88mm; height: 6mm;
+            width: 70mm; height: 4.8mm;
             display: flex; justify-content: space-evenly; align-items: center;
-            font-size: 6.5pt; font-weight: bold; letter-spacing: 0.5px;
+            font-size: 5pt; font-weight: bold; letter-spacing: 0.5px;
             white-space: nowrap;
         }
         .serial-txt-r {
-            position: absolute; top: 0; left: 6mm;
+            position: absolute; top: 0; left: 4.8mm;
             transform-origin: top left; transform: rotate(90deg);
-            width: 88mm; height: 6mm;
+            width: 70mm; height: 4.8mm;
             display: flex; justify-content: space-evenly; align-items: center;
-            font-size: 6.5pt; font-weight: bold; letter-spacing: 0.5px;
+            font-size: 5pt; font-weight: bold; letter-spacing: 0.5px;
             white-space: nowrap;
         }
 
-        /* --- KONTEN TENGAH (Lebar 88mm, Tinggi 88mm) --- */
+        /* --- KONTEN TENGAH (Lebar 70.4mm, Tinggi 70mm) --- */
         .center-content {
-            width: 88mm;
-            height: 88mm;
+            width: 70.4mm;
+            height: 70mm;
             display: flex;
             flex-direction: column;
         }
 
-        /* a. Barcode (Tinggi: 28mm) */
+        /* a. Barcode (Tinggi: 22mm) */
         .barcode-sec {
-            height: 28mm;
+            height: 22mm;
             border-bottom: 1px solid #000;
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
             overflow: hidden;
         }
-        .barcode-sec img { width: 76mm; height: 18mm; object-fit: fill; }
-        .awb-num { font-size: 14pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; line-height: 1; }
+        .barcode-sec img { width: 62mm; height: 14mm; object-fit: fill; }
+        .awb-num { font-size: 11pt; font-weight: 900; letter-spacing: 1px; margin-top: 1mm; line-height: 1; }
 
-        /* b. TLC (Tinggi: 14mm) */
+        /* b. TLC (Tinggi: 11mm) */
         .tlc-sec {
-            height: 14mm;
+            height: 11mm;
             border-bottom: 1px solid #000;
             display: flex; align-items: center; justify-content: center;
 
             /* PERBAIKAN: Font size dikurangi & diwajibkan 1 baris agar tidak terpotong (kepotong) */
-            font-size: 26pt;
+            font-size: 20pt;
             font-weight: 900;
             letter-spacing: -0.5px;
             line-height: 1;
@@ -197,28 +197,28 @@
             overflow: hidden;
         }
 
-        /* c. Pengirim, Penerima, QR (Tinggi: 24mm) */
+        /* c. Pengirim, Penerima, QR (Tinggi: 19mm) */
         .party-qr-sec {
-            height: 24mm;
+            height: 19mm;
             border-bottom: 1px solid #000;
             display: flex;
         }
 
         .party-col {
-            width: 62mm;
+            width: 49.4mm;
             border-right: 1px solid #000;
             display: flex; flex-direction: column;
         }
 
         .sender-box {
-            height: 10mm;
+            height: 8mm;
             border-bottom: 1px solid #000;
             padding: 0.5mm 1.5mm;
             box-sizing: border-box;
             overflow: hidden;
         }
         .receiver-box {
-            height: 14mm;
+            height: 11mm;
             padding: 0.5mm 1.5mm;
             box-sizing: border-box;
             overflow: hidden;
@@ -226,85 +226,86 @@
 
         .p-row {
             display: flex; justify-content: space-between;
-            font-size: 6.5pt; font-weight: bold;
+            font-size: 5pt; font-weight: bold;
             line-height: 1; margin-bottom: 0.5mm;
         }
         .p-addr {
-            font-size: 5.5pt;
+            font-size: 5pt;
             line-height: 1.1;
         }
 
         .qr-col {
-            width: 26mm;
+            width: 21mm;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             overflow: hidden;
         }
-        .qr-col img { width: 16mm; height: 16mm; object-fit: contain; }
+        .qr-col img { width: 13mm; height: 13mm; object-fit: contain; }
         .qr-lbl { font-size: 5pt; font-weight: bold; margin-top: 1mm; }
 
-        /* d. Tabel Baris 1: COD, Berat, 1-2-3 (Tinggi: 10mm) */
+        /* d. Tabel Baris 1: COD, Berat, 1-2-3 (Tinggi: 8mm) */
         .t1-sec {
-            height: 10mm;
+            height: 8mm;
             border-bottom: 1px solid #000;
             display: flex;
         }
         .t1-cod {
-            width: 38mm;
+            width: 30.4mm;
             border-right: 1px solid #000;
             padding: 0 1.5mm;
             display: flex; align-items: center; justify-content: space-between;
             overflow: hidden;
         }
-        .cod-val { font-size: 8.5pt; font-weight: bold; }
+        .cod-val { font-size: 7pt; font-weight: bold; }
         .cod-lbl { font-size: 5pt; font-weight: bold; text-align: right; line-height: 1.1; }
 
         .t1-weight {
-            width: 24mm;
+            width: 19.2mm;
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
-            font-size: 7.5pt; font-weight: bold; overflow: hidden;
+            font-size: 6.5pt; font-weight: bold; overflow: hidden;
         }
         .t1-num {
-            width: 8.66mm;
+            width: 6.93mm;
             border-right: 1px solid #000;
             display: flex; align-items: center; justify-content: center;
             font-size: 9pt; font-weight: bold;
         }
-        .t1-num.last { border-right: none; width: 8.68mm; }
+        .t1-num.last { border-right: none; width: 6.94mm; }
 
-        /* e. Tabel Baris 2: Order ID, Tanggal (Tinggi: 12mm) */
+        /* e. Tabel Baris 2: Order ID, Tanggal (Tinggi: 10mm) */
         .t2-sec {
-            height: 12mm;
+            height: 10mm;
             display: flex;
         }
         .t2-order {
-            width: 38mm;
+            width: 30.4mm;
             border-right: 1px solid #000;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
             white-space: nowrap;
         }
         .t2-date {
-            width: 50mm;
+            width: 40mm;
             padding-left: 2mm; display: flex; align-items: center;
             font-size: 7pt; overflow: hidden;
             white-space: nowrap;
         }
 
         /* =========================================
-           BAGIAN 5 CM BAWAH (KEPERLUAN KLIEN)
+           BAGIAN 40MM BAWAH (KEPERLUAN KLIEN)
            ========================================= */
         .bot-5cm {
             position: absolute;
-            top: 100mm; left: 0;
-            width: 100mm; height: 50mm;
-            padding: 3mm; font-size: 8pt; line-height: 1.5;
+            top: 80mm; left: 0;
+            width: 80mm; height: 40mm;
+            padding: 2.5mm; font-size: 7pt; line-height: 1.5;
             overflow: hidden;
         }
 
         /* --- SAAT CETAK --- */
         @media print {
-            body { background: #fff; padding: 0; }
+            html, body { width: 80mm; min-width: 80mm; background: #fff; padding: 0; display: block; }
+            .screen-wrapper { padding: 0; display: block; }
             .no-print { display: none !important; }
             .awb-label { border: none; }
         }
@@ -314,7 +315,7 @@
     <div class="screen-wrapper">
         <div class="no-print">
             <a href="{{ route('shipments.show', $shipment) }}">Kembali</a>
-            <button type="button" onclick="window.print()">Print Label</button>
+            <button type="button" onclick="window.print()">Print Label 80mm</button>
         </div>
 
         <div class="awb-label">
