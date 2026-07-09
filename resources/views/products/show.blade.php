@@ -315,6 +315,16 @@
                         <span class="block text-xs text-gray-500">Cetak border, garis tengah kertas, dan ukuran label untuk test posisi.</span>
                     </span>
                 </label>
+
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                    <p class="font-semibold">Pengaturan driver printer</p>
+                    <ul class="mt-1 list-disc space-y-1 pl-4">
+                        <li>Paper width: 80 mm.</li>
+                        <li>Paper length/page height: 19 mm atau sesuai row pitch.</li>
+                        <li>Margins: None, Scale: 100%, Headers and footers: Off.</li>
+                        <li>Jangan memilih ukuran 80 × 130 mm. Jika driver menimpa CSS, buat custom paper size Windows 80 mm × 19 mm.</li>
+                    </ul>
+                </div>
             </div>
 
             <div class="mt-5 flex justify-end gap-2">
@@ -426,15 +436,17 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --printable-width: 72mm;
 
-                        /* Kalibrasi setelah test print cukup dengan mengubah nilai ini: --label-width, --label-height, --column-gap, --row-gap, --offset-left, --offset-top. */
+                        /* Ukuran fisik stiker. */
                         --label-width: 33mm;
                         --label-height: 15mm;
+
+                        /* Jarak dari awal stiker ke awal stiker baris berikutnya, termasuk celah vertikal. */
+                        --row-pitch: 19mm;
+
                         --column-gap: 2mm;
-                        --row-gap: 1.5mm;
-                        --offset-left: 2mm;
-                        --offset-top: 0mm;
+                        --offset-left: 5mm;
+                        --offset-top: 1mm;
 
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.7mm;
@@ -446,7 +458,7 @@
                     }
 
                     @page {
-                        size: 80mm auto;
+                        size: 80mm 19mm;
                         margin: 0;
                     }
 
@@ -456,7 +468,6 @@
                         width: 80mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
-                        overflow: hidden;
                         background: #fff;
                     }
 
@@ -471,22 +482,31 @@
                         font-family: Arial, Helvetica, sans-serif;
                     }
 
-                    .label-sheet {
+                    .print-row {
                         position: relative;
+                        box-sizing: border-box;
                         display: grid;
                         grid-template-columns: var(--label-width) var(--label-width);
                         column-gap: var(--column-gap);
-                        row-gap: var(--row-gap);
-                        width: var(--printable-width);
-                        margin-left: var(--offset-left);
-                        padding-top: var(--offset-top);
-                        align-content: start;
+                        align-items: start;
                         justify-content: start;
+                        width: var(--paper-width);
+                        height: var(--row-pitch);
+                        padding-top: var(--offset-top);
+                        padding-left: var(--offset-left);
+                        overflow: hidden;
+                        break-after: page;
+                        page-break-after: always;
                     }
 
-                    .label-sheet.is-calibration::before {
+                    .print-row:last-child {
+                        break-after: auto;
+                        page-break-after: auto;
+                    }
+
+                    .print-row.is-calibration::before {
                         content: '';
-                        position: fixed;
+                        position: absolute;
                         top: 0;
                         bottom: 0;
                         left: calc(var(--paper-width) / 2);
@@ -494,8 +514,8 @@
                         pointer-events: none;
                     }
 
-                    .thermal-label,
-                    .thermal-label-placeholder {
+                    .thermal-label {
+                        box-sizing: border-box;
                         width: var(--label-width);
                         height: var(--label-height);
                         overflow: hidden;
@@ -503,7 +523,7 @@
                         page-break-inside: avoid;
                     }
 
-                    .thermal-label {
+                    .thermal-label:not(.thermal-label--empty) {
                         display: flex;
                         flex-direction: column;
                         align-items: center;
@@ -512,7 +532,7 @@
                         text-align: center;
                     }
 
-                    .label-sheet.is-calibration .thermal-label {
+                    .print-row.is-calibration .thermal-label {
                         border: 0.2mm solid #000;
                     }
 
@@ -554,7 +574,7 @@
                         font-size: var(--code-font-size);
                     }
 
-                    .label-sheet.is-calibration .thermal-label::after {
+                    .print-row.is-calibration .thermal-label:not(.thermal-label--empty)::after {
                         content: '33 × 15 mm';
                         display: block;
                         margin-top: auto;
@@ -564,18 +584,42 @@
                 `;
                 doc.head.appendChild(style);
 
-                const sheet = doc.createElement('div');
-                sheet.className = calibrationMode ? 'label-sheet is-calibration' : 'label-sheet';
-                doc.body.appendChild(sheet);
+                const createEmptySlot = () => {
+                    const emptySlot = doc.createElement('div');
+                    emptySlot.className = 'thermal-label thermal-label--empty';
+                    return emptySlot;
+                };
+
+                const placeholderCount = startPosition === 'right' ? 1 : 0;
+                const totalGridItems = quantity + placeholderCount;
+                const rowCount = Math.ceil(totalGridItems / 2);
+                const slots = [];
 
                 if (startPosition === 'right') {
-                    const placeholder = doc.createElement('div');
-                    placeholder.className = 'thermal-label-placeholder';
-                    sheet.appendChild(placeholder);
+                    slots.push(null);
                 }
 
                 for (let index = 0; index < quantity; index += 1) {
-                    appendLabel(doc, sheet);
+                    slots.push('label');
+                }
+
+                while (slots.length < rowCount * 2) {
+                    slots.push(null);
+                }
+
+                for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
+                    const row = doc.createElement('div');
+                    row.className = calibrationMode ? 'print-row is-calibration' : 'print-row';
+                    doc.body.appendChild(row);
+
+                    slots.slice(rowIndex * 2, rowIndex * 2 + 2).forEach((slot) => {
+                        if (slot === 'label') {
+                            appendLabel(doc, row);
+                            return;
+                        }
+
+                        row.appendChild(createEmptySlot());
+                    });
                 }
 
                 return { iframe, doc };
