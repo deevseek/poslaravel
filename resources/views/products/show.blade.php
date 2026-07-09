@@ -211,7 +211,7 @@
                             Cetak Label
                         </button>
                         <p class="label-print-help mt-2 text-xs leading-5 text-gray-500 sm:ml-auto">
-                            Gunakan Custom Paper Width 80 mm × Height 19 mm, Orientation Portrait, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.
+                            Gunakan Custom Paper Width 80 mm × Height 20 mm, Orientation Portrait, Rotation 0° / None, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.
                         </p>
                     </div>
                 </div>
@@ -285,7 +285,7 @@
     <div id="label-print-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4" aria-hidden="true">
         <div class="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="label-print-modal-title">
             <h3 id="label-print-modal-title" class="text-lg font-semibold text-gray-900">Cetak Label Produk</h3>
-            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 × 19 mm dua kolom.</p>
+            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 × 20 mm dua kolom.</p>
 
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -318,17 +318,17 @@
 
                 <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
                     <p class="font-semibold">Pengaturan driver printer</p>
-                    <p class="mt-1">Gunakan Custom Paper Width 80 mm × Height 19 mm, Orientation Portrait, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.</p>
+                    <p class="mt-1">Gunakan Custom Paper Width 80 mm × Height 20 mm, Orientation Portrait, Rotation 0° / None, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.</p>
                     <div class="mt-3 grid gap-3 sm:grid-cols-2">
                         <div class="rounded border border-green-300 bg-green-50 p-2 text-green-900">
                             <p class="font-bold">BENAR:</p>
                             <p>Width 80 mm</p>
-                            <p>Height 19 mm</p>
+                            <p>Height 20 mm</p>
                             <p>Orientation Portrait</p>
                         </div>
                         <div class="rounded border border-red-300 bg-red-50 p-2 text-red-900">
                             <p class="font-bold">SALAH:</p>
-                            <p>Width 19 mm</p>
+                            <p>Width 20 mm</p>
                             <p>Height 80 mm</p>
                             <p>Orientation Landscape</p>
                         </div>
@@ -337,7 +337,7 @@
 
                 <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
                     <p class="font-semibold">Panduan pengaturan printer</p>
-                    <p class="mt-1">Preview cetak harus memperlihatkan dua label berjajar kiri-kanan dalam satu baris. Gunakan Custom Paper Width 80 mm × Height 19 mm, Orientation Portrait, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.</p>
+                    <p class="mt-1">Preview cetak harus memperlihatkan dua label berjajar kiri-kanan dalam satu baris. Gunakan Custom Paper Width 80 mm × Height 20 mm, Orientation Portrait, Rotation 0° / None, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.</p>
                 </div>
             </div>
 
@@ -436,7 +436,7 @@
                 iframe.style.left = '-10000px';
                 iframe.style.top = '0';
                 iframe.style.width = '80mm';
-                iframe.style.height = '19mm';
+                iframe.style.height = '20mm';
                 iframe.style.border = '0';
                 iframe.style.opacity = '0';
                 iframe.style.pointerEvents = 'none';
@@ -458,7 +458,7 @@
                         --label-height: 15mm;
 
                         /* Jarak dari awal stiker ke awal stiker baris berikutnya, termasuk celah vertikal. */
-                        --row-pitch: 19mm;
+                        --row-pitch: 20mm;
 
                         --column-gap: 2mm;
                         --offset-left: 5mm;
@@ -474,7 +474,7 @@
                     }
 
                     @page {
-                        size: 80mm 19mm;
+                        size: 80mm 20mm;
                         margin: 0;
                     }
 
@@ -482,9 +482,9 @@
                     body {
                         box-sizing: border-box;
                         width: 80mm !important;
-                        height: 19mm !important;
+                        height: 20mm !important;
                         min-width: 80mm !important;
-                        min-height: 19mm !important;
+                        min-height: 20mm !important;
                         max-width: 80mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
@@ -517,9 +517,9 @@
                         body {
                             box-sizing: border-box;
                             width: 80mm !important;
-                            height: 19mm !important;
+                            height: 20mm !important;
                             min-width: 80mm !important;
-                            min-height: 19mm !important;
+                            min-height: 20mm !important;
                             max-width: 80mm !important;
                             margin: 0 !important;
                             padding: 0 !important;
@@ -548,7 +548,7 @@
                         align-items: start;
                         justify-content: start;
                         width: 80mm;
-                        height: 19mm;
+                        height: 20mm;
                         padding-top: var(--offset-top);
                         padding-left: var(--offset-left);
                         overflow: hidden;
