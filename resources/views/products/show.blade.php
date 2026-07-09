@@ -19,7 +19,7 @@
 
         @media print {
             @page {
-                size: 58mm 12mm;
+                size: 80mm 12mm;
                 margin: 0;
             }
 
@@ -27,7 +27,7 @@
             body {
                 margin: 0 !important;
                 padding: 0 !important;
-                width: 58mm;
+                width: 80mm;
                 background: #fff !important;
             }
 
@@ -49,7 +49,7 @@
                 position: absolute;
                 left: 0;
                 top: 0;
-                width: 58mm;
+                width: 80mm;
                 margin: 0;
                 padding: 0;
                 border: 0 !important;
@@ -59,8 +59,10 @@
             .product-label-sheet {
                 display: grid !important;
                 grid-template-columns: repeat(2, 29mm);
-                width: 58mm;
-                gap: 0;
+                width: 80mm;
+                column-gap: 2mm;
+                row-gap: 0;
+                justify-content: center;
             }
 
             .product-label {
