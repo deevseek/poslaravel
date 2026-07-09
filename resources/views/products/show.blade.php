@@ -211,7 +211,7 @@
                             Cetak Label
                         </button>
                         <p class="label-print-help mt-2 text-xs leading-5 text-gray-500 sm:ml-auto">
-                            Gunakan Custom Paper Width 80 mm × Height 20 mm, Orientation Portrait, Rotation 0° / None, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.
+                            Pengaturan printer: Paper 80 mm, Margins None, Scale 100%, Headers and footers Off.
                         </p>
                     </div>
                 </div>
@@ -285,7 +285,7 @@
     <div id="label-print-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4" aria-hidden="true">
         <div class="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="label-print-modal-title">
             <h3 id="label-print-modal-title" class="text-lg font-semibold text-gray-900">Cetak Label Produk</h3>
-            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 × 20 mm dua kolom.</p>
+            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 mm dua kolom.</p>
 
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -316,28 +316,9 @@
                     </span>
                 </label>
 
-                <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                    <p class="font-semibold">Pengaturan driver printer</p>
-                    <p class="mt-1">Gunakan Custom Paper Width 80 mm × Height 20 mm, Orientation Portrait, Rotation 0° / None, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.</p>
-                    <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                        <div class="rounded border border-green-300 bg-green-50 p-2 text-green-900">
-                            <p class="font-bold">BENAR:</p>
-                            <p>Width 80 mm</p>
-                            <p>Height 20 mm</p>
-                            <p>Orientation Portrait</p>
-                        </div>
-                        <div class="rounded border border-red-300 bg-red-50 p-2 text-red-900">
-                            <p class="font-bold">SALAH:</p>
-                            <p>Width 20 mm</p>
-                            <p>Height 80 mm</p>
-                            <p>Orientation Landscape</p>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
                     <p class="font-semibold">Panduan pengaturan printer</p>
-                    <p class="mt-1">Preview cetak harus memperlihatkan dua label berjajar kiri-kanan dalam satu baris. Gunakan Custom Paper Width 80 mm × Height 20 mm, Orientation Portrait, Rotation 0° / None, Margins None, Scale 100%, Headers and footers Off, Fit to page Off, dan Auto Rotate Off.</p>
+                    <p class="mt-1">Preview cetak harus memperlihatkan dua label berjajar kiri-kanan dalam satu baris. Gunakan Paper 80 mm, Margins None, Scale 100%, dan Headers and footers Off.</p>
                 </div>
             </div>
 
@@ -436,8 +417,8 @@
                     position: fixed;
                     left: -10000px;
                     top: 0;
-                    width: 20mm;
-                    height: 80mm;
+                    width: 80mm;
+                    height: 1mm;
                     border: none;
                     opacity: 0;
                     pointer-events: none;
@@ -454,39 +435,45 @@
                 const style = doc.createElement('style');
                 style.textContent = `
                     :root {
-                        --logical-paper-width: 80mm;
-                        --logical-paper-height: 20mm;
+                        --paper-width: 80mm;
+                        --printable-width: 72mm;
 
-                        --label-width: 38mm;
-                        --label-height: 18mm;
+                        --label-width: 33mm;
+                        --label-height: 15mm;
 
-                        --column-gap: 1mm;
-                        --offset-left: 1mm;
-                        --offset-top: 1mm;
+                        --column-gap: 2mm;
+                        --row-gap: 1.5mm;
 
-                        --label-padding-x: 1.5mm;
-                        --label-padding-y: 1mm;
+                        --offset-left: 2mm;
+                        --offset-top: 0mm;
 
-                        --name-font-size: 6pt;
-                        --price-font-size: 6pt;
-                        --code-font-size: 4.8pt;
+                        --label-padding-x: 1mm;
+                        --label-padding-y: 0.7mm;
 
-                        --barcode-width: 32mm;
-                        --barcode-height: 7mm;
+                        --name-font-size: 5.5pt;
+                        --price-font-size: 5.5pt;
+                        --code-font-size: 4.5pt;
+                        --barcode-width: 30mm;
+                        --barcode-height: 6mm;
                     }
 
+                    /*
+                     * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
+                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
+                     */
                     @page {
-                        size: 20mm 80mm;
+                        size: 80mm auto;
                         margin: 0;
                     }
 
                     html,
                     body {
                         box-sizing: border-box;
-                        width: 20mm !important;
+                        width: 80mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
                         background: white !important;
+                        overflow: visible !important;
                     }
 
                     body {
@@ -499,68 +486,29 @@
                         box-sizing: border-box;
                     }
 
-                    .print-page {
+                    .label-sheet {
                         position: relative;
-                        box-sizing: border-box;
-                        width: 20mm;
-                        height: 80mm;
-                        margin: 0;
-                        padding: 0;
-                        overflow: hidden;
-                        break-after: page;
-                        page-break-after: always;
-                    }
-
-                    .print-page:last-child {
-                        break-after: auto;
-                        page-break-after: auto;
-                    }
-
-                    .print-row {
-                        position: absolute;
-
-                        /*
-                         * Desain aslinya tetap 80 × 20 mm.
-                         * Posisi top 80 mm dan rotate(-90deg) memasukkan desain 80 × 20 mm
-                         * secara utuh ke halaman kompensasi 20 × 80 mm.
-                         */
-                        top: 80mm;
-                        left: 0;
-
-                        width: 80mm;
-                        height: 20mm;
-
-                        transform-origin: 0 0;
-                        transform: rotate(-90deg);
-
                         display: grid;
                         grid-template-columns:
                             var(--label-width)
                             var(--label-width);
                         column-gap: var(--column-gap);
-                        align-items: start;
-                        justify-content: start;
-
+                        row-gap: var(--row-gap);
+                        width: var(--printable-width);
+                        margin-left: var(--offset-left);
                         padding-top: var(--offset-top);
-                        padding-left: var(--offset-left);
-                        margin: 0;
-                        overflow: hidden;
+                        align-content: start;
+                        justify-content: start;
                     }
 
-                    .print-row.is-calibration::before {
+                    .label-sheet.is-calibration::before {
                         content: '';
                         position: absolute;
                         top: 0;
                         bottom: 0;
-                        left: calc(var(--logical-paper-width) / 2);
+                        left: calc(var(--paper-width) / 2 - var(--offset-left));
                         border-left: 0.2mm dashed #000;
                         pointer-events: none;
-                    }
-
-                    .thermal-label,
-                    .thermal-label * {
-                        writing-mode: horizontal-tb;
-                        direction: ltr;
                     }
 
                     .thermal-label {
@@ -581,7 +529,7 @@
                         text-align: center;
                     }
 
-                    .print-row.is-calibration .thermal-label {
+                    .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty) {
                         border: 0.2mm solid #000;
                     }
 
@@ -621,10 +569,11 @@
                     .thermal-label__code {
                         margin-top: 0.2mm;
                         font-size: var(--code-font-size);
+                        text-align: center;
                     }
 
-                    .print-row.is-calibration .thermal-label:not(.thermal-label--empty)::after {
-                        content: '38 × 18 mm';
+                    .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
+                        content: '33 × 15 mm';
                         display: block;
                         margin-top: auto;
                         font-size: 3.5pt;
@@ -639,43 +588,18 @@
                     return emptySlot;
                 };
 
-                const placeholderCount = startPosition === 'right' ? 1 : 0;
-                const totalGridItems = quantity + placeholderCount;
-                const rowCount = Math.ceil(totalGridItems / 2);
-                const slots = [];
+                const sheet = doc.createElement('main');
+                sheet.className = calibrationMode
+                    ? 'label-sheet is-calibration'
+                    : 'label-sheet';
+                doc.body.appendChild(sheet);
 
                 if (startPosition === 'right') {
-                    slots.push(null);
+                    sheet.appendChild(createEmptySlot());
                 }
 
                 for (let index = 0; index < quantity; index += 1) {
-                    slots.push('label');
-                }
-
-                while (slots.length < rowCount * 2) {
-                    slots.push(null);
-                }
-
-                for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
-                    const page = doc.createElement('section');
-                    page.className = 'print-page';
-
-                    const row = doc.createElement('div');
-                    row.className = calibrationMode
-                        ? 'print-row is-calibration'
-                        : 'print-row';
-
-                    page.appendChild(row);
-                    doc.body.appendChild(page);
-
-                    slots.slice(rowIndex * 2, rowIndex * 2 + 2).forEach((slot) => {
-                        if (slot === 'label') {
-                            appendLabel(doc, row);
-                            return;
-                        }
-
-                        row.appendChild(createEmptySlot());
-                    });
+                    appendLabel(doc, sheet);
                 }
 
                 return { iframe, doc };
