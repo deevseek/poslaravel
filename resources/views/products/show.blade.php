@@ -432,14 +432,17 @@
 
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
                 const iframe = document.createElement('iframe');
-                iframe.style.position = 'fixed';
-                iframe.style.left = '-10000px';
-                iframe.style.top = '0';
-                iframe.style.width = '80mm';
-                iframe.style.height = '20mm';
-                iframe.style.border = '0';
-                iframe.style.opacity = '0';
-                iframe.style.pointerEvents = 'none';
+                iframe.style.cssText = `
+                    position: fixed;
+                    left: -10000px;
+                    top: 0;
+                    width: 20mm;
+                    height: 80mm;
+                    border: none;
+                    opacity: 0;
+                    pointer-events: none;
+                    background: white;
+                `;
                 iframe.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(iframe);
 
@@ -451,95 +454,85 @@
                 const style = doc.createElement('style');
                 style.textContent = `
                     :root {
-                        --paper-width: 80mm;
+                        --logical-paper-width: 80mm;
+                        --logical-paper-height: 20mm;
 
-                        /* Ukuran fisik stiker. */
-                        --label-width: 33mm;
-                        --label-height: 15mm;
+                        --label-width: 38mm;
+                        --label-height: 18mm;
 
-                        /* Jarak dari awal stiker ke awal stiker baris berikutnya, termasuk celah vertikal. */
-                        --row-pitch: 20mm;
-
-                        --column-gap: 2mm;
-                        --offset-left: 5mm;
+                        --column-gap: 1mm;
+                        --offset-left: 1mm;
                         --offset-top: 1mm;
 
-                        --label-padding-x: 1mm;
-                        --label-padding-y: 0.7mm;
-                        --name-font-size: 5.5pt;
-                        --price-font-size: 5.5pt;
-                        --code-font-size: 4.5pt;
-                        --barcode-width: 30mm;
-                        --barcode-height: 6mm;
+                        --label-padding-x: 1.5mm;
+                        --label-padding-y: 1mm;
+
+                        --name-font-size: 6pt;
+                        --price-font-size: 6pt;
+                        --code-font-size: 4.8pt;
+
+                        --barcode-width: 32mm;
+                        --barcode-height: 7mm;
                     }
 
                     @page {
-                        size: 80mm 20mm;
+                        size: 20mm 80mm;
                         margin: 0;
                     }
 
                     html,
                     body {
                         box-sizing: border-box;
-                        width: 80mm !important;
-                        height: 20mm !important;
-                        min-width: 80mm !important;
-                        min-height: 20mm !important;
-                        max-width: 80mm !important;
+                        width: 20mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
-                        overflow: hidden !important;
-                        background: #fff;
+                        background: white !important;
                     }
 
-                    body,
-                    .print-row,
-                    .thermal-label,
-                    .thermal-label * {
-                        writing-mode: horizontal-tb !important;
-                        direction: ltr !important;
-                        transform: none !important;
+                    body {
+                        font-family: Arial, Helvetica, sans-serif;
                     }
 
                     *,
                     *::before,
                     *::after {
-                        box-sizing: inherit;
+                        box-sizing: border-box;
                     }
 
-                    body {
-                        color: #000;
-                        font-family: Arial, Helvetica, sans-serif;
+                    .print-page {
+                        position: relative;
+                        box-sizing: border-box;
+                        width: 20mm;
+                        height: 80mm;
+                        margin: 0;
+                        padding: 0;
+                        overflow: hidden;
+                        break-after: page;
+                        page-break-after: always;
                     }
 
-                    @media print {
-                        html,
-                        body {
-                            box-sizing: border-box;
-                            width: 80mm !important;
-                            height: 20mm !important;
-                            min-width: 80mm !important;
-                            min-height: 20mm !important;
-                            max-width: 80mm !important;
-                            margin: 0 !important;
-                            padding: 0 !important;
-                            overflow: hidden !important;
-                            background: #fff;
-                        }
-
-                        body,
-                        .print-row,
-                        .thermal-label,
-                        .thermal-label * {
-                            writing-mode: horizontal-tb !important;
-                            direction: ltr !important;
-                            transform: none !important;
-                        }
+                    .print-page:last-child {
+                        break-after: auto;
+                        page-break-after: auto;
                     }
 
                     .print-row {
-                        position: relative;
-                        box-sizing: border-box;
+                        position: absolute;
+
+                        /*
+                         * Desain aslinya tetap 80 × 20 mm.
+                         * Posisi top 80 mm dan rotate(-90deg) memasukkan desain 80 × 20 mm
+                         * secara utuh ke halaman kompensasi 20 × 80 mm.
+                         */
+                        top: 80mm;
+                        left: 0;
+
+                        width: 80mm;
+                        height: 20mm;
+
+                        transform-origin: 0 0;
+                        transform: rotate(-90deg);
+
                         display: grid;
                         grid-template-columns:
                             var(--label-width)
@@ -547,18 +540,11 @@
                         column-gap: var(--column-gap);
                         align-items: start;
                         justify-content: start;
-                        width: 80mm;
-                        height: 20mm;
+
                         padding-top: var(--offset-top);
                         padding-left: var(--offset-left);
+                        margin: 0;
                         overflow: hidden;
-                        break-after: page;
-                        page-break-after: always;
-                    }
-
-                    .print-row:last-child {
-                        break-after: auto;
-                        page-break-after: auto;
                     }
 
                     .print-row.is-calibration::before {
@@ -566,9 +552,15 @@
                         position: absolute;
                         top: 0;
                         bottom: 0;
-                        left: calc(var(--paper-width) / 2);
+                        left: calc(var(--logical-paper-width) / 2);
                         border-left: 0.2mm dashed #000;
                         pointer-events: none;
+                    }
+
+                    .thermal-label,
+                    .thermal-label * {
+                        writing-mode: horizontal-tb;
+                        direction: ltr;
                     }
 
                     .thermal-label {
@@ -632,7 +624,7 @@
                     }
 
                     .print-row.is-calibration .thermal-label:not(.thermal-label--empty)::after {
-                        content: '33 × 15 mm';
+                        content: '38 × 18 mm';
                         display: block;
                         margin-top: auto;
                         font-size: 3.5pt;
@@ -665,9 +657,16 @@
                 }
 
                 for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
+                    const page = doc.createElement('section');
+                    page.className = 'print-page';
+
                     const row = doc.createElement('div');
-                    row.className = calibrationMode ? 'print-row is-calibration' : 'print-row';
-                    doc.body.appendChild(row);
+                    row.className = calibrationMode
+                        ? 'print-row is-calibration'
+                        : 'print-row';
+
+                    page.appendChild(row);
+                    doc.body.appendChild(page);
 
                     slots.slice(rowIndex * 2, rowIndex * 2 + 2).forEach((slot) => {
                         if (slot === 'label') {
