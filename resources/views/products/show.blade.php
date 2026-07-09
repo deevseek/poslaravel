@@ -426,17 +426,19 @@
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
                 const iframe = document.createElement('iframe');
                 iframe.style.position = 'fixed';
-                iframe.style.right = '0';
-                iframe.style.bottom = '0';
-                iframe.style.width = '0';
-                iframe.style.height = '0';
+                iframe.style.left = '-10000px';
+                iframe.style.top = '0';
+                iframe.style.width = '80mm';
+                iframe.style.height = '19mm';
                 iframe.style.border = '0';
+                iframe.style.opacity = '0';
+                iframe.style.pointerEvents = 'none';
                 iframe.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(iframe);
 
                 const doc = iframe.contentDocument || iframe.contentWindow.document;
                 doc.open();
-                doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title></head><body></body></html>`);
+                doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>`);
                 doc.close();
 
                 const style = doc.createElement('style');
@@ -467,19 +469,31 @@
                     @page {
                         size: 80mm 19mm;
                         margin: 0;
+                        page-orientation: upright;
                     }
 
                     html,
                     body {
                         box-sizing: border-box;
                         width: 80mm !important;
-                        height: 19mm !important;
+                        min-width: 80mm !important;
+                        max-width: 80mm !important;
+                        min-height: 19mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
+                        overflow: visible !important;
                         writing-mode: horizontal-tb !important;
                         direction: ltr !important;
                         transform: none !important;
                         background: #fff;
+                    }
+
+                    html {
+                        height: 19mm !important;
+                    }
+
+                    body {
+                        height: auto !important;
                     }
 
                     *,
@@ -491,6 +505,21 @@
                     body {
                         color: #000;
                         font-family: Arial, Helvetica, sans-serif;
+                    }
+
+                    @media print {
+                        html,
+                        body {
+                            width: 80mm !important;
+                            min-width: 80mm !important;
+                            max-width: 80mm !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            overflow: visible !important;
+                            writing-mode: horizontal-tb !important;
+                            direction: ltr !important;
+                            transform: none !important;
+                        }
                     }
 
                     /*
