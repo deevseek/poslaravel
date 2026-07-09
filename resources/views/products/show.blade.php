@@ -324,11 +324,15 @@
         </div>
     </div>
 
+    @php
+        $formattedLabelPrice = 'Rp ' . number_format($product->price, 0, ',', '.');
+    @endphp
+
     <script>
         (() => {
             const labelData = {
                 name: @json($product->name),
-                price: @json('Rp ' . number_format($product->price, 0, ',', '.')),
+                price: @json($formattedLabelPrice),
                 barcodeUrl: @json($labelBarcodeUrl),
                 barcodeValue: @json($barcodeValue),
             };
