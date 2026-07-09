@@ -211,7 +211,7 @@
                             Cetak Label
                         </button>
                         <p class="label-print-help mt-2 text-xs leading-5 text-gray-500 sm:ml-auto">
-                            Pengaturan printer: Paper 80 mm, Margins None, Scale 100%, Headers and footers Off.
+                            Pengaturan printer: Paper 80 × 19 mm, Layout Landscape, Margins None, Scale 100%, Headers and footers Off, Auto Rotate Off.
                         </p>
                     </div>
                 </div>
@@ -285,7 +285,7 @@
     <div id="label-print-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4" aria-hidden="true">
         <div class="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="label-print-modal-title">
             <h3 id="label-print-modal-title" class="text-lg font-semibold text-gray-900">Cetak Label Produk</h3>
-            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 mm dua kolom.</p>
+            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 × 19 mm dua kolom.</p>
 
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -319,11 +319,18 @@
                 <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
                     <p class="font-semibold">Pengaturan driver printer</p>
                     <ul class="mt-1 list-disc space-y-1 pl-4">
-                        <li>Paper width: 80 mm.</li>
-                        <li>Paper length/page height: 19 mm atau sesuai row pitch.</li>
-                        <li>Margins: None, Scale: 100%, Headers and footers: Off.</li>
-                        <li>Jangan memilih ukuran 80 × 130 mm. Jika driver menimpa CSS, buat custom paper size Windows 80 mm × 19 mm.</li>
+                        <li>Paper size: 80 × 19 mm.</li>
+                        <li>Layout / Orientation: Landscape.</li>
+                        <li>Scale: 100%.</li>
+                        <li>Margins: None.</li>
+                        <li>Headers and footers: Off.</li>
+                        <li>Matikan Fit to page dan Auto rotate.</li>
                     </ul>
+                </div>
+
+                <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
+                    <p class="font-semibold">Panduan pengaturan printer</p>
+                    <p class="mt-1">Preview cetak harus memperlihatkan dua label berjajar kiri-kanan dalam satu baris. Jika preview terlihat vertikal, terpotong di sisi kanan, atau hanya menampilkan potongan barcode, ubah orientasi driver/browser ke Landscape dan pastikan Auto Rotate serta Fit to page mati.</p>
                 </div>
             </div>
 
@@ -419,17 +426,19 @@
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
                 const iframe = document.createElement('iframe');
                 iframe.style.position = 'fixed';
-                iframe.style.right = '0';
-                iframe.style.bottom = '0';
-                iframe.style.width = '0';
-                iframe.style.height = '0';
+                iframe.style.left = '-10000px';
+                iframe.style.top = '0';
+                iframe.style.width = '80mm';
+                iframe.style.height = '19mm';
                 iframe.style.border = '0';
+                iframe.style.opacity = '0';
+                iframe.style.pointerEvents = 'none';
                 iframe.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(iframe);
 
                 const doc = iframe.contentDocument || iframe.contentWindow.document;
                 doc.open();
-                doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title></head><body></body></html>`);
+                doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>`);
                 doc.close();
 
                 const style = doc.createElement('style');
@@ -460,15 +469,31 @@
                     @page {
                         size: 80mm 19mm;
                         margin: 0;
+                        page-orientation: upright;
                     }
 
                     html,
                     body {
                         box-sizing: border-box;
                         width: 80mm !important;
+                        min-width: 80mm !important;
+                        max-width: 80mm !important;
+                        min-height: 19mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
+                        overflow: visible !important;
+                        writing-mode: horizontal-tb !important;
+                        direction: ltr !important;
+                        transform: none !important;
                         background: #fff;
+                    }
+
+                    html {
+                        height: 19mm !important;
+                    }
+
+                    body {
+                        height: auto !important;
                     }
 
                     *,
@@ -482,19 +507,43 @@
                         font-family: Arial, Helvetica, sans-serif;
                     }
 
+                    @media print {
+                        html,
+                        body {
+                            width: 80mm !important;
+                            min-width: 80mm !important;
+                            max-width: 80mm !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            overflow: visible !important;
+                            writing-mode: horizontal-tb !important;
+                            direction: ltr !important;
+                            transform: none !important;
+                        }
+                    }
+
+                    /*
+                    Printer driver harus memakai orientasi Landscape karena ukuran halaman
+                    80 mm × 19 mm lebih lebar daripada tinggi. CSS browser tidak selalu dapat
+                    menimpa orientasi yang ditentukan driver Windows.
+                    */
                     .print-row {
                         position: relative;
                         box-sizing: border-box;
                         display: grid;
-                        grid-template-columns: var(--label-width) var(--label-width);
+                        grid-template-columns:
+                            var(--label-width)
+                            var(--label-width);
                         column-gap: var(--column-gap);
                         align-items: start;
                         justify-content: start;
-                        width: var(--paper-width);
-                        height: var(--row-pitch);
+                        width: 80mm;
+                        height: 19mm;
                         padding-top: var(--offset-top);
                         padding-left: var(--offset-left);
                         overflow: hidden;
+                        writing-mode: horizontal-tb !important;
+                        transform: none !important;
                         break-after: page;
                         page-break-after: always;
                     }
@@ -512,6 +561,12 @@
                         left: calc(var(--paper-width) / 2);
                         border-left: 0.2mm dashed #000;
                         pointer-events: none;
+                    }
+
+                    .thermal-label,
+                    .thermal-label * {
+                        writing-mode: horizontal-tb !important;
+                        transform: none !important;
                     }
 
                     .thermal-label {
