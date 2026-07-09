@@ -371,6 +371,16 @@
                 return quantity;
             };
 
+            const printConfig = {
+                paperWidthMm: 80,
+                labelWidthMm: 38,
+                labelHeightMm: 18,
+                columnGapMm: 1,
+                rowPitchMm: 20,
+                offsetLeftMm: 1,
+                offsetTopMm: 1,
+            };
+
             const waitForImages = (doc) => {
                 const images = Array.from(doc.images);
 
@@ -379,9 +389,11 @@
                         return Promise.resolve();
                     }
 
-                    return new Promise((resolve) => {
+                    return new Promise((resolve, reject) => {
                         image.addEventListener('load', resolve, { once: true });
-                        image.addEventListener('error', resolve, { once: true });
+                        image.addEventListener('error', () => {
+                            reject(new Error(`Gagal memuat gambar barcode: ${image.currentSrc || image.src || 'URL tidak tersedia'}`));
+                        }, { once: true });
                     });
                 }));
             };
@@ -393,7 +405,7 @@
                 parent.appendChild(element);
             };
 
-            const appendLabel = (doc, sheet) => {
+            const createLabel = (doc) => {
                 const label = doc.createElement('div');
                 label.className = 'thermal-label';
 
@@ -408,17 +420,30 @@
                 label.appendChild(barcode);
 
                 appendTextElement(doc, label, 'thermal-label__code', labelData.barcodeValue);
-                sheet.appendChild(label);
+
+                return label;
+            };
+
+            const createEmptySlot = (doc) => {
+                const emptySlot = doc.createElement('div');
+                emptySlot.className = 'thermal-label thermal-label--empty';
+                return emptySlot;
             };
 
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
+                const placeholderCount = startPosition === 'right' ? 1 : 0;
+                const totalSlots = quantity + placeholderCount;
+                const rowCount = Math.ceil(totalSlots / 2);
+                const pageHeightMm = rowCount * printConfig.rowPitchMm;
+                const rowGapMm = printConfig.rowPitchMm - printConfig.labelHeightMm;
+
                 const iframe = document.createElement('iframe');
                 iframe.style.cssText = `
                     position: fixed;
                     left: -10000px;
                     top: 0;
-                    width: 80mm;
-                    height: 1mm;
+                    width: ${printConfig.paperWidthMm}mm;
+                    height: ${pageHeightMm}mm;
                     border: none;
                     opacity: 0;
                     pointer-events: none;
@@ -435,49 +460,53 @@
                 const style = doc.createElement('style');
                 style.textContent = `
                     :root {
-                        --paper-width: 80mm;
-                        --printable-width: 72mm;
+                        --paper-width: ${printConfig.paperWidthMm}mm;
+                        --label-width: ${printConfig.labelWidthMm}mm;
+                        --label-height: ${printConfig.labelHeightMm}mm;
+                        --column-gap: ${printConfig.columnGapMm}mm;
+                        --row-gap: ${rowGapMm}mm;
+                        --offset-left: ${printConfig.offsetLeftMm}mm;
+                        --offset-top: ${printConfig.offsetTopMm}mm;
 
-                        --label-width: 33mm;
-                        --label-height: 15mm;
-
-                        --column-gap: 2mm;
-                        --row-gap: 1.5mm;
-
-                        --offset-left: 2mm;
-                        --offset-top: 0mm;
-
-                        --label-padding-x: 1mm;
+                        --label-padding-x: 1.5mm;
                         --label-padding-y: 0.7mm;
 
                         --name-font-size: 5.5pt;
                         --price-font-size: 5.5pt;
                         --code-font-size: 4.5pt;
-                        --barcode-width: 30mm;
-                        --barcode-height: 6mm;
+
+                        --barcode-width: 32mm;
+                        --barcode-height: 7mm;
                     }
 
-                    /*
-                     * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
-                     */
                     @page {
-                        size: 80mm auto;
+                        size: ${printConfig.paperWidthMm}mm ${pageHeightMm}mm;
                         margin: 0;
                     }
 
                     html,
                     body {
                         box-sizing: border-box;
-                        width: 80mm !important;
+                        width: ${printConfig.paperWidthMm}mm !important;
+                        height: ${pageHeightMm}mm !important;
+                        min-width: ${printConfig.paperWidthMm}mm !important;
+                        min-height: ${pageHeightMm}mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
-                        background: white !important;
-                        overflow: visible !important;
+                        overflow: hidden !important;
+                        background: #fff !important;
                     }
 
                     body {
                         font-family: Arial, Helvetica, sans-serif;
+                    }
+
+                    body,
+                    .label-sheet,
+                    .thermal-label,
+                    .thermal-label * {
+                        writing-mode: horizontal-tb !important;
+                        direction: ltr !important;
                     }
 
                     *,
@@ -492,13 +521,20 @@
                         grid-template-columns:
                             var(--label-width)
                             var(--label-width);
+                        grid-auto-rows: var(--label-height);
                         column-gap: var(--column-gap);
                         row-gap: var(--row-gap);
-                        width: var(--printable-width);
-                        margin-left: var(--offset-left);
-                        padding-top: var(--offset-top);
                         align-content: start;
                         justify-content: start;
+
+                        width: var(--paper-width);
+                        height: ${pageHeightMm}mm;
+
+                        margin: 0;
+                        padding-top: var(--offset-top);
+                        padding-left: var(--offset-left);
+
+                        overflow: hidden;
                     }
 
                     .label-sheet.is-calibration::before {
@@ -506,7 +542,7 @@
                         position: absolute;
                         top: 0;
                         bottom: 0;
-                        left: calc(var(--paper-width) / 2 - var(--offset-left));
+                        left: 40mm;
                         border-left: 0.2mm dashed #000;
                         pointer-events: none;
                     }
@@ -573,7 +609,7 @@
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
-                        content: '33 × 15 mm';
+                        content: '${printConfig.labelWidthMm} × ${printConfig.labelHeightMm} mm';
                         display: block;
                         margin-top: auto;
                         font-size: 3.5pt;
@@ -582,11 +618,19 @@
                 `;
                 doc.head.appendChild(style);
 
-                const createEmptySlot = () => {
-                    const emptySlot = doc.createElement('div');
-                    emptySlot.className = 'thermal-label thermal-label--empty';
-                    return emptySlot;
-                };
+                const slots = [];
+
+                if (startPosition === 'right') {
+                    slots.push(null);
+                }
+
+                for (let index = 0; index < quantity; index += 1) {
+                    slots.push('label');
+                }
+
+                while (slots.length < rowCount * 2) {
+                    slots.push(null);
+                }
 
                 const sheet = doc.createElement('main');
                 sheet.className = calibrationMode
@@ -594,15 +638,11 @@
                     : 'label-sheet';
                 doc.body.appendChild(sheet);
 
-                if (startPosition === 'right') {
-                    sheet.appendChild(createEmptySlot());
-                }
+                slots.forEach((slot) => {
+                    sheet.appendChild(slot === null ? createEmptySlot(doc) : createLabel(doc));
+                });
 
-                for (let index = 0; index < quantity; index += 1) {
-                    appendLabel(doc, sheet);
-                }
-
-                return { iframe, doc };
+                return { iframe, doc, pageHeightMm, rowCount };
             };
 
             const printLabels = async () => {
@@ -611,14 +651,32 @@
                 const calibrationMode = calibrationInput.checked;
                 const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
 
-                await waitForImages(doc);
+                try {
+                    await waitForImages(doc);
+                    await new Promise((resolve) =>
+                        iframe.contentWindow.requestAnimationFrame(() =>
+                            iframe.contentWindow.requestAnimationFrame(resolve)
+                        )
+                    );
 
-                const printWindow = iframe.contentWindow;
-                printWindow.focus();
-                setTimeout(() => {
+                    const printWindow = iframe.contentWindow;
+                    const cleanup = () => {
+                        if (iframe.isConnected) {
+                            iframe.remove();
+                        }
+                    };
+
+                    printWindow.addEventListener('afterprint', cleanup, { once: true });
+                    window.setTimeout(cleanup, 60000);
+                    printWindow.focus();
                     printWindow.print();
-                    setTimeout(() => iframe.remove(), 1000);
-                }, 50);
+                } catch (error) {
+                    if (iframe.isConnected) {
+                        iframe.remove();
+                    }
+
+                    throw error;
+                }
             };
 
             openButton?.addEventListener('click', openModal);
@@ -640,6 +698,9 @@
                 try {
                     await printLabels();
                     closeModal();
+                } catch (error) {
+                    console.error(error);
+                    window.alert(error?.message || 'Gagal menyiapkan cetak label. Pastikan barcode dapat dimuat, lalu coba lagi.');
                 } finally {
                     confirmButton.disabled = false;
                     confirmButton.textContent = 'Cetak';
