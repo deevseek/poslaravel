@@ -349,6 +349,11 @@
             const quantityInput = document.getElementById('label-print-quantity');
             const calibrationInput = document.getElementById('label-print-calibration');
 
+            const printConfig = {
+                paperWidthMm: 80,
+                rowPitchMm: 20,
+            };
+
             const openModal = () => {
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
@@ -412,13 +417,18 @@
             };
 
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
+                const placeholderCount = startPosition === 'right' ? 1 : 0;
+                const totalSlots = quantity + placeholderCount;
+                const rowCount = Math.ceil(totalSlots / 2);
+                const pageHeightMm = rowCount * printConfig.rowPitchMm;
+
                 const iframe = document.createElement('iframe');
                 iframe.style.cssText = `
                     position: fixed;
                     left: -10000px;
                     top: 0;
-                    width: 80mm;
-                    height: 1mm;
+                    width: ${printConfig.paperWidthMm}mm;
+                    height: ${pageHeightMm}mm;
                     border: none;
                     opacity: 0;
                     pointer-events: none;
@@ -441,8 +451,8 @@
                         --label-width: 33mm;
                         --label-height: 15mm;
 
+                        --row-pitch: 20mm;
                         --column-gap: 2mm;
-                        --row-gap: 1.5mm;
 
                         --offset-left: 2mm;
                         --offset-top: 0mm;
@@ -459,21 +469,26 @@
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
+                     * --label-width, --label-height, --column-gap, --row-pitch, --offset-left, dan --offset-top.
                      */
                     @page {
-                        size: 80mm auto;
+                        size: ${printConfig.paperWidthMm}mm ${pageHeightMm}mm;
                         margin: 0;
                     }
 
                     html,
                     body {
                         box-sizing: border-box;
-                        width: 80mm !important;
+                        width: ${printConfig.paperWidthMm}mm !important;
+                        height: ${pageHeightMm}mm !important;
+                        min-width: ${printConfig.paperWidthMm}mm !important;
+                        min-height: ${pageHeightMm}mm !important;
+                        max-width: ${printConfig.paperWidthMm}mm !important;
+                        max-height: ${pageHeightMm}mm !important;
                         margin: 0 !important;
                         padding: 0 !important;
                         background: white !important;
-                        overflow: visible !important;
+                        overflow: hidden !important;
                     }
 
                     body {
@@ -492,13 +507,23 @@
                         grid-template-columns:
                             var(--label-width)
                             var(--label-width);
+                        /*
+                         * Setiap awal baris cetak berjarak tepat 20 mm.
+                         * Label memiliki tinggi 15 mm dan sisa 5 mm menjadi celah fisik
+                         * menuju label pada baris berikutnya.
+                         */
+                        grid-auto-rows: var(--row-pitch);
                         column-gap: var(--column-gap);
-                        row-gap: var(--row-gap);
+                        row-gap: 0;
                         width: var(--printable-width);
+                        height: ${pageHeightMm}mm;
+                        margin: 0;
                         margin-left: var(--offset-left);
+                        padding: 0;
                         padding-top: var(--offset-top);
                         align-content: start;
                         justify-content: start;
+                        overflow: hidden;
                     }
 
                     .label-sheet.is-calibration::before {
@@ -516,8 +541,7 @@
                         width: var(--label-width);
                         height: var(--label-height);
                         overflow: hidden;
-                        break-inside: avoid;
-                        page-break-inside: avoid;
+                        align-self: start;
                     }
 
                     .thermal-label:not(.thermal-label--empty) {
@@ -579,6 +603,15 @@
                         font-size: 3.5pt;
                         line-height: 1;
                     }
+
+                    body,
+                    .label-sheet,
+                    .thermal-label,
+                    .thermal-label * {
+                        writing-mode: horizontal-tb;
+                        direction: ltr;
+                        transform: none;
+                    }
                 `;
                 doc.head.appendChild(style);
 
@@ -602,7 +635,7 @@
                     appendLabel(doc, sheet);
                 }
 
-                return { iframe, doc };
+                return { iframe, doc, rowCount, pageHeightMm };
             };
 
             const printLabels = async () => {
@@ -614,10 +647,20 @@
                 await waitForImages(doc);
 
                 const printWindow = iframe.contentWindow;
+                const cleanup = () => {
+                    if (iframe.isConnected) {
+                        iframe.remove();
+                    }
+                };
+
+                printWindow.addEventListener('afterprint', cleanup, {
+                    once: true,
+                });
+
                 printWindow.focus();
                 setTimeout(() => {
                     printWindow.print();
-                    setTimeout(() => iframe.remove(), 1000);
+                    setTimeout(cleanup, 60000);
                 }, 50);
             };
 
