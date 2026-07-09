@@ -5,118 +5,15 @@
     </div>
 
     <style>
-        .barcode-image,
-        .product-label__barcode {
+        .barcode-image {
             image-rendering: pixelated;
             image-rendering: crisp-edges;
             max-width: 100%;
             height: auto;
         }
 
-        .product-label-sheet {
-            display: none;
-        }
-
-        @media print {
-            @page {
-                size: 80mm 130mm;
-                margin: 0;
-            }
-
-            html,
-            body {
-                margin: 0 !important;
-                padding: 0 !important;
-                width: 80mm;
-                background: #fff !important;
-            }
-
-            body * {
-                visibility: hidden;
-            }
-
-            .print-hidden,
-            #barcode-print > :not(.product-label-sheet) {
-                display: none !important;
-            }
-
-            #barcode-print,
-            #barcode-print * {
-                visibility: visible;
-            }
-
-            #barcode-print {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 80mm;
-                margin: 0;
-                padding: 0;
-                border: 0 !important;
-                box-shadow: none !important;
-            }
-
-            .product-label-sheet {
-                display: grid !important;
-                grid-template-columns: repeat(2, 29mm);
-                width: 80mm;
-                column-gap: 2mm;
-                row-gap: 0;
-                justify-content: center;
-            }
-
-            .product-label {
-                box-sizing: border-box;
-                width: 29mm;
-                height: 12mm;
-                overflow: hidden;
-                padding: 0.8mm 1mm 0.6mm;
-                text-align: center;
-                break-inside: avoid;
-                page-break-inside: avoid;
-                font-family: Arial, Helvetica, sans-serif;
-                color: #000;
-            }
-
-            .product-label__name {
-                display: block;
-                margin: 0;
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                font-size: 5pt;
-                font-weight: 700;
-                line-height: 1;
-            }
-
-            .product-label__price {
-                display: block;
-                margin: 0.2mm 0 0;
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                font-size: 4.5pt;
-                font-weight: 700;
-                line-height: 1;
-            }
-
-            .product-label__barcode {
-                display: block;
-                width: 25mm;
-                height: 5mm;
-                margin: 0.2mm auto 0;
-                object-fit: fill;
-            }
-
-            .product-label__code {
-                display: block;
-                margin: 0.1mm 0 0;
-                overflow: hidden;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                font-size: 4pt;
-                line-height: 1;
-            }
+        .label-print-help {
+            max-width: 18rem;
         }
     </style>
 
@@ -309,20 +206,14 @@
                         <h2 class="text-lg font-semibold text-gray-900">Barcode &amp; QR Produk</h2>
                         <p class="text-sm text-gray-600">Gunakan untuk cetak label dan pemindaian barcode/QR standar.</p>
                     </div>
-                    <button type="button" onclick="window.print()" class="print-hidden rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                        Cetak Label
-                    </button>
-                </div>
-
-                <div class="product-label-sheet" aria-hidden="true">
-                    @for ($i = 0; $i < 2; $i++)
-                        <div class="product-label">
-                            <span class="product-label__name">{{ $product->name }}</span>
-                            <span class="product-label__price">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
-                            <img class="product-label__barcode" src="{{ $labelBarcodeUrl }}" alt="Barcode {{ $barcodeValue }}">
-                            <span class="product-label__code">{{ $barcodeValue }}</span>
-                        </div>
-                    @endfor
+                    <div class="text-left sm:text-right">
+                        <button type="button" id="open-label-print-modal" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                            Cetak Label
+                        </button>
+                        <p class="label-print-help mt-2 text-xs leading-5 text-gray-500 sm:ml-auto">
+                            Pengaturan printer: Paper 80 mm, Margins None, Scale 100%, Headers and footers Off.
+                        </p>
+                    </div>
                 </div>
 
                 <div class="mt-5 grid gap-4 md:grid-cols-2">
@@ -391,4 +282,342 @@
             </div>
         </div>
     </div>
+    <div id="label-print-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 p-4" aria-hidden="true">
+        <div class="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="label-print-modal-title">
+            <h3 id="label-print-modal-title" class="text-lg font-semibold text-gray-900">Cetak Label Produk</h3>
+            <p class="mt-1 text-sm text-gray-600">Atur jumlah label dan posisi awal pada kertas thermal 80 mm dua kolom.</p>
+
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-700">Jumlah label</span>
+                    <input id="label-print-quantity" type="number" min="1" max="200" step="1" value="{{ max(1, min((int) $product->stock, 20)) }}" class="mt-1 block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                    <span class="mt-1 block text-xs text-gray-500">Minimal 1, maksimal 200 label.</span>
+                </label>
+
+                <fieldset>
+                    <legend class="text-sm font-medium text-gray-700">Posisi awal</legend>
+                    <div class="mt-2 flex gap-4 text-sm text-gray-700">
+                        <label class="inline-flex items-center gap-2">
+                            <input type="radio" name="label_start_position" value="left" class="border-gray-300 text-blue-600 focus:ring-blue-500" checked>
+                            <span>Kiri</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2">
+                            <input type="radio" name="label_start_position" value="right" class="border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span>Kanan</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <label class="inline-flex items-start gap-2 text-sm text-gray-700">
+                    <input id="label-print-calibration" type="checkbox" class="mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span>
+                        <span class="font-medium">Mode kalibrasi</span>
+                        <span class="block text-xs text-gray-500">Cetak border, garis tengah kertas, dan ukuran label untuk test posisi.</span>
+                    </span>
+                </label>
+            </div>
+
+            <div class="mt-5 flex justify-end gap-2">
+                <button type="button" id="cancel-label-print" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="button" id="confirm-label-print" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Cetak</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const labelData = {
+                name: @json($product->name),
+                price: @json('Rp ' . number_format($product->price, 0, ',', '.')),
+                barcodeUrl: @json($labelBarcodeUrl),
+                barcodeValue: @json($barcodeValue),
+            };
+
+            const modal = document.getElementById('label-print-modal');
+            const openButton = document.getElementById('open-label-print-modal');
+            const cancelButton = document.getElementById('cancel-label-print');
+            const confirmButton = document.getElementById('confirm-label-print');
+            const quantityInput = document.getElementById('label-print-quantity');
+            const calibrationInput = document.getElementById('label-print-calibration');
+
+            const openModal = () => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                modal.setAttribute('aria-hidden', 'false');
+                quantityInput.focus();
+                quantityInput.select();
+            };
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                modal.setAttribute('aria-hidden', 'true');
+            };
+
+            const clampQuantity = () => {
+                const parsed = Number.parseInt(quantityInput.value, 10);
+                const safeValue = Number.isFinite(parsed) ? parsed : 1;
+                const quantity = Math.min(Math.max(safeValue, 1), 200);
+                quantityInput.value = quantity;
+                return quantity;
+            };
+
+            const waitForImages = (doc) => {
+                const images = Array.from(doc.images);
+
+                return Promise.all(images.map((image) => {
+                    if (image.complete && image.naturalWidth > 0) {
+                        return Promise.resolve();
+                    }
+
+                    return new Promise((resolve) => {
+                        image.addEventListener('load', resolve, { once: true });
+                        image.addEventListener('error', resolve, { once: true });
+                    });
+                }));
+            };
+
+            const appendTextElement = (doc, parent, className, text) => {
+                const element = doc.createElement('div');
+                element.className = className;
+                element.textContent = text;
+                parent.appendChild(element);
+            };
+
+            const appendLabel = (doc, sheet) => {
+                const label = doc.createElement('div');
+                label.className = 'thermal-label';
+
+                appendTextElement(doc, label, 'thermal-label__name', labelData.name);
+                appendTextElement(doc, label, 'thermal-label__price', labelData.price);
+
+                const barcode = doc.createElement('img');
+                barcode.className = 'thermal-label__barcode';
+                barcode.src = labelData.barcodeUrl;
+                barcode.alt = `Barcode ${labelData.barcodeValue}`;
+                barcode.decoding = 'sync';
+                label.appendChild(barcode);
+
+                appendTextElement(doc, label, 'thermal-label__code', labelData.barcodeValue);
+                sheet.appendChild(label);
+            };
+
+            const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
+                const iframe = document.createElement('iframe');
+                iframe.style.position = 'fixed';
+                iframe.style.right = '0';
+                iframe.style.bottom = '0';
+                iframe.style.width = '0';
+                iframe.style.height = '0';
+                iframe.style.border = '0';
+                iframe.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(iframe);
+
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                doc.open();
+                doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title></head><body></body></html>`);
+                doc.close();
+
+                const style = doc.createElement('style');
+                style.textContent = `
+                    :root {
+                        --paper-width: 80mm;
+                        --printable-width: 72mm;
+
+                        /* Kalibrasi setelah test print cukup dengan mengubah nilai ini: --label-width, --label-height, --column-gap, --row-gap, --offset-left, --offset-top. */
+                        --label-width: 33mm;
+                        --label-height: 15mm;
+                        --column-gap: 2mm;
+                        --row-gap: 1.5mm;
+                        --offset-left: 2mm;
+                        --offset-top: 0mm;
+
+                        --label-padding-x: 1mm;
+                        --label-padding-y: 0.7mm;
+                        --name-font-size: 5.5pt;
+                        --price-font-size: 5.5pt;
+                        --code-font-size: 4.5pt;
+                        --barcode-width: 30mm;
+                        --barcode-height: 6mm;
+                    }
+
+                    @page {
+                        size: 80mm auto;
+                        margin: 0;
+                    }
+
+                    html,
+                    body {
+                        box-sizing: border-box;
+                        width: 80mm !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        overflow: hidden;
+                        background: #fff;
+                    }
+
+                    *,
+                    *::before,
+                    *::after {
+                        box-sizing: inherit;
+                    }
+
+                    body {
+                        color: #000;
+                        font-family: Arial, Helvetica, sans-serif;
+                    }
+
+                    .label-sheet {
+                        position: relative;
+                        display: grid;
+                        grid-template-columns: var(--label-width) var(--label-width);
+                        column-gap: var(--column-gap);
+                        row-gap: var(--row-gap);
+                        width: var(--printable-width);
+                        margin-left: var(--offset-left);
+                        padding-top: var(--offset-top);
+                        align-content: start;
+                        justify-content: start;
+                    }
+
+                    .label-sheet.is-calibration::before {
+                        content: '';
+                        position: fixed;
+                        top: 0;
+                        bottom: 0;
+                        left: calc(var(--paper-width) / 2);
+                        border-left: 0.2mm dashed #000;
+                        pointer-events: none;
+                    }
+
+                    .thermal-label,
+                    .thermal-label-placeholder {
+                        width: var(--label-width);
+                        height: var(--label-height);
+                        overflow: hidden;
+                        break-inside: avoid;
+                        page-break-inside: avoid;
+                    }
+
+                    .thermal-label {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: flex-start;
+                        padding: var(--label-padding-y) var(--label-padding-x);
+                        text-align: center;
+                    }
+
+                    .label-sheet.is-calibration .thermal-label {
+                        border: 0.2mm solid #000;
+                    }
+
+                    .thermal-label__name,
+                    .thermal-label__price,
+                    .thermal-label__code {
+                        display: block;
+                        max-width: 100%;
+                        overflow: hidden;
+                        white-space: nowrap;
+                        text-overflow: ellipsis;
+                        line-height: 1;
+                    }
+
+                    .thermal-label__name {
+                        font-size: var(--name-font-size);
+                        font-weight: 700;
+                    }
+
+                    .thermal-label__price {
+                        margin-top: 0.25mm;
+                        font-size: var(--price-font-size);
+                        font-weight: 700;
+                    }
+
+                    .thermal-label__barcode {
+                        display: block;
+                        width: var(--barcode-width);
+                        height: var(--barcode-height);
+                        max-width: 100%;
+                        margin-top: 0.35mm;
+                        object-fit: contain;
+                        image-rendering: pixelated;
+                        image-rendering: crisp-edges;
+                    }
+
+                    .thermal-label__code {
+                        margin-top: 0.2mm;
+                        font-size: var(--code-font-size);
+                    }
+
+                    .label-sheet.is-calibration .thermal-label::after {
+                        content: '33 × 15 mm';
+                        display: block;
+                        margin-top: auto;
+                        font-size: 3.5pt;
+                        line-height: 1;
+                    }
+                `;
+                doc.head.appendChild(style);
+
+                const sheet = doc.createElement('div');
+                sheet.className = calibrationMode ? 'label-sheet is-calibration' : 'label-sheet';
+                doc.body.appendChild(sheet);
+
+                if (startPosition === 'right') {
+                    const placeholder = doc.createElement('div');
+                    placeholder.className = 'thermal-label-placeholder';
+                    sheet.appendChild(placeholder);
+                }
+
+                for (let index = 0; index < quantity; index += 1) {
+                    appendLabel(doc, sheet);
+                }
+
+                return { iframe, doc };
+            };
+
+            const printLabels = async () => {
+                const quantity = clampQuantity();
+                const startPosition = document.querySelector('input[name="label_start_position"]:checked')?.value || 'left';
+                const calibrationMode = calibrationInput.checked;
+                const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
+
+                await waitForImages(doc);
+
+                const printWindow = iframe.contentWindow;
+                printWindow.focus();
+                setTimeout(() => {
+                    printWindow.print();
+                    setTimeout(() => iframe.remove(), 1000);
+                }, 50);
+            };
+
+            openButton?.addEventListener('click', openModal);
+            cancelButton?.addEventListener('click', closeModal);
+            quantityInput?.addEventListener('change', clampQuantity);
+            modal?.addEventListener('click', (event) => {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    closeModal();
+                }
+            });
+            confirmButton?.addEventListener('click', async () => {
+                confirmButton.disabled = true;
+                confirmButton.textContent = 'Menyiapkan...';
+                try {
+                    await printLabels();
+                    closeModal();
+                } finally {
+                    confirmButton.disabled = false;
+                    confirmButton.textContent = 'Cetak';
+                }
+            });
+        })();
+    </script>
+
 </x-app-layout>
