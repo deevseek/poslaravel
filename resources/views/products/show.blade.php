@@ -5,36 +5,118 @@
     </div>
 
     <style>
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            .print-hidden {
-                display: none !important;
-            }
-            #barcode-print,
-            #barcode-print * {
-                visibility: visible;
-            }
-            #barcode-print {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                margin: 0;
-                padding: 0;
-            }
-            .barcode-image {
-                image-rendering: pixelated;
-                image-rendering: crisp-edges;
-            }
-        }
-
-        .barcode-image {
+        .barcode-image,
+        .product-label__barcode {
             image-rendering: pixelated;
             image-rendering: crisp-edges;
             max-width: 100%;
             height: auto;
+        }
+
+        .product-label-sheet {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: 80mm 130mm;
+                margin: 0;
+            }
+
+            html,
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 80mm;
+                background: #fff !important;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            .print-hidden,
+            #barcode-print > :not(.product-label-sheet) {
+                display: none !important;
+            }
+
+            #barcode-print,
+            #barcode-print * {
+                visibility: visible;
+            }
+
+            #barcode-print {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                margin: 0;
+                padding: 0;
+                border: 0 !important;
+                box-shadow: none !important;
+            }
+
+            .product-label-sheet {
+                display: grid !important;
+                grid-template-columns: repeat(2, 29mm);
+                width: 80mm;
+                column-gap: 2mm;
+                row-gap: 0;
+                justify-content: center;
+            }
+
+            .product-label {
+                box-sizing: border-box;
+                width: 29mm;
+                height: 12mm;
+                overflow: hidden;
+                padding: 0.8mm 1mm 0.6mm;
+                text-align: center;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                font-family: Arial, Helvetica, sans-serif;
+                color: #000;
+            }
+
+            .product-label__name {
+                display: block;
+                margin: 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                font-size: 5pt;
+                font-weight: 700;
+                line-height: 1;
+            }
+
+            .product-label__price {
+                display: block;
+                margin: 0.2mm 0 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                font-size: 4.5pt;
+                font-weight: 700;
+                line-height: 1;
+            }
+
+            .product-label__barcode {
+                display: block;
+                width: 25mm;
+                height: 5mm;
+                margin: 0.2mm auto 0;
+                object-fit: fill;
+            }
+
+            .product-label__code {
+                display: block;
+                margin: 0.1mm 0 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                font-size: 4pt;
+                line-height: 1;
+            }
         }
     </style>
 
@@ -230,6 +312,17 @@
                     <button type="button" onclick="window.print()" class="print-hidden rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
                         Cetak Label
                     </button>
+                </div>
+
+                <div class="product-label-sheet" aria-hidden="true">
+                    @for ($i = 0; $i < 2; $i++)
+                        <div class="product-label">
+                            <span class="product-label__name">{{ $product->name }}</span>
+                            <span class="product-label__price">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                            <img class="product-label__barcode" src="{{ $labelBarcodeUrl }}" alt="Barcode {{ $barcodeValue }}">
+                            <span class="product-label__code">{{ $barcodeValue }}</span>
+                        </div>
+                    @endfor
                 </div>
 
                 <div class="mt-5 grid gap-4 md:grid-cols-2">

@@ -155,9 +155,10 @@ class ProductController extends Controller
         $barcodeValue = $product->sku ?: Product::appendEan13CheckDigit(str_pad((string) $product->id, 12, '0', STR_PAD_LEFT));
         $barcodeType = 'code128';
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=2&height=12&includetext&textxalign=center&paddingwidth=8&paddingheight=6&text=' . urlencode($barcodeValue);
+        $labelBarcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=2&height=5&paddingwidth=0&paddingheight=0&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
-        return view('products.show', compact('product', 'barcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));
+        return view('products.show', compact('product', 'barcodeUrl', 'labelBarcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));
     }
 
     public function update(Request $request, Product $product): RedirectResponse
