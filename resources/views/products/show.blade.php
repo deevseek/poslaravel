@@ -19,7 +19,7 @@
 
         @media print {
             @page {
-                size: 80mm 12mm;
+                size: 80mm 130mm;
                 margin: 0;
             }
 
