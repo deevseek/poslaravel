@@ -566,6 +566,7 @@
                         font-weight: 700;
                         color: #000;
                         text-align: center;
+                        transform: translateX(var(--barcode-shift-x));
                     }
 
                     .thermal-label:nth-child(odd) .thermal-label__barcode,
