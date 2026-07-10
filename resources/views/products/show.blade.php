@@ -365,6 +365,23 @@
                 return quantity;
             };
 
+            const toDataUrl = (blob) => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.addEventListener('load', () => resolve(reader.result), { once: true });
+                reader.addEventListener('error', reject, { once: true });
+                reader.readAsDataURL(blob);
+            });
+
+            const getPrintableBarcodeUrl = () => fetch(labelData.barcodeUrl, { mode: 'cors', cache: 'force-cache' })
+                .then((response) => {
+                    if (!response.ok) {
+                        return labelData.barcodeUrl;
+                    }
+
+                    return response.blob().then(toDataUrl);
+                })
+                .catch(() => labelData.barcodeUrl);
+
             const waitForImages = (doc) => {
                 const images = Array.from(doc.images);
 
@@ -393,7 +410,7 @@
 
                 const barcode = doc.createElement('img');
                 barcode.className = 'thermal-label__barcode';
-                barcode.src = labelData.barcodeUrl;
+                barcode.src = labelData.printableBarcodeUrl || labelData.barcodeUrl;
                 barcode.alt = `Barcode ${labelData.barcodeValue}`;
                 barcode.decoding = 'sync';
                 label.appendChild(barcode);
@@ -409,9 +426,8 @@
                     left: -10000px;
                     top: 0;
                     width: 80mm;
-                    height: 1mm;
+                    height: 15mm;
                     border: none;
-                    opacity: 0;
                     pointer-events: none;
                     background: white;
                 `;
@@ -427,31 +443,34 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --printable-width: 72mm;
+                        --paper-height: 15mm;
+                        --printable-width: 80mm;
+                        --label-slot-width: calc(var(--paper-width) / 2);
 
                         --label-width: 33mm;
                         --label-height: 15mm;
 
-                        --column-gap: 2mm;
-                        --row-gap: 1.5mm;
+                        --column-gap: 0mm;
+                        --row-gap: 0mm;
 
-                        --offset-left: 2mm;
+                        --offset-left: 0mm;
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.7mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 31mm;
+                        --barcode-width: 29mm;
                         --barcode-height: 10.5mm;
                     }
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
+                     * --paper-width, --paper-height, --label-slot-width, --label-width, --label-height, --column-gap, --row-gap, --barcode-width, dan --offset-top.
+                     * Default ukuran kertas adalah 80 × 15 mm; setiap baris berisi dua slot 40 mm dengan barcode dipusatkan agar label kiri/kanan tidak terpotong.
                      */
                     @page {
-                        size: 80mm auto;
+                        size: 80mm 15mm;
                         margin: 0;
                     }
 
@@ -479,8 +498,8 @@
                         position: relative;
                         display: grid;
                         grid-template-columns:
-                            var(--label-width)
-                            var(--label-width);
+                            var(--label-slot-width)
+                            var(--label-slot-width);
                         column-gap: var(--column-gap);
                         row-gap: var(--row-gap);
                         width: var(--printable-width);
@@ -507,6 +526,7 @@
                         overflow: hidden;
                         break-inside: avoid;
                         page-break-inside: avoid;
+                        justify-self: center;
                     }
 
                     .thermal-label:not(.thermal-label--empty) {
@@ -585,9 +605,11 @@
                 const quantity = clampQuantity();
                 const startPosition = document.querySelector('input[name="label_start_position"]:checked')?.value || 'left';
                 const calibrationMode = calibrationInput.checked;
+                labelData.printableBarcodeUrl = await getPrintableBarcodeUrl();
                 const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
 
                 await waitForImages(doc);
+                await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
                 const printWindow = iframe.contentWindow;
                 printWindow.focus();
