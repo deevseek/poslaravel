@@ -427,28 +427,30 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --printable-width: 72mm;
+                        --printable-width: 80mm;
+                        --label-slot-width: calc(var(--paper-width) / 2);
 
                         --label-width: 33mm;
                         --label-height: 15mm;
 
-                        --column-gap: 2mm;
+                        --column-gap: 0mm;
                         --row-gap: 1.5mm;
 
-                        --offset-left: 2mm;
+                        --offset-left: 0mm;
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.7mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 31mm;
+                        --barcode-width: 29mm;
                         --barcode-height: 10.5mm;
                     }
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
+                     * --label-slot-width, --label-width, --label-height, --column-gap, --row-gap, --barcode-width, dan --offset-top.
+                     * Setiap label berada di slot 40 mm dan barcode dipusatkan agar label kiri/kanan tidak terpotong.
                      */
                     @page {
                         size: 80mm auto;
@@ -479,8 +481,8 @@
                         position: relative;
                         display: grid;
                         grid-template-columns:
-                            var(--label-width)
-                            var(--label-width);
+                            var(--label-slot-width)
+                            var(--label-slot-width);
                         column-gap: var(--column-gap);
                         row-gap: var(--row-gap);
                         width: var(--printable-width);
@@ -507,6 +509,7 @@
                         overflow: hidden;
                         break-inside: avoid;
                         page-break-inside: avoid;
+                        justify-self: center;
                     }
 
                     .thermal-label:not(.thermal-label--empty) {
