@@ -427,7 +427,7 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --printable-width: 72mm;
+                        --printable-width: 68mm;
 
                         --label-width: 33mm;
                         --label-height: 15mm;
@@ -435,7 +435,7 @@
                         --column-gap: 2mm;
                         --row-gap: 1.5mm;
 
-                        --offset-left: 2mm;
+                        --offset-left: calc((var(--paper-width) - var(--printable-width)) / 2);
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
@@ -448,7 +448,8 @@
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
+                     * --label-width, --label-height, --column-gap, --row-gap, --printable-width, --offset-left, dan --offset-top.
+                     * Default --offset-left otomatis menempatkan area dua label tepat di tengah kertas 80 mm.
                      */
                     @page {
                         size: 80mm auto;
