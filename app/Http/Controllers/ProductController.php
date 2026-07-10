@@ -153,9 +153,27 @@ class ProductController extends Controller
             ->sum('quantity');
 
         $barcodeValue = $product->sku ?: Product::appendEan13CheckDigit(str_pad((string) $product->id, 12, '0', STR_PAD_LEFT));
-        $barcodeType = 'code128';
-        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=2&height=12&includetext&textxalign=center&paddingwidth=8&paddingheight=6&text=' . urlencode($barcodeValue);
-        $labelBarcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=3&height=8&paddingwidth=8&paddingheight=0&text=' . urlencode($barcodeValue);
+        $barcodeType = preg_match('/^[0-9]{13}$/', $barcodeValue) === 1 ? 'ean13' : 'code128';
+        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
+            'bcid' => $barcodeType,
+            'scale' => 2,
+            'height' => 12,
+            'includetext' => true,
+            'textxalign' => 'center',
+            'paddingwidth' => 8,
+            'paddingheight' => 6,
+            'text' => $barcodeValue,
+        ]);
+        $labelBarcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
+            // Code 128 keeps the printed bars visually centered on narrow product labels.
+            // EAN-13 renders the first digit outside the bars, which can look shifted to the right.
+            'bcid' => 'code128',
+            'scale' => 4,
+            'height' => 9,
+            'paddingwidth' => 16,
+            'paddingheight' => 0,
+            'text' => $barcodeValue,
+        ]);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
         return view('products.show', compact('product', 'barcodeUrl', 'labelBarcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));
