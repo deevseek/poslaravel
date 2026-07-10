@@ -443,7 +443,7 @@
                         --label-padding-y: 0.7mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 31mm;
+                        --barcode-width: 32.5mm;
                         --barcode-height: 10.5mm;
                     }
 
