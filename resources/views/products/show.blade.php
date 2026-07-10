@@ -427,16 +427,16 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --printable-width: 76mm;
+                        --printable-width: 73.2mm;
 
-                        --label-width: 35mm;
+                        --label-width: 33.2mm;
                         --label-height: 15mm;
 
-                        --column-gap: 6mm;
+                        --column-gap: 6.8mm;
                         --row-gap: 1.5mm;
 
-                        --offset-left: 1mm;
-                        --offset-right: 1mm;
+                        --offset-left: 3.4mm;
+                        --offset-right: 3.4mm;
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
@@ -552,7 +552,7 @@
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
-                        content: '35 × 15 mm';
+                        content: '33.2 × 15 mm';
                         display: block;
                         margin-top: auto;
                         font-size: 3.5pt;
