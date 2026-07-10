@@ -365,6 +365,23 @@
                 return quantity;
             };
 
+            const toDataUrl = (blob) => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.addEventListener('load', () => resolve(reader.result), { once: true });
+                reader.addEventListener('error', reject, { once: true });
+                reader.readAsDataURL(blob);
+            });
+
+            const getPrintableBarcodeUrl = () => fetch(labelData.barcodeUrl, { mode: 'cors', cache: 'force-cache' })
+                .then((response) => {
+                    if (!response.ok) {
+                        return labelData.barcodeUrl;
+                    }
+
+                    return response.blob().then(toDataUrl);
+                })
+                .catch(() => labelData.barcodeUrl);
+
             const waitForImages = (doc) => {
                 const images = Array.from(doc.images);
 
@@ -393,7 +410,7 @@
 
                 const barcode = doc.createElement('img');
                 barcode.className = 'thermal-label__barcode';
-                barcode.src = labelData.barcodeUrl;
+                barcode.src = labelData.printableBarcodeUrl || labelData.barcodeUrl;
                 barcode.alt = `Barcode ${labelData.barcodeValue}`;
                 barcode.decoding = 'sync';
                 label.appendChild(barcode);
@@ -409,9 +426,8 @@
                     left: -10000px;
                     top: 0;
                     width: 80mm;
-                    height: 1mm;
+                    height: 15mm;
                     border: none;
-                    opacity: 0;
                     pointer-events: none;
                     background: white;
                 `;
@@ -589,9 +605,11 @@
                 const quantity = clampQuantity();
                 const startPosition = document.querySelector('input[name="label_start_position"]:checked')?.value || 'left';
                 const calibrationMode = calibrationInput.checked;
+                labelData.printableBarcodeUrl = await getPrintableBarcodeUrl();
                 const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
 
                 await waitForImages(doc);
+                await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
                 const printWindow = iframe.contentWindow;
                 printWindow.focus();
