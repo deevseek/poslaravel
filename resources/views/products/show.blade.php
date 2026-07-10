@@ -427,28 +427,29 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --printable-width: 72mm;
+                        --printable-width: 76mm;
 
-                        --label-width: 33mm;
+                        --label-width: 35mm;
                         --label-height: 15mm;
 
-                        --column-gap: 2mm;
+                        --column-gap: 6mm;
                         --row-gap: 1.5mm;
 
-                        --offset-left: 2mm;
+                        --offset-left: 1mm;
+                        --offset-right: 1mm;
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.7mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 31mm;
+                        --barcode-width: 32.5mm;
                         --barcode-height: 10.5mm;
                     }
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
+                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, --offset-right, dan --offset-top.
                      */
                     @page {
                         size: 80mm auto;
@@ -484,7 +485,9 @@
                         column-gap: var(--column-gap);
                         row-gap: var(--row-gap);
                         width: var(--printable-width);
+                        max-width: calc(var(--paper-width) - var(--offset-left) - var(--offset-right));
                         margin-left: var(--offset-left);
+                        margin-right: var(--offset-right);
                         padding-top: var(--offset-top);
                         align-content: start;
                         justify-content: start;
@@ -549,7 +552,7 @@
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
-                        content: '33 × 15 mm';
+                        content: '35 × 15 mm';
                         display: block;
                         margin-top: auto;
                         font-size: 3.5pt;
