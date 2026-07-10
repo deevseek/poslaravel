@@ -329,15 +329,9 @@
         </div>
     </div>
 
-    @php
-        $formattedLabelPrice = 'Rp ' . number_format($product->price, 0, ',', '.');
-    @endphp
-
     <script>
         (() => {
             const labelData = {
-                name: @json($product->name),
-                price: @json($formattedLabelPrice),
                 barcodeUrl: @json($labelBarcodeUrl),
                 barcodeValue: @json($barcodeValue),
             };
@@ -397,9 +391,6 @@
                 const label = doc.createElement('div');
                 label.className = 'thermal-label';
 
-                appendTextElement(doc, label, 'thermal-label__name', labelData.name);
-                appendTextElement(doc, label, 'thermal-label__price', labelData.price);
-
                 const barcode = doc.createElement('img');
                 barcode.className = 'thermal-label__barcode';
                 barcode.src = labelData.barcodeUrl;
@@ -450,11 +441,9 @@
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.7mm;
 
-                        --name-font-size: 5.5pt;
-                        --price-font-size: 5.5pt;
-                        --code-font-size: 4.5pt;
-                        --barcode-width: 30mm;
-                        --barcode-height: 6mm;
+                        --code-font-size: 5pt;
+                        --barcode-width: 31mm;
+                        --barcode-height: 10.5mm;
                     }
 
                     /*
@@ -524,7 +513,7 @@
                         display: flex;
                         flex-direction: column;
                         align-items: center;
-                        justify-content: flex-start;
+                        justify-content: center;
                         padding: var(--label-padding-y) var(--label-padding-x);
                         text-align: center;
                     }
@@ -533,8 +522,6 @@
                         border: 0.2mm solid #000;
                     }
 
-                    .thermal-label__name,
-                    .thermal-label__price,
                     .thermal-label__code {
                         display: block;
                         max-width: 100%;
@@ -544,30 +531,19 @@
                         line-height: 1;
                     }
 
-                    .thermal-label__name {
-                        font-size: var(--name-font-size);
-                        font-weight: 700;
-                    }
-
-                    .thermal-label__price {
-                        margin-top: 0.25mm;
-                        font-size: var(--price-font-size);
-                        font-weight: 700;
-                    }
-
                     .thermal-label__barcode {
                         display: block;
                         width: var(--barcode-width);
                         height: var(--barcode-height);
                         max-width: 100%;
-                        margin-top: 0.35mm;
+                        margin-top: 0;
                         object-fit: contain;
                         image-rendering: pixelated;
                         image-rendering: crisp-edges;
                     }
 
                     .thermal-label__code {
-                        margin-top: 0.2mm;
+                        margin-top: 0.6mm;
                         font-size: var(--code-font-size);
                         text-align: center;
                     }
