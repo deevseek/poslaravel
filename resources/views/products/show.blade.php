@@ -429,10 +429,10 @@
                         --paper-width: 80mm;
                         --printable-width: 76mm;
 
-                        --label-width: 36mm;
+                        --label-width: 35mm;
                         --label-height: 15mm;
 
-                        --column-gap: 2mm;
+                        --column-gap: 6mm;
                         --row-gap: 1.5mm;
 
                         --offset-left: 1mm;
@@ -443,7 +443,7 @@
                         --label-padding-y: 0.7mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 33.5mm;
+                        --barcode-width: 32.5mm;
                         --barcode-height: 10.5mm;
                     }
 
@@ -552,7 +552,7 @@
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
-                        content: '36 × 15 mm';
+                        content: '35 × 15 mm';
                         display: block;
                         margin-top: auto;
                         font-size: 3.5pt;
