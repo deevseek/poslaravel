@@ -443,14 +443,13 @@
                         --offset-top: 0mm;
 
                         --label-padding-x: 0.2mm;
-                        --label-padding-y: 0.8mm 0.1mm;
+                        --label-padding-y: 0.7mm 0.1mm;
 
                         --name-font-size: 3.8pt;
-                        --code-font-size: 4.6pt;
-                        --barcode-width: 32.8mm;
-                        --barcode-height: 7.6mm;
-                        --barcode-left-shift-x: -1mm;
-                        --barcode-right-shift-x: -3mm;
+                        --code-font-size: 4.4pt;
+                        --barcode-width: 29mm;
+                        --barcode-height: 7mm;
+                        --barcode-shift-x: -2mm;
                     }
 
                     /*
@@ -561,7 +560,7 @@
                     }
 
                     .thermal-label__code {
-                        margin-top: -0.6mm;
+                        margin-top: 0.35mm;
                         font-size: var(--code-font-size);
                         font-weight: 700;
                         color: #000;
@@ -603,6 +602,12 @@
                     .thermal-label:nth-child(even) .thermal-label__code,
                     .thermal-label:nth-child(even) .thermal-label__name {
                         transform: translateX(var(--barcode-right-shift-x));
+                    }
+
+                    .thermal-label__barcode,
+                    .thermal-label__code,
+                    .thermal-label__name {
+                        transform: translateX(var(--barcode-shift-x));
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
