@@ -439,12 +439,12 @@
                         --offset-right: 3.4mm;
                         --offset-top: 0mm;
 
-                        --label-padding-x: 1mm;
-                        --label-padding-y: 0.35mm;
+                        --label-padding-x: 0.6mm;
+                        --label-padding-y: 0.45mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 28.5mm;
-                        --barcode-height: 10.3mm;
+                        --barcode-width: 31mm;
+                        --barcode-height: 10mm;
                     }
 
                     /*
@@ -538,15 +538,15 @@
                         display: block;
                         width: var(--barcode-width);
                         height: var(--barcode-height);
-                        max-width: 100%;
-                        margin-top: 0;
-                        object-fit: fill;
+                        max-width: calc(var(--label-width) - (var(--label-padding-x) * 2));
+                        margin: 0 auto;
+                        object-fit: contain;
                         image-rendering: pixelated;
                         image-rendering: crisp-edges;
                     }
 
                     .thermal-label__code {
-                        margin-top: 0.3mm;
+                        margin-top: 0.2mm;
                         font-size: var(--code-font-size);
                         font-weight: 700;
                         color: #000;
