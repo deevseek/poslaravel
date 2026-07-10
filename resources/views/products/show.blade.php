@@ -332,6 +332,7 @@
     <script>
         (() => {
             const labelData = {
+                productName: @json($product->name),
                 barcodeUrl: @json($labelBarcodeUrl),
                 barcodeValue: @json($barcodeValue),
             };
@@ -391,6 +392,8 @@
                 const label = doc.createElement('div');
                 label.className = 'thermal-label';
 
+                appendTextElement(doc, label, 'thermal-label__name', labelData.productName);
+
                 const barcode = doc.createElement('img');
                 barcode.className = 'thermal-label__barcode';
                 barcode.src = labelData.barcodeUrl;
@@ -440,12 +443,14 @@
                         --offset-top: 0mm;
 
                         --label-padding-x: 0.6mm;
-                        --label-padding-y: 0.45mm;
+                        --label-padding-y: 0.35mm;
 
+                        --name-font-size: 4pt;
                         --code-font-size: 5pt;
                         --barcode-width: 31mm;
-                        --barcode-height: 10mm;
-                        --barcode-shift-x: -4mm;
+                        --barcode-height: 8.8mm;
+                        --barcode-left-shift-x: -2mm;
+                        --barcode-right-shift-x: -6mm;
                     }
 
                     /*
@@ -526,6 +531,7 @@
                         border: 0.2mm solid #000;
                     }
 
+                    .thermal-label__name,
                     .thermal-label__code {
                         display: block;
                         max-width: 100%;
@@ -535,6 +541,14 @@
                         line-height: 1;
                     }
 
+                    .thermal-label__name {
+                        margin-bottom: 0.25mm;
+                        font-size: var(--name-font-size);
+                        font-weight: 700;
+                        color: #000;
+                        text-align: center;
+                    }
+
                     .thermal-label__barcode {
                         display: block;
                         width: var(--barcode-width);
@@ -542,7 +556,6 @@
                         max-width: calc(var(--label-width) - (var(--label-padding-x) * 2));
                         margin: 0 auto;
                         object-fit: contain;
-                        transform: translateX(var(--barcode-shift-x));
                         image-rendering: pixelated;
                         image-rendering: crisp-edges;
                     }
@@ -554,6 +567,18 @@
                         color: #000;
                         text-align: center;
                         transform: translateX(var(--barcode-shift-x));
+                    }
+
+                    .thermal-label:nth-child(odd) .thermal-label__barcode,
+                    .thermal-label:nth-child(odd) .thermal-label__code,
+                    .thermal-label:nth-child(odd) .thermal-label__name {
+                        transform: translateX(var(--barcode-left-shift-x));
+                    }
+
+                    .thermal-label:nth-child(even) .thermal-label__barcode,
+                    .thermal-label:nth-child(even) .thermal-label__code,
+                    .thermal-label:nth-child(even) .thermal-label__name {
+                        transform: translateX(var(--barcode-right-shift-x));
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
