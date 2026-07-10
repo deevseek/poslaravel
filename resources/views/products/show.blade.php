@@ -365,57 +365,6 @@
                 return quantity;
             };
 
-            const code128Patterns = [
-                '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
-                '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132',
-                '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211',
-                '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313',
-                '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331',
-                '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111',
-                '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214',
-                '112412', '122114', '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111',
-                '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141',
-                '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141',
-                '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
-            ];
-
-            const createBarcodeSvg = (doc, value) => {
-                const safeValue = String(value || '').replace(/[^ -~]/g, '').slice(0, 48) || '0';
-                const codes = [104, ...Array.from(safeValue, (char) => char.charCodeAt(0) - 32)];
-                const checksum = codes.reduce((sum, code, index) => sum + (index === 0 ? code : code * index), 0) % 103;
-                codes.push(checksum, 106);
-
-                const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                svg.setAttribute('class', 'thermal-label__barcode');
-                svg.setAttribute('role', 'img');
-                svg.setAttribute('aria-label', `Barcode ${safeValue}`);
-                svg.setAttribute('preserveAspectRatio', 'none');
-                svg.style.background = '#fff';
-
-                let x = 0;
-                codes.forEach((code) => {
-                    const pattern = code128Patterns[code];
-
-                    Array.from(pattern, Number).forEach((width, index) => {
-                        if (index % 2 === 0) {
-                            const rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                            rect.setAttribute('x', x);
-                            rect.setAttribute('y', 0);
-                            rect.setAttribute('width', width);
-                            rect.setAttribute('height', 50);
-                            rect.setAttribute('fill', '#000');
-                            svg.appendChild(rect);
-                        }
-
-                        x += width;
-                    });
-                });
-
-                svg.setAttribute('viewBox', `0 0 ${x} 50`);
-
-                return svg;
-            };
-
             const waitForImages = (doc) => {
                 const images = Array.from(doc.images);
 
@@ -442,20 +391,34 @@
                 const label = doc.createElement('div');
                 label.className = 'thermal-label';
 
-                label.appendChild(createBarcodeSvg(doc, labelData.barcodeValue));
+                const barcode = doc.createElement('img');
+                barcode.className = 'thermal-label__barcode';
+                barcode.src = labelData.barcodeUrl;
+                barcode.alt = `Barcode ${labelData.barcodeValue}`;
+                barcode.decoding = 'sync';
+                label.appendChild(barcode);
 
                 appendTextElement(doc, label, 'thermal-label__code', labelData.barcodeValue);
                 sheet.appendChild(label);
             };
 
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
-                const printWindow = window.open('', '_blank', 'width=380,height=260');
+                const iframe = document.createElement('iframe');
+                iframe.style.cssText = `
+                    position: fixed;
+                    left: -10000px;
+                    top: 0;
+                    width: 80mm;
+                    height: 1mm;
+                    border: none;
+                    opacity: 0;
+                    pointer-events: none;
+                    background: white;
+                `;
+                iframe.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(iframe);
 
-                if (!printWindow) {
-                    throw new Error('Popup cetak diblokir browser. Izinkan popup untuk mencetak label.');
-                }
-
-                const doc = printWindow.document;
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
                 doc.open();
                 doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>`);
                 doc.close();
@@ -464,34 +427,31 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
-                        --paper-height: 15mm;
-                        --printable-width: 80mm;
-                        --label-slot-width: calc(var(--paper-width) / 2);
+                        --printable-width: 72mm;
 
                         --label-width: 33mm;
                         --label-height: 15mm;
 
-                        --column-gap: 0mm;
-                        --row-gap: 0mm;
+                        --column-gap: 2mm;
+                        --row-gap: 1.5mm;
 
-                        --offset-left: 0mm;
+                        --offset-left: 2mm;
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.7mm;
 
                         --code-font-size: 5pt;
-                        --barcode-width: 29mm;
-                        --barcode-height: 9mm;
+                        --barcode-width: 31mm;
+                        --barcode-height: 10.5mm;
                     }
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --paper-width, --paper-height, --label-slot-width, --label-width, --label-height, --column-gap, --row-gap, --barcode-width, dan --offset-top.
-                     * Default ukuran kertas adalah 80 × 15 mm; setiap baris berisi dua slot 40 mm dengan barcode dipusatkan agar label kiri/kanan tidak terpotong.
+                     * --label-width, --label-height, --column-gap, --row-gap, --offset-left, dan --offset-top.
                      */
                     @page {
-                        size: 80mm 15mm;
+                        size: 80mm auto;
                         margin: 0;
                     }
 
@@ -519,8 +479,8 @@
                         position: relative;
                         display: grid;
                         grid-template-columns:
-                            var(--label-slot-width)
-                            var(--label-slot-width);
+                            var(--label-width)
+                            var(--label-width);
                         column-gap: var(--column-gap);
                         row-gap: var(--row-gap);
                         width: var(--printable-width);
@@ -547,7 +507,6 @@
                         overflow: hidden;
                         break-inside: avoid;
                         page-break-inside: avoid;
-                        justify-self: center;
                     }
 
                     .thermal-label:not(.thermal-label--empty) {
@@ -578,10 +537,9 @@
                         height: var(--barcode-height);
                         max-width: 100%;
                         margin-top: 0;
-                        background: #fff;
-                        color-adjust: exact;
-                        print-color-adjust: exact;
-                        -webkit-print-color-adjust: exact;
+                        object-fit: contain;
+                        image-rendering: pixelated;
+                        image-rendering: crisp-edges;
                     }
 
                     .thermal-label__code {
@@ -620,22 +578,22 @@
                     appendLabel(doc, sheet);
                 }
 
-                return { printWindow, doc };
+                return { iframe, doc };
             };
 
             const printLabels = async () => {
                 const quantity = clampQuantity();
                 const startPosition = document.querySelector('input[name="label_start_position"]:checked')?.value || 'left';
                 const calibrationMode = calibrationInput.checked;
-                const { printWindow, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
+                const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
 
                 await waitForImages(doc);
-                await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
+                const printWindow = iframe.contentWindow;
                 printWindow.focus();
-                printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
                 setTimeout(() => {
                     printWindow.print();
+                    setTimeout(() => iframe.remove(), 1000);
                 }, 50);
             };
 
@@ -658,8 +616,6 @@
                 try {
                     await printLabels();
                     closeModal();
-                } catch (error) {
-                    window.alert((error && error.message) || 'Gagal membuka cetak label. Silakan coba lagi.');
                 } finally {
                     confirmButton.disabled = false;
                     confirmButton.textContent = 'Cetak';
