@@ -165,12 +165,10 @@ class ProductController extends Controller
             'text' => $barcodeValue,
         ]);
         $labelBarcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
-            // Code 128 keeps the printed bars visually centered on narrow product labels.
-            // EAN-13 renders the first digit outside the bars, which can look shifted to the right.
-            'bcid' => 'code128',
+            'bcid' => $barcodeType,
             'scale' => 4,
-            'height' => 9,
-            'paddingwidth' => 16,
+            'height' => 8,
+            'paddingwidth' => 4,
             'paddingheight' => 0,
             'text' => $barcodeValue,
         ]);
