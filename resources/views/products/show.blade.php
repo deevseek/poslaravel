@@ -635,6 +635,7 @@
                 const quantity = clampQuantity();
                 const startPosition = document.querySelector('input[name="label_start_position"]:checked')?.value || 'left';
                 const calibrationMode = calibrationInput.checked;
+                labelData.printableBarcodeUrl = await getPrintableBarcodeUrl();
                 const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
 
                 await waitForImages(doc);
