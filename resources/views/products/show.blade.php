@@ -427,6 +427,7 @@
                 style.textContent = `
                     :root {
                         --paper-width: 80mm;
+                        --paper-height: 15mm;
                         --printable-width: 80mm;
                         --label-slot-width: calc(var(--paper-width) / 2);
 
@@ -434,7 +435,7 @@
                         --label-height: 15mm;
 
                         --column-gap: 0mm;
-                        --row-gap: 1.5mm;
+                        --row-gap: 0mm;
 
                         --offset-left: 0mm;
                         --offset-top: 0mm;
@@ -449,11 +450,11 @@
 
                     /*
                      * Setelah test print, kalibrasi posisi dan ukuran label cukup dari blok variabel di atas:
-                     * --label-slot-width, --label-width, --label-height, --column-gap, --row-gap, --barcode-width, dan --offset-top.
-                     * Setiap label berada di slot 40 mm dan barcode dipusatkan agar label kiri/kanan tidak terpotong.
+                     * --paper-width, --paper-height, --label-slot-width, --label-width, --label-height, --column-gap, --row-gap, --barcode-width, dan --offset-top.
+                     * Default ukuran kertas adalah 80 × 15 mm; setiap baris berisi dua slot 40 mm dengan barcode dipusatkan agar label kiri/kanan tidak terpotong.
                      */
                     @page {
-                        size: 80mm auto;
+                        size: 80mm 15mm;
                         margin: 0;
                     }
 
