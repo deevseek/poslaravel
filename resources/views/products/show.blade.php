@@ -440,11 +440,11 @@
                         --offset-top: 0mm;
 
                         --label-padding-x: 1mm;
-                        --label-padding-y: 0.7mm;
+                        --label-padding-y: 0.35mm;
 
-                        --code-font-size: 5pt;
-                        --barcode-width: 32.5mm;
-                        --barcode-height: 10.5mm;
+                        --code-font-size: 4pt;
+                        --barcode-width: 30.5mm;
+                        --barcode-height: 12.2mm;
                     }
 
                     /*
@@ -540,13 +540,13 @@
                         height: var(--barcode-height);
                         max-width: 100%;
                         margin-top: 0;
-                        object-fit: contain;
+                        object-fit: fill;
                         image-rendering: pixelated;
                         image-rendering: crisp-edges;
                     }
 
                     .thermal-label__code {
-                        margin-top: 0.6mm;
+                        margin-top: 0.2mm;
                         font-size: var(--code-font-size);
                         text-align: center;
                     }
