@@ -365,22 +365,56 @@
                 return quantity;
             };
 
-            const toDataUrl = (blob) => new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.addEventListener('load', () => resolve(reader.result), { once: true });
-                reader.addEventListener('error', reject, { once: true });
-                reader.readAsDataURL(blob);
-            });
+            const code128Patterns = [
+                '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
+                '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132',
+                '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211',
+                '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313',
+                '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331',
+                '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111',
+                '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214',
+                '112412', '122114', '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111',
+                '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141',
+                '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141',
+                '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
+            ];
 
-            const getPrintableBarcodeUrl = () => fetch(labelData.barcodeUrl, { mode: 'cors', cache: 'force-cache' })
-                .then((response) => {
-                    if (!response.ok) {
-                        return labelData.barcodeUrl;
-                    }
+            const createBarcodeSvg = (doc, value) => {
+                const safeValue = String(value || '').replace(/[^ -~]/g, '').slice(0, 48) || '0';
+                const codes = [104, ...Array.from(safeValue, (char) => char.charCodeAt(0) - 32)];
+                const checksum = codes.reduce((sum, code, index) => sum + (index === 0 ? code : code * index), 0) % 103;
+                codes.push(checksum, 106);
 
-                    return response.blob().then(toDataUrl);
-                })
-                .catch(() => labelData.barcodeUrl);
+                const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('class', 'thermal-label__barcode');
+                svg.setAttribute('role', 'img');
+                svg.setAttribute('aria-label', `Barcode ${safeValue}`);
+                svg.setAttribute('preserveAspectRatio', 'none');
+                svg.style.background = '#fff';
+
+                let x = 0;
+                codes.forEach((code) => {
+                    const pattern = code128Patterns[code];
+
+                    Array.from(pattern, Number).forEach((width, index) => {
+                        if (index % 2 === 0) {
+                            const rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                            rect.setAttribute('x', x);
+                            rect.setAttribute('y', 0);
+                            rect.setAttribute('width', width);
+                            rect.setAttribute('height', 50);
+                            rect.setAttribute('fill', '#000');
+                            svg.appendChild(rect);
+                        }
+
+                        x += width;
+                    });
+                });
+
+                svg.setAttribute('viewBox', `0 0 ${x} 50`);
+
+                return svg;
+            };
 
             const waitForImages = (doc) => {
                 const images = Array.from(doc.images);
@@ -408,12 +442,7 @@
                 const label = doc.createElement('div');
                 label.className = 'thermal-label';
 
-                const barcode = doc.createElement('img');
-                barcode.className = 'thermal-label__barcode';
-                barcode.src = labelData.printableBarcodeUrl || labelData.barcodeUrl;
-                barcode.alt = `Barcode ${labelData.barcodeValue}`;
-                barcode.decoding = 'sync';
-                label.appendChild(barcode);
+                label.appendChild(createBarcodeSvg(doc, labelData.barcodeValue));
 
                 appendTextElement(doc, label, 'thermal-label__code', labelData.barcodeValue);
                 sheet.appendChild(label);
@@ -461,7 +490,7 @@
 
                         --code-font-size: 5pt;
                         --barcode-width: 29mm;
-                        --barcode-height: 10.5mm;
+                        --barcode-height: 9mm;
                     }
 
                     /*
@@ -557,9 +586,10 @@
                         height: var(--barcode-height);
                         max-width: 100%;
                         margin-top: 0;
-                        object-fit: contain;
-                        image-rendering: pixelated;
-                        image-rendering: crisp-edges;
+                        background: #fff;
+                        color-adjust: exact;
+                        print-color-adjust: exact;
+                        -webkit-print-color-adjust: exact;
                     }
 
                     .thermal-label__code {
