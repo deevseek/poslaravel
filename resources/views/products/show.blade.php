@@ -565,6 +565,43 @@
                         font-weight: 700;
                         color: #000;
                         text-align: center;
+                        transform: translateX(var(--barcode-shift-x));
+                    }
+
+                    .thermal-label:nth-child(odd) .thermal-label__barcode,
+                    .thermal-label:nth-child(odd) .thermal-label__code,
+                    .thermal-label:nth-child(odd) .thermal-label__name {
+                        transform: translateX(var(--barcode-left-shift-x));
+                    }
+
+                    .thermal-label:nth-child(even) .thermal-label__barcode,
+                    .thermal-label:nth-child(even) .thermal-label__code,
+                    .thermal-label:nth-child(even) .thermal-label__name {
+                        transform: translateX(var(--barcode-right-shift-x));
+                    }
+
+                    .thermal-label:nth-child(odd) .thermal-label__barcode,
+                    .thermal-label:nth-child(odd) .thermal-label__code,
+                    .thermal-label:nth-child(odd) .thermal-label__name {
+                        transform: translateX(var(--barcode-left-shift-x));
+                    }
+
+                    .thermal-label:nth-child(even) .thermal-label__barcode,
+                    .thermal-label:nth-child(even) .thermal-label__code,
+                    .thermal-label:nth-child(even) .thermal-label__name {
+                        transform: translateX(var(--barcode-right-shift-x));
+                    }
+
+                    .thermal-label:nth-child(odd) .thermal-label__barcode,
+                    .thermal-label:nth-child(odd) .thermal-label__code,
+                    .thermal-label:nth-child(odd) .thermal-label__name {
+                        transform: translateX(var(--barcode-left-shift-x));
+                    }
+
+                    .thermal-label:nth-child(even) .thermal-label__barcode,
+                    .thermal-label:nth-child(even) .thermal-label__code,
+                    .thermal-label:nth-child(even) .thermal-label__name {
+                        transform: translateX(var(--barcode-right-shift-x));
                     }
 
                     .thermal-label__barcode,
