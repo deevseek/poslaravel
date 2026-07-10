@@ -442,9 +442,9 @@
                         --label-padding-x: 1mm;
                         --label-padding-y: 0.35mm;
 
-                        --code-font-size: 4pt;
-                        --barcode-width: 30.5mm;
-                        --barcode-height: 12.2mm;
+                        --code-font-size: 5pt;
+                        --barcode-width: 28.5mm;
+                        --barcode-height: 10.3mm;
                     }
 
                     /*
@@ -546,8 +546,10 @@
                     }
 
                     .thermal-label__code {
-                        margin-top: 0.2mm;
+                        margin-top: 0.3mm;
                         font-size: var(--code-font-size);
+                        font-weight: 700;
+                        color: #000;
                         text-align: center;
                     }
 
