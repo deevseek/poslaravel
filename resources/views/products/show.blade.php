@@ -449,21 +449,13 @@
             };
 
             const buildPrintDocument = (quantity, startPosition, calibrationMode) => {
-                const iframe = document.createElement('iframe');
-                iframe.style.cssText = `
-                    position: fixed;
-                    left: -10000px;
-                    top: 0;
-                    width: 80mm;
-                    height: 15mm;
-                    border: none;
-                    pointer-events: none;
-                    background: white;
-                `;
-                iframe.setAttribute('aria-hidden', 'true');
-                document.body.appendChild(iframe);
+                const printWindow = window.open('', '_blank', 'width=380,height=260');
 
-                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                if (!printWindow) {
+                    throw new Error('Popup cetak diblokir browser. Izinkan popup untuk mencetak label.');
+                }
+
+                const doc = printWindow.document;
                 doc.open();
                 doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>`);
                 doc.close();
@@ -628,24 +620,22 @@
                     appendLabel(doc, sheet);
                 }
 
-                return { iframe, doc };
+                return { printWindow, doc };
             };
 
             const printLabels = async () => {
                 const quantity = clampQuantity();
                 const startPosition = document.querySelector('input[name="label_start_position"]:checked')?.value || 'left';
                 const calibrationMode = calibrationInput.checked;
-                labelData.printableBarcodeUrl = await getPrintableBarcodeUrl();
-                const { iframe, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
+                const { printWindow, doc } = buildPrintDocument(quantity, startPosition, calibrationMode);
 
                 await waitForImages(doc);
                 await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-                const printWindow = iframe.contentWindow;
                 printWindow.focus();
+                printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
                 setTimeout(() => {
                     printWindow.print();
-                    setTimeout(() => iframe.remove(), 1000);
                 }, 50);
             };
 
@@ -668,6 +658,8 @@
                 try {
                     await printLabels();
                     closeModal();
+                } catch (error) {
+                    window.alert((error && error.message) || 'Gagal membuka cetak label. Silakan coba lagi.');
                 } finally {
                     confirmButton.disabled = false;
                     confirmButton.textContent = 'Cetak';
