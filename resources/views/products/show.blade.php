@@ -445,6 +445,7 @@
                         --code-font-size: 5pt;
                         --barcode-width: 31mm;
                         --barcode-height: 10mm;
+                        --barcode-shift-x: -4mm;
                     }
 
                     /*
@@ -541,6 +542,7 @@
                         max-width: calc(var(--label-width) - (var(--label-padding-x) * 2));
                         margin: 0 auto;
                         object-fit: contain;
+                        transform: translateX(var(--barcode-shift-x));
                         image-rendering: pixelated;
                         image-rendering: crisp-edges;
                     }
@@ -551,6 +553,7 @@
                         font-weight: 700;
                         color: #000;
                         text-align: center;
+                        transform: translateX(var(--barcode-shift-x));
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
