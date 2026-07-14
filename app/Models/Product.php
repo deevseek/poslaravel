@@ -220,11 +220,86 @@ class Product extends Model
     {
         $sku = trim((string) $sku);
 
-        if (preg_match('/^[0-9]{13}$/', $sku) === 1) {
+        if (preg_match('/^[0-9]{13}$/', $sku) === 1 && static::hasValidEan13CheckDigit($sku)) {
             return $sku;
         }
 
         return static::generateSkuForProductNumber($productId, $date);
+    }
+
+    public static function ean13SvgDataUri(string $value, int $barWidth = 2, int $barHeight = 72, bool $includeText = true): string
+    {
+        $digits = preg_replace('/\D/', '', $value) ?? '';
+
+        if (! preg_match('/^[0-9]{13}$/', $digits) || ! static::hasValidEan13CheckDigit($digits)) {
+            $digits = static::appendEan13CheckDigit($digits);
+        }
+
+        $leftOdd = [
+            '0' => '0001101', '1' => '0011001', '2' => '0010011', '3' => '0111101', '4' => '0100011',
+            '5' => '0110001', '6' => '0101111', '7' => '0111011', '8' => '0110111', '9' => '0001011',
+        ];
+        $leftEven = [
+            '0' => '0100111', '1' => '0110011', '2' => '0011011', '3' => '0100001', '4' => '0011101',
+            '5' => '0111001', '6' => '0000101', '7' => '0010001', '8' => '0001001', '9' => '0010111',
+        ];
+        $right = [
+            '0' => '1110010', '1' => '1100110', '2' => '1101100', '3' => '1000010', '4' => '1011100',
+            '5' => '1001110', '6' => '1010000', '7' => '1000100', '8' => '1001000', '9' => '1110100',
+        ];
+        $parity = [
+            '0' => 'OOOOOO', '1' => 'OOEOEE', '2' => 'OOEEOE', '3' => 'OOEEEO', '4' => 'OEOOEE',
+            '5' => 'OEEOOE', '6' => 'OEEEOO', '7' => 'OEOEOE', '8' => 'OEOEEO', '9' => 'OEEOEO',
+        ];
+
+        $bits = '101';
+        $firstDigit = $digits[0];
+
+        for ($index = 1; $index <= 6; $index++) {
+            $digit = $digits[$index];
+            $bits .= $parity[$firstDigit][$index - 1] === 'O' ? $leftOdd[$digit] : $leftEven[$digit];
+        }
+
+        $bits .= '01010';
+
+        for ($index = 7; $index <= 12; $index++) {
+            $bits .= $right[$digits[$index]];
+        }
+
+        $bits .= '101';
+
+        $quietZone = 10;
+        $width = (strlen($bits) + ($quietZone * 2)) * $barWidth;
+        $textHeight = $includeText ? 22 : 0;
+        $height = $barHeight + $textHeight;
+        $bars = '';
+
+        foreach (str_split($bits) as $index => $bit) {
+            if ($bit !== '1') {
+                continue;
+            }
+
+            $x = ($quietZone + $index) * $barWidth;
+            $bars .= '<rect x="' . $x . '" y="0" width="' . $barWidth . '" height="' . $barHeight . '"/>';
+        }
+
+        $text = $includeText
+            ? '<text x="50%" y="' . ($barHeight + 16) . '" text-anchor="middle" font-family="Arial, sans-serif" font-size="16">' . htmlspecialchars($digits, ENT_QUOTES, 'UTF-8') . '</text>'
+            : '';
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' . $width . '" height="' . $height . '" viewBox="0 0 ' . $width . ' ' . $height . '"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">' . $bars . '</g>' . $text . '</svg>';
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
+    public static function hasValidEan13CheckDigit(string $digits): bool
+    {
+        $digits = preg_replace('/\D/', '', $digits) ?? '';
+
+        if (! preg_match('/^[0-9]{13}$/', $digits)) {
+            return false;
+        }
+
+        return static::appendEan13CheckDigit(substr($digits, 0, 12)) === $digits;
     }
 
     public static function appendEan13CheckDigit(string $baseTwelveDigits): string
