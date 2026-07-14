@@ -97,6 +97,7 @@ class PosController extends Controller
             'productCategories' => Category::withCount('products')->orderBy('name')->get(),
             'selectedProductCategoryId' => $request->integer('category_id') ?: null,
             'transactions' => Transaction::with('customer')
+                ->whereDoesntHave('service')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
                     $search = $request->input('transaction_search');
                     $query->where(function ($searchQuery) use ($search) {
@@ -861,6 +862,27 @@ class PosController extends Controller
             'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
+    }
+
+
+    public function receiptPdf(Transaction $transaction)
+    {
+        if (Service::where('transaction_id', $transaction->id)->exists()) {
+            abort(404);
+        }
+
+        $transaction->load(['items.product', 'customer', 'shipment']);
+
+        $pdf = Pdf::loadView('pos.receipt-pdf', [
+            'transaction' => $transaction,
+            'store' => $this->storeProfile(),
+            'receiver' => auth()->user(),
+            'whatsAppReviewNotification' => null,
+            'warrantyTermLines' => Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS),
+            'pdfMode' => true,
+        ])->setPaper('a4');
+
+        return $pdf->download('invoice-' . str_replace(['/', '\\'], '-', $transaction->invoice_number) . '.pdf');
     }
 
     public function getProductPrices(Request $request)

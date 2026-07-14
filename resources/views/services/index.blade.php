@@ -1,4 +1,5 @@
 <x-app-layout title="Daftar Service">
+    @inject('whatsApp', 'App\Services\WhatsAppService')
     <style>
         @media (max-width: 1024px) {
             .service-mobile-shell {
@@ -118,6 +119,17 @@
                         $serviceDays = $service->serviceDurationDays();
                         $sparepartTotal = (float) ($service->items_sum_total ?? 0);
                         $totalCost = (float) $service->service_fee + $sparepartTotal;
+                        $invoiceWhatsAppLink = null;
+                        if ($service->transaction && filled($service->customer?->phone)) {
+                            $invoicePdfUrl = route('services.invoice.pdf', $service);
+                            $invoiceMessage = "Halo " . $service->customer->name . ",
+
+Berikut invoice PDF untuk service " . $service->service_number . " (" . $service->transaction->invoice_number . "):
+" . $invoicePdfUrl . "
+
+Terima kasih.";
+                            $invoiceWhatsAppLink = $whatsApp->buildLink($service->customer?->phone, $invoiceMessage);
+                        }
                     @endphp
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $service->customer->name }}</td>
@@ -142,6 +154,12 @@
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                                @if ($service->transaction)
+                                    <a href="{{ route('services.invoice', $service) }}" class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Invoice</a>
+                                @endif
+                                @if ($invoiceWhatsAppLink)
+                                    <a href="{{ $invoiceWhatsAppLink }}" target="_blank" rel="noopener" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Kirim Invoice</a>
+                                @endif
                                 @if ($service->isServiceWarrantyClaimable())
                                     <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
                                 @endif
@@ -162,6 +180,17 @@
             @php
                 $sparepartTotal = (float) ($service->items_sum_total ?? 0);
                 $totalCost = (float) $service->service_fee + $sparepartTotal;
+                $invoiceWhatsAppLink = null;
+                if ($service->transaction && filled($service->customer?->phone)) {
+                    $invoicePdfUrl = route('services.invoice.pdf', $service);
+                    $invoiceMessage = "Halo " . $service->customer->name . ",
+
+Berikut invoice PDF untuk service " . $service->service_number . " (" . $service->transaction->invoice_number . "):
+" . $invoicePdfUrl . "
+
+Terima kasih.";
+                    $invoiceWhatsAppLink = $whatsApp->buildLink($service->customer?->phone, $invoiceMessage);
+                }
             @endphp
             <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <div class="mb-2 flex items-start justify-between gap-3">
@@ -182,8 +211,14 @@
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
-                <div class="mt-3 grid gap-2" style="grid-template-columns: repeat({{ $service->isServiceWarrantyClaimable() ? 2 : 1 }}, minmax(0, 1fr));">
+                <div class="mt-3 grid gap-2">
                     <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                    @if ($service->transaction)
+                        <a href="{{ route('services.invoice', $service) }}" class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Invoice</a>
+                    @endif
+                    @if ($invoiceWhatsAppLink)
+                        <a href="{{ $invoiceWhatsAppLink }}" target="_blank" rel="noopener" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Kirim Invoice</a>
+                    @endif
                     @if ($service->isServiceWarrantyClaimable())
                         <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
                     @endif
