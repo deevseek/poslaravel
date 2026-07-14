@@ -426,16 +426,9 @@
                 doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cetak Label Produk</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>`);
                 doc.close();
 
-                const occupiedSlots = quantity + (startPosition === 'right' ? 1 : 0);
-                const printedRows = Math.max(1, Math.ceil(occupiedSlots / 2));
-                const labelHeightMm = 15;
-                const rowGapMm = 1.5;
-                const sheetHeightMm = (printedRows * labelHeightMm) + ((printedRows - 1) * rowGapMm);
-
                 const style = doc.createElement('style');
                 style.textContent = `
                     :root {
-                        --sheet-height: ${sheetHeightMm}mm;
                         --paper-width: 80mm;
                         --printable-width: 73.2mm;
 
@@ -466,7 +459,7 @@
                      * --label-width, --label-height, --column-gap, --row-gap, --offset-left, --offset-right, dan --offset-top.
                      */
                     @page {
-                        size: 80mm ${sheetHeightMm}mm;
+                        size: 80mm auto;
                         margin: 0;
                     }
 
@@ -474,8 +467,6 @@
                     body {
                         box-sizing: border-box;
                         width: 80mm !important;
-                        height: var(--sheet-height) !important;
-                        min-height: 0 !important;
                         margin: 0 !important;
                         padding: 0 !important;
                         background: white !important;
@@ -502,9 +493,6 @@
                         row-gap: var(--row-gap);
                         width: var(--printable-width);
                         max-width: calc(var(--paper-width) - var(--offset-left) - var(--offset-right));
-                        height: var(--sheet-height);
-                        max-height: var(--sheet-height);
-                        overflow: hidden;
                         margin-left: var(--offset-left);
                         margin-right: var(--offset-right);
                         padding-top: var(--offset-top);
