@@ -103,7 +103,7 @@
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perangkat</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Model/Seri</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Model / Seri</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Total Biaya</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
@@ -150,7 +150,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
+                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -163,7 +163,7 @@
                 $sparepartTotal = (float) ($service->items_sum_total ?? 0);
                 $totalCost = (float) $service->service_fee + $sparepartTotal;
             @endphp
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <a href="{{ route('services.show', $service) }}" class="block rounded-xl border border-gray-200 bg-white p-4 shadow-sm active:scale-[0.99]">
                 <div class="mb-2 flex items-start justify-between gap-3">
                     <div>
                         <p class="text-lg font-bold text-blue-700">{{ $service->service_number }}</p>
