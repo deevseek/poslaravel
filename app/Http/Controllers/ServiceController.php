@@ -1405,15 +1405,30 @@ class ServiceController extends Controller
                     $categoryId = Category::create(['name' => 'Layanan'])->id;
                 }
 
-                $placeholderProduct = Product::firstOrCreate(
-                    ['sku' => 'SERVICE-FEE'],
-                    [
+                $placeholderProduct = Product::query()
+                    ->where('name', 'Jasa Service')
+                    ->first();
+
+                if (! $placeholderProduct) {
+                    $placeholderProduct = Product::create([
                         'category_id' => $categoryId,
                         'name' => 'Jasa Service',
+                        'sku' => Product::generateSku(),
                         'price' => 0,
                         'stock' => 0,
-                    ]
-                );
+                    ]);
+                } elseif (! preg_match('/^[0-9]{13}$/', (string) $placeholderProduct->sku)) {
+                    $sku = Product::generateSkuForProductNumber(
+                        (int) $placeholderProduct->id,
+                        $placeholderProduct->created_at ?: now()
+                    );
+
+                    if (Product::skuProductNumberExists($sku, (int) $placeholderProduct->id)) {
+                        $sku = Product::generateSku();
+                    }
+
+                    $placeholderProduct->update(['sku' => $sku]);
+                }
 
                 TransactionItem::create([
                     'transaction_id' => $transaction->id,

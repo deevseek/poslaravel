@@ -15,6 +15,8 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
+        Product::rebuildStoredSkusToEan13();
+
         $refundScope = $request->input('refund_scope');
         $stockScope = $request->input('stock_scope');
         $query = Product::with('category')
@@ -94,8 +96,8 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $product->sku ?: Product::appendEan13CheckDigit(str_pad((string) $product->id, 12, '0', STR_PAD_LEFT));
-        $barcodeType = 'code128';
+        $barcodeValue = $product->sku ?: Product::generateSkuForProductNumber((int) $product->id, $product->created_at ?: now());
+        $barcodeType = 'ean13';
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?bcid=' . $barcodeType . '&scale=2&height=12&includetext&textxalign=center&paddingwidth=8&paddingheight=6&text=' . urlencode($barcodeValue);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
@@ -116,7 +118,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku'],
+            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku', $this->uniqueSkuProductNumberRule()],
             'cost_price' => [
                 'nullable',
                 'numeric',
@@ -185,6 +187,11 @@ class ProductController extends Controller
 
                     if (! preg_match('/^[0-9]{13}$/', $sku)) {
                         $fail('The sku field format is invalid.');
+                        return;
+                    }
+
+                    if (Product::skuProductNumberExists($sku, (int) $product->id)) {
+                        $fail('The sku product number has already been used.');
                     }
                 },
             ],
@@ -241,6 +248,20 @@ class ProductController extends Controller
         }
 
         return $validated;
+    }
+
+
+    private function uniqueSkuProductNumberRule(?int $exceptProductId = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($exceptProductId): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (Product::skuProductNumberExists((string) $value, $exceptProductId)) {
+                $fail('The sku product number has already been used.');
+            }
+        };
     }
 
     private function applyPricingRulesForUpdate(Product $product, array $validated): array
