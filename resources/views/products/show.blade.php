@@ -450,6 +450,8 @@
                         --barcode-width: 29mm;
                         --barcode-height: 7mm;
                         --barcode-shift-x: -2mm;
+                        --barcode-left-shift-x: -2mm;
+                        --barcode-right-shift-x: -2mm;
                     }
 
                     /*
@@ -568,46 +570,22 @@
                         transform: translateX(var(--barcode-shift-x));
                     }
 
-                    .thermal-label:nth-child(odd) .thermal-label__barcode,
-                    .thermal-label:nth-child(odd) .thermal-label__code,
-                    .thermal-label:nth-child(odd) .thermal-label__name {
-                        transform: translateX(var(--barcode-left-shift-x));
-                    }
-
-                    .thermal-label:nth-child(even) .thermal-label__barcode,
-                    .thermal-label:nth-child(even) .thermal-label__code,
-                    .thermal-label:nth-child(even) .thermal-label__name {
-                        transform: translateX(var(--barcode-right-shift-x));
-                    }
-
-                    .thermal-label:nth-child(odd) .thermal-label__barcode,
-                    .thermal-label:nth-child(odd) .thermal-label__code,
-                    .thermal-label:nth-child(odd) .thermal-label__name {
-                        transform: translateX(var(--barcode-left-shift-x));
-                    }
-
-                    .thermal-label:nth-child(even) .thermal-label__barcode,
-                    .thermal-label:nth-child(even) .thermal-label__code,
-                    .thermal-label:nth-child(even) .thermal-label__name {
-                        transform: translateX(var(--barcode-right-shift-x));
-                    }
-
-                    .thermal-label:nth-child(odd) .thermal-label__barcode,
-                    .thermal-label:nth-child(odd) .thermal-label__code,
-                    .thermal-label:nth-child(odd) .thermal-label__name {
-                        transform: translateX(var(--barcode-left-shift-x));
-                    }
-
-                    .thermal-label:nth-child(even) .thermal-label__barcode,
-                    .thermal-label:nth-child(even) .thermal-label__code,
-                    .thermal-label:nth-child(even) .thermal-label__name {
-                        transform: translateX(var(--barcode-right-shift-x));
-                    }
-
                     .thermal-label__barcode,
                     .thermal-label__code,
                     .thermal-label__name {
                         transform: translateX(var(--barcode-shift-x));
+                    }
+
+                    .thermal-label:nth-child(odd) .thermal-label__barcode,
+                    .thermal-label:nth-child(odd) .thermal-label__code,
+                    .thermal-label:nth-child(odd) .thermal-label__name {
+                        transform: translateX(var(--barcode-left-shift-x));
+                    }
+
+                    .thermal-label:nth-child(even) .thermal-label__barcode,
+                    .thermal-label:nth-child(even) .thermal-label__code,
+                    .thermal-label:nth-child(even) .thermal-label__name {
+                        transform: translateX(var(--barcode-right-shift-x));
                     }
 
                     .label-sheet.is-calibration .thermal-label:not(.thermal-label--empty)::after {
