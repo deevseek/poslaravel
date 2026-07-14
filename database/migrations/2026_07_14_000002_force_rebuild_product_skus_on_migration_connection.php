@@ -59,6 +59,6 @@ return new class extends Migration
 
     private function temporarySku(int $productId): string
     {
-        return '__SKU_FIX_' . str_pad((string) $productId, 12, '0', STR_PAD_LEFT);
+        return Product::appendEan13CheckDigit('99' . str_pad((string) $productId, 10, '0', STR_PAD_LEFT));
     }
 };

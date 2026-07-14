@@ -23,6 +23,8 @@ class ProductController extends Controller
 
     public function index(): View
     {
+        Product::rebuildStoredSkusToEan13();
+
         $search = request('search');
         $refundScope = request('refund_scope');
         $stockScope = request('stock_scope');

@@ -172,6 +172,50 @@ class Product extends Model
             ->exists();
     }
 
+
+    public static function rebuildStoredSkusToEan13(): int
+    {
+        $products = static::query()
+            ->select(['id', 'sku', 'created_at'])
+            ->orderBy('id')
+            ->get();
+
+        $updates = [];
+
+        foreach ($products as $product) {
+            $sku = static::generateSkuForProductNumber((int) $product->id, $product->created_at ?: now());
+
+            if ((string) $product->sku !== $sku) {
+                $updates[(int) $product->id] = $sku;
+            }
+        }
+
+        if ($updates === []) {
+            return 0;
+        }
+
+        static::query()->getConnection()->transaction(function () use ($updates): void {
+            foreach (array_keys($updates) as $productId) {
+                static::query()
+                    ->whereKey($productId)
+                    ->update(['sku' => static::temporarySkuForRebuild((int) $productId)]);
+            }
+
+            foreach ($updates as $productId => $sku) {
+                static::query()
+                    ->whereKey($productId)
+                    ->update(['sku' => $sku]);
+            }
+        });
+
+        return count($updates);
+    }
+
+    public static function temporarySkuForRebuild(int $productId): string
+    {
+        return static::appendEan13CheckDigit('99' . str_pad((string) $productId, 10, '0', STR_PAD_LEFT));
+    }
+
     public static function appendEan13CheckDigit(string $baseTwelveDigits): string
     {
         $digits = preg_replace('/\D/', '', $baseTwelveDigits) ?? '';

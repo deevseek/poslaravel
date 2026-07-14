@@ -15,6 +15,8 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
+        Product::rebuildStoredSkusToEan13();
+
         $refundScope = $request->input('refund_scope');
         $stockScope = $request->input('stock_scope');
         $query = Product::with('category')
