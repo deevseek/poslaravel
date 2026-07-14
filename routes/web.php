@@ -104,10 +104,10 @@ Route::get('services/{service}/status', [ServiceController::class, 'status'])
 
 Route::get('public/pos/transactions/{transaction}/receipt/pdf', [PosController::class, 'publicReceiptPdf'])
     ->name('pos.receipt.pdf.public')
-    ->middleware('signed');
+    ->middleware('signed:relative');
 Route::get('public/services/{service}/invoice/pdf', [ServiceController::class, 'publicInvoicePdf'])
     ->name('services.invoice.pdf.public')
-    ->middleware('signed');
+    ->middleware('signed:relative');
 
 Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
     ->name('app-updates.public');

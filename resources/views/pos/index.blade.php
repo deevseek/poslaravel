@@ -169,7 +169,7 @@
                                     @forelse ($transactions as $transaction)
                                         @php
                                             $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
-                                            $invoicePdfUrl = \Illuminate\Support\Facades\URL::signedRoute('pos.receipt.pdf.public', $transaction);
+                                            $invoicePdfUrl = \Illuminate\Support\Facades\URL::to(\Illuminate\Support\Facades\URL::signedRoute('pos.receipt.pdf.public', $transaction, null, false));
                                             $invoiceMessage = "Halo " . ($transaction->customer?->name ?? 'Pelanggan') . ",
 
 Berikut invoice PDF untuk transaksi " . $transaction->invoice_number . ":

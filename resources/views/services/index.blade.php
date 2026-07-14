@@ -121,7 +121,7 @@
                         $totalCost = (float) $service->service_fee + $sparepartTotal;
                         $invoiceWhatsAppLink = null;
                         if ($service->transaction && filled($service->customer?->phone)) {
-                            $invoicePdfUrl = \Illuminate\Support\Facades\URL::signedRoute('services.invoice.pdf.public', $service);
+                            $invoicePdfUrl = \Illuminate\Support\Facades\URL::to(\Illuminate\Support\Facades\URL::signedRoute('services.invoice.pdf.public', $service, null, false));
                             $invoiceMessage = "Halo " . $service->customer->name . ",
 
 Berikut invoice PDF untuk service " . $service->service_number . " (" . $service->transaction->invoice_number . "):
@@ -182,7 +182,7 @@ Terima kasih.";
                 $totalCost = (float) $service->service_fee + $sparepartTotal;
                 $invoiceWhatsAppLink = null;
                 if ($service->transaction && filled($service->customer?->phone)) {
-                    $invoicePdfUrl = \Illuminate\Support\Facades\URL::signedRoute('services.invoice.pdf.public', $service);
+                    $invoicePdfUrl = \Illuminate\Support\Facades\URL::to(\Illuminate\Support\Facades\URL::signedRoute('services.invoice.pdf.public', $service, null, false));
                     $invoiceMessage = "Halo " . $service->customer->name . ",
 
 Berikut invoice PDF untuk service " . $service->service_number . " (" . $service->transaction->invoice_number . "):
