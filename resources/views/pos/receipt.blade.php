@@ -100,7 +100,6 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </div>
         <div class="flex items-center gap-4">
             <span class="text-xs italic text-yellow-400 font-bold">*Set Margin: NONE & Headers: OFF</span>
-            <a href="{{ route('pos.receipt.pdf', $transaction) }}" class="bg-emerald-500 hover:bg-emerald-400 px-6 py-2 font-bold rounded shadow-lg transition-all">DOWNLOAD INVOICE</a>
             <button onclick="window.print()" class="bg-blue-500 hover:bg-blue-400 px-8 py-2 font-bold rounded shadow-lg transition-all"> CETAK INVOICE</button>
         </div>
     </div>
