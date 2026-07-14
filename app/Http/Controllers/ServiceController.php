@@ -66,7 +66,7 @@ class ServiceController extends Controller
         $activeTab = $requestedSparepartsTab ? 'spareparts' : 'services';
         $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
-        $services = Service::with(['customer', 'transaction'])
+        $services = Service::with(['customer', 'serviceWarranty'])
             ->withSum('items', 'total')
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
@@ -646,11 +646,6 @@ class ServiceController extends Controller
             $before = (int) ($original['warranty_days'] ?? 0);
             $after = (int) ($service->warranty_days ?? 0);
             $logMessages[] = "Garansi diperbarui: {$before} hari → {$after} hari";
-
-            if ($service->status === Service::STATUS_DIAMBIL && $after > 0) {
-                $this->createServiceWarranty($service);
-                $service->load('serviceWarranty');
-            }
         }
 
         if ($logMessages === []) {
@@ -1405,30 +1400,15 @@ class ServiceController extends Controller
                     $categoryId = Category::create(['name' => 'Layanan'])->id;
                 }
 
-                $placeholderProduct = Product::query()
-                    ->where('name', 'Jasa Service')
-                    ->first();
-
-                if (! $placeholderProduct) {
-                    $placeholderProduct = Product::create([
+                $placeholderProduct = Product::firstOrCreate(
+                    ['sku' => 'SERVICE-FEE'],
+                    [
                         'category_id' => $categoryId,
                         'name' => 'Jasa Service',
-                        'sku' => Product::generateSku(),
                         'price' => 0,
                         'stock' => 0,
-                    ]);
-                } elseif (! preg_match('/^[0-9]{13}$/', (string) $placeholderProduct->sku)) {
-                    $sku = Product::generateSkuForProductNumber(
-                        (int) $placeholderProduct->id,
-                        $placeholderProduct->created_at ?: now()
-                    );
-
-                    if (Product::skuProductNumberExists($sku, (int) $placeholderProduct->id)) {
-                        $sku = Product::generateSku();
-                    }
-
-                    $placeholderProduct->update(['sku' => $sku]);
-                }
+                    ]
+                );
 
                 TransactionItem::create([
                     'transaction_id' => $transaction->id,
@@ -1726,14 +1706,12 @@ class ServiceController extends Controller
             return;
         }
 
-        $startDate = ($service->picked_up_at ?? now())->copy()->startOfDay();
-
         Warranty::create([
             'type' => Warranty::TYPE_SERVICE,
             'reference_id' => $service->id,
             'customer_id' => $service->customer_id,
-            'start_date' => $startDate->toDateString(),
-            'end_date' => $startDate->copy()->addDays($service->warranty_days)->toDateString(),
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addDays($service->warranty_days)->toDateString(),
             'description' => 'Garansi layanan untuk ' . $service->device,
             'status' => Warranty::STATUS_ACTIVE,
         ]);
@@ -1781,9 +1759,7 @@ class ServiceController extends Controller
 
         $progressPath = URL::signedRoute('services.progress', $service, absolute: false);
         $progressUrl = URL::to($progressPath);
-        $serviceUrl = route('services.show', $service);
         $progressQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($progressUrl);
-        $serviceQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($serviceUrl);
         $receiptTermLines = Setting::warrantyTermLines(Setting::SERVICE_RECEIPT_TERMS);
 
         $customTemplate = $this->resolveCustomTemplate(
@@ -1797,8 +1773,6 @@ class ServiceController extends Controller
                 'store' => $store,
                 'progressUrl' => $progressUrl,
                 'progressQrUrl' => $progressQrUrl,
-                'serviceUrl' => $serviceUrl,
-                'serviceQrUrl' => $serviceQrUrl,
                 'receiptTermLines' => $receiptTermLines,
             ]);
         }
@@ -1823,8 +1797,6 @@ class ServiceController extends Controller
             'deposit' => e(number_format((float) ($service->deposit ?? 0), 0, ',', '.')),
             'progress_url' => e($progressUrl),
             'progress_qr_url' => e($progressQrUrl),
-            'service_url' => e($serviceUrl),
-            'service_qr_url' => e($serviceQrUrl),
             'receipt_terms' => Setting::warrantyTermsHtml(Setting::SERVICE_RECEIPT_TERMS),
         ]);
 
@@ -1939,50 +1911,6 @@ class ServiceController extends Controller
     }
 
 
-
-
-    public function invoicePdf(Service $service)
-    {
-        return $this->downloadInvoicePdf($service);
-    }
-
-    public function publicInvoicePdf(Service $service)
-    {
-        return $this->downloadInvoicePdf($service);
-    }
-
-    private function downloadInvoicePdf(Service $service)
-    {
-        if (! $service->transaction) {
-            abort(404);
-        }
-
-        $service->load(['customer', 'transaction.items.product']);
-
-        $store = [
-            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
-            'address' => Setting::getValue(Setting::STORE_ADDRESS),
-            'phone' => Setting::getValue(Setting::STORE_PHONE),
-            'bank_account_number' => Setting::getValue(Setting::STORE_BANK_ACCOUNT_NUMBER),
-            'bank_account_numbers' => Setting::getBankAccountNumbers(),
-            'npwp_number' => Setting::getValue(Setting::STORE_NPWP_NUMBER),
-            'hours' => Setting::getValue(Setting::STORE_HOURS),
-            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
-        ];
-
-        $pdf = Pdf::loadView('services.invoice-pdf', [
-            'service' => $service,
-            'transaction' => $service->transaction,
-            'storeName' => $store['name'],
-            'storeAddress' => $store['address'],
-            'storeLogo' => $store['logo'],
-            'store' => $store,
-            'warrantyTermLines' => Setting::warrantyTermLines(Setting::SERVICE_WARRANTY_TERMS),
-            'pdfMode' => true,
-        ])->setPaper('a4');
-
-        return $pdf->download('invoice-service-' . str_replace(['/', '\\'], '-', $service->transaction->invoice_number) . '.pdf');
-    }
 
     protected function trackingPayload(Service $service): array
     {
