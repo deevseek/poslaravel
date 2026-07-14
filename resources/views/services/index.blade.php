@@ -122,6 +122,10 @@
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $service->customer->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $service->device }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <div class="font-medium text-gray-700">{{ $service->model ?: '-' }}</div>
+                            <div class="text-xs text-gray-400">Seri: {{ $service->serial_number ?: '-' }}</div>
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($totalCost, 0, ',', '.') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ ucfirst($service->status) }}</span>
@@ -174,6 +178,7 @@
                     <div>
                         <p class="text-xs uppercase text-gray-400">Perangkat</p>
                         <p class="text-sm font-medium text-gray-700">{{ $service->device }}</p>
+                        <p class="text-xs text-gray-500">Model/Seri: {{ $service->model ?: '-' }} • {{ $service->serial_number ?: '-' }}</p>
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
