@@ -577,6 +577,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('pos/sold-products-report/pdf', 'downloadSoldProductsReportPdf')->name('pos.sold-products-report.pdf')->middleware(['feature:pos', 'can:pos.access']);
         Route::get('pos/sold-products-report/xlsx', 'downloadSoldProductsReportXlsx')->name('pos.sold-products-report.xlsx')->middleware(['feature:pos', 'can:pos.access']);
         Route::get('pos/transactions/{transaction}/receipt', 'receipt')->name('pos.receipt')->middleware(['feature:pos', 'can:pos.print']);
+        Route::get('pos/transactions/{transaction}/invoice/pdf', 'downloadInvoicePdf')->name('pos.invoice.pdf')->middleware(['feature:pos', 'can:pos.print']);
         Route::get('pos/transactions/{transaction}/receiver-print', 'printReceiver')->name('pos.receiver.print')->middleware(['feature:pos', 'can:pos.print']);
         Route::delete('pos/transactions/{transaction}', 'destroy')->name('pos.transactions.destroy')->middleware(['feature:pos', 'can:pos.delete']);
         Route::get('pos/products/prices', 'getProductPrices')->name('pos.products.prices')->middleware(['feature:pos', 'can:pos.access']);
