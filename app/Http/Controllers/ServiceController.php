@@ -16,6 +16,7 @@ use App\Models\ServicePhoto;
 use App\Models\ServiceJob;
 use App\Models\Setting;
 use App\Services\ServiceWhatsAppNotification;
+use App\Services\WhatsAppService;
 use App\Support\DocumentTemplate;
 use App\Models\StockMovement;
 use App\Models\Transaction;
@@ -23,6 +24,8 @@ use App\Models\TransactionItem;
 use App\Models\Warranty;
 use App\Models\WarrantyClaim;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +69,7 @@ class ServiceController extends Controller
         $activeTab = $requestedSparepartsTab ? 'spareparts' : 'services';
         $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
-        $services = Service::with(['customer', 'serviceWarranty'])
+        $services = Service::with(['customer', 'serviceWarranty', 'transaction'])
             ->withSum('items', 'total')
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
@@ -1908,6 +1911,119 @@ class ServiceController extends Controller
             'renderedHtml' => $renderedHtml,
         ]);
     }
+    public function downloadInvoicePdf(Service $service)
+    {
+        if (! $service->transaction) {
+            return redirect()
+                ->route('services.show', $service)
+                ->with('error', 'Invoice belum tersedia karena transaksi belum dibuat.');
+        }
+
+        return $this->serviceInvoicePdfResponse($service);
+    }
+
+    public function publicInvoicePdf(Service $service)
+    {
+        abort_unless($service->transaction, 404);
+
+        return $this->serviceInvoicePdfResponse($service);
+    }
+
+    public function sendInvoiceWhatsApp(Service $service, WhatsAppService $whatsAppService)
+    {
+        if (! $service->transaction) {
+            return back()->withErrors(['service' => 'Invoice belum tersedia karena transaksi belum dibuat.']);
+        }
+
+        $service->load(['customer', 'transaction']);
+
+        $customerPhone = $service->customer?->phone;
+        $customerName = $service->customer?->name ?? 'Pelanggan';
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storePhone = Setting::getValue(Setting::STORE_PHONE);
+        $invoiceUrl = $this->signedServiceInvoiceDownloadUrl($service);
+        $invoiceNumber = $service->transaction->invoice_number;
+        $message = "Halo {$customerName},\n\nBerikut invoice service {$invoiceNumber} dari {$storeName}.\nService: {$service->service_number}\nTotal: Rp "
+            . number_format((float) $service->transaction->total, 0, ',', '.')
+            . "\n\nDownload invoice PDF:\n{$invoiceUrl}\n\nKontak toko: {$storePhone}\nSalam,\n{$storeName}";
+        $whatsAppLink = $whatsAppService->buildWebLink($customerPhone, $message)
+            ?? $whatsAppService->buildLink($customerPhone, $message);
+
+        if (! $whatsAppLink) {
+            return back()->withErrors(['service' => 'Nomor WhatsApp customer belum tersedia atau tidak valid.']);
+        }
+
+        return redirect()->away($whatsAppLink);
+    }
+
+    private function serviceInvoicePdfResponse(Service $service)
+    {
+        $service->load(['customer', 'transaction.items.product']);
+
+        $store = $this->serviceStoreProfile();
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::SERVICE_WARRANTY_TERMS);
+        $printedAt = now();
+        $filenameInvoice = str_replace(['/', '\\'], '-', (string) $service->transaction->invoice_number);
+        $tempDir = storage_path('app/mpdf');
+
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0775, true);
+        }
+
+        $html = view('services.invoice-a4-pdf', [
+            'service' => $service,
+            'transaction' => $service->transaction,
+            'store' => $store,
+            'warrantyTermLines' => $warrantyTermLines,
+            'printedAt' => $printedAt,
+            'receiver' => auth()->user(),
+        ])->render();
+
+        $pdf = new Mpdf([
+            'format' => 'A4',
+            'mode' => 'utf-8',
+            'margin_left' => 4,
+            'margin_right' => 4,
+            'margin_top' => 4,
+            'margin_bottom' => 4,
+            'tempDir' => $tempDir,
+        ]);
+        $pdf->shrink_tables_to_fit = 1;
+        $pdf->WriteHTML($html);
+
+        return response($pdf->Output('', Destination::STRING_RETURN), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="invoice-service-' . $filenameInvoice . '.pdf"',
+        ]);
+    }
+
+    private function signedServiceInvoiceDownloadUrl(Service $service): string
+    {
+        $relativeUrl = URL::temporarySignedRoute(
+            'services.invoice.public.pdf',
+            now()->addDays(7),
+            ['service' => $service],
+            false
+        );
+
+        return url($relativeUrl);
+    }
+
+    private function serviceStoreProfile(): array
+    {
+        return [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'bank_account_number' => Setting::getValue(Setting::STORE_BANK_ACCOUNT_NUMBER),
+            'bank_account_numbers' => Setting::getBankAccountNumbers(),
+            'npwp_number' => Setting::getValue(Setting::STORE_NPWP_NUMBER),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
+    }
+
+
 
 
 
