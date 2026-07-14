@@ -1,4 +1,5 @@
 <x-app-layout title="Point of Sale">
+    @inject('whatsApp', 'App\Services\WhatsAppService')
     <div class="app-page app-modern-scope pos-readable space-y-5">
         <div class="app-page-header flex-col items-start sm:flex-row sm:items-center">
             <div class="flex items-center gap-3">
@@ -166,7 +167,17 @@
                                 <thead><tr><th>No Invoice</th><th>Tanggal</th><th>Customer</th><th class="text-right">Total</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
                                 <tbody>
                                     @forelse ($transactions as $transaction)
-                                        @php $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0); @endphp
+                                        @php
+                                            $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
+                                            $invoicePdfUrl = \Illuminate\Support\Facades\URL::to(\Illuminate\Support\Facades\URL::signedRoute('pos.receipt.pdf.public', $transaction, null, false));
+                                            $invoiceMessage = "Halo " . ($transaction->customer?->name ?? 'Pelanggan') . ",
+
+Berikut invoice PDF untuk transaksi " . $transaction->invoice_number . ":
+" . $invoicePdfUrl . "
+
+Terima kasih.";
+                                            $invoiceWhatsAppLink = $whatsApp->buildLink($transaction->customer?->phone, $invoiceMessage);
+                                        @endphp
                                         <tr>
                                             <td class="font-bold text-blue-600 dark:text-blue-400">{{ $transaction->invoice_number }}</td>
                                             <td>{{ $transaction->created_at->format('d M Y H:i') }}</td>
@@ -182,6 +193,9 @@
                                             <td>
                                                 <div class="flex flex-wrap justify-end gap-2">
                                                     <a href="{{ route('pos.receipt', $transaction) }}" class="app-btn-secondary px-3 py-1.5 text-xs"><i class="fas fa-print"></i> Invoice</a>
+                                                    @if ($invoiceWhatsAppLink)
+                                                        <a href="{{ $invoiceWhatsAppLink }}" target="_blank" rel="noopener" class="app-btn-secondary px-3 py-1.5 text-xs !border-emerald-200 !bg-emerald-50 !text-emerald-700"><i class="fab fa-whatsapp"></i> Kirim Invoice</a>
+                                                    @endif
                                                     @if ($transaction->customer)
                                                         <a href="{{ route('pos.receiver.print', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-user-check"></i></a>
                                                     @endif
