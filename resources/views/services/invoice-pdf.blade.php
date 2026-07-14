@@ -128,13 +128,15 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 </style>
 @if($pdfMode ?? false)
     <style>
-        @page { margin: 0; size: A4 portrait; }
+        @page { margin: 8mm; size: A4 portrait; }
         html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
         .no-print { display: none !important; }
-        .print-container { box-sizing: border-box !important; margin: 0 !important; padding: 4mm !important; width: 210mm !important; }
+        .print-container { box-sizing: border-box !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
         .format-content { display: none !important; }
-        .standard-view { display: block !important; }
+        .standard-view { display: block !important; width: 100% !important; }
         .thermal-view { display: none !important; }
+        .header-logo { float: none !important; margin: 0 !important; }
+        table.layout-table { table-layout: fixed !important; width: 100% !important; }
     </style>
 @endif
 
@@ -173,30 +175,30 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table">
             <tr>
                 <td width="65%">
-                    <div style="display: flex; align-items: flex-start;">
-                        @if($store['logo'])
-                            <div style="flex-shrink: 0; margin-right: 15px;">
-                                <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 80px; height: 80px;">
-                            </div>
-                        @endif
-                        
-                        <div style="flex-grow: 1; margin-left: -12px;">
-                            <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
-                                {{ $store['name'] }}
-                            </div>
-                            
-                            <div style="font-size: 10pt; line-height: 1.3;">
-                                <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
-                                <div style="display: block;">Telp/WA: {{ $store['phone'] }}</div>
-                                @foreach(($store['bank_account_numbers'] ?? []) as $bankAccountNumber)
-                                    <div style="display: block;">Rekening: {{ $bankAccountNumber }}</div>
-                                @endforeach
-                                @if(filled($store['npwp_number'] ?? null))
-                                    <div style="display: block;">NPWP: {{ $store['npwp_number'] }}</div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
+                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                        <tr>
+                            @if($store['logo'])
+                                <td style="width: 24mm; vertical-align: top; padding-right: 3mm;">
+                                    <img src="{{ asset($store['logo']) }}" class="header-logo" style="width: 20mm; height: 20mm; object-fit: contain;">
+                                </td>
+                            @endif
+                            <td style="vertical-align: top;">
+                                <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px;">
+                                    {{ $store['name'] }}
+                                </div>
+                                <div style="font-size: 10pt; line-height: 1.3;">
+                                    <div style="margin-bottom: 2px;">{{ $store['address'] }}</div>
+                                    <div>Telp/WA: {{ $store['phone'] }}</div>
+                                    @foreach(($store['bank_account_numbers'] ?? []) as $bankAccountNumber)
+                                        <div>Rekening: {{ $bankAccountNumber }}</div>
+                                    @endforeach
+                                    @if(filled($store['npwp_number'] ?? null))
+                                        <div>NPWP: {{ $store['npwp_number'] }}</div>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
                 </td>
                 <td width="35%" class="text-right">
                     <div style="font-size: 14pt; margin-bottom: 2px;">INVOICE SERVIS</div>
