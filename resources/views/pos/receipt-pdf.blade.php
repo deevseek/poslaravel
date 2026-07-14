@@ -19,6 +19,13 @@
 <head>
     <meta charset="utf-8">
     <title>Invoice {{ $transaction->invoice_number }}</title>
+    <style>
+        @page { size: A4 portrait; margin: 0; }
+        html, body { margin: 0; padding: 0; background: #fff; }
+        .print-container { width: 210mm; box-sizing: border-box; padding: 4mm; }
+        .no-print, .thermal-view, script { display: none !important; }
+        .standard-view { display: block !important; }
+    </style>
 </head>
 <body>
     @include('pos.receipt-content', ['pdfMode' => true])
