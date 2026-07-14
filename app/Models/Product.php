@@ -216,6 +216,17 @@ class Product extends Model
         return static::appendEan13CheckDigit('99' . str_pad((string) $productId, 10, '0', STR_PAD_LEFT));
     }
 
+    public static function barcodeEan13Value(?string $sku, int $productId, mixed $date = null): string
+    {
+        $sku = trim((string) $sku);
+
+        if (preg_match('/^[0-9]{13}$/', $sku) === 1) {
+            return $sku;
+        }
+
+        return static::generateSkuForProductNumber($productId, $date);
+    }
+
     public static function appendEan13CheckDigit(string $baseTwelveDigits): string
     {
         $digits = preg_replace('/\D/', '', $baseTwelveDigits) ?? '';

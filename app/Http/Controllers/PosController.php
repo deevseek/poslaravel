@@ -308,12 +308,13 @@ class PosController extends Controller
 
         if (! $product) {
             $product = Product::query()
-                ->get(['id', 'sku'])
+                ->get(['id', 'sku', 'created_at'])
                 ->first(function (Product $item) use ($normalizedCode): bool {
                     $skuCode = $this->normalizeCode39Value((string) ($item->sku ?? ''));
                     $fallbackProdCode = 'PROD-' . $item->id;
+                    $ean13Code = Product::barcodeEan13Value($item->sku, (int) $item->id, $item->created_at ?: now());
 
-                    return in_array($normalizedCode, [$skuCode, $fallbackProdCode], true);
+                    return in_array($normalizedCode, [$skuCode, $fallbackProdCode, $ean13Code], true);
                 });
         }
 
@@ -324,12 +325,13 @@ class PosController extends Controller
         if (! $product) {
             $sampleProducts = Product::query()
                 ->limit(5)
-                ->get(['id', 'sku'])
+                ->get(['id', 'sku', 'created_at'])
                 ->map(fn (Product $item): array => [
                     'id' => $item->id,
                     'sku' => $item->sku,
                     'normalized_sku' => $this->normalizeCode39Value((string) ($item->sku ?? '')),
                     'fallback_prod_code' => 'PROD-' . $item->id,
+                    'ean13_barcode' => Product::barcodeEan13Value($item->sku, (int) $item->id, $item->created_at ?: now()),
                 ])
                 ->all();
 

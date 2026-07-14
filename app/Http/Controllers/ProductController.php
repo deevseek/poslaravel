@@ -154,8 +154,8 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $product->sku ?: Product::generateSkuForProductNumber((int) $product->id, $product->created_at ?: now());
-        $barcodeType = preg_match('/^[0-9]{13}$/', $barcodeValue) === 1 ? 'ean13' : 'code128';
+        $barcodeValue = Product::barcodeEan13Value($product->sku, (int) $product->id, $product->created_at ?: now());
+        $barcodeType = 'ean13';
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
             'bcid' => $barcodeType,
             'scale' => 2,
