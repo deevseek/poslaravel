@@ -138,6 +138,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </div>
         <div class="flex items-center gap-4">
             <span class="text-xs italic text-yellow-400 font-bold">*Set Margin: NONE & Headers: OFF</span>
+            <a href="{{ route('services.invoice.pdf', $service) }}" class="bg-red-600 hover:bg-red-500 px-6 py-2 font-bold rounded shadow-lg transition-all">DOWNLOAD PDF A4</a>
+            @if ($service->customer?->phone)
+                <a href="{{ route('services.invoice.whatsapp', $service) }}" target="_blank" class="bg-green-600 hover:bg-green-500 px-6 py-2 font-bold rounded shadow-lg transition-all">KIRIM WA INVOICE</a>
+            @endif
             <button onclick="window.print()" class="bg-blue-500 hover:bg-blue-400 px-8 py-2 font-bold rounded shadow-lg transition-all"> CETAK NOTA</button>
         </div>
     </div>

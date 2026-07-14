@@ -142,6 +142,9 @@
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
                             <div class="inline-flex flex-wrap justify-end gap-2">
                                 <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                                @if ($service->transaction && $service->customer?->phone)
+                                    <a href="{{ route('services.invoice.whatsapp', $service) }}" target="_blank" class="rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700 hover:bg-green-100">WA Invoice</a>
+                                @endif
                                 @if (auth()->user()?->can('warranty.view') && auth()->user()?->can('warranty.claim') && $service->isServiceWarrantyClaimable() && $service->serviceWarranty)
                                     <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">Klaim Garansi</a>
                                 @endif
@@ -182,9 +185,14 @@
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
-                @if (auth()->user()?->can('warranty.view') && auth()->user()?->can('warranty.claim') && $service->isServiceWarrantyClaimable() && $service->serviceWarranty)
-                    <div class="mt-3 border-t border-gray-100 pt-3">
-                        <span class="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Klaim Garansi</span>
+                @if (($service->transaction && $service->customer?->phone) || (auth()->user()?->can('warranty.view') && auth()->user()?->can('warranty.claim') && $service->isServiceWarrantyClaimable() && $service->serviceWarranty))
+                    <div class="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+                        @if ($service->transaction && $service->customer?->phone)
+                            <span class="inline-flex rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">WA Invoice</span>
+                        @endif
+                        @if (auth()->user()?->can('warranty.view') && auth()->user()?->can('warranty.claim') && $service->isServiceWarrantyClaimable() && $service->serviceWarranty)
+                            <span class="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Klaim Garansi</span>
+                        @endif
                     </div>
                 @endif
             </a>
