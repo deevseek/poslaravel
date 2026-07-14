@@ -33,7 +33,7 @@
         margin: 0 auto 5px auto !important; /* Rata tengah (kiri-kanan auto) */
         text-align: center;
     }
-    
+
     /* Pastikan kontainer teks di thermal juga rata tengah */
     .print-container[data-format="thermal80"] .thermal-header-text,
     .print-container[data-format="thermal58"] .thermal-header-text {
@@ -79,43 +79,14 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 .line-double { border-bottom: 2pt double #000; margin: 12px 0; }
 
 /* CSS Global untuk Logo (digunakan A4) */
-.header-logo { 
-    width: 75px; 
-    height: 75px; 
-    object-fit: contain; 
+.header-logo {
+    width: 75px;
+    height: 75px;
+    object-fit: contain;
     float: left; /* Ini yang buat A4 rapi, tapi ngerusak Thermal */
-    margin-right: 12px; 
+    margin-right: 12px;
 }
 </style>
-@if($pdfMode ?? false)
-    <style>
-        @page { margin: 0; size: A4 portrait; }
-        html, body {
-            background: #fff !important;
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-        .no-print {
-            display: none !important;
-        }
-        .print-container {
-            box-sizing: border-box !important;
-            margin: 0 !important;
-            min-height: 297mm !important;
-            padding: 4mm !important;
-            width: 210mm !important;
-        }
-        .print-container .format-content {
-            display: none !important;
-        }
-        .print-container .standard-view {
-            display: block !important;
-        }
-        .print-container .thermal-view {
-            display: none !important;
-        }
-    </style>
-@endif
 
 
 {{-- TOMBOL CETAK & PEMILIH FORMAT --}}
@@ -164,8 +135,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <td width="65%">
                     <div style="display: flex; align-items: flex-start;">
                         @php
-                            $logo = $store['logo'] 
-                                ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo'])) 
+                            $logo = $store['logo']
+                                ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo']))
                                 : null;
                         @endphp
                         @if($logo)
@@ -173,12 +144,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                                 <img src="{{ $logo }}" class="header-logo" style="width: 80px; height: 80px;">
                             </div>
                         @endif
-                        
+
                         <div style="flex-grow: 1; margin-left: -12px;">
                             <div class="uppercase" style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
                                 {{ strtoupper($store['name'] ?? 'INDOCOM') }}
                             </div>
-                            
+
                             <div style="font-size: 10pt; line-height: 1.3;">
                                 <div style="margin-bottom: 2px;">{{ $store['address'] ?? 'Alamat' }}</div>
                                 <div style="display: block;">Telp/WA: {{ $store['phone'] ?? '-' }}</div>
@@ -387,7 +358,6 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
         <table class="layout-table" style="font-size: 9pt;">
-@if(($transaction->shipping_cost ?? 0) > 0)<tr><td>ONGKIR J&T</td><td class="text-right">Rp {{ number_format($transaction->shipping_cost, 0, ',', '.') }}</td></tr>@endif
             <tr><td>TOTAL</td><td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td></tr>
             <tr><td>BAYAR</td><td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
             <tr><td>KEMBALI</td><td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td></tr>
@@ -406,7 +376,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 @endforeach
             </div>
         @endif
-        
+
         <div class="text-center" style="font-size: 8pt; font-weight: bold; margin-bottom: 4px;">SYARAT & KETENTUAN</div>
         <div style="font-size: 7pt; text-align: left; line-height: 1.3;">
             @foreach (($warrantyTermLines ?? App\Models\Setting::warrantyTermLines(App\Models\Setting::POS_WARRANTY_TERMS)) as $index => $termLine)
