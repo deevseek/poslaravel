@@ -429,6 +429,10 @@
                                 </svg>
                                 Invoice #{{ $service->transaction->invoice_number }}
                             </a>
+                            <a href="{{ route('services.invoice.pdf', $service) }}" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-red-700 transition">Download PDF Invoice</a>
+                            @if ($service->customer?->phone)
+                                <a href="{{ route('services.invoice.whatsapp', $service) }}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-green-700 transition">Kirim WA Invoice</a>
+                            @endif
                             @php($serviceRemainingDebt = max((float) $service->transaction->total - (float) $service->transaction->paid_amount, 0))
                             @if ($service->transaction->payment_method === 'debt')
                                 <p class="text-xs font-semibold {{ $serviceRemainingDebt > 0 ? 'text-amber-600' : 'text-emerald-600' }} text-center">
