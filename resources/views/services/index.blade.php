@@ -60,7 +60,7 @@
                     name="search"
                     type="text"
                     value="{{ $search }}"
-                    placeholder="Cari no. service (SVC-20240127-0001), customer, perangkat, model, atau serial"
+                    placeholder="Cari no. service (SVC-20240127-0001), customer, perangkat, atau serial"
                     class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                     autocomplete="off"
                 />
@@ -103,7 +103,6 @@
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perangkat</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Model / Seri</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Total Biaya</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
@@ -122,10 +121,6 @@
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $service->customer->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $service->device }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">
-                            <div class="font-medium text-gray-700">{{ $service->model ?: '-' }}</div>
-                            <div class="text-xs text-gray-400">Seri: {{ $service->serial_number ?: '-' }}</div>
-                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($totalCost, 0, ',', '.') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ ucfirst($service->status) }}</span>
@@ -140,12 +135,7 @@
                             {{ $service->picked_up_at?->format('d M Y H:i') ?? '-' }}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
-                            <div class="flex justify-end gap-2">
-                                <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
-                                @if ($service->isServiceWarrantyClaimable())
-                                    <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
-                                @endif
-                            </div>
+                            <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
                         </td>
                     </tr>
                 @empty
@@ -178,17 +168,10 @@
                     <div>
                         <p class="text-xs uppercase text-gray-400">Perangkat</p>
                         <p class="text-sm font-medium text-gray-700">{{ $service->device }}</p>
-                        <p class="text-xs text-gray-500">Model/Seri: {{ $service->model ?: '-' }} • {{ $service->serial_number ?: '-' }}</p>
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
-                <div class="mt-3 grid gap-2" style="grid-template-columns: repeat({{ $service->isServiceWarrantyClaimable() ? 2 : 1 }}, minmax(0, 1fr));">
-                    <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-2 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
-                    @if ($service->isServiceWarrantyClaimable())
-                        <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg bg-blue-600 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700">Klaim Garansi</a>
-                    @endif
-                </div>
-            </div>
+            </a>
         @empty
             <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
                 Belum ada data service.
