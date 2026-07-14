@@ -889,12 +889,13 @@ class PosController extends Controller
         $pdf = new Mpdf([
             'format' => 'A4',
             'mode' => 'utf-8',
-            'margin_left' => 0,
-            'margin_right' => 0,
-            'margin_top' => 0,
-            'margin_bottom' => 0,
+            'margin_left' => 4,
+            'margin_right' => 4,
+            'margin_top' => 4,
+            'margin_bottom' => 4,
             'tempDir' => $tempDir,
         ]);
+        $pdf->shrink_tables_to_fit = 1;
         $pdf->WriteHTML($html);
 
         return response($pdf->Output('', Destination::STRING_RETURN), 200, [

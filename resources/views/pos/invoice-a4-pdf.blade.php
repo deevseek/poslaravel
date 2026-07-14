@@ -18,11 +18,8 @@
     <meta charset="utf-8">
     <title>Invoice {{ $transaction->invoice_number }}</title>
     <style>
-        @page { size: A4 portrait; margin: 0; }
         body { margin: 0; padding: 0; background: #fff; }
         .print-container {
-            width: 202mm;
-            padding: 4mm;
             font-family: 'Courier New', Courier, monospace;
             font-size: 10pt;
             color: #000;
@@ -31,18 +28,13 @@
         }
         .print-container * { font-weight: bold; }
         table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        table.layout-table td, table.layout-table th,
-        .print-container, .print-container * {
-            white-space: normal;
-            word-break: break-word;
-            overflow-wrap: anywhere;
-        }
-        table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-word; }
+        table.layout-table td { vertical-align: top; padding: 2px 0; }
+        table.layout-table th { padding: 2px 0; }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
-        .line-dashed { border-bottom: 2pt dashed #000; margin: 0; }
-        .line-double { border-bottom: 2pt double #000; margin: 12px 0; }
-        .header-logo { width: 75px; height: 75px; object-fit: contain; }
+        .line-dashed { border-bottom: 2pt dashed #000; margin: 0; height: 0; }
+        .line-double { border-bottom: 2pt double #000; margin: 12px 0; height: 0; }
+        .header-logo { width: 75px; height: 75px; }
     </style>
 </head>
 <body>
@@ -58,7 +50,7 @@
                             </td>
                         @endif
                         <td style="vertical-align: top;">
-                            <div style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px; white-space: nowrap;">
+                            <div style="font-size: 16pt; line-height: 1.2; margin-bottom: 2px;">
                                 {{ strtoupper($store['name'] ?? 'INDOCOM') }}
                             </div>
                             <div style="font-size: 10pt; line-height: 1.3;">
