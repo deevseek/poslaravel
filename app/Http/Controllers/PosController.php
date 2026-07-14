@@ -873,7 +873,7 @@ class PosController extends Controller
 
         $transaction->load(['items.product', 'customer', 'shipment']);
 
-        $pdf = Pdf::loadView('pos.receipt-content', [
+        $pdf = Pdf::loadView('pos.receipt-pdf', [
             'transaction' => $transaction,
             'store' => $this->storeProfile(),
             'receiver' => auth()->user(),

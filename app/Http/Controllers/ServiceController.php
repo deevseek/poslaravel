@@ -1960,7 +1960,7 @@ class ServiceController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
-        $pdf = Pdf::loadView('services.invoice-content', [
+        $pdf = Pdf::loadView('services.invoice-pdf', [
             'service' => $service,
             'transaction' => $service->transaction,
             'storeName' => $store['name'],
