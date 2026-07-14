@@ -122,6 +122,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
 
 {{-- TOMBOL CETAK & PEMILIH FORMAT --}}
+@if (! ($pdfMode ?? false))
 <div class="no-print p-4 bg-gray-800 text-white shadow-xl">
     <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
         <div class="flex gap-2">
@@ -135,12 +136,14 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         </div>
     </div>
 </div>
+@endif
 
 
 @php
     $waReviewLink = $whatsAppReviewNotification['web_link'] ?? $whatsAppReviewNotification['link'] ?? null;
 @endphp
 
+@if (! ($pdfMode ?? false))
 <div class="no-print px-4 pb-4 bg-gray-800">
     @if ($waReviewLink)
         <a href="{{ $waReviewLink }}"
@@ -155,6 +158,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <p class="text-xs text-yellow-300">Nomor WhatsApp customer belum tersedia untuk kirim link review.</p>
     @endif
 </div>
+@endif
 
 <div class="print-container" data-format="standard" id="printable-area">
     @php
@@ -421,6 +425,7 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     </div>
 </div>
 
+@if (! ($pdfMode ?? false))
 <script>
 const ALLOWED_FORMATS = ['standard', 'thermal80', 'thermal58'];
 function updateActiveFormatButton(format) {
@@ -442,4 +447,5 @@ function switchFormat(format) {
 // Set default format
 switchFormat('standard');
 </script>
+@endif
 
