@@ -451,7 +451,7 @@
                         --barcode-height: 7mm;
                         --barcode-shift-x: -2mm;
                         --barcode-left-shift-x: -2mm;
-                        --barcode-right-shift-x: -5mm;
+                        --barcode-right-shift-x: -8mm;
                     }
 
                     /*
