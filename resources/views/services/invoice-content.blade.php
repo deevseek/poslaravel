@@ -1,12 +1,3 @@
-@if($pdfMode ?? false)
-    <style>
-        .no-print { display: none !important; }
-        body { background: #fff; margin: 0; padding: 0; }
-        .print-container { width: 100% !important; margin: 0 !important; padding: 4mm; box-sizing: border-box; }
-        .format-content { display: none; }
-        .print-container[data-format="standard"] .standard-view { display: block; }
-    </style>
-@endif
 <style>
 /* =================================================
     PRINT RESET (TOTAL CONTROL)
@@ -135,6 +126,36 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
     margin-right: 12px; 
 }
 </style>
+@if($pdfMode ?? false)
+    <style>
+        @page { margin: 0; size: A4 portrait; }
+        html, body {
+            background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .no-print {
+            display: none !important;
+        }
+        .print-container {
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            min-height: 297mm !important;
+            padding: 4mm !important;
+            width: 210mm !important;
+        }
+        .print-container .format-content {
+            display: none !important;
+        }
+        .print-container .standard-view {
+            display: block !important;
+        }
+        .print-container .thermal-view {
+            display: none !important;
+        }
+    </style>
+@endif
+
 
 <div class="no-print mb-4 p-4 bg-gray-800 text-white shadow-xl">
     <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-4">
