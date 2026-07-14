@@ -44,6 +44,38 @@
     }
 }
 
+@media print and (max-width: 90mm) {
+    .print-container {
+        width: 80mm !important;
+        padding: 4mm !important;
+    }
+    .print-container .standard-view { display: none !important; }
+    .print-container .thermal-view {
+        display: block !important;
+        width: 100% !important;
+        font-size: 9.5pt !important;
+    }
+    .print-container .header-logo {
+        float: none !important;
+        display: block !important;
+        margin: 0 auto 5px auto !important;
+    }
+    .print-container .thermal-header-text {
+        text-align: center !important;
+        width: 100% !important;
+    }
+}
+
+@media print and (max-width: 65mm) {
+    .print-container {
+        width: 58mm !important;
+        padding: 3mm !important;
+    }
+    .print-container .thermal-view {
+        font-size: 8.5pt !important;
+    }
+}
+
 /* =================================================
     DESAIN NOTA (GLOBAL BOLD)
 ================================================== */
