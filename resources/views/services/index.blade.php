@@ -103,6 +103,7 @@
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Perangkat</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Model/Seri</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Total Biaya</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Waktu Masuk</th>
@@ -121,6 +122,10 @@
                     <tr>
                         <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $service->customer->name }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $service->device }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            <div class="font-medium text-gray-900">{{ $service->model ?: '-' }}</div>
+                            <div class="text-xs text-gray-500">Seri: {{ $service->serial_number ?: '-' }}</div>
+                        </td>
                         <td class="px-6 py-4 text-sm text-gray-600">Rp {{ number_format($totalCost, 0, ',', '.') }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <span class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">{{ ucfirst($service->status) }}</span>
@@ -135,12 +140,17 @@
                             {{ $service->picked_up_at?->format('d M Y H:i') ?? '-' }}
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600 text-right">
-                            <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                            <div class="inline-flex flex-wrap justify-end gap-2">
+                                <a href="{{ route('services.show', $service) }}" class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50">Detail</a>
+                                @if (auth()->user()?->can('warranty.view') && auth()->user()?->can('warranty.claim') && $service->isServiceWarrantyClaimable() && $service->serviceWarranty)
+                                    <a href="{{ route('warranties.show', $service->serviceWarranty) }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">Klaim Garansi</a>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
+                        <td colspan="9" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data service.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -168,9 +178,15 @@
                     <div>
                         <p class="text-xs uppercase text-gray-400">Perangkat</p>
                         <p class="text-sm font-medium text-gray-700">{{ $service->device }}</p>
+                        <p class="mt-1 text-xs text-gray-500">Model: {{ $service->model ?: '-' }} • Seri: {{ $service->serial_number ?: '-' }}</p>
                     </div>
                     <p class="text-lg font-bold text-gray-900">Rp {{ number_format($totalCost, 0, ',', '.') }}</p>
                 </div>
+                @if (auth()->user()?->can('warranty.view') && auth()->user()?->can('warranty.claim') && $service->isServiceWarrantyClaimable() && $service->serviceWarranty)
+                    <div class="mt-3 border-t border-gray-100 pt-3">
+                        <span class="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Klaim Garansi</span>
+                    </div>
+                @endif
             </a>
         @empty
             <div class="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
