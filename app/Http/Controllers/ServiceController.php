@@ -66,7 +66,7 @@ class ServiceController extends Controller
         $activeTab = $requestedSparepartsTab ? 'spareparts' : 'services';
         $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
-        $services = Service::with(['customer'])
+        $services = Service::with(['customer', 'transaction'])
             ->withSum('items', 'total')
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
@@ -1939,6 +1939,50 @@ class ServiceController extends Controller
     }
 
 
+
+
+    public function invoicePdf(Service $service)
+    {
+        return $this->downloadInvoicePdf($service);
+    }
+
+    public function publicInvoicePdf(Service $service)
+    {
+        return $this->downloadInvoicePdf($service);
+    }
+
+    private function downloadInvoicePdf(Service $service)
+    {
+        if (! $service->transaction) {
+            abort(404);
+        }
+
+        $service->load(['customer', 'transaction.items.product']);
+
+        $store = [
+            'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
+            'address' => Setting::getValue(Setting::STORE_ADDRESS),
+            'phone' => Setting::getValue(Setting::STORE_PHONE),
+            'bank_account_number' => Setting::getValue(Setting::STORE_BANK_ACCOUNT_NUMBER),
+            'bank_account_numbers' => Setting::getBankAccountNumbers(),
+            'npwp_number' => Setting::getValue(Setting::STORE_NPWP_NUMBER),
+            'hours' => Setting::getValue(Setting::STORE_HOURS),
+            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+        ];
+
+        $pdf = Pdf::loadView('services.invoice-pdf', [
+            'service' => $service,
+            'transaction' => $service->transaction,
+            'storeName' => $store['name'],
+            'storeAddress' => $store['address'],
+            'storeLogo' => $store['logo'],
+            'store' => $store,
+            'warrantyTermLines' => Setting::warrantyTermLines(Setting::SERVICE_WARRANTY_TERMS),
+            'pdfMode' => true,
+        ])->setPaper('a4');
+
+        return $pdf->download('invoice-service-' . str_replace(['/', '\\'], '-', $service->transaction->invoice_number) . '.pdf');
+    }
 
     protected function trackingPayload(Service $service): array
     {
