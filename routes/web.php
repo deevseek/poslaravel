@@ -95,6 +95,10 @@ Route::get('service-progress/{service}', [ServiceController::class, 'progress'])
     ->name('services.progress')
     ->middleware('signed:relative');
 
+Route::get('service-invoices/{service}/pdf', [ServiceController::class, 'publicInvoicePdf'])
+    ->name('services.invoice.public.pdf')
+    ->middleware('signed:relative');
+
 Route::get('printing-progress/{order}', [PrintingModuleController::class, 'progress'])
     ->name('printing.progress')
     ->middleware('signed:relative');
@@ -221,6 +225,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:service', 'can:service.add_sparepart']);
         Route::get('services/{service}/receipt', 'receipt')->name('services.receipt')->middleware(['feature:service', 'can:service.access']);
         Route::get('services/{service}/invoice', 'invoice')->name('services.invoice')->middleware(['feature:service', 'can:service.access']);
+        Route::get('services/{service}/invoice/pdf', 'downloadInvoicePdf')->name('services.invoice.pdf')->middleware(['feature:service', 'can:service.access']);
+        Route::get('services/{service}/invoice/whatsapp', 'sendInvoiceWhatsApp')->name('services.invoice.whatsapp')->middleware(['feature:service', 'can:service.access']);
     });
 
     Route::controller(PurchaseController::class)->group(function () {
