@@ -154,7 +154,11 @@
                         @if ($remainingPhotoSlots > 0)
                             <form action="{{ route('services.photos.store', $service) }}" method="POST" enctype="multipart/form-data" class="mt-4 rounded-lg border border-dashed border-blue-200 bg-blue-50 p-4">
                                 @csrf
-                                <label class="block text-xs font-bold uppercase tracking-wide text-blue-700">Upload Foto</label>
+                                <label class="block text-xs font-bold uppercase tracking-wide text-blue-700">Foto Langsung dari Kamera Belakang</label>
+                                <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-emerald-700" />
+                                <p class="mt-2 text-xs text-blue-700">Di HP/tablet, tombol ini akan membuka kamera belakang agar teknisi bisa langsung menjepret dokumentasi barang service.</p>
+
+                                <label class="mt-4 block text-xs font-bold uppercase tracking-wide text-blue-700">Atau Upload dari Galeri</label>
                                 <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700" />
                                 <p class="mt-2 text-xs text-blue-700">Sisa slot: {{ $remainingPhotoSlots }} foto. Format: jpg, jpeg, png, webp. Jika file sangat besar dan gagal diproses, sistem akan menampilkan pesan error.</p>
                                 <button type="submit" class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700">
