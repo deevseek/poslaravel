@@ -1,8 +1,15 @@
 @php
     $paymentMethod = strtoupper(str_replace('-', ' ', (string) ($transaction->payment_method ?? '-')));
-    $logo = ($store['logo'] ?? null)
-        ? (Str::startsWith($store['logo'], ['http', 'https']) ? $store['logo'] : asset($store['logo']))
-        : null;
+    $logo = null;
+    if ($store['logo'] ?? null) {
+        if (Str::startsWith($store['logo'], ['http', 'https', 'data:'])) {
+            $logo = $store['logo'];
+        } elseif (is_file(public_path($store['logo']))) {
+            $logo = public_path($store['logo']);
+        } else {
+            $logo = asset($store['logo']);
+        }
+    }
     $warrantyItems = $transaction->items->filter(fn ($item) => ($item->productWarrantyDays()) > 0);
     $customerName = strtoupper($transaction->customer?->name ?? '-');
     $receiverName = $receiver?->name ?? auth()->user()?->name ?? '-';
