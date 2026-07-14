@@ -66,7 +66,7 @@ class ServiceController extends Controller
         $activeTab = $requestedSparepartsTab ? 'spareparts' : 'services';
         $serviceNumber = $this->normalizeServiceSearchNumber($search);
 
-        $services = Service::with('customer')
+        $services = Service::with(['customer', 'serviceWarranty'])
             ->withSum('items', 'total')
             ->when($status, function ($query, $status) {
                 $query->where('status', $status);
