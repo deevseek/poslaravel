@@ -855,6 +855,34 @@ class PosController extends Controller
         ]);
     }
 
+
+    public function downloadInvoicePdf(Transaction $transaction)
+    {
+        $service = Service::where('transaction_id', $transaction->id)->first();
+
+        if ($service) {
+            return redirect()->route('services.invoice', $service);
+        }
+
+        $transaction->load(['items.product', 'customer', 'shipment']);
+
+        $store = $this->storeProfile();
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
+        $printedAt = now();
+        $filenameInvoice = str_replace(['/', '\\'], '-', (string) $transaction->invoice_number);
+
+        $pdf = Pdf::loadView('pos.receipt-pdf', [
+            'transaction' => $transaction,
+            'store' => $store,
+            'receiver' => auth()->user(),
+            'whatsAppReviewNotification' => [],
+            'warrantyTermLines' => $warrantyTermLines,
+            'printedAt' => $printedAt,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('invoice-pos-' . $filenameInvoice . '.pdf');
+    }
+
     public function getProductPrices(Request $request)
     {
         $customerId = $request->integer('customer_id');
