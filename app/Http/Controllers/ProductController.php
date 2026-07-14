@@ -79,7 +79,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku'],
+            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku', $this->uniqueSkuProductNumberRule()],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'pricing_mode' => ['required', Rule::in([
@@ -152,7 +152,7 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $product->sku ?: Product::appendEan13CheckDigit(str_pad((string) $product->id, 12, '0', STR_PAD_LEFT));
+        $barcodeValue = $product->sku ?: Product::generateSkuForProductNumber((int) $product->id, $product->created_at ?: now());
         $barcodeType = preg_match('/^[0-9]{13}$/', $barcodeValue) === 1 ? 'ean13' : 'code128';
         $barcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
             'bcid' => $barcodeType,
@@ -201,6 +201,11 @@ class ProductController extends Controller
 
                     if (! preg_match('/^[0-9]{13}$/', $sku)) {
                         $fail('SKU harus berupa 13 digit angka (EAN-13).');
+                        return;
+                    }
+
+                    if (Product::skuProductNumberExists($sku, (int) $product->id)) {
+                        $fail('Nomor produk pada SKU sudah digunakan produk lain.');
                     }
                 },
             ],
@@ -285,6 +290,20 @@ class ProductController extends Controller
     /**
      * ================= IMPORT CSV / XLSX / XLS =================
      */
+
+    private function uniqueSkuProductNumberRule(?int $exceptProductId = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($exceptProductId): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (Product::skuProductNumberExists((string) $value, $exceptProductId)) {
+                $fail('Nomor produk pada SKU sudah digunakan produk lain.');
+            }
+        };
+    }
+
     public function importCsv(Request $request): RedirectResponse
     {
         $request->validate([
@@ -341,7 +360,7 @@ class ProductController extends Controller
             $validator = Validator::make($data, [
                 'name' => ['required', 'string', 'max:255'],
                 'category' => ['required', 'string', 'max:255'],
-                'sku' => ['nullable', 'string', 'max:255'],
+                'sku' => ['nullable', 'regex:/^[0-9]{13}$/'],
                 'cost_price' => ['nullable', 'numeric', 'min:0'],
                 'price' => ['nullable', 'numeric', 'min:0'],
                 'pricing_mode' => ['required', Rule::in([
@@ -372,6 +391,16 @@ class ProductController extends Controller
             }
 
             $validated = $validator->validated();
+
+            if (! empty($validated['sku'])) {
+                $existingProductForSku = Product::where('sku', $validated['sku'])->first();
+
+                if (! $existingProductForSku && Product::skuProductNumberExists($validated['sku'])) {
+                    $errors[] = "Baris {$rowNumber}: Nomor produk pada SKU sudah digunakan produk lain.";
+                    continue;
+                }
+            }
+
             $category = Category::firstOrCreate(['name' => $validated['category']]);
 
             $payload = [
