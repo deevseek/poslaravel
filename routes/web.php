@@ -102,13 +102,6 @@ Route::get('printing-progress/{order}', [PrintingModuleController::class, 'progr
 Route::get('services/{service}/status', [ServiceController::class, 'status'])
     ->name('services.status.show');
 
-Route::get('public/pos/transactions/{transaction}/receipt/pdf', [PosController::class, 'publicReceiptPdf'])
-    ->name('pos.receipt.pdf.public')
-    ->middleware('signed:relative');
-Route::get('public/services/{service}/invoice/pdf', [ServiceController::class, 'publicInvoicePdf'])
-    ->name('services.invoice.pdf.public')
-    ->middleware('signed:relative');
-
 Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
     ->name('app-updates.public');
 
@@ -224,7 +217,6 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
             ->middleware(['feature:service', 'can:service.add_sparepart']);
         Route::get('services/{service}/receipt', 'receipt')->name('services.receipt')->middleware(['feature:service', 'can:service.access']);
         Route::get('services/{service}/invoice', 'invoice')->name('services.invoice')->middleware(['feature:service', 'can:service.access']);
-        Route::get('services/{service}/invoice/pdf', 'invoicePdf')->name('services.invoice.pdf')->middleware(['feature:service', 'can:service.access']);
     });
 
     Route::controller(PurchaseController::class)->group(function () {
@@ -585,7 +577,6 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('pos/sold-products-report/pdf', 'downloadSoldProductsReportPdf')->name('pos.sold-products-report.pdf')->middleware(['feature:pos', 'can:pos.access']);
         Route::get('pos/sold-products-report/xlsx', 'downloadSoldProductsReportXlsx')->name('pos.sold-products-report.xlsx')->middleware(['feature:pos', 'can:pos.access']);
         Route::get('pos/transactions/{transaction}/receipt', 'receipt')->name('pos.receipt')->middleware(['feature:pos', 'can:pos.print']);
-        Route::get('pos/transactions/{transaction}/receipt/pdf', 'receiptPdf')->name('pos.receipt.pdf')->middleware(['feature:pos', 'can:pos.print']);
         Route::get('pos/transactions/{transaction}/receiver-print', 'printReceiver')->name('pos.receiver.print')->middleware(['feature:pos', 'can:pos.print']);
         Route::delete('pos/transactions/{transaction}', 'destroy')->name('pos.transactions.destroy')->middleware(['feature:pos', 'can:pos.delete']);
         Route::get('pos/products/prices', 'getProductPrices')->name('pos.products.prices')->middleware(['feature:pos', 'can:pos.access']);

@@ -174,10 +174,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <table class="layout-table" style="margin-top: 5px;">
             <tr>
                 <td width="15%" class="text-center">
-                    <div style="display: inline-block; text-align: center;">
-                        <img src="{{ $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000; display: block;">
-                        <div style="font-size: 8pt; margin-top: 2px; width: 60px; line-height: 1.1;">Status</div>
-                    </div>
+                    <img src="{{ $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <div style="font-size: 8pt;">Status</div>
                 </td>
                 <td width="70%" style="padding: 0 10px;">
                     <div style="font-size: 8pt; border: 1.5pt dashed #000; padding: 4px;">
@@ -188,10 +186,8 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     </div>
                 </td>
                 <td width="15%" class="text-center">
-                    <div style="display: inline-block; text-align: center;">
-                        <img src="{{ $serviceQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000; display: block;">
-                        <div style="font-size: 8pt; margin-top: 2px; width: 60px; line-height: 1.1;">Scan Pengambilan Barang</div>
-                    </div>
+                    <img src="{{ $trackingQrUrl ?? $progressQrUrl }}" style="width: 60px; height: 60px; border: 1.5pt solid #000;">
+                    <div style="font-size: 8pt;">Tracking</div>
                 </td>
             </tr>
         </table>
