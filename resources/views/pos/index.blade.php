@@ -182,6 +182,10 @@
                                             <td>
                                                 <div class="flex flex-wrap justify-end gap-2">
                                                     <a href="{{ route('pos.receipt', $transaction) }}" class="app-btn-secondary px-3 py-1.5 text-xs"><i class="fas fa-print"></i> Invoice</a>
+                                                    <a href="{{ route('pos.invoice.pdf', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-file-pdf"></i> PDF</a>
+                                                    @if ($transaction->customer?->phone)
+                                                        <a href="{{ route('pos.invoice.whatsapp', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs text-green-700" target="_blank"><i class="fab fa-whatsapp"></i> WA Invoice</a>
+                                                    @endif
                                                     @if ($transaction->customer)
                                                         <a href="{{ route('pos.receiver.print', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-user-check"></i></a>
                                                     @endif

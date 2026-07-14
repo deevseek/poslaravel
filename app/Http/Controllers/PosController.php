@@ -21,15 +21,19 @@ use App\Tenancy\Support\TenantManager;
 use App\Services\Jnt\JntShipmentService;
 use App\Services\Shipping\ShippingWalletService;
 use App\Services\TransactionWhatsAppNotification;
+use App\Services\WhatsAppService;
 use App\Support\DocumentTemplate;
 use App\Support\SequentialDocumentNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -853,6 +857,101 @@ class PosController extends Controller
             'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
+    }
+
+
+    public function downloadInvoicePdf(Transaction $transaction)
+    {
+        $service = Service::where('transaction_id', $transaction->id)->first();
+
+        if ($service) {
+            return redirect()->route('services.invoice', $service);
+        }
+
+        return $this->invoicePdfResponse($transaction);
+    }
+
+    public function publicInvoicePdf(Transaction $transaction)
+    {
+        abort_if(Service::where('transaction_id', $transaction->id)->exists(), 404);
+
+        return $this->invoicePdfResponse($transaction);
+    }
+
+    public function sendInvoiceWhatsApp(Transaction $transaction, WhatsAppService $whatsAppService)
+    {
+        abort_if(Service::where('transaction_id', $transaction->id)->exists(), 404);
+
+        $transaction->load('customer');
+
+        $customerPhone = $transaction->customer?->phone;
+        $customerName = $transaction->customer?->name ?? 'Pelanggan';
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storePhone = Setting::getValue(Setting::STORE_PHONE);
+        $invoiceUrl = $this->signedInvoiceDownloadUrl($transaction);
+        $message = "Halo {$customerName},\n\nBerikut invoice {$transaction->invoice_number} dari {$storeName}.\nTotal belanja: Rp "
+            . number_format((float) $transaction->total, 0, ',', '.')
+            . "\n\nDownload invoice PDF:\n{$invoiceUrl}\n\nKontak toko: {$storePhone}\nSalam,\n{$storeName}";
+        $whatsAppLink = $whatsAppService->buildWebLink($customerPhone, $message)
+            ?? $whatsAppService->buildLink($customerPhone, $message);
+
+        if (! $whatsAppLink) {
+            return back()->withErrors(['transaction' => 'Nomor WhatsApp customer belum tersedia atau tidak valid.']);
+        }
+
+        return redirect()->away($whatsAppLink);
+    }
+
+    private function invoicePdfResponse(Transaction $transaction)
+    {
+        $transaction->load(['items.product', 'customer', 'shipment']);
+
+        $store = $this->storeProfile();
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
+        $printedAt = now();
+        $filenameInvoice = str_replace(['/', '\\'], '-', (string) $transaction->invoice_number);
+        $tempDir = storage_path('app/mpdf');
+
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0775, true);
+        }
+
+        $html = view('pos.invoice-a4-pdf', [
+            'transaction' => $transaction,
+            'store' => $store,
+            'receiver' => auth()->user(),
+            'warrantyTermLines' => $warrantyTermLines,
+            'printedAt' => $printedAt,
+        ])->render();
+
+        $pdf = new Mpdf([
+            'format' => 'A4',
+            'mode' => 'utf-8',
+            'margin_left' => 4,
+            'margin_right' => 4,
+            'margin_top' => 4,
+            'margin_bottom' => 4,
+            'tempDir' => $tempDir,
+        ]);
+        $pdf->shrink_tables_to_fit = 1;
+        $pdf->WriteHTML($html);
+
+        return response($pdf->Output('', Destination::STRING_RETURN), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="invoice-pos-' . $filenameInvoice . '.pdf"',
+        ]);
+    }
+
+    private function signedInvoiceDownloadUrl(Transaction $transaction): string
+    {
+        $relativeUrl = URL::temporarySignedRoute(
+            'pos.invoice.public.pdf',
+            now()->addDays(7),
+            ['transaction' => $transaction],
+            false
+        );
+
+        return url($relativeUrl);
     }
 
     public function getProductPrices(Request $request)
