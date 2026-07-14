@@ -24,6 +24,8 @@ use App\Services\TransactionWhatsAppNotification;
 use App\Support\DocumentTemplate;
 use App\Support\SequentialDocumentNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Mpdf\Mpdf;
+use Mpdf\Output\Destination;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -852,6 +854,52 @@ class PosController extends Controller
             'title' => 'Invoice ' . $transaction->invoice_number,
             'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
+        ]);
+    }
+
+
+    public function downloadInvoicePdf(Transaction $transaction)
+    {
+        $service = Service::where('transaction_id', $transaction->id)->first();
+
+        if ($service) {
+            return redirect()->route('services.invoice', $service);
+        }
+
+        $transaction->load(['items.product', 'customer', 'shipment']);
+
+        $store = $this->storeProfile();
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
+        $printedAt = now();
+        $filenameInvoice = str_replace(['/', '\\'], '-', (string) $transaction->invoice_number);
+        $tempDir = storage_path('app/mpdf');
+
+        if (! is_dir($tempDir)) {
+            mkdir($tempDir, 0775, true);
+        }
+
+        $html = view('pos.invoice-a4-pdf', [
+            'transaction' => $transaction,
+            'store' => $store,
+            'receiver' => auth()->user(),
+            'warrantyTermLines' => $warrantyTermLines,
+            'printedAt' => $printedAt,
+        ])->render();
+
+        $pdf = new Mpdf([
+            'format' => 'A4',
+            'mode' => 'utf-8',
+            'margin_left' => 0,
+            'margin_right' => 0,
+            'margin_top' => 0,
+            'margin_bottom' => 0,
+            'tempDir' => $tempDir,
+        ]);
+        $pdf->WriteHTML($html);
+
+        return response($pdf->Output('', Destination::STRING_RETURN), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="invoice-pos-' . $filenameInvoice . '.pdf"',
         ]);
     }
 
