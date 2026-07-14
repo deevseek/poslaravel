@@ -90,8 +90,14 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 @if($pdfMode ?? false)
     <style>
         @page { margin: 0; size: A4 portrait; }
+        * { box-sizing: border-box !important; }
         html, body {
             background: #fff !important;
+            color: #000 !important;
+            font-family: 'Courier New', Courier, monospace !important;
+            font-size: 10pt !important;
+            font-weight: bold !important;
+            line-height: 1.1 !important;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -100,6 +106,11 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         }
         .print-container {
             box-sizing: border-box !important;
+            color: #000 !important;
+            font-family: 'Courier New', Courier, monospace !important;
+            font-size: 10pt !important;
+            font-weight: bold !important;
+            line-height: 1.1 !important;
             margin: 0 !important;
             min-height: 297mm !important;
             padding: 4mm !important;
@@ -164,9 +175,16 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <td width="65%">
                     <div style="display: flex; align-items: flex-start;">
                         @php
-                            $logo = $store['logo'] 
-                                ? (Str::startsWith($store['logo'], ['http','https']) ? $store['logo'] : asset($store['logo'])) 
-                                : null;
+                            $logo = null;
+                            if ($store['logo'] ?? null) {
+                                if (Str::startsWith($store['logo'], ['http', 'https', 'data:'])) {
+                                    $logo = $store['logo'];
+                                } elseif (($pdfMode ?? false) && is_file(public_path($store['logo']))) {
+                                    $logo = public_path($store['logo']);
+                                } else {
+                                    $logo = asset($store['logo']);
+                                }
+                            }
                         @endphp
                         @if($logo)
                             <div style="flex-shrink: 0; margin-right: 15px;">
