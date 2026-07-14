@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 class Product extends Model
 {
@@ -98,10 +99,77 @@ class Product extends Model
 
     public static function generateSku(?Category $category = null): string
     {
-        $nextId = ((int) static::max('id')) + 1;
-        $base = str_pad((string) $nextId, 12, '0', STR_PAD_LEFT);
+        return static::generateSkuForProductNumber(static::nextSkuProductNumber());
+    }
 
-        return static::appendEan13CheckDigit($base);
+    public static function generateSkuForProductNumber(int $productNumber, mixed $date = null): string
+    {
+        return static::appendEan13CheckDigit(static::buildEan13Base($productNumber, $date));
+    }
+
+    public static function buildEan13Base(int $productNumber, mixed $date = null): string
+    {
+        if ($productNumber < 1 || $productNumber > 999999) {
+            throw new InvalidArgumentException('Nomor produk SKU EAN-13 harus berada di antara 1 sampai 999999.');
+        }
+
+        $date = $date ?: now();
+        $datePart = $date instanceof \DateTimeInterface
+            ? $date->format('dmy')
+            : date('dmy', strtotime((string) $date));
+
+        return $datePart . str_pad((string) $productNumber, 6, '0', STR_PAD_LEFT);
+    }
+
+    public static function nextSkuProductNumber(): int
+    {
+        $nextProductNumber = max(((int) static::max('id')) + 1, static::maxSkuProductNumber() + 1);
+
+        while (static::skuProductNumberExists($nextProductNumber)) {
+            $nextProductNumber++;
+        }
+
+        if ($nextProductNumber > 999999) {
+            throw new InvalidArgumentException('Nomor produk SKU EAN-13 sudah mencapai batas maksimum 999999.');
+        }
+
+        return $nextProductNumber;
+    }
+
+    public static function maxSkuProductNumber(): int
+    {
+        return (int) static::query()
+            ->whereRaw('sku REGEXP ?', ['^[0-9]{13}$'])
+            ->selectRaw('MAX(CAST(SUBSTRING(sku, 7, 6) AS UNSIGNED)) as max_product_number')
+            ->value('max_product_number');
+    }
+
+    public static function skuProductNumber(?string $sku): ?int
+    {
+        if (! preg_match('/^[0-9]{13}$/', (string) $sku)) {
+            return null;
+        }
+
+        return (int) substr((string) $sku, 6, 6);
+    }
+
+    public static function skuProductNumberExists(int|string|null $productNumberOrSku, ?int $exceptProductId = null): bool
+    {
+        $productNumber = is_string($productNumberOrSku)
+            ? static::skuProductNumber($productNumberOrSku)
+            : $productNumberOrSku;
+
+        if ($productNumber === null) {
+            return false;
+        }
+
+        $productNumber = (int) $productNumber;
+
+        return static::query()
+            ->whereRaw('sku REGEXP ?', ['^[0-9]{13}$'])
+            ->whereRaw('CAST(SUBSTRING(sku, 7, 6) AS UNSIGNED) = ?', [$productNumber])
+            ->when($exceptProductId !== null, fn ($query) => $query->whereKeyNot($exceptProductId))
+            ->exists();
     }
 
     public static function appendEan13CheckDigit(string $baseTwelveDigits): string
