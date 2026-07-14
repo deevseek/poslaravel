@@ -97,7 +97,6 @@ class PosController extends Controller
             'productCategories' => Category::withCount('products')->orderBy('name')->get(),
             'selectedProductCategoryId' => $request->integer('category_id') ?: null,
             'transactions' => Transaction::with('customer')
-                ->whereDoesntHave('service')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
                     $search = $request->input('transaction_search');
                     $query->where(function ($searchQuery) use ($search) {
@@ -309,13 +308,12 @@ class PosController extends Controller
 
         if (! $product) {
             $product = Product::query()
-                ->get(['id', 'sku', 'created_at'])
+                ->get(['id', 'sku'])
                 ->first(function (Product $item) use ($normalizedCode): bool {
                     $skuCode = $this->normalizeCode39Value((string) ($item->sku ?? ''));
                     $fallbackProdCode = 'PROD-' . $item->id;
-                    $ean13Code = Product::barcodeEan13Value($item->sku, (int) $item->id, $item->created_at ?: now());
 
-                    return in_array($normalizedCode, [$skuCode, $fallbackProdCode, $ean13Code], true);
+                    return in_array($normalizedCode, [$skuCode, $fallbackProdCode], true);
                 });
         }
 
@@ -326,13 +324,12 @@ class PosController extends Controller
         if (! $product) {
             $sampleProducts = Product::query()
                 ->limit(5)
-                ->get(['id', 'sku', 'created_at'])
+                ->get(['id', 'sku'])
                 ->map(fn (Product $item): array => [
                     'id' => $item->id,
                     'sku' => $item->sku,
                     'normalized_sku' => $this->normalizeCode39Value((string) ($item->sku ?? '')),
                     'fallback_prod_code' => 'PROD-' . $item->id,
-                    'ean13_barcode' => Product::barcodeEan13Value($item->sku, (int) $item->id, $item->created_at ?: now()),
                 ])
                 ->all();
 
@@ -427,7 +424,6 @@ class PosController extends Controller
         }
 
         $validated = $request->validate([
-            'discount_type' => ['nullable', 'in:nominal,percentage'],
             'discount' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
             'payment_method' => 'required|in:cash,transfer,e-wallet,debt',
@@ -460,12 +456,7 @@ class PosController extends Controller
             ]);
         }
 
-        $discountType = $validated['discount_type'] ?? 'nominal';
-        $discountInput = (float) ($validated['discount'] ?? 0);
-        if ($discountType === 'percentage') {
-            $discountInput = ($subtotal * min($discountInput, 100)) / 100;
-        }
-        $discount = round(min(max($discountInput, 0), $subtotal), 2);
+        $discount = min($validated['discount'] ?? 0, $subtotal);
         $taxRate = (float) ($validated['tax_rate'] ?? $this->defaultTaxRate());
         $taxSummary = $this->calculateTaxSummary($subtotal, $discount, $taxRate);
         $taxAmount = $taxSummary['tax_amount'];
@@ -862,37 +853,6 @@ class PosController extends Controller
             'renderedHtml' => $renderedHtml,
             'whatsAppReviewNotification' => $whatsAppNotification->forTransaction($transaction),
         ]);
-    }
-
-
-    public function receiptPdf(Transaction $transaction)
-    {
-        return $this->downloadReceiptPdf($transaction);
-    }
-
-    public function publicReceiptPdf(Transaction $transaction)
-    {
-        return $this->downloadReceiptPdf($transaction);
-    }
-
-    private function downloadReceiptPdf(Transaction $transaction)
-    {
-        if (Service::where('transaction_id', $transaction->id)->exists()) {
-            abort(404);
-        }
-
-        $transaction->load(['items.product', 'customer', 'shipment']);
-
-        $pdf = Pdf::loadView('pos.receipt-pdf', [
-            'transaction' => $transaction,
-            'store' => $this->storeProfile(),
-            'receiver' => auth()->user(),
-            'whatsAppReviewNotification' => null,
-            'warrantyTermLines' => Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS),
-            'pdfMode' => true,
-        ])->setPaper('a4');
-
-        return $pdf->download('invoice-' . str_replace(['/', '\\'], '-', $transaction->invoice_number) . '.pdf');
     }
 
     public function getProductPrices(Request $request)
