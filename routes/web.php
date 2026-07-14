@@ -102,6 +102,13 @@ Route::get('printing-progress/{order}', [PrintingModuleController::class, 'progr
 Route::get('services/{service}/status', [ServiceController::class, 'status'])
     ->name('services.status.show');
 
+Route::get('public/pos/transactions/{transaction}/receipt/pdf', [PosController::class, 'publicReceiptPdf'])
+    ->name('pos.receipt.pdf.public')
+    ->middleware('signed');
+Route::get('public/services/{service}/invoice/pdf', [ServiceController::class, 'publicInvoicePdf'])
+    ->name('services.invoice.pdf.public')
+    ->middleware('signed');
+
 Route::get('app-updates', [TenantRegistrationController::class, 'landing'])
     ->name('app-updates.public');
 

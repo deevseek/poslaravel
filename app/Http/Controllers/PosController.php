@@ -867,6 +867,16 @@ class PosController extends Controller
 
     public function receiptPdf(Transaction $transaction)
     {
+        return $this->downloadReceiptPdf($transaction);
+    }
+
+    public function publicReceiptPdf(Transaction $transaction)
+    {
+        return $this->downloadReceiptPdf($transaction);
+    }
+
+    private function downloadReceiptPdf(Transaction $transaction)
+    {
         if (Service::where('transaction_id', $transaction->id)->exists()) {
             abort(404);
         }

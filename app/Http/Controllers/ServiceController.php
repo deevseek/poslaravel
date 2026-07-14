@@ -1943,6 +1943,16 @@ class ServiceController extends Controller
 
     public function invoicePdf(Service $service)
     {
+        return $this->downloadInvoicePdf($service);
+    }
+
+    public function publicInvoicePdf(Service $service)
+    {
+        return $this->downloadInvoicePdf($service);
+    }
+
+    private function downloadInvoicePdf(Service $service)
+    {
         if (! $service->transaction) {
             abort(404);
         }
