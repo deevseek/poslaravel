@@ -101,6 +101,7 @@ class PosController extends Controller
             'productCategories' => Category::withCount('products')->orderBy('name')->get(),
             'selectedProductCategoryId' => $request->integer('category_id') ?: null,
             'transactions' => Transaction::with('customer')
+                ->whereDoesntHave('service')
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
                     $search = $request->input('transaction_search');
                     $query->where(function ($searchQuery) use ($search) {
@@ -1100,6 +1101,9 @@ class PosController extends Controller
         $paymentMethod = array_key_exists($paymentMethod, $this->paymentMethods()) ? $paymentMethod : null;
 
         $query = TransactionItem::query()
+            ->whereHas('transaction', function ($transactionQuery): void {
+                $transactionQuery->whereDoesntHave('service');
+            })
             ->with([
                 'product:id,name,sku',
                 'transaction:id,invoice_number,customer_id,payment_method,created_at',
