@@ -218,14 +218,14 @@
 
                 <div class="mt-5 grid gap-4 md:grid-cols-2">
                     <div class="rounded-lg border border-gray-100 px-4 py-4 text-center">
-                        <p class="text-sm font-medium text-gray-700">Barcode (Code 128)</p>
+                        <p class="text-sm font-medium text-gray-700">Barcode (EAN-13)</p>
                         <img class="barcode-image mx-auto mt-3" src="{{ $barcodeUrl }}" alt="Barcode {{ $barcodeValue }}" loading="lazy">
                         <p class="mt-2 text-xs text-gray-500">{{ $barcodeValue }}</p>
                     </div>
                     <div class="rounded-lg border border-gray-100 px-4 py-4 text-center">
                         <p class="text-sm font-medium text-gray-700">QR Code</p>
                         <img class="mx-auto mt-3 h-32 w-32" src="{{ $qrUrl }}" alt="QR {{ $barcodeValue }}" loading="lazy">
-                        <p class="mt-2 text-xs text-gray-500">Scan untuk SKU: {{ $barcodeValue }}</p>
+                        <p class="mt-2 text-xs text-gray-500">Scan untuk barcode: {{ $barcodeValue }}</p>
                     </div>
                 </div>
             </div>
