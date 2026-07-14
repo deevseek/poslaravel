@@ -154,26 +154,9 @@ class ProductController extends Controller
             ->where('note', 'like', 'Refund sparepart garansi%')
             ->sum('quantity');
 
-        $barcodeValue = $product->sku ?: Product::generateSkuForProductNumber((int) $product->id, $product->created_at ?: now());
-        $barcodeType = preg_match('/^[0-9]{13}$/', $barcodeValue) === 1 ? 'ean13' : 'code128';
-        $barcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
-            'bcid' => $barcodeType,
-            'scale' => 2,
-            'height' => 12,
-            'includetext' => true,
-            'textxalign' => 'center',
-            'paddingwidth' => 8,
-            'paddingheight' => 6,
-            'text' => $barcodeValue,
-        ]);
-        $labelBarcodeUrl = 'https://bwipjs-api.metafloor.com/?' . http_build_query([
-            'bcid' => $barcodeType,
-            'scale' => 4,
-            'height' => 8,
-            'paddingwidth' => 4,
-            'paddingheight' => 0,
-            'text' => $barcodeValue,
-        ]);
+        $barcodeValue = Product::barcodeEan13Value($product->sku, (int) $product->id, $product->created_at ?: now());
+        $barcodeUrl = Product::ean13SvgDataUri($barcodeValue);
+        $labelBarcodeUrl = Product::ean13SvgDataUri($barcodeValue, 3, 48, false);
         $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode($barcodeValue);
 
         return view('products.show', compact('product', 'barcodeUrl', 'labelBarcodeUrl', 'qrUrl', 'barcodeValue', 'warrantyRefundMovements', 'warrantyRefundCount', 'warrantyRefundQty'));

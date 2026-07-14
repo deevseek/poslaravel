@@ -793,7 +793,7 @@
                 }
 
                 try {
-                    const barcodeDetector = new window.BarcodeDetector({ formats: ['code_128'] });
+                    const barcodeDetector = new window.BarcodeDetector({ formats: ['ean_13'] });
 
                     mobileScanStream = await navigator.mediaDevices.getUserMedia({
                         video: {
