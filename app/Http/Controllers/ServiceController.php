@@ -1960,7 +1960,7 @@ class ServiceController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
 
-        $pdf = Pdf::loadView('services.invoice', [
+        $pdf = Pdf::loadView('services.invoice-content', [
             'service' => $service,
             'transaction' => $service->transaction,
             'storeName' => $store['name'],
@@ -1968,6 +1968,7 @@ class ServiceController extends Controller
             'storeLogo' => $store['logo'],
             'store' => $store,
             'warrantyTermLines' => Setting::warrantyTermLines(Setting::SERVICE_WARRANTY_TERMS),
+            'pdfMode' => true,
         ])->setPaper('a4');
 
         return $pdf->download('invoice-service-' . str_replace(['/', '\\'], '-', $service->transaction->invoice_number) . '.pdf');

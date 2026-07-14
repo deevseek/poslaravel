@@ -873,12 +873,13 @@ class PosController extends Controller
 
         $transaction->load(['items.product', 'customer', 'shipment']);
 
-        $pdf = Pdf::loadView('pos.receipt', [
+        $pdf = Pdf::loadView('pos.receipt-content', [
             'transaction' => $transaction,
             'store' => $this->storeProfile(),
             'receiver' => auth()->user(),
             'whatsAppReviewNotification' => null,
             'warrantyTermLines' => Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS),
+            'pdfMode' => true,
         ])->setPaper('a4');
 
         return $pdf->download('invoice-' . str_replace(['/', '\\'], '-', $transaction->invoice_number) . '.pdf');
