@@ -152,11 +152,37 @@
 
                     @if ($canManageServicePhotos)
                         @if ($remainingPhotoSlots > 0)
-                            <form action="{{ route('services.photos.store', $service) }}" method="POST" enctype="multipart/form-data" class="mt-4 rounded-lg border border-dashed border-blue-200 bg-blue-50 p-4">
+                            <form id="service-photo-form" action="{{ route('services.photos.store', $service) }}" method="POST" enctype="multipart/form-data" class="mt-4 rounded-lg border border-dashed border-blue-200 bg-blue-50 p-4">
                                 @csrf
-                                <label class="block text-xs font-bold uppercase tracking-wide text-blue-700">Foto Langsung dari Kamera Belakang</label>
-                                <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-emerald-700" />
-                                <p class="mt-2 text-xs text-blue-700">Di HP/tablet, tombol ini akan membuka kamera belakang agar teknisi bisa langsung menjepret dokumentasi barang service.</p>
+                                <div class="rounded-xl border border-blue-100 bg-white p-3 shadow-sm">
+                                    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                                        <div>
+                                            <label class="block text-xs font-bold uppercase tracking-wide text-blue-700">Kamera Dokumentasi</label>
+                                            <p class="mt-1 text-xs text-blue-700">Gunakan webcam laptop atau kamera HP. Kamera bisa diganti ke depan/belakang sebelum mengambil foto.</p>
+                                        </div>
+                                        <select id="service-photo-camera-select" class="hidden rounded-lg border-blue-200 text-xs font-semibold text-blue-700 md:min-w-56">
+                                            <option value="">Pilih kamera...</option>
+                                        </select>
+                                    </div>
+                                    <div class="mt-3 overflow-hidden rounded-lg bg-slate-900">
+                                        <video id="service-photo-video" class="hidden aspect-video w-full object-cover" autoplay playsinline muted></video>
+                                        <div id="service-photo-placeholder" class="flex aspect-video w-full items-center justify-center px-4 text-center text-xs font-semibold text-slate-300">
+                                            Klik “Nyalakan Kamera” untuk membuka kamera.
+                                        </div>
+                                    </div>
+                                    <canvas id="service-photo-canvas" class="hidden"></canvas>
+                                    <input id="service-photo-camera-input" type="file" name="photos[]" accept="image/jpeg" class="hidden" />
+                                    <div class="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap">
+                                        <button type="button" id="service-photo-start-camera" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Nyalakan Kamera</button>
+                                        <button type="button" id="service-photo-switch-camera" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50" disabled>Ganti Depan/Belakang</button>
+                                        <button type="button" id="service-photo-capture" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50" disabled>Ambil Foto</button>
+                                        <button type="button" id="service-photo-stop-camera" class="rounded-lg bg-slate-600 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50" disabled>Matikan</button>
+                                    </div>
+                                    <p id="service-photo-camera-status" class="mt-2 text-xs font-semibold text-blue-700">Kamera belum aktif.</p>
+                                </div>
+
+                                <label class="mt-4 block text-xs font-bold uppercase tracking-wide text-blue-700">Upload dari Kamera/Galeri Perangkat</label>
+                                <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" capture class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-emerald-700" />
 
                                 <label class="mt-4 block text-xs font-bold uppercase tracking-wide text-blue-700">Atau Upload dari Galeri</label>
                                 <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple class="mt-2 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700" />
@@ -490,6 +516,19 @@
             const sparepartSelect = document.getElementById('sparepart_select');
             const sparepartPriceTierSelect = document.getElementById('sparepart_price_tier');
             const sparepartPricePreview = document.getElementById('sparepart_price_preview');
+            const servicePhotoVideo = document.getElementById('service-photo-video');
+            const servicePhotoCanvas = document.getElementById('service-photo-canvas');
+            const servicePhotoCameraInput = document.getElementById('service-photo-camera-input');
+            const servicePhotoCameraSelect = document.getElementById('service-photo-camera-select');
+            const servicePhotoPlaceholder = document.getElementById('service-photo-placeholder');
+            const servicePhotoStartCamera = document.getElementById('service-photo-start-camera');
+            const servicePhotoSwitchCamera = document.getElementById('service-photo-switch-camera');
+            const servicePhotoCapture = document.getElementById('service-photo-capture');
+            const servicePhotoStopCamera = document.getElementById('service-photo-stop-camera');
+            const servicePhotoCameraStatus = document.getElementById('service-photo-camera-status');
+            let servicePhotoStream = null;
+            let servicePhotoFacingMode = 'environment';
+            let servicePhotoDeviceId = '';
 
             const formatRupiah = (value) => new Intl.NumberFormat('id-ID').format(value);
 
@@ -521,6 +560,97 @@
                 calculateTotals();
             }
 
+            const setServicePhotoCameraStatus = (message, isError = false) => {
+                if (!servicePhotoCameraStatus) return;
+                servicePhotoCameraStatus.textContent = message;
+                servicePhotoCameraStatus.classList.toggle('text-red-600', isError);
+                servicePhotoCameraStatus.classList.toggle('text-blue-700', !isError);
+            };
+
+            const stopServicePhotoCamera = () => {
+                if (servicePhotoStream) {
+                    servicePhotoStream.getTracks().forEach((track) => track.stop());
+                    servicePhotoStream = null;
+                }
+                if (servicePhotoVideo) {
+                    servicePhotoVideo.srcObject = null;
+                    servicePhotoVideo.classList.add('hidden');
+                }
+                servicePhotoPlaceholder?.classList.remove('hidden');
+                if (servicePhotoCapture) servicePhotoCapture.disabled = true;
+                if (servicePhotoStopCamera) servicePhotoStopCamera.disabled = true;
+            };
+
+            const refreshServicePhotoCameraList = async () => {
+                if (!servicePhotoCameraSelect || !navigator.mediaDevices?.enumerateDevices) return;
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter((device) => device.kind === 'videoinput');
+                servicePhotoCameraSelect.innerHTML = '<option value="">Otomatis depan/belakang</option>';
+                cameras.forEach((camera, index) => {
+                    const option = document.createElement('option');
+                    option.value = camera.deviceId;
+                    option.textContent = camera.label || `Kamera ${index + 1}`;
+                    option.selected = camera.deviceId === servicePhotoDeviceId;
+                    servicePhotoCameraSelect.appendChild(option);
+                });
+                servicePhotoCameraSelect.classList.toggle('hidden', cameras.length < 2);
+                if (servicePhotoSwitchCamera) servicePhotoSwitchCamera.disabled = cameras.length < 2 && !servicePhotoStream;
+            };
+
+            const startServicePhotoCamera = async (deviceId = '') => {
+                if (!servicePhotoVideo || !navigator.mediaDevices?.getUserMedia) {
+                    setServicePhotoCameraStatus('Browser tidak mendukung akses kamera. Gunakan upload file biasa.', true);
+                    return;
+                }
+
+                stopServicePhotoCamera();
+                servicePhotoDeviceId = deviceId;
+                const videoConstraint = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: servicePhotoFacingMode } };
+
+                try {
+                    servicePhotoStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+                    servicePhotoVideo.srcObject = servicePhotoStream;
+                    await servicePhotoVideo.play();
+                    servicePhotoVideo.classList.remove('hidden');
+                    servicePhotoPlaceholder?.classList.add('hidden');
+                    if (servicePhotoCapture) servicePhotoCapture.disabled = false;
+                    if (servicePhotoStopCamera) servicePhotoStopCamera.disabled = false;
+                    if (servicePhotoSwitchCamera) servicePhotoSwitchCamera.disabled = false;
+                    setServicePhotoCameraStatus('Kamera aktif. Ambil foto, atau ganti kamera depan/belakang jika tersedia.');
+                    await refreshServicePhotoCameraList();
+                } catch (error) {
+                    setServicePhotoCameraStatus('Kamera gagal dibuka. Pastikan izin kamera diberikan dan halaman memakai HTTPS.', true);
+                }
+            };
+
+            servicePhotoStartCamera?.addEventListener('click', () => startServicePhotoCamera(servicePhotoCameraSelect?.value || ''));
+            servicePhotoStopCamera?.addEventListener('click', () => {
+                stopServicePhotoCamera();
+                setServicePhotoCameraStatus('Kamera dimatikan.');
+            });
+            servicePhotoSwitchCamera?.addEventListener('click', () => {
+                servicePhotoFacingMode = servicePhotoFacingMode === 'environment' ? 'user' : 'environment';
+                if (servicePhotoCameraSelect) servicePhotoCameraSelect.value = '';
+                startServicePhotoCamera('');
+            });
+            servicePhotoCameraSelect?.addEventListener('change', (event) => startServicePhotoCamera(event.target.value));
+            servicePhotoCapture?.addEventListener('click', () => {
+                if (!servicePhotoVideo?.videoWidth || !servicePhotoCanvas || !servicePhotoCameraInput) return;
+                servicePhotoCanvas.width = servicePhotoVideo.videoWidth;
+                servicePhotoCanvas.height = servicePhotoVideo.videoHeight;
+                servicePhotoCanvas.getContext('2d').drawImage(servicePhotoVideo, 0, 0, servicePhotoCanvas.width, servicePhotoCanvas.height);
+                servicePhotoCanvas.toBlob((blob) => {
+                    if (!blob) return;
+                    const file = new File([blob], `dokumentasi-service-${Date.now()}.jpg`, { type: 'image/jpeg' });
+                    const files = new DataTransfer();
+                    files.items.add(file);
+                    servicePhotoCameraInput.files = files.files;
+                    setServicePhotoCameraStatus('Foto berhasil diambil. Klik “Upload & Kompres Foto” untuk menyimpan.');
+                }, 'image/jpeg', 0.9);
+            });
+            window.addEventListener('beforeunload', stopServicePhotoCamera);
+
+            refreshServicePhotoCameraList().catch(() => {});
 
             const serviceId = @json($service->id);
             const serviceStatusBadge = document.getElementById('service-status-badge');
