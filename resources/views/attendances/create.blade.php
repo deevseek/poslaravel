@@ -20,8 +20,8 @@
         </div>
 
         <div class="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.8fr)]">
-            <section class="relative min-h-[640px] overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur">
-                <div class="relative h-full min-h-[600px] overflow-hidden rounded-[1.55rem] bg-[#111936]">
+            <section class="relative min-h-0 overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur xl:min-h-[640px]">
+                <div class="relative h-[38svh] min-h-[260px] overflow-hidden rounded-[1.55rem] bg-[#111936] xl:h-full xl:min-h-[600px]">
                     <video id="face-recognition-webcam" class="absolute inset-0 h-full w-full object-cover transform -scale-x-100" autoplay playsinline muted></video>
                     <canvas id="face-recognition-overlay" class="absolute inset-0 h-full w-full pointer-events-none"></canvas>
                     <div class="absolute inset-x-8 top-1/2 border-t border-cyan-200/25"></div>
@@ -37,9 +37,10 @@
                         </button>
                     </div>
                 </div>
+                <div id="mobile-attendance-controls" class="xl:hidden"></div>
             </section>
 
-            <section class="relative min-h-[560px] overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-7 shadow-2xl shadow-cyan-950/40 backdrop-blur">
+            <section class="relative hidden min-h-[560px] overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-7 shadow-2xl shadow-cyan-950/40 backdrop-blur xl:block">
                 <div class="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-cyan-500/5"></div>
                 <div class="relative text-center">
                     <div id="verification-badge" class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-300 to-teal-500 text-3xl shadow-lg shadow-cyan-400/30">👤</div>
@@ -57,7 +58,7 @@
                     <div><p class="text-xs font-bold text-white">Exit:</p><p id="detected-exit-time" class="mt-2 text-lg font-bold text-cyan-300">--:--</p></div>
                 </div>
 
-                <div class="relative mt-8 space-y-4 rounded-2xl border border-cyan-300/20 bg-black/20 p-4">
+                <div id="attendance-controls" class="relative mt-4 space-y-3 rounded-2xl border border-cyan-300/20 bg-black/20 p-4 xl:mt-8 xl:space-y-4">
                     <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Tipe Absensi</label><div class="mt-2 flex gap-4 text-sm"><label><input type="radio" name="attendance_type" value="checkin" checked> Masuk</label><label><input type="radio" name="attendance_type" value="checkout"> Pulang</label></div></div>
                     <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Shift</label><select name="shift_number" required class="mt-2 w-full rounded-lg border-cyan-300/30 bg-slate-950/70 text-white"><option value="" selected>Pilih shift terlebih dahulu</option>@for ($i = 1; $i <= $shiftCount; $i++)<option value="{{ $i }}">Shift {{ $i }}</option>@endfor</select></div>
                     <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Karyawan</label><select id="employee_id" name="employee_id" required class="mt-2 w-full rounded-lg border-cyan-300/30 bg-slate-950/70 text-white"><option value="">Pilih karyawan</option>@foreach ($employees as $employee)<option value="{{ $employee->id }}">{{ $employee->name }}</option>@endforeach</select></div>
@@ -93,6 +94,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const employeeCode = document.getElementById('detected-employee-code');
     const enterTime = document.getElementById('detected-enter-time');
     const exitTime = document.getElementById('detected-exit-time');
+    const attendanceControls = document.getElementById('attendance-controls');
+    const mobileAttendanceControls = document.getElementById('mobile-attendance-controls');
+    const desktopAttendancePanel = attendanceControls?.parentElement;
+    const mobileControlsQuery = window.matchMedia('(max-width: 1279px)');
 
     const detName = document.getElementById('detected-employee-name');
     const detStatus = document.getElementById('detected-employee-status');
@@ -122,6 +127,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function redirectToIndex() {
         window.location.href = attendanceIndexUrl;
+    }
+
+    function syncResponsiveControls() {
+        if (!attendanceControls || !mobileAttendanceControls || !desktopAttendancePanel) return;
+
+        const target = mobileControlsQuery.matches ? mobileAttendanceControls : desktopAttendancePanel;
+        if (attendanceControls.parentElement !== target) {
+            target.appendChild(attendanceControls);
+        }
     }
 
     function setAttendanceType(type) {
@@ -420,6 +434,8 @@ document.addEventListener('DOMContentLoaded', () => {
         syncShiftRequirementStatus();
         startAutoScan();
     });
+    syncResponsiveControls();
+    mobileControlsQuery.addEventListener('change', syncResponsiveControls);
     syncShiftRequirementStatus();
 
     document.addEventListener('visibilitychange', () => {
