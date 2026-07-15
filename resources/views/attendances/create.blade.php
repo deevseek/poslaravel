@@ -280,8 +280,11 @@ document.addEventListener('DOMContentLoaded', () => {
         overlayCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
         const faceRatio = 1.38;
-        const maxFaceWindowWidth = Math.min(w * 0.76, 520);
-        const maxFaceWindowHeight = h * 0.76;
+        const isDesktopScanner = w >= 768;
+        const maxFaceWindowWidth = isDesktopScanner
+            ? Math.min(w * 0.62, 420)
+            : Math.min(w * 0.76, 520);
+        const maxFaceWindowHeight = h * (isDesktopScanner ? 0.68 : 0.76);
         let faceWindowWidth = maxFaceWindowWidth;
         let faceWindowHeight = faceWindowWidth * faceRatio;
 
