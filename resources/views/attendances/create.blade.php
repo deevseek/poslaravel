@@ -19,29 +19,9 @@
             <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-300">Arahkan wajah ke frame pemindaian, pilih shift, lalu sistem akan memverifikasi identitas secara otomatis.</p>
         </div>
 
-        <div class="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[0.85fr_1fr_0.9fr]">
-            <section class="relative flex min-h-[520px] flex-col justify-between overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/55 p-8 shadow-2xl shadow-cyan-950/40 backdrop-blur">
-                <div class="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-cyan-500/5"></div>
-                <div class="relative flex justify-center pt-12">
-                    <div class="relative h-40 w-32 rounded-[50%] border-2 border-cyan-300">
-                        <div class="absolute left-1/2 top-0 h-full border-l border-dashed border-cyan-300/80"></div>
-                        <div class="absolute left-0 top-1/2 w-full border-t border-dashed border-cyan-300/80"></div>
-                        <div class="absolute inset-4 rounded-[50%] border border-slate-300/35"></div>
-                        <div class="absolute left-4 right-4 top-16 border-t border-slate-300/35"></div>
-                        <div class="absolute bottom-9 left-8 right-8 border-t border-slate-300/35"></div>
-                    </div>
-                </div>
-                <div class="relative text-center">
-                    <h2 class="text-3xl font-black">Face<span class="text-cyan-300">ID</span></h2>
-                    <p class="mx-auto mt-6 max-w-xs text-xs leading-6 text-slate-300">FaceID membantu mendeteksi wajah karyawan dan mencatat informasi presensi dengan cepat.</p>
-                </div>
-                <button type="button" id="face-recognition-capture" class="relative mt-8 w-full rounded-md border border-cyan-300 bg-gradient-to-r from-slate-900 via-cyan-500/50 to-cyan-300 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.01] hover:from-cyan-500 hover:to-cyan-300">
-                    {{ $faceRecognitionEnabled ? 'Scan Wajah' : 'Ambil Foto' }}
-                </button>
-            </section>
-
-            <section class="relative min-h-[580px] overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur">
-                <div class="relative h-full min-h-[540px] overflow-hidden rounded-[1.55rem] bg-[#111936]">
+        <div class="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.8fr)]">
+            <section class="relative min-h-[640px] overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur">
+                <div class="relative h-full min-h-[600px] overflow-hidden rounded-[1.55rem] bg-[#111936]">
                     <video id="face-recognition-webcam" class="absolute inset-0 h-full w-full object-cover transform -scale-x-100" autoplay playsinline muted></video>
                     <canvas id="face-recognition-overlay" class="absolute inset-0 h-full w-full pointer-events-none"></canvas>
                     <div class="absolute inset-x-8 top-1/2 border-t border-cyan-200/25"></div>
@@ -52,6 +32,9 @@
                             <div id="face-scan-progress" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-300 to-teal-300 transition-all duration-500"></div>
                         </div>
                         <p id="face-recognition-webcam-status" class="mt-6 rounded-lg bg-black/35 px-3 py-2 text-sm text-slate-100">Memuat kamera...</p>
+                        <button type="button" id="face-recognition-capture" class="mt-4 w-full rounded-md border border-cyan-300 bg-gradient-to-r from-slate-900 via-cyan-500/50 to-cyan-300 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.01] hover:from-cyan-500 hover:to-cyan-300">
+                            {{ $faceRecognitionEnabled ? 'Scan Wajah' : 'Ambil Foto' }}
+                        </button>
                     </div>
                 </div>
             </section>
