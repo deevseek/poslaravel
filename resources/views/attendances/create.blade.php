@@ -1,126 +1,80 @@
 <x-app-layout title="Catat Absensi">
-<div class="max-w-5xl mx-auto py-8 px-4">
+<div class="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#0b1437] px-4 py-8 text-white sm:px-6 lg:px-8">
+    <div class="pointer-events-none absolute inset-0 opacity-80">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(34,211,238,0.22),transparent_24%),radial-gradient(circle_at_82%_18%,rgba(59,130,246,0.18),transparent_25%),linear-gradient(135deg,#111a3f_0%,#101840_45%,#070d28_100%)]"></div>
+        <div class="absolute -left-24 top-16 h-72 w-72 rounded-full border-[28px] border-cyan-400/10"></div>
+        <div class="absolute -right-20 -top-24 h-80 w-80 rounded-full border-[28px] border-cyan-300/10"></div>
+        <div class="absolute bottom-10 right-8 h-96 w-96 rounded-full border-[24px] border-cyan-400/10"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(rgba(34,211,238,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(34,211,238,0.08)_1px,transparent_1px)] bg-[size:72px_72px]"></div>
+    </div>
 
-    <h1 class="text-3xl font-bold mb-6">
-        {{ $faceRecognitionEnabled ? 'Presensi Biometrik' : 'Presensi Foto' }}
-    </h1>
-
-    <form id="attendance-form" action="{{ route('attendances.store') }}" method="POST">
+    <form id="attendance-form" action="{{ route('attendances.store') }}" method="POST" class="relative z-10 mx-auto max-w-7xl">
         @csrf
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-
-            {{-- ================= LEFT : CAMERA ================= --}}
-            <div class="space-y-4">
-
-                <div class="relative aspect-square rounded-xl overflow-hidden bg-black">
-
-                    <video id="face-recognition-webcam"
-                           class="absolute inset-0 w-full h-full object-cover transform -scale-x-100"
-                           autoplay playsinline muted></video>
-
-                    <canvas id="face-recognition-overlay"
-                            class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-
-                    <div class="absolute bottom-3 left-3 right-3">
-                        <div id="face-recognition-webcam-status"
-                             class="bg-black/60 text-white text-xs px-3 py-2 rounded-lg text-center">
-                            Memuat kamera...
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button"
-                        id="face-recognition-capture"
-                        class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700">
-                    {{ $faceRecognitionEnabled ? 'Scan Wajah' : 'Ambil Foto' }}
-                </button>
-
-                <div class="text-center">
-                    <p id="detected-employee-name"
-                       class="font-bold text-lg italic">
-                        Menunggu pemindaian...
-                    </p>
-                    <p id="detected-employee-status"
-                       class="text-sm text-gray-500">
-                        Arahkan wajah ke dalam kotak
-                    </p>
-                </div>
-
-                <img id="face-recognition-preview"
-                     class="hidden w-24 h-24 rounded-lg mx-auto border shadow"
-                     alt="Preview">
-
-            </div>
-
-            {{-- ================= RIGHT : FORM ================= --}}
-            <div class="bg-white p-6 rounded-xl shadow space-y-6">
-
-                <div>
-                    <label class="block text-sm font-bold mb-1">Tipe Absensi</label>
-                    <div class="flex gap-4">
-                        <label>
-                            <input type="radio" name="attendance_type" value="checkin" checked>
-                            Masuk
-                        </label>
-                        <label>
-                            <input type="radio" name="attendance_type" value="checkout">
-                            Pulang
-                        </label>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-bold mb-1">Shift</label>
-                    <select name="shift_number" required class="w-full rounded-lg border-gray-300">
-                        <option value="" selected>Pilih shift terlebih dahulu</option>
-                        @for ($i = 1; $i <= $shiftCount; $i++)
-                            <option value="{{ $i }}">Shift {{ $i }}</option>
-                        @endfor
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-bold mb-1">Karyawan</label>
-                    <select id="employee_id" name="employee_id" required
-                            class="w-full rounded-lg border-gray-300">
-                        <option value="">Pilih karyawan</option>
-                        @foreach ($employees as $employee)
-                            <option value="{{ $employee->id }}">{{ $employee->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-bold mb-1">Tanggal</label>
-                    <input type="date" name="attendance_date"
-                           value="{{ now()->toDateString() }}"
-                           class="w-full rounded-lg border-gray-300">
-                </div>
-
-
-                <div>
-                    <label class="block text-sm font-bold mb-1">Waktu</label>
-                    <input type="time" name="check_in_time"
-                           value="{{ now()->format('H:i') }}"
-                           class="w-full rounded-lg border-gray-300">
-                </div>
-
-                <button type="submit"
-                        class="w-full py-4 bg-slate-900 text-white rounded-xl font-bold">
-                    Simpan Absensi
-                </button>
-            </div>
+        <div class="mb-8 text-center">
+            <p class="text-sm font-semibold uppercase tracking-[0.45em] text-cyan-300">FaceID Attendance</p>
+            <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-5xl">
+                {{ $faceRecognitionEnabled ? 'Presensi Biometrik' : 'Presensi Foto' }}
+            </h1>
+            <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-300">Arahkan wajah ke frame pemindaian, pilih shift, lalu sistem akan memverifikasi identitas secara otomatis.</p>
         </div>
 
-        {{-- HIDDEN --}}
+        <div class="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.8fr)]">
+            <section class="relative min-h-0 overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur xl:min-h-[640px]">
+                <div class="relative h-[38svh] min-h-[260px] overflow-hidden rounded-[1.55rem] bg-[#111936] xl:h-full xl:min-h-[600px]">
+                    <video id="face-recognition-webcam" class="absolute inset-0 h-full w-full object-cover transform -scale-x-100" autoplay playsinline muted></video>
+                    <canvas id="face-recognition-overlay" class="absolute inset-0 h-full w-full pointer-events-none"></canvas>
+                    <div class="absolute inset-x-8 top-1/2 border-t border-cyan-200/25"></div>
+                    <div class="absolute inset-y-10 left-1/2 border-l border-cyan-200/20"></div>
+                    <div class="absolute bottom-14 left-8 right-8 text-center">
+                        <p id="face-scan-percent" class="mb-3 text-xl font-bold text-cyan-300">0 %</p>
+                        <div class="h-2 overflow-hidden rounded-full bg-cyan-950/80 ring-1 ring-cyan-300/30">
+                            <div id="face-scan-progress" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-300 to-teal-300 transition-all duration-500"></div>
+                        </div>
+                        <p id="face-recognition-webcam-status" class="mt-6 rounded-lg bg-black/35 px-3 py-2 text-sm text-slate-100">Memuat kamera...</p>
+                        <button type="button" id="face-recognition-capture" class="mt-4 w-full rounded-md border border-cyan-300 bg-gradient-to-r from-slate-900 via-cyan-500/50 to-cyan-300 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.01] hover:from-cyan-500 hover:to-cyan-300">
+                            {{ $faceRecognitionEnabled ? 'Scan Wajah' : 'Ambil Foto' }}
+                        </button>
+                    </div>
+                </div>
+                <div id="mobile-attendance-controls" class="xl:hidden"></div>
+            </section>
+
+            <section class="relative hidden min-h-[560px] overflow-hidden rounded-[2rem] border-4 border-slate-400/60 bg-slate-900/60 p-7 shadow-2xl shadow-cyan-950/40 backdrop-blur xl:block">
+                <div class="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-cyan-500/5"></div>
+                <div class="relative text-center">
+                    <div id="verification-badge" class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-300 to-teal-500 text-3xl shadow-lg shadow-cyan-400/30">👤</div>
+                    <p id="detected-employee-status" class="mt-4 text-lg font-black text-cyan-300">Menunggu pemindaian...</p>
+                    <p class="mt-2 text-xs font-semibold text-white">ID Confirmed. You may Enter.</p>
+                    <img id="face-recognition-preview" class="mx-auto mt-9 hidden h-28 w-28 rounded-full border-4 border-white/80 object-cover shadow-xl" alt="Preview">
+                    <div id="face-placeholder" class="mx-auto mt-9 flex h-28 w-28 items-center justify-center rounded-full border-4 border-white/70 bg-slate-800 text-4xl">🙂</div>
+                    <p id="detected-employee-name" class="mt-4 text-2xl font-black text-cyan-300">Menunggu data</p>
+                </div>
+
+                <div class="relative mt-8 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
+                    <div><p class="text-xs font-bold text-white">Employee ID:</p><p id="detected-employee-code" class="mt-2 text-lg font-bold text-cyan-300">--</p></div>
+                    <div><p class="text-xs font-bold text-white">Enter:</p><p id="detected-enter-time" class="mt-2 text-lg font-bold text-cyan-300">{{ now()->format('H:i') }}</p></div>
+                    <div><p class="text-xs font-bold text-white">Designation:</p><p class="mt-2 text-lg font-bold text-cyan-300">Karyawan</p></div>
+                    <div><p class="text-xs font-bold text-white">Exit:</p><p id="detected-exit-time" class="mt-2 text-lg font-bold text-cyan-300">--:--</p></div>
+                </div>
+
+                <div id="attendance-controls" class="relative mt-4 space-y-3 rounded-2xl border border-cyan-300/20 bg-black/20 p-4 xl:mt-8 xl:space-y-4">
+                    <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Tipe Absensi</label><div class="mt-2 flex gap-4 text-sm"><label><input type="radio" name="attendance_type" value="checkin" checked> Masuk</label><label><input type="radio" name="attendance_type" value="checkout"> Pulang</label></div></div>
+                    <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Shift</label><select name="shift_number" required class="mt-2 w-full rounded-lg border-cyan-300/30 bg-slate-950/70 text-white"><option value="" selected>Pilih shift terlebih dahulu</option>@for ($i = 1; $i <= $shiftCount; $i++)<option value="{{ $i }}">Shift {{ $i }}</option>@endfor</select></div>
+                    <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Karyawan</label><select id="employee_id" name="employee_id" required class="mt-2 w-full rounded-lg border-cyan-300/30 bg-slate-950/70 text-white"><option value="">Pilih karyawan</option>@foreach ($employees as $employee)<option value="{{ $employee->id }}">{{ $employee->name }}</option>@endforeach</select></div>
+                    <div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Tanggal</label><input type="date" name="attendance_date" value="{{ now()->toDateString() }}" class="mt-2 w-full rounded-lg border-cyan-300/30 bg-slate-950/70 text-white"></div><div><label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Waktu</label><input type="time" name="check_in_time" value="{{ now()->format('H:i') }}" class="mt-2 w-full rounded-lg border-cyan-300/30 bg-slate-950/70 text-white"></div></div>
+                    <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-teal-300 py-3 font-black text-slate-950 shadow-lg shadow-cyan-500/20">Simpan Absensi</button>
+                </div>
+            </section>
+        </div>
+
         <input type="hidden" id="face_recognition_snapshot" name="face_recognition_snapshot">
         <input type="hidden" id="location_latitude" name="location_latitude">
         <input type="hidden" id="location_longitude" name="location_longitude">
-
         <canvas id="face-recognition-canvas" class="hidden"></canvas>
     </form>
 </div>
+
 
 {{-- ================= SCRIPT ================= --}}
 <script>
@@ -134,6 +88,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const captureBtn = document.getElementById('face-recognition-capture');
     const snapshotInput = document.getElementById('face_recognition_snapshot');
     const preview = document.getElementById('face-recognition-preview');
+    const facePlaceholder = document.getElementById('face-placeholder');
+    const scanPercent = document.getElementById('face-scan-percent');
+    const scanProgress = document.getElementById('face-scan-progress');
+    const employeeCode = document.getElementById('detected-employee-code');
+    const enterTime = document.getElementById('detected-enter-time');
+    const exitTime = document.getElementById('detected-exit-time');
+    const attendanceControls = document.getElementById('attendance-controls');
+    const mobileAttendanceControls = document.getElementById('mobile-attendance-controls');
+    const desktopAttendancePanel = attendanceControls?.parentElement;
+    const mobileControlsQuery = window.matchMedia('(max-width: 1279px)');
 
     const detName = document.getElementById('detected-employee-name');
     const detStatus = document.getElementById('detected-employee-status');
@@ -165,6 +129,15 @@ document.addEventListener('DOMContentLoaded', () => {
         window.location.href = attendanceIndexUrl;
     }
 
+    function syncResponsiveControls() {
+        if (!attendanceControls || !mobileAttendanceControls || !desktopAttendancePanel) return;
+
+        const target = mobileControlsQuery.matches ? mobileAttendanceControls : desktopAttendancePanel;
+        if (attendanceControls.parentElement !== target) {
+            target.appendChild(attendanceControls);
+        }
+    }
+
     function setAttendanceType(type) {
         attendanceTypeInputs.forEach(input => {
             input.checked = input.value === type;
@@ -181,8 +154,9 @@ document.addEventListener('DOMContentLoaded', () => {
             captureBtn.classList.remove('opacity-60', 'cursor-not-allowed');
             if (!isSubmitting) {
                 detStatus.textContent = faceRecognitionEnabled
-                    ? 'Arahkan wajah ke dalam kotak, verifikasi berjalan otomatis'
-                    : 'Arahkan wajah ke dalam kotak';
+                    ? 'Scanning ready'
+                    : 'Camera ready';
+                updateScanProgress(25);
             }
 
             return;
@@ -190,7 +164,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         captureBtn.disabled = true;
         captureBtn.classList.add('opacity-60', 'cursor-not-allowed');
-        detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
+        detStatus.textContent = 'Pilih shift terlebih dahulu';
+        updateScanProgress(0);
     }
 
     function stopAutoScan() {
@@ -255,11 +230,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (distance <= MAX_RADIUS) {
                 statusText.textContent = `DALAM RADIUS ABSENSI (${MAX_RADIUS}m)`;
-                statusText.className = 'bg-green-600 text-white text-xs px-3 py-2 rounded-lg text-center';
+                updateScanProgress(hasSelectedShift() ? 45 : 20);
+                statusText.className = 'mt-6 rounded-lg bg-emerald-500/80 px-3 py-2 text-sm text-white';
                 isWithinRadius = true;
             } else {
                 statusText.textContent = `DI LUAR RADIUS ABSENSI (${MAX_RADIUS}m)`;
-                statusText.className = 'bg-red-600 text-white text-xs px-3 py-2 rounded-lg text-center';
+                statusText.className = 'mt-6 rounded-lg bg-red-500/80 px-3 py-2 text-sm text-white';
                 isWithinRadius = false;
             }
 
@@ -287,24 +263,54 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
     /* ================= OVERLAY ================= */
-    function drawOverlay() {
-        overlay.width = video.videoWidth;
-        overlay.height = video.videoHeight;
+    function updateScanProgress(value) {
+        const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
+        if (scanPercent) scanPercent.textContent = `${safeValue} %`;
+        if (scanProgress) scanProgress.style.width = `${safeValue}%`;
+    }
 
-        const w = overlay.width;
-        const h = overlay.height;
-        const fw = w * 0.6;
-        const fh = h * 0.7;
-        const x = (w - fw) / 2;
-        const y = (h - fh) / 2;
+    function drawOverlay() {
+        const rect = overlay.getBoundingClientRect();
+        const pixelRatio = window.devicePixelRatio || 1;
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+
+        overlay.width = Math.round(w * pixelRatio);
+        overlay.height = Math.round(h * pixelRatio);
+        overlayCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+        const faceRatio = 1.38;
+        const maxFaceWindowWidth = Math.min(w * 0.76, 520);
+        const maxFaceWindowHeight = h * 0.76;
+        let faceWindowWidth = maxFaceWindowWidth;
+        let faceWindowHeight = faceWindowWidth * faceRatio;
+
+        if (faceWindowHeight > maxFaceWindowHeight) {
+            faceWindowHeight = maxFaceWindowHeight;
+            faceWindowWidth = faceWindowHeight / faceRatio;
+        }
+
+        const radiusX = faceWindowWidth / 2;
+        const radiusY = faceWindowHeight / 2;
+        const centerX = w / 2;
+        const centerY = h * 0.48;
 
         overlayCtx.clearRect(0, 0, w, h);
-        overlayCtx.fillStyle = 'rgba(0,0,0,0.5)';
+        overlayCtx.fillStyle = 'rgba(0,0,0,0.42)';
         overlayCtx.fillRect(0, 0, w, h);
-        overlayCtx.clearRect(x, y, fw, fh);
-        overlayCtx.strokeStyle = '#00ff99';
-        overlayCtx.lineWidth = 3;
-        overlayCtx.strokeRect(x, y, fw, fh);
+        overlayCtx.save();
+        overlayCtx.beginPath();
+        overlayCtx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+        overlayCtx.clip();
+        overlayCtx.clearRect(centerX - radiusX - 2, centerY - radiusY - 2, faceWindowWidth + 4, faceWindowHeight + 4);
+        overlayCtx.restore();
+        overlayCtx.strokeStyle = '#22d3ee';
+        overlayCtx.lineWidth = 4;
+        overlayCtx.setLineDash([10, 8]);
+        overlayCtx.beginPath();
+        overlayCtx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+        overlayCtx.stroke();
+        overlayCtx.setLineDash([]);
 
         requestAnimationFrame(drawOverlay);
     }
@@ -324,6 +330,8 @@ document.addEventListener('DOMContentLoaded', () => {
         snapshotInput.value = dataUrl;
         preview.src = dataUrl;
         preview.classList.remove('hidden');
+        facePlaceholder?.classList.add('hidden');
+        updateScanProgress(60);
         return dataUrl;
     }
 
@@ -334,7 +342,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isScanning || isSubmitting) return;
 
         if (!hasSelectedShift()) {
-            detStatus.textContent = 'Pilih shift terlebih dahulu untuk memulai face recognition';
+            detStatus.textContent = 'Pilih shift terlebih dahulu';
+            updateScanProgress(0);
             return;
         }
 
@@ -351,7 +360,8 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const snap = takeSnapshot();
 
-            detStatus.textContent = 'Memverifikasi wajah...';
+            detStatus.textContent = 'Scanning...';
+            updateScanProgress(75);
 
             const res = await fetch('{{ route("attendances.identify") }}', {
                 method: 'POST',
@@ -383,7 +393,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             detName.textContent = data.employee.name;
+            employeeCode.textContent = data.employee.id;
             employeeSelect.value = data.employee.id;
+            updateScanProgress(100);
 
             const shouldCheckout = Boolean(data.already_attended) && !Boolean(data.has_checked_out);
             setAttendanceType(shouldCheckout ? 'checkout' : 'checkin');
@@ -394,9 +406,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!shouldCheckout && checkInTimeInput) {
                 checkInTimeInput.value = formatCurrentTime();
+                enterTime.textContent = checkInTimeInput.value;
             }
 
-            detStatus.textContent = 'Absensi diproses...';
+            exitTime.textContent = shouldCheckout ? formatCurrentTime() : '--:--';
+            detStatus.textContent = 'Successful!';
             isSubmitting = true;
             isScanning = false;
 
@@ -420,6 +434,8 @@ document.addEventListener('DOMContentLoaded', () => {
         syncShiftRequirementStatus();
         startAutoScan();
     });
+    syncResponsiveControls();
+    mobileControlsQuery.addEventListener('change', syncResponsiveControls);
     syncShiftRequirementStatus();
 
     document.addEventListener('visibilitychange', () => {
