@@ -452,7 +452,7 @@ class FinanceController extends Controller
 
         $omsetService = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
-            ->where('category', 'Penjualan')
+            ->whereIn('category', ['Penjualan', 'DP Service'])
             ->where('source', 'service')
             ->sum('nominal');
 
@@ -948,7 +948,7 @@ class FinanceController extends Controller
             ->sum('nominal');
         $omsetService = Finance::whereBetween('recorded_at', [$start, $end])
             ->where('type', 'income')
-            ->where('category', 'Penjualan')
+            ->whereIn('category', ['Penjualan', 'DP Service'])
             ->where('source', 'service')
             ->sum('nominal');
         $omsetPrinting = Finance::whereBetween('recorded_at', [$start, $end])

@@ -478,6 +478,8 @@ class ServiceController extends Controller
 
         $service = Service::create($servicePayload);
 
+        $this->recordServiceDeposit($service, 'DP Service diterima saat service dibuat');
+
         $service->addLog('Service dibuat');
 
         broadcast(new DashboardRealtimeEvent('service.created', [
@@ -1444,22 +1446,7 @@ class ServiceController extends Controller
             }
 
             if ($paymentMethod !== 'debt') {
-                // Jika ada deposit, catat sebagai income terpisah
-                if ($deposit > 0) {
-                    Finance::create([
-                        'cash_session_id' => $session?->id,
-                        'reference_type' => 'service',
-                        'reference_id' => $service->id,
-                        'type' => 'income',
-                        'category' => 'DP Service',
-                        'nominal' => $deposit,
-                        'note' => 'DP Service - ' . $transaction->invoice_number,
-                        'recorded_at' => $transaction->created_at->toDateString(),
-                        'impact_cash' => true,
-                        'source' => 'service',
-                        'created_by' => auth()->id(),
-                    ]);
-                }
+                $this->recordServiceDeposit($service, 'DP Service - ' . $transaction->invoice_number, $transaction->created_at);
 
                 // Pembayaran sisa (total - deposit)
                 $remainingPayment = $subtotal - $deposit;
@@ -1483,29 +1470,9 @@ class ServiceController extends Controller
                     ['name' => 'Kas Toko'],
                     ['balance' => 0]
                 );
-                $cashAccount->increment('balance', $subtotal);
+                $cashAccount->increment('balance', max(0, $subtotal - $deposit));
             } else {
-                if ($deposit > 0) {
-                    Finance::create([
-                        'cash_session_id' => $session?->id,
-                        'reference_type' => 'service',
-                        'reference_id' => $service->id,
-                        'type' => 'income',
-                        'category' => 'DP Service',
-                        'nominal' => $deposit,
-                        'note' => 'DP Service - ' . $transaction->invoice_number,
-                        'recorded_at' => $transaction->created_at->toDateString(),
-                        'impact_cash' => true,
-                        'source' => 'service',
-                        'created_by' => auth()->id(),
-                    ]);
-
-                    $cashAccount = CashAccount::query()->firstOrCreate(
-                        ['name' => 'Kas Toko'],
-                        ['balance' => 0]
-                    );
-                    $cashAccount->increment('balance', $deposit);
-                }
+                $this->recordServiceDeposit($service, 'DP Service - ' . $transaction->invoice_number, $transaction->created_at);
 
                 $debtAmount = max(0, $subtotal - $deposit);
                 Finance::create([
@@ -1554,6 +1521,52 @@ class ServiceController extends Controller
                 ]);
             }
         });
+    }
+
+
+    protected function recordServiceDeposit(Service $service, string $note, ?Carbon $recordedAt = null): bool
+    {
+        $deposit = (float) $service->deposit;
+
+        if ($deposit <= 0) {
+            return false;
+        }
+
+        $alreadyRecorded = Finance::query()
+            ->where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->where('type', 'income')
+            ->where('category', 'DP Service')
+            ->exists();
+
+        if ($alreadyRecorded) {
+            return false;
+        }
+
+        $session = CashSession::active()->latest('opened_at')->first();
+        $recordedAt ??= now();
+
+        Finance::create([
+            'cash_session_id' => $session?->id,
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'DP Service',
+            'nominal' => $deposit,
+            'note' => $note,
+            'recorded_at' => $recordedAt->toDateString(),
+            'impact_cash' => true,
+            'source' => 'service',
+            'created_by' => auth()->id(),
+        ]);
+
+        $cashAccount = CashAccount::query()->firstOrCreate(
+            ['name' => 'Kas Toko'],
+            ['balance' => 0]
+        );
+        $cashAccount->increment('balance', $deposit);
+
+        return true;
     }
 
     protected function calculateInclusiveTaxAmount(float $amount, float $taxRate): float
