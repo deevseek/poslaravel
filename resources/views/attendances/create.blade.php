@@ -273,30 +273,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function drawOverlay() {
-        overlay.width = video.videoWidth;
-        overlay.height = video.videoHeight;
+        const rect = overlay.getBoundingClientRect();
+        const pixelRatio = window.devicePixelRatio || 1;
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
 
-        const w = overlay.width;
-        const h = overlay.height;
-        const fw = w * 0.6;
-        const fh = h * 0.7;
-        const x = (w - fw) / 2;
-        const y = (h - fh) / 2;
+        overlay.width = Math.round(w * pixelRatio);
+        overlay.height = Math.round(h * pixelRatio);
+        overlayCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+        const faceWindowWidth = Math.min(w * 0.66, 340);
+        const faceWindowHeight = Math.min(h * 0.58, faceWindowWidth * 1.28);
+        const radiusX = faceWindowWidth / 2;
+        const radiusY = faceWindowHeight / 2;
+        const centerX = w / 2;
+        const centerY = h / 2;
 
         overlayCtx.clearRect(0, 0, w, h);
-        overlayCtx.fillStyle = 'rgba(0,0,0,0.5)';
+        overlayCtx.fillStyle = 'rgba(0,0,0,0.42)';
         overlayCtx.fillRect(0, 0, w, h);
         overlayCtx.save();
         overlayCtx.beginPath();
-        overlayCtx.ellipse(w / 2, h / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
+        overlayCtx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
         overlayCtx.clip();
-        overlayCtx.clearRect(x, y, fw, fh);
+        overlayCtx.clearRect(centerX - radiusX - 2, centerY - radiusY - 2, faceWindowWidth + 4, faceWindowHeight + 4);
         overlayCtx.restore();
         overlayCtx.strokeStyle = '#22d3ee';
         overlayCtx.lineWidth = 4;
         overlayCtx.setLineDash([10, 8]);
         overlayCtx.beginPath();
-        overlayCtx.ellipse(w / 2, h / 2, fw / 2, fh / 2, 0, 0, Math.PI * 2);
+        overlayCtx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
         overlayCtx.stroke();
         overlayCtx.setLineDash([]);
 
