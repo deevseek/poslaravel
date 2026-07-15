@@ -265,12 +265,21 @@ document.addEventListener('DOMContentLoaded', () => {
         overlay.height = Math.round(h * pixelRatio);
         overlayCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-        const faceWindowWidth = Math.min(w * 0.66, 340);
-        const faceWindowHeight = Math.min(h * 0.58, faceWindowWidth * 1.28);
+        const faceRatio = 1.38;
+        const maxFaceWindowWidth = Math.min(w * 0.76, 520);
+        const maxFaceWindowHeight = h * 0.76;
+        let faceWindowWidth = maxFaceWindowWidth;
+        let faceWindowHeight = faceWindowWidth * faceRatio;
+
+        if (faceWindowHeight > maxFaceWindowHeight) {
+            faceWindowHeight = maxFaceWindowHeight;
+            faceWindowWidth = faceWindowHeight / faceRatio;
+        }
+
         const radiusX = faceWindowWidth / 2;
         const radiusY = faceWindowHeight / 2;
         const centerX = w / 2;
-        const centerY = h / 2;
+        const centerY = h * 0.48;
 
         overlayCtx.clearRect(0, 0, w, h);
         overlayCtx.fillStyle = 'rgba(0,0,0,0.42)';
