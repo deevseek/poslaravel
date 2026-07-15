@@ -1935,17 +1935,11 @@ class ServiceController extends Controller
             return back()->withErrors(['service' => 'Invoice belum tersedia karena transaksi belum dibuat.']);
         }
 
-        $service->load(['customer', 'transaction']);
+        $service->load(['customer', 'transaction', 'serviceWarranty']);
 
         $customerPhone = $service->customer?->phone;
         $customerName = $service->customer?->name ?? 'Pelanggan';
-        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
-        $storePhone = Setting::getValue(Setting::STORE_PHONE);
-        $invoiceUrl = $this->signedServiceInvoiceDownloadUrl($service);
-        $invoiceNumber = $service->transaction->invoice_number;
-        $message = "Halo {$customerName},\n\nBerikut invoice service {$invoiceNumber} dari {$storeName}.\nService: {$service->service_number}\nTotal: Rp "
-            . number_format((float) $service->transaction->total, 0, ',', '.')
-            . "\n\nDownload invoice PDF:\n{$invoiceUrl}\n\nKontak toko: {$storePhone}\nSalam,\n{$storeName}";
+        $message = $this->serviceInvoiceWhatsAppMessage($service, $customerName);
         $whatsAppLink = $whatsAppService->buildWebLink($customerPhone, $message)
             ?? $whatsAppService->buildLink($customerPhone, $message);
 
@@ -1954,6 +1948,37 @@ class ServiceController extends Controller
         }
 
         return redirect()->away($whatsAppLink);
+    }
+
+
+    private function serviceInvoiceWhatsAppMessage(Service $service, string $customerName): string
+    {
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storePhone = Setting::getValue(Setting::STORE_PHONE);
+        $invoiceUrl = $this->signedServiceInvoiceDownloadUrl($service);
+        $status = str_replace('_', ' ', (string) $service->status);
+        $statusLine = $service->status === Service::STATUS_DIAMBIL
+            ? 'sudah diambil'
+            : 'status ' . $status;
+        $warrantyDays = (int) ($service->warranty_days ?? 0);
+        $warrantyEnd = $service->serviceWarranty?->end_date?->format('d/m/Y') ?? '-';
+        $total = number_format((float) $service->transaction->total, 0, ',', '.');
+        $storeContact = filled($storePhone) ? $storePhone : $storeName;
+
+        return implode("\n", [
+            "Halo {$customerName}, Terima kasih. Service {$service->service_number} {$statusLine}.",
+            '',
+            'Ringkasan',
+            "- Invoice: {$service->transaction->invoice_number}",
+            "- Total: Rp {$total}",
+            "- Garansi: {$warrantyDays} hari",
+            "- Garansi s/d: {$warrantyEnd}",
+            '',
+            'Download invoice PDF:',
+            $invoiceUrl,
+            '',
+            "Semoga perangkat berfungsi normal. Jika ada kendala, silakan hubungi kami. Kontak toko: {$storeContact}",
+        ]);
     }
 
     private function serviceInvoicePdfResponse(Service $service)
