@@ -883,16 +883,11 @@ class PosController extends Controller
     {
         abort_if(Service::where('transaction_id', $transaction->id)->exists(), 404);
 
-        $transaction->load('customer');
+        $transaction->load(['customer', 'items']);
 
         $customerPhone = $transaction->customer?->phone;
         $customerName = $transaction->customer?->name ?? 'Pelanggan';
-        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
-        $storePhone = Setting::getValue(Setting::STORE_PHONE);
-        $invoiceUrl = $this->signedInvoiceDownloadUrl($transaction);
-        $message = "Halo {$customerName},\n\nBerikut invoice {$transaction->invoice_number} dari {$storeName}.\nTotal belanja: Rp "
-            . number_format((float) $transaction->total, 0, ',', '.')
-            . "\n\nDownload invoice PDF:\n{$invoiceUrl}\n\nKontak toko: {$storePhone}\nSalam,\n{$storeName}";
+        $message = $this->posInvoiceWhatsAppMessage($transaction, $customerName);
         $whatsAppLink = $whatsAppService->buildWebLink($customerPhone, $message)
             ?? $whatsAppService->buildLink($customerPhone, $message);
 
@@ -901,6 +896,34 @@ class PosController extends Controller
         }
 
         return redirect()->away($whatsAppLink);
+    }
+
+
+    private function posInvoiceWhatsAppMessage(Transaction $transaction, string $customerName): string
+    {
+        $storeName = Setting::getValue(Setting::STORE_NAME, config('app.name'));
+        $storePhone = Setting::getValue(Setting::STORE_PHONE);
+        $invoiceUrl = $this->signedInvoiceDownloadUrl($transaction);
+        $maxWarrantyDays = (int) $transaction->items->max(fn ($item) => $item->productWarrantyDays()) ?: 0;
+        $warrantyEnd = $maxWarrantyDays > 0
+            ? $transaction->created_at->copy()->addDays($maxWarrantyDays)->format('d/m/Y')
+            : '-';
+        $total = number_format((float) $transaction->total, 0, ',', '.');
+        $storeContact = filled($storePhone) ? $storePhone : $storeName;
+
+        return implode("\n", [
+            "Halo {$customerName}, Terima kasih. Invoice POS {$transaction->invoice_number} sudah dibuat.",
+            '',
+            'Ringkasan',
+            "- Total belanja: Rp {$total}",
+            "- Garansi: {$maxWarrantyDays} hari",
+            "- Garansi s/d: {$warrantyEnd}",
+            '',
+            'Download invoice PDF:',
+            $invoiceUrl,
+            '',
+            "Semoga barang berfungsi normal. Jika ada kendala, silakan hubungi kami. Kontak toko: {$storeContact}",
+        ]);
     }
 
     private function invoicePdfResponse(Transaction $transaction)

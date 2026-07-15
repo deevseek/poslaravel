@@ -42,6 +42,6 @@ class WhatsAppService
             return null;
         }
 
-        return 'https://web.whatsapp.com/send?phone=' . $normalized . '&text=' . urlencode($message);
+        return 'https://api.whatsapp.com/send?phone=' . $normalized . '&text=' . urlencode($message);
     }
 }
