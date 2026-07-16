@@ -166,11 +166,24 @@
                                 <thead><tr><th>No Invoice</th><th>Tanggal</th><th>Customer</th><th class="text-right">Total</th><th>Status</th><th class="text-right">Aksi</th></tr></thead>
                                 <tbody>
                                     @forelse ($transactions as $transaction)
-                                        @php $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0); @endphp
+                                        @php
+                                            $remainingDebt = max((float) $transaction->total - (float) $transaction->paid_amount, 0);
+                                            $service = $transaction->service;
+                                        @endphp
                                         <tr>
-                                            <td class="font-bold text-blue-600 dark:text-blue-400">{{ $transaction->invoice_number }}</td>
+                                            <td class="font-bold text-blue-600 dark:text-blue-400">
+                                                {{ $transaction->invoice_number }}
+                                                @if ($service)
+                                                    <div class="mt-1 text-xs font-extrabold text-indigo-600 dark:text-indigo-300">Invoice Service {{ $service->service_number }}</div>
+                                                @endif
+                                            </td>
                                             <td>{{ $transaction->created_at->format('d M Y H:i') }}</td>
-                                            <td>{{ $transaction->customer?->name ?? 'Tanpa customer' }}</td>
+                                            <td>
+                                                {{ $transaction->customer?->name ?? 'Tanpa customer' }}
+                                                @if ($service)
+                                                    <div class="text-xs font-medium text-slate-500">{{ $service->device ?? 'Perangkat service' }}</div>
+                                                @endif
+                                            </td>
                                             <td class="text-right font-bold text-emerald-600">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
                                             <td>
                                                 @if ($transaction->payment_method === 'debt')
@@ -181,27 +194,41 @@
                                             </td>
                                             <td>
                                                 <div class="flex flex-wrap justify-end gap-2">
-                                                    <a href="{{ route('pos.receipt', $transaction) }}" class="app-btn-secondary px-3 py-1.5 text-xs"><i class="fas fa-print"></i> Invoice</a>
-                                                    <a href="{{ route('pos.invoice.pdf', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-file-pdf"></i> PDF</a>
-                                                    @if ($transaction->customer?->phone)
-                                                        <a href="{{ route('pos.invoice.whatsapp', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs text-green-700" target="_blank"><i class="fab fa-whatsapp"></i> WA Invoice</a>
+                                                    @if ($service)
+                                                        <a href="{{ route('services.invoice', $service) }}" class="app-btn-secondary px-3 py-1.5 text-xs"><i class="fas fa-tools"></i> Invoice Service</a>
+                                                        <a href="{{ route('services.invoice.pdf', $service) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-file-pdf"></i> PDF</a>
+                                                        @if ($transaction->customer?->phone)
+                                                            <a href="{{ route('services.invoice.whatsapp', $service) }}" class="app-btn-ghost px-3 py-1.5 text-xs text-green-700" target="_blank"><i class="fab fa-whatsapp"></i> WA Invoice</a>
+                                                        @endif
+                                                        @if ($transaction->payment_method === 'debt' && ($remainingDebt >= 0.01))
+                                                            <form method="POST" action="{{ route('services.settle-debt', $service) }}" data-confirm="Catat pelunasan hutang untuk invoice service ini?">
+                                                                @csrf
+                                                                <button type="submit" class="app-btn-ghost px-3 py-1.5 text-xs text-amber-700"><i class="fas fa-wallet"></i></button>
+                                                            </form>
+                                                        @endif
+                                                    @else
+                                                        <a href="{{ route('pos.receipt', $transaction) }}" class="app-btn-secondary px-3 py-1.5 text-xs"><i class="fas fa-print"></i> Invoice</a>
+                                                        <a href="{{ route('pos.invoice.pdf', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-file-pdf"></i> PDF</a>
+                                                        @if ($transaction->customer?->phone)
+                                                            <a href="{{ route('pos.invoice.whatsapp', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs text-green-700" target="_blank"><i class="fab fa-whatsapp"></i> WA Invoice</a>
+                                                        @endif
+                                                        @if ($transaction->customer)
+                                                            <a href="{{ route('pos.receiver.print', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-user-check"></i></a>
+                                                        @endif
+                                                        @if ($transaction->payment_method === 'debt' && ($remainingDebt >= 0.01))
+                                                            <form method="POST" action="{{ route('pos.transactions.settle-debt', $transaction) }}" data-confirm="Catat pelunasan hutang untuk transaksi ini?">
+                                                                @csrf
+                                                                <button type="submit" class="app-btn-ghost px-3 py-1.5 text-xs text-amber-700"><i class="fas fa-wallet"></i></button>
+                                                            </form>
+                                                        @endif
+                                                        @can('pos.delete')
+                                                            <form method="POST" action="{{ route('pos.transactions.destroy', $transaction) }}" data-confirm="Hapus transaksi ini?">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="app-btn-danger px-3 py-1.5 text-xs"><i class="fas fa-trash"></i></button>
+                                                            </form>
+                                                        @endcan
                                                     @endif
-                                                    @if ($transaction->customer)
-                                                        <a href="{{ route('pos.receiver.print', $transaction) }}" class="app-btn-ghost px-3 py-1.5 text-xs"><i class="fas fa-user-check"></i></a>
-                                                    @endif
-                                                    @if ($transaction->payment_method === 'debt' && ($remainingDebt >= 0.01))
-                                                        <form method="POST" action="{{ route('pos.transactions.settle-debt', $transaction) }}" data-confirm="Catat pelunasan hutang untuk transaksi ini?">
-                                                            @csrf
-                                                            <button type="submit" class="app-btn-ghost px-3 py-1.5 text-xs text-amber-700"><i class="fas fa-wallet"></i></button>
-                                                        </form>
-                                                    @endif
-                                                    @can('pos.delete')
-                                                        <form method="POST" action="{{ route('pos.transactions.destroy', $transaction) }}" data-confirm="Hapus transaksi ini?">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="app-btn-danger px-3 py-1.5 text-xs"><i class="fas fa-trash"></i></button>
-                                                        </form>
-                                                    @endcan
                                                 </div>
                                             </td>
                                         </tr>
