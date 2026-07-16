@@ -101,7 +101,7 @@
                             <div class="grid gap-3 md:grid-cols-5 md:items-end">
                                 <div>
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_search">Cari Produk</label>
-                                    <input type="text" id="items_{{ $index }}_product_search" placeholder="Ketik nama produk..."
+                                    <input type="text" id="items_{{ $index }}_product_search" placeholder="Cari nama, harga, atau HPP..."
                                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                         data-product-search>
                                 </div>
@@ -184,7 +184,7 @@
             <div class="grid gap-3 md:grid-cols-5 md:items-end">
                 <div>
                     <label class="block text-sm text-gray-700">Cari Produk</label>
-                    <input type="text" placeholder="Ketik nama produk..."
+                    <input type="text" placeholder="Cari nama, harga, atau HPP..."
                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                         data-product-search>
                 </div>
@@ -324,8 +324,42 @@
                     setLastHppFromSelected();
                 };
 
+                const normalizeSearchPrice = (value) => String(value ?? '')
+                    .replace(/[^0-9]/g, '')
+                    .replace(/^0+(?=\d)/, '');
+
+                const normalizeStoredPrice = (value) => {
+                    const amount = Number.parseFloat(value);
+                    return Number.isFinite(amount) ? String(Math.round(amount)) : '';
+                };
+
                 const filterOptions = () => {
                     const keyword = searchInput.value.trim().toLowerCase();
+
+                    const isHppSearch = /\bhpp\b|harga\s*beli|\bmodal\b/i.test(keyword);
+                    const isRetailSearch = /\becer\b|\bretail\b/i.test(keyword);
+                    const isWholesaleSearch = /\bgrosir\b|\bwholesale\b/i.test(keyword);
+                    const isSellingPriceSearch = /harga\s*jual|\bharga\b|\bjual\b/i.test(keyword)
+                        && !isHppSearch;
+                    const isPurePriceSearch = /^(?:rp\s*)?[0-9][0-9.,\s]*$/i.test(keyword);
+                    const usePriceFilter = isHppSearch
+                        || isRetailSearch
+                        || isWholesaleSearch
+                        || isSellingPriceSearch
+                        || isPurePriceSearch;
+                    const numberKeyword = usePriceFilter ? normalizeSearchPrice(keyword) : '';
+
+                    const ignoredSearchWords = [
+                        'harga', 'jual', 'beli', 'hpp', 'modal',
+                        'ecer', 'retail', 'grosir', 'wholesale', 'rp',
+                    ];
+
+                    const nameKeywords = keyword
+                        .split(/\s+/)
+                        .map((word) => word.replace(/[^a-z0-9_-]/gi, ''))
+                        .filter((word) => word.length > 0)
+                        .filter((word) => !ignoredSearchWords.includes(word))
+                        .filter((word) => !usePriceFilter || !/[0-9]/.test(word));
 
                     [...productSelect.options].forEach((option, index) => {
                         if (index === 0) {
@@ -334,7 +368,37 @@
                         }
 
                         const optionText = option.text.toLowerCase();
-                        option.hidden = keyword.length > 0 && !optionText.includes(keyword);
+                        const nameMatches = nameKeywords.every((word) => optionText.includes(word));
+
+                        let searchablePrices;
+
+                        if (isHppSearch) {
+                            searchablePrices = [option.dataset.costPrice];
+                        } else if (isRetailSearch) {
+                            searchablePrices = [option.dataset.retailPrice];
+                        } else if (isWholesaleSearch) {
+                            searchablePrices = [option.dataset.wholesalePrice];
+                        } else if (isSellingPriceSearch) {
+                            searchablePrices = [
+                                option.dataset.sellingPrice,
+                                option.dataset.retailPrice,
+                                option.dataset.wholesalePrice,
+                            ];
+                        } else {
+                            searchablePrices = [
+                                option.dataset.sellingPrice,
+                                option.dataset.costPrice,
+                                option.dataset.retailPrice,
+                                option.dataset.wholesalePrice,
+                            ];
+                        }
+
+                        const priceMatches = !usePriceFilter || numberKeyword.length === 0 || searchablePrices.some((price) => {
+                            const normalizedPrice = normalizeStoredPrice(price);
+                            return normalizedPrice.length > 0 && normalizedPrice.startsWith(numberKeyword);
+                        });
+
+                        option.hidden = keyword.length > 0 && !(nameMatches && priceMatches);
                     });
 
                     const visibleOptions = getVisibleOptions();
@@ -343,6 +407,8 @@
 
                     if (visibleOptions.length > 0 && !selectedStillVisible) {
                         productSelect.value = visibleOptions[0].value;
+                    } else if (visibleOptions.length === 0) {
+                        productSelect.value = '';
                     }
 
                     setLastHppFromSelected();
