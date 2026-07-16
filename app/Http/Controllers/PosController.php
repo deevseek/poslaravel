@@ -100,14 +100,22 @@ class PosController extends Controller
             'jntAreaMappings' => JntAreaMapping::where('is_active', true)->orderBy('city')->orderBy('district')->get(),
             'productCategories' => Category::withCount('products')->orderBy('name')->get(),
             'selectedProductCategoryId' => $request->integer('category_id') ?: null,
-            'transactions' => Transaction::with('customer')
-                ->whereDoesntHave('service')
+            'transactions' => Transaction::with(['customer', 'service'])
                 ->when($request->filled('transaction_search'), function ($query) use ($request) {
                     $search = $request->input('transaction_search');
                     $query->where(function ($searchQuery) use ($search) {
                         $searchQuery->where('invoice_number', 'like', "%{$search}%")
                             ->orWhereHas('customer', function ($customerQuery) use ($search) {
                                 $customerQuery->where('name', 'like', "%{$search}%");
+                            })
+                            ->orWhereHas('service', function ($serviceQuery) use ($search) {
+                                $serviceQuery->where('device', 'like', "%{$search}%")
+                                    ->orWhere('serial_number', 'like', "%{$search}%");
+
+                                $serviceNumber = $this->normalizeServiceSearchNumber($search);
+                                if ($serviceNumber !== null) {
+                                    $serviceQuery->orWhere('id', $serviceNumber);
+                                }
                             });
                     });
                 })
@@ -1452,6 +1460,30 @@ class PosController extends Controller
             'hours' => Setting::getValue(Setting::STORE_HOURS),
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
         ];
+    }
+
+    private function normalizeServiceSearchNumber(mixed $search): ?int
+    {
+        if ($search === null) {
+            return null;
+        }
+
+        $normalizedSearch = strtolower(trim((string) $search));
+        $normalizedSearch = ltrim($normalizedSearch, '#');
+        if (str_starts_with($normalizedSearch, 'svc/')) {
+            $segments = array_values(array_filter(explode('/', $normalizedSearch)));
+            $normalizedSearch = end($segments) ?: $normalizedSearch;
+        } elseif (preg_match('/^svc-(\d{8})-(\d+)$/i', $normalizedSearch, $matches)) {
+            $normalizedSearch = $matches[2];
+        }
+
+        if (! is_numeric($normalizedSearch)) {
+            return null;
+        }
+
+        $serviceNumber = ltrim($normalizedSearch, '0');
+
+        return $serviceNumber === '' ? 0 : (int) $serviceNumber;
     }
 
     private function normalizeCode39Value(string $value): string
