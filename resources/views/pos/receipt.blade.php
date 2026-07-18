@@ -28,9 +28,18 @@
     }
 
     .print-container[data-format="thermal58"] {
-        padding: 1.5mm !important;
+        padding: 1mm !important;
     }
     .no-print { display: none !important; }
+
+    body.is-printing-invoice > :not(#printable-area) {
+        display: none !important;
+    }
+
+    body.is-printing-invoice #printable-area {
+        display: block !important;
+        visibility: visible !important;
+    }
 
     /* =================================================
        KUNCI PERBAIKAN LOGO TENGAH UNTUK THERMAL
@@ -104,6 +113,15 @@
 .print-container[data-format="standard"] .standard-view { display: block; }
 .print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
 .print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
+
+/* Perbesar hanya teks kecil di Thermal 58mm agar tidak terlihat mengecil di kertas 58x297mm. */
+.print-container[data-format="thermal58"] .thermal-view,
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 7"],
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 8"],
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 9"] {
+    font-size: 8.5pt !important;
+    line-height: 1.12 !important;
+}
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.layout-table td, table.layout-table th,
@@ -437,6 +455,34 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
 <script>
 const ALLOWED_FORMATS = ['standard', 'thermal80', 'thermal58'];
+let printableRestorePoint = null;
+
+function isolatePrintableAreaForPrint() {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea || printableRestorePoint) return;
+
+    printableRestorePoint = {
+        parent: printableArea.parentNode,
+        nextSibling: printableArea.nextSibling,
+    };
+
+    document.body.classList.add('is-printing-invoice');
+    document.body.appendChild(printableArea);
+}
+
+function restorePrintableAreaAfterPrint() {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea || !printableRestorePoint) return;
+
+    const { parent, nextSibling } = printableRestorePoint;
+    parent.insertBefore(printableArea, nextSibling);
+    printableRestorePoint = null;
+    document.body.classList.remove('is-printing-invoice');
+}
+
+window.addEventListener('beforeprint', isolatePrintableAreaForPrint);
+window.addEventListener('afterprint', restorePrintableAreaAfterPrint);
+
 function updateActiveFormatButton(format) {
     ALLOWED_FORMATS.forEach((item) => {
         const button = document.getElementById(`format-${item}`);
@@ -455,7 +501,7 @@ function syncPrintPageSize(format) {
     const printProfiles = {
         standard: { page: 'A4', bodyWidth: '210mm' },
         thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
-        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
+        thermal58: { page: '58mm 297mm', bodyWidth: '58mm' },
     };
     const profile = printProfiles[format] || printProfiles.standard;
 
