@@ -8,7 +8,7 @@
     @page { margin: 0; }
     .print-container[data-format="standard"] { width: 210mm !important; }
     .print-container[data-format="thermal80"] { width: 76mm !important; }
-    .print-container[data-format="thermal58"] { width: 58mm !important; }
+    .print-container[data-format="thermal58"] { width: 48mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -28,9 +28,18 @@
     }
 
     .print-container[data-format="thermal58"] {
-        padding: 1.5mm !important;
+        padding: 0.5mm !important;
     }
     .no-print { display: none !important; }
+
+    body.is-printing-invoice > :not(#printable-area) {
+        display: none !important;
+    }
+
+    body.is-printing-invoice #printable-area {
+        display: block !important;
+        visibility: visible !important;
+    }
 
     /* =================================================
        KUNCI PERBAIKAN LOGO TENGAH UNTUK THERMAL
@@ -80,7 +89,7 @@
         padding: 3mm !important;
     }
     .print-container .thermal-view {
-        font-size: 8.5pt !important;
+        font-size: 8pt !important;
     }
 }
 
@@ -103,7 +112,16 @@
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
 .print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
-.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
+.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8pt; }
+
+/* Sesuaikan teks Thermal 58mm agar masuk area cetak efektif printer POS-58. */
+.print-container[data-format="thermal58"] .thermal-view,
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 7"],
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 8"],
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 9"] {
+    font-size: 8pt !important;
+    line-height: 1.1 !important;
+}
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.layout-table td, table.layout-table th,
@@ -437,6 +455,34 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
 <script>
 const ALLOWED_FORMATS = ['standard', 'thermal80', 'thermal58'];
+let printableRestorePoint = null;
+
+function isolatePrintableAreaForPrint() {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea || printableRestorePoint) return;
+
+    printableRestorePoint = {
+        parent: printableArea.parentNode,
+        nextSibling: printableArea.nextSibling,
+    };
+
+    document.body.classList.add('is-printing-invoice');
+    document.body.appendChild(printableArea);
+}
+
+function restorePrintableAreaAfterPrint() {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea || !printableRestorePoint) return;
+
+    const { parent, nextSibling } = printableRestorePoint;
+    parent.insertBefore(printableArea, nextSibling);
+    printableRestorePoint = null;
+    document.body.classList.remove('is-printing-invoice');
+}
+
+window.addEventListener('beforeprint', isolatePrintableAreaForPrint);
+window.addEventListener('afterprint', restorePrintableAreaAfterPrint);
+
 function updateActiveFormatButton(format) {
     ALLOWED_FORMATS.forEach((item) => {
         const button = document.getElementById(`format-${item}`);
@@ -455,7 +501,7 @@ function syncPrintPageSize(format) {
     const printProfiles = {
         standard: { page: 'A4', bodyWidth: '210mm' },
         thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
-        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
+        thermal58: { page: '58mm 297mm', bodyWidth: '48mm' },
     };
     const profile = printProfiles[format] || printProfiles.standard;
 
