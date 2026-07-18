@@ -65,7 +65,7 @@
 
                         <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Keranjang</p><p id="pos-summary-cart-count" class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">{{ count($cartItems) }} item</p></div>
                         <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Subtotal</p><p id="pos-summary-subtotal" class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
-                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Diskon</p><p class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) old('discount', 0), 0, ',', '.') }}</p></div>
+                        <div class="app-stat-card xl:col-span-1"><p class="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Diskon</p><p id="pos-summary-discount" class="mt-1 text-xl font-extrabold text-slate-900 dark:text-slate-100">Rp {{ number_format(min((float) old('discount', 0) + ($subtotal * ((float) old('discount_percentage', 0) / 100)), $subtotal), 0, ',', '.') }}</p></div>
                         <div class="app-stat-card app-total-card xl:col-span-1"><p class="app-total-label text-xs font-bold uppercase tracking-wide">Total</p><p id="pos-summary-total" class="app-total-value mt-1 text-2xl font-extrabold">Rp {{ number_format($subtotal, 0, ',', '.') }}</p></div>
                     </div>
 
@@ -364,7 +364,8 @@
                                 <div><h2 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Ringkasan Tagihan</h2><p class="text-sm font-medium text-slate-600 dark:text-slate-400">Diskon, PPN, dan total transaksi.</p></div>
                             </div>
                             <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                                <div><label for="discount" class="app-label">Diskon</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
+                                <div><label for="discount_percentage" class="app-label">Diskon (%)</label><input type="number" step="0.01" name="discount_percentage" id="discount_percentage" value="{{ old('discount_percentage', 0) }}" min="0" max="100" class="app-input mt-1" /></div>
+                                <div><label for="discount" class="app-label">Diskon Nominal</label><input type="number" step="0.01" name="discount" id="discount" value="{{ old('discount', 0) }}" min="0" class="app-input mt-1" /></div>
                                 <div><label for="tax_rate" class="app-label">PPN (%)</label><input type="number" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $defaultTaxRate) }}" min="0" max="100" class="app-input mt-1" /></div>
                             </div>
                             <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white">
@@ -514,6 +515,7 @@
             if (!checkoutForm) return;
 
             const discountInput = checkoutForm.querySelector('#discount');
+            const discountPercentageInput = checkoutForm.querySelector('#discount_percentage');
             const taxRateInput = checkoutForm.querySelector('#tax_rate');
             const paidAmountInput = checkoutForm.querySelector('#paid_amount');
             const paymentMethodSelect = checkoutForm.querySelector('#payment_method');
@@ -523,6 +525,7 @@
             const shippingCostPreview = checkoutForm.querySelector('#shipping_cost_preview');
             const summaryCartCount = document.querySelector('#pos-summary-cart-count');
             const summarySubtotal = document.querySelector('#pos-summary-subtotal');
+            const summaryDiscount = document.querySelector('#pos-summary-discount');
             const summaryTotal = document.querySelector('#pos-summary-total');
             let shippingCost = 0;
             const parseNumber = (value) => {
@@ -547,7 +550,9 @@
                 if (!discountInput || !paidAmountInput) return;
                 const safeSubtotal = Math.max(parseNumber(currentSubtotal), 0);
                 const discountValue = parseNumber(discountInput.value || 0);
-                const normalizedDiscount = Math.min(Math.max(discountValue, 0), safeSubtotal);
+                const discountPercentage = Math.min(Math.max(parseNumber(discountPercentageInput?.value || 0), 0), 100);
+                const percentageDiscount = safeSubtotal * (discountPercentage / 100);
+                const normalizedDiscount = Math.min(Math.max(discountValue, 0) + percentageDiscount, safeSubtotal);
                 const taxRate = Math.min(Math.max(parseNumber(taxRateInput?.value || 0), 0), 100);
                 const taxBase = Math.max(safeSubtotal - normalizedDiscount, 0);
                 const taxAmount = Math.max(taxBase * (taxRate / 100), 0);
@@ -557,7 +562,8 @@
                 if (taxAmountPreview) taxAmountPreview.textContent = formatCurrency(taxAmount);
                 if (shippingCostPreview) shippingCostPreview.textContent = formatCurrency(shippingCost);
                 if (grandTotalPreview) grandTotalPreview.textContent = formatCurrency(grandTotal);
-                if (summaryTotal) summaryTotal.textContent = formatCurrency(safeSubtotal);
+                if (summaryDiscount) summaryDiscount.textContent = formatCurrency(normalizedDiscount);
+                if (summaryTotal) summaryTotal.textContent = formatCurrency(grandTotal);
 
                 if ((paymentMethodSelect?.value || '') === 'debt') {
                     paidAmountInput.value = '0.00';
@@ -655,6 +661,7 @@
             });
 
             discountInput?.addEventListener('input', () => updatePaidAmount());
+            discountPercentageInput?.addEventListener('input', () => updatePaidAmount());
             taxRateInput?.addEventListener('input', () => updatePaidAmount());
             paymentMethodSelect?.addEventListener('change', () => updatePaidAmount());
             updatePaidAmount();
