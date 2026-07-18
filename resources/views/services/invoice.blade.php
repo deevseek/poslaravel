@@ -8,7 +8,7 @@
     @page { margin: 0; }
     .print-container[data-format="standard"] { width: 210mm !important; }
     .print-container[data-format="thermal80"] { width: 76mm !important; }
-    .print-container[data-format="thermal58"] { width: 58mm !important; }
+    .print-container[data-format="thermal58"] { width: 48mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -28,7 +28,7 @@
     }
 
     .print-container[data-format="thermal58"] {
-        padding: 1mm !important;
+        padding: 0.5mm !important;
     }
     .no-print { display: none !important; }
 
@@ -120,6 +120,15 @@
 .print-container[data-format="thermal58"] .thermal-view [style*="font-size: 9"] {
     font-size: 8.5pt !important;
     line-height: 1.12 !important;
+}
+
+/* Sesuaikan teks Thermal 58mm agar masuk area cetak efektif printer POS-58. */
+.print-container[data-format="thermal58"] .thermal-view,
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 7"],
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 8"],
+.print-container[data-format="thermal58"] .thermal-view [style*="font-size: 9"] {
+    font-size: 8pt !important;
+    line-height: 1.1 !important;
 }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -465,7 +474,7 @@ function syncPrintPageSize(format) {
     const printProfiles = {
         standard: { page: 'A4', bodyWidth: '210mm' },
         thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
-        thermal58: { page: '58mm 297mm', bodyWidth: '58mm' },
+        thermal58: { page: '58mm 297mm', bodyWidth: '48mm' },
     };
     const profile = printProfiles[format] || printProfiles.standard;
 
