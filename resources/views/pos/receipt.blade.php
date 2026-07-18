@@ -6,9 +6,9 @@
 ================================================== */
 @media print {
     @page { margin: 0; }
-    .print-container[data-format="standard"] { width: 210mm; }
-    .print-container[data-format="thermal80"] { width: 76mm; }
-    .print-container[data-format="thermal58"] { width: 58mm; }
+    .print-container[data-format="standard"] { width: 210mm !important; }
+    .print-container[data-format="thermal80"] { width: 76mm !important; }
+    .print-container[data-format="thermal58"] { width: 58mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -21,6 +21,14 @@
         width: 100%;
         padding: 4mm;
         box-sizing: border-box;
+    }
+
+    .print-container[data-format="thermal80"] {
+        padding: 2mm !important;
+    }
+
+    .print-container[data-format="thermal58"] {
+        padding: 1.5mm !important;
     }
     .no-print { display: none !important; }
 
@@ -94,7 +102,7 @@
 
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
-.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 9.5pt; }
+.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
 .print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
