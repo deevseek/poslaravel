@@ -467,8 +467,9 @@ function syncPrintPageSize(format) {
             width: ${profile.bodyWidth} !important;
             min-width: ${profile.bodyWidth} !important;
             max-width: ${profile.bodyWidth} !important;
+            min-height: ${profile.bodyHeight} !important;
             margin: 0 !important;
-            overflow: hidden !important;
+            overflow: visible !important;
         }
     }`;
     document.head.appendChild(style);
