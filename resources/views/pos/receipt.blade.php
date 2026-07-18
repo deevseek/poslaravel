@@ -6,9 +6,9 @@
 ================================================== */
 @media print {
     @page { margin: 0; }
-    .print-container[data-format="standard"] { width: 210mm; }
-    .print-container[data-format="thermal80"] { width: 80mm; }
-    .print-container[data-format="thermal58"] { width: 58mm; }
+    .print-container[data-format="standard"] { width: 210mm !important; }
+    .print-container[data-format="thermal80"] { width: 76mm !important; }
+    .print-container[data-format="thermal58"] { width: 58mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -21,6 +21,14 @@
         width: 100%;
         padding: 4mm;
         box-sizing: border-box;
+    }
+
+    .print-container[data-format="thermal80"] {
+        padding: 2mm !important;
+    }
+
+    .print-container[data-format="thermal58"] {
+        padding: 1.5mm !important;
     }
     .no-print { display: none !important; }
 
@@ -46,8 +54,8 @@
 
 @media print and (max-width: 90mm) {
     .print-container {
-        width: 80mm !important;
-        padding: 4mm !important;
+        width: 76mm !important;
+        padding: 2mm !important;
     }
     .print-container .standard-view { display: none !important; }
     .print-container .thermal-view {
@@ -94,7 +102,7 @@
 
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
-.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 9.5pt; }
+.print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
 .print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -439,10 +447,39 @@ function updateActiveFormatButton(format) {
     });
 }
 
+function syncPrintPageSize(format) {
+    const pageStyleId = 'dynamic-print-page-size';
+    const existingStyle = document.getElementById(pageStyleId);
+    if (existingStyle) existingStyle.remove();
+
+    const printProfiles = {
+        standard: { page: 'A4', bodyWidth: '210mm' },
+        thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
+        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
+    };
+    const profile = printProfiles[format] || printProfiles.standard;
+
+    const style = document.createElement('style');
+    style.id = pageStyleId;
+    style.textContent = `@media print {
+        @page { size: ${profile.page}; margin: 0; }
+        html, body {
+            width: ${profile.bodyWidth} !important;
+            min-width: ${profile.bodyWidth} !important;
+            max-width: ${profile.bodyWidth} !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }
+    }`;
+    document.head.appendChild(style);
+}
+
 function switchFormat(format) {
+    const selectedFormat = ALLOWED_FORMATS.includes(format) ? format : 'standard';
     const container = document.getElementById('printable-area');
-    container.setAttribute('data-format', format);
-    updateActiveFormatButton(format);
+    container.setAttribute('data-format', selectedFormat);
+    syncPrintPageSize(selectedFormat);
+    updateActiveFormatButton(selectedFormat);
 }
 
 // Set default format
