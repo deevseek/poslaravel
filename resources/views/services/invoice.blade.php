@@ -32,6 +32,15 @@
     }
     .no-print { display: none !important; }
 
+    body.is-printing-invoice > :not(#printable-area) {
+        display: none !important;
+    }
+
+    body.is-printing-invoice #printable-area {
+        display: block !important;
+        visibility: visible !important;
+    }
+
     /* =================================================
        KUNCI PERBAIKAN LOGO TENGAH UNTUK THERMAL
     ================================================== */
@@ -411,6 +420,34 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
 
 <script>
 const ALLOWED_FORMATS = ['standard', 'thermal80', 'thermal58'];
+let printableRestorePoint = null;
+
+function isolatePrintableAreaForPrint() {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea || printableRestorePoint) return;
+
+    printableRestorePoint = {
+        parent: printableArea.parentNode,
+        nextSibling: printableArea.nextSibling,
+    };
+
+    document.body.classList.add('is-printing-invoice');
+    document.body.appendChild(printableArea);
+}
+
+function restorePrintableAreaAfterPrint() {
+    const printableArea = document.getElementById('printable-area');
+    if (!printableArea || !printableRestorePoint) return;
+
+    const { parent, nextSibling } = printableRestorePoint;
+    parent.insertBefore(printableArea, nextSibling);
+    printableRestorePoint = null;
+    document.body.classList.remove('is-printing-invoice');
+}
+
+window.addEventListener('beforeprint', isolatePrintableAreaForPrint);
+window.addEventListener('afterprint', restorePrintableAreaAfterPrint);
+
 function updateActiveFormatButton(format) {
     ALLOWED_FORMATS.forEach((item) => {
         const button = document.getElementById(`format-${item}`);
