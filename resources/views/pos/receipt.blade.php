@@ -453,9 +453,9 @@ function syncPrintPageSize(format) {
     if (existingStyle) existingStyle.remove();
 
     const printProfiles = {
-        standard: { page: 'A4', bodyWidth: '210mm' },
-        thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
-        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
+        standard: { page: 'A4', bodyWidth: '210mm', bodyHeight: 'auto' },
+        thermal80: { page: '76mm 297mm', bodyWidth: '76mm', bodyHeight: '297mm' },
+        thermal58: { page: '58mm 297mm', bodyWidth: '58mm', bodyHeight: '297mm' },
     };
     const profile = printProfiles[format] || printProfiles.standard;
 
@@ -467,8 +467,9 @@ function syncPrintPageSize(format) {
             width: ${profile.bodyWidth} !important;
             min-width: ${profile.bodyWidth} !important;
             max-width: ${profile.bodyWidth} !important;
+            min-height: ${profile.bodyHeight} !important;
             margin: 0 !important;
-            overflow: hidden !important;
+            overflow: visible !important;
         }
     }`;
     document.head.appendChild(style);
