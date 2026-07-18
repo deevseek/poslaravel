@@ -28,7 +28,7 @@
     }
 
     .print-container[data-format="thermal58"] {
-        padding: 1.5mm !important;
+        padding: 1mm !important;
     }
     .no-print { display: none !important; }
 
@@ -111,15 +111,15 @@
 .format-content { display: none; }
 .print-container[data-format="standard"] .standard-view { display: block; }
 .print-container[data-format="thermal80"] .thermal-view { display: block; width: 100%; font-size: 10pt; font-weight: bolder; }
-.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 9.5pt; font-weight: bolder; }
+.print-container[data-format="thermal58"] .thermal-view { display: block; width: 100%; font-size: 8.5pt; font-weight: bolder; }
 
 /* Perbesar hanya teks kecil di Thermal 58mm agar tidak terlihat mengecil di kertas 58x297mm. */
 .print-container[data-format="thermal58"] .thermal-view,
 .print-container[data-format="thermal58"] .thermal-view [style*="font-size: 7"],
 .print-container[data-format="thermal58"] .thermal-view [style*="font-size: 8"],
 .print-container[data-format="thermal58"] .thermal-view [style*="font-size: 9"] {
-    font-size: 9.5pt !important;
-    line-height: 1.18 !important;
+    font-size: 8.5pt !important;
+    line-height: 1.12 !important;
 }
 
 table.layout-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
