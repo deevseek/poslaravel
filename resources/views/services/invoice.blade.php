@@ -7,7 +7,7 @@
 @media print {
     @page { margin: 0; }
     .print-container[data-format="standard"] { width: 210mm !important; }
-    .print-container[data-format="thermal80"] { width: 80mm !important; }
+    .print-container[data-format="thermal80"] { width: 76mm !important; }
     .print-container[data-format="thermal58"] { width: 58mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
@@ -418,7 +418,7 @@ function syncPrintPageSize(format) {
 
     const printProfiles = {
         standard: { page: 'A4', bodyWidth: '210mm' },
-        thermal80: { page: '80mm 297mm', bodyWidth: '80mm' },
+        thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
         thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
     };
     const profile = printProfiles[format] || printProfiles.standard;
