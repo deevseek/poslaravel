@@ -12,9 +12,9 @@
     @page { margin: 0; }
     
     /* Deteksi otomatis ukuran kertas berdasarkan data-format */
-    .print-container[data-format="standard"] { width: 210mm; }
-    .print-container[data-format="thermal80"] { width: 80mm; }
-    .print-container[data-format="thermal58"] { width: 58mm; }
+    .print-container[data-format="standard"] { width: 210mm !important; }
+    .print-container[data-format="thermal80"] { width: 76mm !important; }
+    .print-container[data-format="thermal58"] { width: 58mm !important; }
 
     body { margin: 0 !important; padding: 0 !important; background: #fff; }
     body * { visibility: hidden; }
@@ -28,6 +28,14 @@
         width: 100%;
         padding: 4mm; /* Margin sedikit dikurangi agar muat lebih banyak */
         box-sizing: border-box;
+    }
+
+    .print-container[data-format="thermal80"] {
+        padding: 2mm !important;
+    }
+
+    .print-container[data-format="thermal58"] {
+        padding: 1.5mm !important;
     }
     .no-print { display: none !important; }
 
@@ -43,6 +51,42 @@
     .print-container[data-format="thermal58"] .thermal-header-text {
         text-align: center !important;
         width: 100%;
+    }
+}
+
+@media print and (max-width: 90mm) {
+    .print-container {
+        width: 76mm !important;
+        padding: 2mm !important;
+    }
+
+    .print-container .standard-view { display: none !important; }
+    .print-container .thermal-view {
+        display: block !important;
+        width: 100% !important;
+        font-size: 9.5pt !important;
+    }
+
+    .print-container .header-logo {
+        float: none !important;
+        display: block !important;
+        margin: 0 auto 5px auto !important;
+    }
+
+    .print-container .thermal-header-text {
+        text-align: center !important;
+        width: 100% !important;
+    }
+}
+
+@media print and (max-width: 65mm) {
+    .print-container {
+        width: 58mm !important;
+        padding: 1.5mm !important;
+    }
+
+    .print-container .thermal-view {
+        font-size: 8.5pt !important;
     }
 }
 
@@ -267,9 +311,37 @@ function updateActiveFormatButton(format) {
     });
 }
 
+function syncPrintPageSize(format) {
+    const pageStyleId = 'dynamic-print-page-size';
+    const existingStyle = document.getElementById(pageStyleId);
+    if (existingStyle) existingStyle.remove();
+
+    const printProfiles = {
+        standard: { page: 'A4', bodyWidth: '210mm' },
+        thermal80: { page: '76mm 297mm', bodyWidth: '76mm' },
+        thermal58: { page: '58mm 210mm', bodyWidth: '58mm' },
+    };
+    const profile = printProfiles[format] || printProfiles.standard;
+
+    const style = document.createElement('style');
+    style.id = pageStyleId;
+    style.textContent = `@media print {
+        @page { size: ${profile.page}; margin: 0; }
+        html, body {
+            width: ${profile.bodyWidth} !important;
+            min-width: ${profile.bodyWidth} !important;
+            max-width: ${profile.bodyWidth} !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }
+    }`;
+    document.head.appendChild(style);
+}
+
 function switchFormat(format) {
     const selectedFormat = ALLOWED_FORMATS.includes(format) ? format : 'standard';
     document.getElementById('printable-area').setAttribute('data-format', selectedFormat);
+    syncPrintPageSize(selectedFormat);
     updateActiveFormatButton(selectedFormat);
 }
 
