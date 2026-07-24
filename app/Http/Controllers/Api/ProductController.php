@@ -15,8 +15,6 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        Product::rebuildStoredSkusToEan13();
-
         $refundScope = $request->input('refund_scope');
         $stockScope = $request->input('stock_scope');
         $query = Product::with('category')
@@ -117,7 +115,6 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku', $this->uniqueSkuProductNumberRule()],
             'cost_price' => [
                 'nullable',
                 'numeric',
@@ -134,11 +131,7 @@ class ProductController extends Controller
         ]);
 
         $category = Category::findOrFail($validated['category_id']);
-        $shouldGenerateSku = ! $request->filled('sku');
-
-        if ($shouldGenerateSku) {
-            $validated['sku'] = Product::generateSku($category);
-        }
+        $validated['sku'] = Product::generateSku($category);
 
         $validated = $this->applyPricingRules($validated);
 
@@ -149,7 +142,7 @@ class ProductController extends Controller
                 $product = Product::create($validated);
                 break;
             } catch (QueryException $exception) {
-                if ($shouldGenerateSku && $this->isUniqueConstraintViolation($exception) && $attempts < 3) {
+                if ($this->isUniqueConstraintViolation($exception) && $attempts < 3) {
                     $validated['sku'] = Product::generateSku($category);
                     $attempts++;
                     continue;
@@ -189,8 +182,8 @@ class ProductController extends Controller
                         return;
                     }
 
-                    if (Product::skuProductNumberExists($sku, (int) $product->id)) {
-                        $fail('The sku product number has already been used.');
+                    if (! Product::hasValidEan13CheckDigit($sku)) {
+                        $fail('The sku field must use a valid EAN-13 check digit.');
                     }
                 },
             ],
@@ -249,19 +242,6 @@ class ProductController extends Controller
         return $validated;
     }
 
-
-    private function uniqueSkuProductNumberRule(?int $exceptProductId = null): \Closure
-    {
-        return function (string $attribute, mixed $value, \Closure $fail) use ($exceptProductId): void {
-            if ($value === null || $value === '') {
-                return;
-            }
-
-            if (Product::skuProductNumberExists((string) $value, $exceptProductId)) {
-                $fail('The sku product number has already been used.');
-            }
-        };
-    }
 
     private function applyPricingRulesForUpdate(Product $product, array $validated): array
     {

@@ -18,14 +18,10 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700" for="sku">SKU</label>
-                    <input type="text" id="sku" name="sku" value="{{ old('sku') }}"
-                        placeholder="Kosongkan untuk membuat SKU otomatis"
-                        class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                    <p class="mt-1 text-sm text-gray-500">Biarkan kosong jika ingin SKU dibuat otomatis.</p>
-                    @error('sku')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+                    <label class="block text-sm font-medium text-gray-700" for="sku_preview">SKU</label>
+                    <input type="text" id="sku_preview" value="Otomatis setelah produk disimpan" disabled
+                        class="mt-2 w-full rounded-lg border-gray-300 bg-gray-100 text-gray-500 shadow-sm">
+                    <p class="mt-1 text-sm text-gray-500">SKU EAN-13 dibuat otomatis saat produk baru disimpan. Setelah itu SKU bisa diedit dari halaman edit produk.</p>
                 </div>
             </div>
 
