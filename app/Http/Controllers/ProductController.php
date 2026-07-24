@@ -23,8 +23,6 @@ class ProductController extends Controller
 
     public function index(): View
     {
-        Product::rebuildStoredSkusToEan13();
-
         $search = request('search');
         $refundScope = request('refund_scope');
         $stockScope = request('stock_scope');
@@ -81,7 +79,6 @@ class ProductController extends Controller
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'regex:/^[0-9]{13}$/', 'unique:products,sku', $this->uniqueSkuProductNumberRule()],
             'cost_price' => ['nullable', 'numeric', 'min:0'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'pricing_mode' => ['required', Rule::in([
@@ -108,10 +105,8 @@ class ProductController extends Controller
 
         $validated = $this->applyPricingRules($validated);
 
-        if (empty($validated['sku'])) {
-            $category = Category::findOrFail($validated['category_id']);
-            $validated['sku'] = Product::generateSku($category);
-        }
+        $category = Category::findOrFail($validated['category_id']);
+        $validated['sku'] = Product::generateSku($category);
 
         Product::create($validated);
 
@@ -189,8 +184,8 @@ class ProductController extends Controller
                         return;
                     }
 
-                    if (Product::skuProductNumberExists($sku, (int) $product->id)) {
-                        $fail('Nomor produk pada SKU sudah digunakan produk lain.');
+                    if (! Product::hasValidEan13CheckDigit($sku)) {
+                        $fail('SKU harus menggunakan check digit EAN-13 yang valid.');
                     }
                 },
             ],
@@ -275,19 +270,6 @@ class ProductController extends Controller
     /**
      * ================= IMPORT CSV / XLSX / XLS =================
      */
-
-    private function uniqueSkuProductNumberRule(?int $exceptProductId = null): \Closure
-    {
-        return function (string $attribute, mixed $value, \Closure $fail) use ($exceptProductId): void {
-            if ($value === null || $value === '') {
-                return;
-            }
-
-            if (Product::skuProductNumberExists((string) $value, $exceptProductId)) {
-                $fail('Nomor produk pada SKU sudah digunakan produk lain.');
-            }
-        };
-    }
 
     public function importCsv(Request $request): RedirectResponse
     {
