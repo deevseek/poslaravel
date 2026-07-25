@@ -18,6 +18,37 @@ class ApiServiceCrudTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_api_service_fee_is_recorded_without_creating_a_product(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Jasa API',
+            'phone' => '081234567891',
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Printer',
+            'complaint' => 'Hasil bergaris',
+            'status' => Service::STATUS_MENUNGGU,
+            'service_fee' => 75000,
+        ]);
+
+        $response = $this->patchJson('/api/v1/services/'.$service->id.'/status', [
+            'status' => Service::STATUS_DIAMBIL,
+        ]);
+
+        $response->assertOk();
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseHas('transaction_items', [
+            'transaction_id' => $service->refresh()->transaction_id,
+            'product_id' => null,
+            'product_name' => 'Jasa Service',
+            'product_sku' => 'SERVICE-FEE',
+            'price' => 75000,
+        ]);
+    }
+
     public function test_api_services_index_can_filter_by_status(): void
     {
         $this->withoutMiddleware();
