@@ -18,6 +18,38 @@ class ServiceCrudTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_service_fee_is_recorded_without_creating_a_product(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Jasa',
+            'phone' => '081234567890',
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'Laptop',
+            'complaint' => 'Tidak menyala',
+            'status' => Service::STATUS_MENUNGGU,
+            'service_fee' => 150000,
+        ]);
+
+        $response = $this->post(route('services.status', $service), [
+            'status' => Service::STATUS_DIAMBIL,
+            'payment_method' => 'cash',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseHas('transaction_items', [
+            'transaction_id' => $service->refresh()->transaction_id,
+            'product_id' => null,
+            'product_name' => 'Jasa Service',
+            'product_sku' => 'SERVICE-FEE',
+            'price' => 150000,
+        ]);
+    }
+
     public function test_services_store_calculates_inclusive_tax_from_service_fee(): void
     {
         $this->withoutMiddleware();
