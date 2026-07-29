@@ -24,7 +24,7 @@ class JntStatusMappingTest extends TestCase
     }
 
 
-    public function test_billing_created_does_not_reserve_or_capture_shipping_wallet_deposit(): void
+    public function test_pickup_order_uses_service_type_one_and_waits_for_pickup_without_wallet_capture(): void
     {
         $transaction = Transaction::create([
             'invoice_number' => 'INV-TEST-002',
@@ -62,13 +62,22 @@ class JntStatusMappingTest extends TestCase
             'destination_code' => 'BDO',
             'receiver_area' => 'BDO001',
             'dest_area_code' => 'BDO001',
+            'service_type' => 9,
+            'send_start_time' => '2026-08-01 09:00:00',
+            'send_end_time' => '2026-08-01 17:00:00',
             'wallet_status' => 'not_reserved',
         ]);
 
         $client = Mockery::mock(JntClient::class);
         $client->shouldReceive('platformSetting')->andReturn('dummy');
         $client->shouldReceive('sanitizeText')->andReturnUsing(fn (string $value, int $maxLength): string => mb_substr($value, 0, $maxLength));
-        $client->shouldReceive('createOrder')->once()->andReturn([
+        $client->shouldReceive('createOrder')->once()->with(Mockery::on(function (array $payload): bool {
+            $this->assertSame('1', $payload['servicetype']);
+            $this->assertSame('2026-08-01 09:00:00', $payload['sendstarttime']);
+            $this->assertSame('2026-08-01 17:00:00', $payload['sendendtime']);
+
+            return true;
+        }))->andReturn([
             'detail' => [[
                 'awb_no' => 'AWB002',
                 'orderid' => 'ORDER-002',
@@ -84,10 +93,27 @@ class JntStatusMappingTest extends TestCase
 
         $result = (new JntShipmentService($client, $wallets, $tenantManager))->createBilling($shipment);
 
-        $this->assertSame(Shipment::STATUS_BILLING_CREATED, $result->status);
+        $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $result->status);
+        $this->assertSame(1, $result->service_type);
         $this->assertSame('awaiting_transit', $result->wallet_status);
         $this->assertNull($result->wallet_reserve_transaction_id);
         $this->assertNull($result->wallet_capture_transaction_id);
+    }
+
+    public function test_existing_awb_does_not_send_order_api_again(): void
+    {
+        $shipment = new Shipment([
+            'awb_no' => 'AWB-EXISTING',
+            'status' => Shipment::STATUS_WAITING_PICKUP,
+        ]);
+
+        $client = Mockery::mock(JntClient::class);
+        $client->shouldNotReceive('createOrder');
+
+        $result = (new JntShipmentService($client))->createBilling($shipment);
+
+        $this->assertSame($shipment, $result);
+        $this->assertSame('AWB-EXISTING', $result->awb_no);
     }
 
     public function test_in_transit_tracking_captures_shipping_wallet_deposit(): void
