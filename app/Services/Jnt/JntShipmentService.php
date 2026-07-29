@@ -146,8 +146,7 @@ class JntShipmentService
             return $shipment->refresh();
         }
 
-        $statusCode = $this->trackingString($response['status_code'] ?? $response['status'] ?? null);
-        $statusText = $this->trackingString($response['detail'] ?? $response['message'] ?? $response['desc'] ?? null);
+        [$statusCode, $statusText] = $this->latestTrackingStatus($response);
         $status = JntStatusMapper::map($statusCode, $statusText);
 
         $shipment->update([
@@ -221,6 +220,51 @@ class JntShipmentService
         }
 
         return '';
+    }
+
+    /**
+     * Resolve the current tracking status, preferring event collections over the
+     * response envelope used by older versions of the J&T API.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function latestTrackingStatus(array $response): array
+    {
+        foreach (['history', 'details'] as $source) {
+            $entries = $response[$source] ?? null;
+            if (! is_array($entries) || $entries === []) {
+                continue;
+            }
+
+            // Some responses return a single detail object rather than a list.
+            if (! array_is_list($entries)) {
+                $entries = [$entries];
+            }
+
+            $entry = collect($entries)
+                ->filter(fn ($item) => is_array($item))
+                ->sortByDesc(function (array $item): int {
+                    $timestamp = strtotime((string) ($item['date_time'] ?? ''));
+
+                    return $timestamp === false ? PHP_INT_MIN : $timestamp;
+                })
+                ->first();
+
+            if (is_array($entry)) {
+                return $this->trackingStatusFrom($entry);
+            }
+        }
+
+        return $this->trackingStatusFrom($response);
+    }
+
+    /** @return array{0: string, 1: string} */
+    private function trackingStatusFrom(array $data): array
+    {
+        $code = $data['status_code'] ?? $data['scan_status_code'] ?? $data['code'] ?? null;
+        $text = $data['status'] ?? $data['scan_status'] ?? $data['scanstatus'] ?? $data['detail'] ?? $data['note'] ?? null;
+
+        return [$this->trackingString($code), $this->trackingString($text)];
     }
 
     private function trackingHistory(array $response): array
