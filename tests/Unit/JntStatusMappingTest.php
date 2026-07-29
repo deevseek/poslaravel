@@ -23,6 +23,73 @@ class JntStatusMappingTest extends TestCase
         $this->assertSame(Shipment::STATUS_DELIVERED, app(JntShipmentService::class)->mapJntStatus('200', null));
     }
 
+    public function test_production_history_manifest_maps_to_waiting_pickup_and_is_persisted(): void
+    {
+        [$transaction, $shipment] = $this->trackingShipment('JO0326489165');
+        $history = [[
+            'city_name' => 'DEMAK',
+            'date_time' => '2026-07-29 13:44:02',
+            'status' => 'Manifes',
+            'status_code' => 101,
+        ]];
+
+        $client = Mockery::mock(JntClient::class);
+        $client->shouldReceive('track')->once()->with('JO0326489165')->andReturn([
+            'awb' => 'JO0326489165',
+            'history' => $history,
+        ]);
+
+        $result = (new JntShipmentService($client))->syncTracking($shipment);
+
+        $this->assertSame('101', $result->jnt_status_code);
+        $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $result->status);
+        $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $result->internal_status);
+        $this->assertSame($history, $result->tracking_history);
+        $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $transaction->refresh()->shipping_status);
+    }
+
+    public function test_tracking_uses_history_entry_with_latest_date_time(): void
+    {
+        [, $shipment] = $this->trackingShipment('AWB-LATEST');
+        $history = [
+            ['date_time' => '2026-07-29 13:44:02', 'status' => 'Manifes', 'status_code' => 101],
+            ['date_time' => '2026-07-29 15:00:00', 'status' => 'Parcel picked up', 'scan_status_code' => 100],
+            ['date_time' => '2026-07-29 14:00:00', 'status' => 'Problem', 'status_code' => 150],
+        ];
+
+        $client = Mockery::mock(JntClient::class);
+        $client->shouldReceive('track')->once()->andReturn(['history' => $history]);
+
+        $result = (new JntShipmentService($client))->syncTracking($shipment);
+
+        $this->assertSame('100', $result->jnt_status_code);
+        $this->assertSame(Shipment::STATUS_PICKED_UP, $result->status);
+        $this->assertSame($history, $result->tracking_history);
+    }
+
+    public function test_repeated_tracking_sync_is_idempotent(): void
+    {
+        [$transaction, $shipment] = $this->trackingShipment('AWB-IDEMPOTENT');
+        $response = ['history' => [[
+            'date_time' => '2026-07-29 13:44:02',
+            'status' => 'Manifes',
+            'status_code' => 101,
+        ]]];
+
+        $client = Mockery::mock(JntClient::class);
+        $client->shouldReceive('track')->twice()->with('AWB-IDEMPOTENT')->andReturn($response);
+        $service = new JntShipmentService($client);
+
+        $service->syncTracking($shipment);
+        $result = $service->syncTracking($shipment->refresh());
+
+        $this->assertSame('101', $result->jnt_status_code);
+        $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $result->status);
+        $this->assertSame($response['history'], $result->tracking_history);
+        $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $transaction->refresh()->shipping_status);
+        $this->assertDatabaseCount('shipments', 1);
+    }
+
 
     public function test_pickup_order_uses_service_type_one_and_waits_for_pickup_without_wallet_capture(): void
     {
@@ -169,5 +236,30 @@ class JntStatusMappingTest extends TestCase
 
         $this->assertSame('200', $method->invoke($service, ['status_code' => ['code' => '200']]));
         $this->assertSame('Package delivered', $method->invoke($service, [['scanstatus' => 'Package delivered']]));
+    }
+
+    /** @return array{Transaction, Shipment} */
+    private function trackingShipment(string $awb): array
+    {
+        $transaction = Transaction::create([
+            'invoice_number' => 'INV-'.$awb,
+            'subtotal' => 100000,
+            'discount' => 0,
+            'total' => 100000,
+            'payment_method' => 'cash',
+            'paid_amount' => 100000,
+            'change_amount' => 0,
+        ]);
+        $shipment = Shipment::create([
+            'transaction_id' => $transaction->id,
+            'provider' => 'jnt',
+            'provider_order_id' => 'ORDER-'.$awb,
+            'awb_no' => $awb,
+            'status' => Shipment::STATUS_WAITING_PICKUP,
+            'internal_status' => Shipment::STATUS_WAITING_PICKUP,
+            'shipping_cost' => 12000,
+        ]);
+
+        return [$transaction, $shipment];
     }
 }
