@@ -65,6 +65,7 @@ class DocumentTemplate
   <div style="text-align:right;">Subtotal: Rp {{subtotal}}</div>
   <div style="text-align:right;">Diskon: Rp {{discount}}</div>
   <div style="text-align:right;">PPN: Rp {{tax_amount}}</div>
+  <div style="text-align:right;">Ongkir: Rp {{shipping_cost}}</div>
   <div style="text-align:right;font-size:15px;font-weight:700;">TOTAL: Rp {{total}}</div>
   <div style="text-align:right;">Bayar: Rp {{paid_amount}}</div>
   <div style="text-align:right;">Kembali: Rp {{change_amount}}</div>

@@ -859,6 +859,7 @@ class PosController extends Controller
             'subtotal' => e(number_format((float) $transaction->subtotal, 0, ',', '.')),
             'discount' => e(number_format((float) $transaction->discount, 0, ',', '.')),
             'tax_amount' => e(number_format((float) $transaction->tax_amount, 0, ',', '.')),
+            'shipping_cost' => e(number_format((float) $transaction->shipping_cost, 0, ',', '.')),
             'total' => e(number_format((float) $transaction->total, 0, ',', '.')),
             'paid_amount' => e(number_format((float) $transaction->paid_amount, 0, ',', '.')),
             'change_amount' => e(number_format((float) $transaction->change_amount, 0, ',', '.')),
