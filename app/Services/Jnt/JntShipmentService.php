@@ -110,15 +110,21 @@ class JntShipmentService
         ]);
     }
 
-    public function createBilling(Shipment $shipment): Shipment
+    public function createBilling(Shipment $shipment, ?int $serviceType = null): Shipment
     {
         if (filled($shipment->awb_no)) {
             return $shipment;
         }
 
+        $serviceType ??= (int) $shipment->service_type;
+        if (! in_array($serviceType, [1, 6], true)) {
+            throw new \InvalidArgumentException('Service type J&T harus 1 (pickup) atau 6 (kirim ke gerai).');
+        }
+
         try {
+            $shipment->service_type = $serviceType;
             $payload = $this->orderPayload($shipment);
-            $shipment->update(['service_type' => 1, 'request_payload' => $payload, 'billing_requested_at' => now(), 'error_message' => null]);
+            $shipment->update(['service_type' => $serviceType, 'request_payload' => $payload, 'billing_requested_at' => now(), 'error_message' => null]);
 
             $response = $this->client->createOrder($payload);
             $detail = $response['detail'][0] ?? [];
@@ -127,8 +133,9 @@ class JntShipmentService
                 throw new \RuntimeException('Order API J&T sukses tetapi awb_no tidak ditemukan di response.');
             }
 
-            $shipment->update(['response_payload' => $response, 'awb_no' => $awbNo, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => Shipment::STATUS_WAITING_PICKUP, 'internal_status' => Shipment::STATUS_WAITING_PICKUP, 'wallet_status' => 'awaiting_transit', 'billed_at' => now()]);
-            $shipment->transaction?->update(['shipping_status' => Shipment::STATUS_WAITING_PICKUP, 'shipping_awb_no' => $awbNo, 'shipping_provider' => 'jnt']);
+            $status = $serviceType === 1 ? Shipment::STATUS_WAITING_PICKUP : Shipment::STATUS_AWAITING_DROPOFF;
+            $shipment->update(['response_payload' => $response, 'awb_no' => $awbNo, 'provider_order_id' => $detail['orderid'] ?? $shipment->provider_order_id, 'etd' => $detail['etd'] ?? $shipment->etd, 'status' => $status, 'internal_status' => $status, 'wallet_status' => 'awaiting_transit', 'billed_at' => now()]);
+            $shipment->transaction?->update(['shipping_status' => $status, 'shipping_awb_no' => $awbNo, 'shipping_provider' => 'jnt']);
         } catch (\Throwable $e) {
             $shipment->update(['status' => Shipment::STATUS_BILLING_FAILED, 'internal_status' => Shipment::STATUS_BILLING_FAILED, 'wallet_status' => 'failed', 'error_message' => $e->getMessage()]);
             $shipment->transaction?->update(['shipping_status'=>Shipment::STATUS_BILLING_FAILED, 'shipping_provider'=>'jnt']);
@@ -280,7 +287,7 @@ class JntShipmentService
         $sendStartTime = $s->send_start_time ?: now();
         $sendEndTime = $s->send_end_time ?: $sendStartTime->copy()->addDay();
 
-        return ['username'=>$this->client->platformSetting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->platformSetting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>'1','insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>$sendStartTime->format('Y-m-d H:i:s'),'sendendtime'=>$sendEndTime->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value];
+        return ['username'=>$this->client->platformSetting(Setting::JNT_USERNAME,env('JNT_USERNAME','')),'api_key'=>$this->client->platformSetting(Setting::JNT_API_KEY,env('JNT_API_KEY','')),'orderid'=>$s->provider_order_id,'shipper_name'=>$s->shipper_name,'shipper_contact'=>$s->shipper_contact,'shipper_phone'=>$s->shipper_phone,'shipper_addr'=>$s->shipper_address,'origin_code'=>$s->origin_code,'receiver_name'=>$s->receiver_name,'receiver_phone'=>$s->receiver_phone,'receiver_addr'=>$s->receiver_address,'receiver_zip'=>$s->receiver_zip ?: '00000','destination_code'=>$s->destination_code,'receiver_area'=>$s->receiver_area,'qty'=>(string)$s->qty,'weight'=>(string)$s->weight_kg,'goodsdesc'=>$s->goods_desc,'servicetype'=>(string)$s->service_type,'insurance'=>(string)$s->insurance,'orderdate'=>now()->format('Y-m-d H:i:s'),'item_name'=>$s->item_name,'cod'=>(string)$s->cod,'sendstarttime'=>$sendStartTime->format('Y-m-d H:i:s'),'sendendtime'=>$sendEndTime->format('Y-m-d H:i:s'),'expresstype'=>(string)$s->express_type,'goodsvalue'=>(string)$s->goods_value];
     }
     private function validateShipment(Shipment $s): void {
         foreach (['origin_code','destination_code','receiver_area','send_site_code','dest_area_code'] as $field) { if (blank($s->{$field})) throw new \RuntimeException('Data mapping J&T belum lengkap: '.$field); $s->{$field} = $this->normalizeTariffCode((string) $s->{$field}); }

@@ -24,7 +24,7 @@
                         <label class="text-sm font-medium text-gray-700">Status</label>
                         <select name="status" class="mt-1 w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                             <option value="">Semua status</option>
-                            @foreach(['draft','pending_billing','waiting_pickup','picked_up','in_transit','delivered','problem','returned','cancelled'] as $status)
+                            @foreach(['draft','pending_billing','waiting_pickup','awaiting_dropoff','picked_up','in_transit','delivered','problem','returned','cancelled'] as $status)
                                 <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucwords(str_replace('_',' ', $status)) }}</option>
                             @endforeach
                         </select>
