@@ -18,7 +18,7 @@ class CreateJntShipmentJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(public string $tenantSlug, public int $shipmentId) {}
+    public function __construct(public string $tenantSlug, public int $shipmentId, public int $serviceType = 1) {}
 
     public function handle(JntShipmentService $service, TenantManager $tenantManager): void
     {
@@ -51,7 +51,7 @@ class CreateJntShipmentJob implements ShouldQueue
                 return;
             }
 
-            $service->createBilling($shipment);
+            $service->createBilling($shipment, $this->serviceType);
             $shipment->refresh()->transaction?->update(['shipping_awb_no'=>$shipment->awb_no,'shipping_status'=>$shipment->status,'shipping_provider'=>'jnt']);
         });
     }

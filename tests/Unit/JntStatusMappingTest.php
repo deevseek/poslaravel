@@ -158,13 +158,73 @@ class JntStatusMappingTest extends TestCase
         $tenantManager = Mockery::mock(TenantManager::class);
         $tenantManager->shouldReceive('current')->never();
 
-        $result = (new JntShipmentService($client, $wallets, $tenantManager))->createBilling($shipment);
+        $result = (new JntShipmentService($client, $wallets, $tenantManager))->createBilling($shipment, 1);
 
         $this->assertSame(Shipment::STATUS_WAITING_PICKUP, $result->status);
         $this->assertSame(1, $result->service_type);
         $this->assertSame('awaiting_transit', $result->wallet_status);
         $this->assertNull($result->wallet_reserve_transaction_id);
         $this->assertNull($result->wallet_capture_transaction_id);
+    }
+
+    public function test_dropoff_order_uses_service_type_six_and_awaits_dropoff(): void
+    {
+        $transaction = Transaction::create([
+            'invoice_number' => 'INV-DROPOFF-001',
+            'subtotal' => 100000,
+            'discount' => 0,
+            'total' => 100000,
+            'payment_method' => 'cash',
+            'paid_amount' => 100000,
+            'change_amount' => 0,
+        ]);
+        $shipment = Shipment::create([
+            'transaction_id' => $transaction->id,
+            'provider' => 'jnt',
+            'provider_order_id' => 'ORDER-DROPOFF',
+            'status' => Shipment::STATUS_PENDING_BILLING,
+            'internal_status' => Shipment::STATUS_PENDING_BILLING,
+            'shipping_cost' => 12000,
+            'weight_kg' => 1,
+            'qty' => 1,
+            'goods_value' => 100000,
+            'goods_desc' => 'Barang POS',
+            'item_name' => 'Barang POS',
+            'insurance' => 0,
+            'cod' => 0,
+            'shipper_name' => 'Toko',
+            'shipper_contact' => 'Toko',
+            'shipper_phone' => '+6281234567890',
+            'shipper_address' => 'Alamat toko',
+            'origin_code' => 'JKT',
+            'send_site_code' => 'JKT',
+            'receiver_name' => 'Pembeli',
+            'receiver_phone' => '+6281234567891',
+            'receiver_address' => 'Alamat pembeli',
+            'receiver_zip' => '12345',
+            'destination_code' => 'BDO',
+            'receiver_area' => 'BDO001',
+            'dest_area_code' => 'BDO001',
+            'service_type' => 1,
+            'wallet_status' => 'not_reserved',
+        ]);
+
+        $client = Mockery::mock(JntClient::class);
+        $client->shouldReceive('platformSetting')->andReturn('dummy');
+        $client->shouldReceive('sanitizeText')->andReturnUsing(fn (string $value, int $maxLength): string => mb_substr($value, 0, $maxLength));
+        $client->shouldReceive('createOrder')->once()->with(Mockery::on(function (array $payload): bool {
+            $this->assertSame('6', $payload['servicetype']);
+
+            return true;
+        }))->andReturn(['detail' => [['awb_no' => 'AWB-DROPOFF', 'orderid' => 'ORDER-DROPOFF']]]);
+
+        $result = (new JntShipmentService($client))->createBilling($shipment, 6);
+
+        $this->assertSame(Shipment::STATUS_AWAITING_DROPOFF, $result->status);
+        $this->assertSame(Shipment::STATUS_AWAITING_DROPOFF, $result->internal_status);
+        $this->assertSame(Shipment::STATUS_AWAITING_DROPOFF, $transaction->refresh()->shipping_status);
+        $this->assertSame(6, $result->service_type);
+        $this->assertSame('awaiting_transit', $result->wallet_status);
     }
 
     public function test_existing_awb_does_not_send_order_api_again(): void
