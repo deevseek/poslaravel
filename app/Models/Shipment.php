@@ -15,6 +15,7 @@ class Shipment extends Model
     public const STATUS_BILLING_CREATED = 'billing_created';
     public const STATUS_BILLING_FAILED = 'billing_failed';
     public const STATUS_WAITING_PICKUP = 'waiting_pickup';
+    public const STATUS_AWAITING_DROPOFF = 'awaiting_dropoff';
     public const STATUS_PICKED_UP = 'picked_up';
     public const STATUS_IN_TRANSIT = 'in_transit';
     public const STATUS_DELIVERED = 'delivered';

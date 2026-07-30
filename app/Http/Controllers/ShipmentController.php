@@ -52,6 +52,10 @@ class ShipmentController extends Controller
     }
     public function createBilling(Shipment $shipment, TenantManager $tenantManager): RedirectResponse
     {
+        $validated = request()->validate([
+            'service_type' => ['required', 'integer', 'in:1,6'],
+        ]);
+        $serviceType = (int) $validated['service_type'];
         $tenant = $this->resolveTenantContext($tenantManager);
 
         if (! $tenant) {
@@ -75,6 +79,7 @@ class ShipmentController extends Controller
             'tenant_slug' => $tenantSlug,
             'shipment_status' => $shipment->status,
             'awb_no' => $shipment->awb_no,
+            'service_type' => $serviceType,
         ]);
 
         if ($shipment->awb_no) {
@@ -82,7 +87,7 @@ class ShipmentController extends Controller
         }
 
         try {
-            CreateJntShipmentJob::dispatchSync($tenantSlug, $shipment->id);
+            CreateJntShipmentJob::dispatchSync($tenantSlug, $shipment->id, $serviceType);
         } catch (\Throwable $e) {
             Log::error('J&T create billing failed', [
                 'host' => request()->getHost(),
@@ -96,7 +101,9 @@ class ShipmentController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Billing/AWB J&T diproses.');
+        $handover = $serviceType === 1 ? 'request pickup' : 'kirim ke gerai';
+
+        return back()->with('success', "Billing/AWB J&T untuk {$handover} diproses.");
     }
     public function track(Shipment $shipment, TenantManager $tenantManager): RedirectResponse
     {
