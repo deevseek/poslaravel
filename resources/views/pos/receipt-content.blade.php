@@ -279,6 +279,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                                     <td class="text-right">Rp {{ number_format($transaction->tax_amount ?? 0, 0, ',', '.') }}</td>
                                 </tr>
                             @endif
+                            @if($transaction->shipping_cost > 0)
+                                <tr>
+                                    <td style="text-align: left;">ONGKIR:</td>
+                                    <td class="text-right">Rp {{ number_format($transaction->shipping_cost, 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
                             <tr style="font-size: 11pt;">
                                 <td style="text-align: left;">TOTAL:</td>
                                 <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
@@ -311,6 +317,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                                 <tr>
                                     <td style="text-align: left;">PPN {{ number_format($transaction->tax_rate ?? 0, 0, ',', '.') }}%:</td>
                                     <td class="text-right">Rp {{ number_format($transaction->tax_amount ?? 0, 0, ',', '.') }}</td>
+                                </tr>
+                            @endif
+                            @if($transaction->shipping_cost > 0)
+                                <tr>
+                                    <td style="text-align: left;">ONGKIR:</td>
+                                    <td class="text-right">Rp {{ number_format($transaction->shipping_cost, 0, ',', '.') }}</td>
                                 </tr>
                             @endif
                             <tr style="font-size: 11pt;">
@@ -402,6 +414,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
         <div class="line-dashed" style="margin-bottom: 10px;"></div>
 
         <table class="layout-table" style="font-size: 9pt;">
+            @if($transaction->shipping_cost > 0)
+                <tr><td>ONGKIR</td><td class="text-right">Rp {{ number_format($transaction->shipping_cost, 0, ',', '.') }}</td></tr>
+            @endif
             <tr><td>TOTAL</td><td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td></tr>
             <tr><td>BAYAR</td><td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
             <tr><td>KEMBALI</td><td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td></tr>

@@ -139,6 +139,12 @@
                             <td class="text-right">Rp {{ number_format($transaction->tax_amount ?? 0, 0, ',', '.') }}</td>
                         </tr>
                     @endif
+                    @if($transaction->shipping_cost > 0)
+                        <tr>
+                            <td style="text-align: left;">ONGKIR:</td>
+                            <td class="text-right">Rp {{ number_format($transaction->shipping_cost, 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
                     <tr style="font-size: 11pt;">
                         <td style="text-align: left;">TOTAL:</td>
                         <td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td>
