@@ -333,6 +333,35 @@
                     return Number.isFinite(amount) ? String(Math.round(amount)) : '';
                 };
 
+                const syncPricingFromSelected = () => {
+                    const selectedOption = productSelect.options[productSelect.selectedIndex];
+
+                    if (!selectedOption || !selectedOption.value) {
+                        return;
+                    }
+
+                    const mappings = {
+                        pricing_mode: selectedOption.dataset.pricingMode,
+                        selling_price: selectedOption.dataset.sellingPrice,
+                        margin_percentage: selectedOption.dataset.marginPercentage,
+                        retail_pricing_mode: selectedOption.dataset.retailPricingMode,
+                        retail_price: selectedOption.dataset.retailPrice,
+                        retail_margin_percentage: selectedOption.dataset.retailMarginPercentage,
+                        wholesale_pricing_mode: selectedOption.dataset.wholesalePricingMode,
+                        wholesale_price: selectedOption.dataset.wholesalePrice,
+                        wholesale_margin_percentage: selectedOption.dataset.wholesaleMarginPercentage,
+                    };
+
+                    Object.entries(mappings).forEach(([key, value]) => {
+                        const input = row.querySelector(`[name$="[${key}]"]`);
+
+                        if (input && value !== undefined) {
+                            input.value = value;
+                            input.dispatchEvent(new Event('change'));
+                        }
+                    });
+                };
+
                 const filterOptions = () => {
                     const keyword = searchInput.value.trim().toLowerCase();
 
@@ -407,6 +436,7 @@
 
                     if (visibleOptions.length > 0 && !selectedStillVisible) {
                         productSelect.value = visibleOptions[0].value;
+                        syncPricingFromSelected();
                     } else if (visibleOptions.length === 0) {
                         productSelect.value = '';
                     }
@@ -424,34 +454,6 @@
                         event.preventDefault();
                     }
                 });
-                const syncPricingFromSelected = () => {
-                    const selectedOption = productSelect.options[productSelect.selectedIndex];
-
-                    if (!selectedOption || !selectedOption.value) {
-                        return;
-                    }
-
-                    const mappings = {
-                        pricing_mode: selectedOption.dataset.pricingMode,
-                        selling_price: selectedOption.dataset.sellingPrice,
-                        margin_percentage: selectedOption.dataset.marginPercentage,
-                        retail_pricing_mode: selectedOption.dataset.retailPricingMode,
-                        retail_price: selectedOption.dataset.retailPrice,
-                        retail_margin_percentage: selectedOption.dataset.retailMarginPercentage,
-                        wholesale_pricing_mode: selectedOption.dataset.wholesalePricingMode,
-                        wholesale_price: selectedOption.dataset.wholesalePrice,
-                        wholesale_margin_percentage: selectedOption.dataset.wholesaleMarginPercentage,
-                    };
-
-                    Object.entries(mappings).forEach(([key, value]) => {
-                        const input = row.querySelector(`[name$="[${key}]"]`);
-
-                        if (input && value !== undefined) {
-                            input.value = value;
-                            input.dispatchEvent(new Event('change'));
-                        }
-                    });
-                };
 
                 productSelect.addEventListener('change', () => {
                     setSearchFromSelected();
