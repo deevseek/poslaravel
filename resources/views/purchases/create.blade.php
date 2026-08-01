@@ -99,11 +99,18 @@
                     @foreach ($oldItems as $index => $item)
                         <div class="rounded-lg border border-gray-200 p-3" data-item-row>
                             <div class="grid gap-3 md:grid-cols-5 md:items-end">
-                                <div>
+                                <div class="relative">
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_search">Cari Produk</label>
-                                    <input type="text" id="items_{{ $index }}_product_search" placeholder="Cari nama, harga, atau HPP..."
+                                    <input type="text" id="items_{{ $index }}_product_search" list="items_{{ $index }}_product_suggestions"
+                                        placeholder="Cari nama, harga, atau HPP..."
+                                        autocomplete="off"
                                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                         data-product-search>
+                                    <datalist id="items_{{ $index }}_product_suggestions">
+                                        @foreach ($products as $product)
+                                            <option value="{{ $product->name }} (Stok: {{ $product->stock }})"></option>
+                                        @endforeach
+                                    </datalist>
                                 </div>
                                 <div>
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_id">Produk</label>
@@ -182,11 +189,17 @@
     <template id="purchase-item-template">
         <div class="rounded-lg border border-gray-200 p-3" data-item-row>
             <div class="grid gap-3 md:grid-cols-5 md:items-end">
-                <div>
+                <div class="relative">
                     <label class="block text-sm text-gray-700">Cari Produk</label>
-                    <input type="text" placeholder="Cari nama, harga, atau HPP..."
+                    <input type="text" list="items___INDEX___product_suggestions" placeholder="Cari nama, harga, atau HPP..."
+                        autocomplete="off"
                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                         data-product-search>
+                    <datalist id="items___INDEX___product_suggestions">
+                        @foreach ($products as $product)
+                            <option value="{{ $product->name }} (Stok: {{ $product->stock }})"></option>
+                        @endforeach
+                    </datalist>
                 </div>
                 <div>
                     <label class="block text-sm text-gray-700">Produk</label>
@@ -244,10 +257,16 @@
     </template>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        const initializePurchaseForm = () => {
             const itemsContainer = document.querySelector('#purchase-items');
             const addButton = document.querySelector('#add-item');
             const template = document.querySelector('#purchase-item-template').innerHTML;
+
+            if (!itemsContainer || itemsContainer.dataset.initialized === 'true') {
+                return;
+            }
+
+            itemsContainer.dataset.initialized = 'true';
 
             let itemIndex = itemsContainer.querySelectorAll('[data-item-row]').length;
             const rupiahFormatter = new Intl.NumberFormat('id-ID', {
@@ -298,8 +317,6 @@
                     return;
                 }
 
-                const getVisibleOptions = () => [...productSelect.options].filter((option, index) => index > 0 && !option.hidden);
-
                 const setLastHppFromSelected = () => {
                     const hppInput = row.querySelector('[data-last-hpp]');
                     const selectedOption = productSelect.options[productSelect.selectedIndex];
@@ -333,6 +350,35 @@
                     return Number.isFinite(amount) ? String(Math.round(amount)) : '';
                 };
 
+                const syncPricingFromSelected = () => {
+                    const selectedOption = productSelect.options[productSelect.selectedIndex];
+
+                    if (!selectedOption || !selectedOption.value) {
+                        return;
+                    }
+
+                    const mappings = {
+                        pricing_mode: selectedOption.dataset.pricingMode,
+                        selling_price: selectedOption.dataset.sellingPrice,
+                        margin_percentage: selectedOption.dataset.marginPercentage,
+                        retail_pricing_mode: selectedOption.dataset.retailPricingMode,
+                        retail_price: selectedOption.dataset.retailPrice,
+                        retail_margin_percentage: selectedOption.dataset.retailMarginPercentage,
+                        wholesale_pricing_mode: selectedOption.dataset.wholesalePricingMode,
+                        wholesale_price: selectedOption.dataset.wholesalePrice,
+                        wholesale_margin_percentage: selectedOption.dataset.wholesaleMarginPercentage,
+                    };
+
+                    Object.entries(mappings).forEach(([key, value]) => {
+                        const input = row.querySelector(`[name$="[${key}]"]`);
+
+                        if (input && value !== undefined) {
+                            input.value = value;
+                            input.dispatchEvent(new Event('change'));
+                        }
+                    });
+                };
+
                 const filterOptions = () => {
                     const keyword = searchInput.value.trim().toLowerCase();
 
@@ -361,10 +407,9 @@
                         .filter((word) => !ignoredSearchWords.includes(word))
                         .filter((word) => !usePriceFilter || !/[0-9]/.test(word));
 
-                    [...productSelect.options].forEach((option, index) => {
+                    const matchingOptions = [...productSelect.options].filter((option, index) => {
                         if (index === 0) {
-                            option.hidden = false;
-                            return;
+                            return false;
                         }
 
                         const optionText = option.text.toLowerCase();
@@ -398,16 +443,18 @@
                             return normalizedPrice.length > 0 && normalizedPrice.startsWith(numberKeyword);
                         });
 
-                        option.hidden = keyword.length > 0 && !(nameMatches && priceMatches);
+                        return keyword.length === 0 || (nameMatches && priceMatches);
                     });
 
-                    const visibleOptions = getVisibleOptions();
                     const selectedOption = productSelect.options[productSelect.selectedIndex];
-                    const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
+                    const selectedStillVisible = selectedOption
+                        && selectedOption.value !== ''
+                        && matchingOptions.includes(selectedOption);
 
-                    if (visibleOptions.length > 0 && !selectedStillVisible) {
-                        productSelect.value = visibleOptions[0].value;
-                    } else if (visibleOptions.length === 0) {
+                    if (matchingOptions.length > 0 && !selectedStillVisible) {
+                        productSelect.value = matchingOptions[0].value;
+                        syncPricingFromSelected();
+                    } else if (matchingOptions.length === 0) {
                         productSelect.value = '';
                     }
 
@@ -424,34 +471,6 @@
                         event.preventDefault();
                     }
                 });
-                const syncPricingFromSelected = () => {
-                    const selectedOption = productSelect.options[productSelect.selectedIndex];
-
-                    if (!selectedOption || !selectedOption.value) {
-                        return;
-                    }
-
-                    const mappings = {
-                        pricing_mode: selectedOption.dataset.pricingMode,
-                        selling_price: selectedOption.dataset.sellingPrice,
-                        margin_percentage: selectedOption.dataset.marginPercentage,
-                        retail_pricing_mode: selectedOption.dataset.retailPricingMode,
-                        retail_price: selectedOption.dataset.retailPrice,
-                        retail_margin_percentage: selectedOption.dataset.retailMarginPercentage,
-                        wholesale_pricing_mode: selectedOption.dataset.wholesalePricingMode,
-                        wholesale_price: selectedOption.dataset.wholesalePrice,
-                        wholesale_margin_percentage: selectedOption.dataset.wholesaleMarginPercentage,
-                    };
-
-                    Object.entries(mappings).forEach(([key, value]) => {
-                        const input = row.querySelector(`[name$="[${key}]"]`);
-
-                        if (input && value !== undefined) {
-                            input.value = value;
-                            input.dispatchEvent(new Event('change'));
-                        }
-                    });
-                };
 
                 productSelect.addEventListener('change', () => {
                     setSearchFromSelected();
@@ -488,6 +507,8 @@
                     }
                 }
             });
-        });
+        };
+
+        initializePurchaseForm();
     </script>
 @endsection
