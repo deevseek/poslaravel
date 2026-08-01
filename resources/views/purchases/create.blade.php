@@ -101,16 +101,13 @@
                             <div class="grid gap-3 md:grid-cols-5 md:items-end">
                                 <div class="relative">
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_search">Cari Produk</label>
-                                    <input type="text" id="items_{{ $index }}_product_search" list="items_{{ $index }}_product_suggestions"
+                                    <input type="text" id="items_{{ $index }}_product_search"
                                         placeholder="Cari nama, harga, atau HPP..."
                                         autocomplete="off"
                                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                         data-product-search>
-                                    <datalist id="items_{{ $index }}_product_suggestions">
-                                        @foreach ($products as $product)
-                                            <option value="{{ $product->name }} (Stok: {{ $product->stock }})"></option>
-                                        @endforeach
-                                    </datalist>
+                                    <div class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
+                                        data-product-suggestions></div>
                                 </div>
                                 <div>
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_id">Produk</label>
@@ -191,15 +188,12 @@
             <div class="grid gap-3 md:grid-cols-5 md:items-end">
                 <div class="relative">
                     <label class="block text-sm text-gray-700">Cari Produk</label>
-                    <input type="text" list="items___INDEX___product_suggestions" placeholder="Cari nama, harga, atau HPP..."
+                    <input type="text" placeholder="Cari nama, harga, atau HPP..."
                         autocomplete="off"
                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                         data-product-search>
-                    <datalist id="items___INDEX___product_suggestions">
-                        @foreach ($products as $product)
-                            <option value="{{ $product->name }} (Stok: {{ $product->stock }})"></option>
-                        @endforeach
-                    </datalist>
+                    <div class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
+                        data-product-suggestions></div>
                 </div>
                 <div>
                     <label class="block text-sm text-gray-700">Produk</label>
@@ -380,13 +374,18 @@
                     });
                 };
 
-                const filterOptions = () => {
+                const selectProduct = (productId) => {
+                    productSelect.value = productId;
+                    setSearchFromSelected();
+                    syncPricingFromSelected();
+                    suggestionBox.classList.add('hidden');
+                };
+
+                const filterOptions = (clearSelection = false) => {
                     const keyword = searchInput.value.trim().toLowerCase();
 
-                    // The product must remain unselected while the user is searching. Auto-selecting
-                    // the first match prevents the native change event from firing when that same
-                    // option is clicked, so its pricing data is never applied to the purchase row.
-                    if (clearSelection) {
+                    // Keep the product empty until the user explicitly chooses a search result.
+                    if (clearSelection && keyword.length > 0) {
                         productSelect.value = '';
                     }
 
@@ -454,16 +453,6 @@
                         return keyword.length === 0 || (nameMatches && priceMatches);
                     });
 
-                    const selectedOption = productSelect.options[productSelect.selectedIndex];
-                    const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
-
-                    if (visibleOptions.length > 0 && !selectedStillVisible) {
-                        productSelect.value = visibleOptions[0].value;
-                        syncPricingFromSelected();
-                    } else if (visibleOptions.length === 0) {
-                        productSelect.value = '';
-                    }
-
                     suggestionBox.replaceChildren();
                     matchingOptions.forEach((option) => {
                         const suggestion = document.createElement('button');
@@ -483,11 +472,23 @@
                 }
 
                 searchInput.addEventListener('input', () => filterOptions(true));
+                searchInput.addEventListener('focus', filterOptions);
                 searchInput.addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
-                        event.preventDefault();
+                        const firstSuggestion = suggestionBox.querySelector('[data-product-id]');
+                        if (firstSuggestion && !suggestionBox.classList.contains('hidden')) {
+                            event.preventDefault();
+                            selectProduct(firstSuggestion.dataset.productId);
+                        }
                     } else if (event.key === 'Escape') {
                         suggestionBox.classList.add('hidden');
+                    }
+                });
+
+                suggestionBox.addEventListener('click', (event) => {
+                    const suggestion = event.target.closest('[data-product-id]');
+                    if (suggestion) {
+                        selectProduct(suggestion.dataset.productId);
                     }
                 });
 
