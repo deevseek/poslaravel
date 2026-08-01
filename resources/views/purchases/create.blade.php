@@ -455,14 +455,12 @@
                     });
 
                     const selectedOption = productSelect.options[productSelect.selectedIndex];
-                    const selectedStillVisible = selectedOption
-                        && selectedOption.value !== ''
-                        && matchingOptions.includes(selectedOption);
+                    const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
 
-                    if (matchingOptions.length > 0 && !selectedStillVisible) {
-                        productSelect.value = matchingOptions[0].value;
+                    if (visibleOptions.length > 0 && !selectedStillVisible) {
+                        productSelect.value = visibleOptions[0].value;
                         syncPricingFromSelected();
-                    } else if (matchingOptions.length === 0) {
+                    } else if (visibleOptions.length === 0) {
                         productSelect.value = '';
                     }
 
