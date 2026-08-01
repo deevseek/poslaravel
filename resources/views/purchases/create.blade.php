@@ -370,6 +370,13 @@
                 const filterOptions = () => {
                     const keyword = searchInput.value.trim().toLowerCase();
 
+                    // The product must remain unselected while the user is searching. Auto-selecting
+                    // the first match prevents the native change event from firing when that same
+                    // option is clicked, so its pricing data is never applied to the purchase row.
+                    if (clearSelection) {
+                        productSelect.value = '';
+                    }
+
                     const isHppSearch = /\bhpp\b|harga\s*beli|\bmodal\b/i.test(keyword);
                     const isRetailSearch = /\becer\b|\bretail\b/i.test(keyword);
                     const isWholesaleSearch = /\bgrosir\b|\bwholesale\b/i.test(keyword);
@@ -464,7 +471,7 @@
                     setSearchFromSelected();
                 }
 
-                searchInput.addEventListener('input', filterOptions);
+                searchInput.addEventListener('input', () => filterOptions(true));
                 searchInput.addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();
