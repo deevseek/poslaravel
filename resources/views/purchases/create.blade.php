@@ -257,10 +257,16 @@
     </template>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
+        const initializePurchaseForm = () => {
             const itemsContainer = document.querySelector('#purchase-items');
             const addButton = document.querySelector('#add-item');
             const template = document.querySelector('#purchase-item-template').innerHTML;
+
+            if (!itemsContainer || itemsContainer.dataset.initialized === 'true') {
+                return;
+            }
+
+            itemsContainer.dataset.initialized = 'true';
 
             let itemIndex = itemsContainer.querySelectorAll('[data-item-row]').length;
             const rupiahFormatter = new Intl.NumberFormat('id-ID', {
@@ -522,6 +528,8 @@
                     }
                 }
             });
-        });
+        };
+
+        initializePurchaseForm();
     </script>
 @endsection
