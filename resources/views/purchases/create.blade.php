@@ -306,8 +306,9 @@
             const setupProductSearch = (row) => {
                 const searchInput = row.querySelector('[data-product-search]');
                 const productSelect = row.querySelector('[data-product-select]');
+                const suggestionBox = row.querySelector('[data-product-suggestions]');
 
-                if (!searchInput || !productSelect) {
+                if (!searchInput || !productSelect || !suggestionBox) {
                     return;
                 }
 
@@ -375,6 +376,13 @@
 
                 const filterOptions = () => {
                     const keyword = searchInput.value.trim().toLowerCase();
+
+                    // The product must remain unselected while the user is searching. Auto-selecting
+                    // the first match prevents the native change event from firing when that same
+                    // option is clicked, so its pricing data is never applied to the purchase row.
+                    if (clearSelection) {
+                        productSelect.value = '';
+                    }
 
                     const isHppSearch = /\bhpp\b|harga\s*beli|\bmodal\b/i.test(keyword);
                     const isRetailSearch = /\becer\b|\bretail\b/i.test(keyword);
@@ -452,6 +460,17 @@
                         productSelect.value = '';
                     }
 
+                    suggestionBox.replaceChildren();
+                    matchingOptions.forEach((option) => {
+                        const suggestion = document.createElement('button');
+                        suggestion.type = 'button';
+                        suggestion.dataset.productId = option.value;
+                        suggestion.textContent = option.text;
+                        suggestion.className = 'block w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none';
+                        suggestionBox.appendChild(suggestion);
+                    });
+                    suggestionBox.classList.toggle('hidden', keyword.length === 0 || matchingOptions.length === 0);
+
                     setLastHppFromSelected();
                 };
 
@@ -459,10 +478,12 @@
                     setSearchFromSelected();
                 }
 
-                searchInput.addEventListener('input', filterOptions);
+                searchInput.addEventListener('input', () => filterOptions(true));
                 searchInput.addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();
+                    } else if (event.key === 'Escape') {
+                        suggestionBox.classList.add('hidden');
                     }
                 });
 
