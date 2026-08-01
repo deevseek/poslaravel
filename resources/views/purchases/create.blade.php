@@ -333,8 +333,15 @@
                     return Number.isFinite(amount) ? String(Math.round(amount)) : '';
                 };
 
-                const filterOptions = () => {
+                const filterOptions = (clearSelection = false) => {
                     const keyword = searchInput.value.trim().toLowerCase();
+
+                    // The product must remain unselected while the user is searching. Auto-selecting
+                    // the first match prevents the native change event from firing when that same
+                    // option is clicked, so its pricing data is never applied to the purchase row.
+                    if (clearSelection) {
+                        productSelect.value = '';
+                    }
 
                     const isHppSearch = /\bhpp\b|harga\s*beli|\bmodal\b/i.test(keyword);
                     const isRetailSearch = /\becer\b|\bretail\b/i.test(keyword);
@@ -405,9 +412,7 @@
                     const selectedOption = productSelect.options[productSelect.selectedIndex];
                     const selectedStillVisible = selectedOption && !selectedOption.hidden && selectedOption.value !== '';
 
-                    if (visibleOptions.length > 0 && !selectedStillVisible) {
-                        productSelect.value = visibleOptions[0].value;
-                    } else if (visibleOptions.length === 0) {
+                    if (visibleOptions.length === 0 || !selectedStillVisible) {
                         productSelect.value = '';
                     }
 
@@ -418,7 +423,7 @@
                     setSearchFromSelected();
                 }
 
-                searchInput.addEventListener('input', filterOptions);
+                searchInput.addEventListener('input', () => filterOptions(true));
                 searchInput.addEventListener('keydown', (event) => {
                     if (event.key === 'Enter') {
                         event.preventDefault();
