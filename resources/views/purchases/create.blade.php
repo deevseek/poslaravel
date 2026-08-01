@@ -101,12 +101,16 @@
                             <div class="grid gap-3 md:grid-cols-5 md:items-end">
                                 <div class="relative">
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_search">Cari Produk</label>
-                                    <input type="text" id="items_{{ $index }}_product_search" placeholder="Cari nama, harga, atau HPP..."
+                                    <input type="text" id="items_{{ $index }}_product_search" list="items_{{ $index }}_product_suggestions"
+                                        placeholder="Cari nama, harga, atau HPP..."
                                         autocomplete="off"
                                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                         data-product-search>
-                                    <div class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
-                                        data-product-suggestions></div>
+                                    <datalist id="items_{{ $index }}_product_suggestions">
+                                        @foreach ($products as $product)
+                                            <option value="{{ $product->name }} (Stok: {{ $product->stock }})"></option>
+                                        @endforeach
+                                    </datalist>
                                 </div>
                                 <div>
                                     <label class="block text-sm text-gray-700" for="items_{{ $index }}_product_id">Produk</label>
@@ -187,12 +191,15 @@
             <div class="grid gap-3 md:grid-cols-5 md:items-end">
                 <div class="relative">
                     <label class="block text-sm text-gray-700">Cari Produk</label>
-                    <input type="text" placeholder="Cari nama, harga, atau HPP..."
+                    <input type="text" list="items___INDEX___product_suggestions" placeholder="Cari nama, harga, atau HPP..."
                         autocomplete="off"
                         class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                         data-product-search>
-                    <div class="absolute z-20 mt-1 hidden max-h-64 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
-                        data-product-suggestions></div>
+                    <datalist id="items___INDEX___product_suggestions">
+                        @foreach ($products as $product)
+                            <option value="{{ $product->name }} (Stok: {{ $product->stock }})"></option>
+                        @endforeach
+                    </datalist>
                 </div>
                 <div>
                     <label class="block text-sm text-gray-700">Produk</label>
@@ -478,22 +485,6 @@
                     } else if (event.key === 'Escape') {
                         suggestionBox.classList.add('hidden');
                     }
-                });
-
-                suggestionBox.addEventListener('click', (event) => {
-                    const suggestion = event.target.closest('[data-product-id]');
-
-                    if (!suggestion) {
-                        return;
-                    }
-
-                    productSelect.value = suggestion.dataset.productId;
-                    productSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                    suggestionBox.classList.add('hidden');
-                });
-
-                searchInput.addEventListener('blur', () => {
-                    window.setTimeout(() => suggestionBox.classList.add('hidden'), 150);
                 });
 
                 productSelect.addEventListener('change', () => {
