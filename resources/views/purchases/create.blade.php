@@ -407,6 +407,7 @@
 
                     if (visibleOptions.length > 0 && !selectedStillVisible) {
                         productSelect.value = visibleOptions[0].value;
+                        syncPricingFromSelected();
                     } else if (visibleOptions.length === 0) {
                         productSelect.value = '';
                     }
