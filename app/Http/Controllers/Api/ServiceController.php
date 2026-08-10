@@ -489,15 +489,30 @@ class ServiceController extends BaseApiResourceController
                 return ['error' => 'Transaksi service ini bukan hutang.'];
             }
 
-            $remaining = round((float) $transaction->total - (float) $transaction->paid_amount, 2);
+            $effectivePaidAmount = max(
+                (float) $transaction->paid_amount,
+                min((float) $service->deposit, (float) $transaction->total)
+            );
+            $remaining = round((float) $transaction->total - $effectivePaidAmount, 2);
+
+            $ledgerOutstanding = round((float) Finance::query()
+                ->where('reference_type', 'service')
+                ->where('reference_id', $service->id)
+                ->where('category', 'Hutang')
+                ->where('debt_direction', 'in')
+                ->sum('nominal'), 2);
 
             if ($remaining < 0.01) {
                 return ['error' => 'Hutang service ini sudah lunas.'];
             }
 
-            $amount = $remaining;
+            $amount = round(min($remaining, max($ledgerOutstanding, 0)), 2);
+
+            if ($amount < 0.01) {
+                return ['error' => 'Saldo piutang service ini sudah lunas atau perlu direkonsiliasi.'];
+            }
             $session = CashSession::active()->latest('opened_at')->first();
-            $newPaidAmount = round(min((float) $transaction->total, (float) $transaction->paid_amount + $amount), 2);
+            $newPaidAmount = round(min((float) $transaction->total, $effectivePaidAmount + $amount), 2);
 
             $transaction->update([
                 'paid_amount' => $newPaidAmount,

@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Service;
 use App\Models\ServiceItem;
 use App\Models\StockMovement;
+use App\Models\Transaction;
 use App\Models\Warranty;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,6 +18,63 @@ use Tests\TestCase;
 class ServiceCrudTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_settling_legacy_service_debt_counts_deposit_and_does_not_create_negative_receivable(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Legacy Deposit Customer',
+            'phone' => '081234567890',
+        ]);
+        $transaction = Transaction::create([
+            'invoice_number' => 'SRV-LEGACY-DP',
+            'customer_id' => $customer->id,
+            'subtotal' => 950000,
+            'total' => 950000,
+            'payment_method' => 'debt',
+            'paid_amount' => 0,
+            'change_amount' => 0,
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'transaction_id' => $transaction->id,
+            'device' => 'Laptop',
+            'complaint' => 'Legacy transaction',
+            'status' => Service::STATUS_DIAMBIL,
+            'deposit' => 400000,
+            'service_fee' => 950000,
+        ]);
+        Finance::create([
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'Hutang',
+            'nominal' => 550000,
+            'note' => 'Piutang Service - SRV-LEGACY-DP',
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => false,
+            'source' => 'service',
+            'debt_direction' => 'in',
+        ]);
+
+        $response = $this->post(route('services.settle-debt', $service));
+
+        $response->assertRedirect();
+        $this->assertSame(950000.0, (float) $transaction->refresh()->paid_amount);
+        $this->assertSame(0.0, (float) Finance::query()
+            ->where('reference_type', 'service')
+            ->where('reference_id', $service->id)
+            ->where('category', 'Hutang')
+            ->sum('nominal'));
+        $this->assertDatabaseHas('finances', [
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'category' => 'Hutang',
+            'nominal' => -550000,
+        ]);
+        $this->assertSame(550000.0, (float) CashAccount::where('name', 'Kas Toko')->value('balance'));
+    }
 
     public function test_service_fee_is_recorded_without_creating_a_product(): void
     {
