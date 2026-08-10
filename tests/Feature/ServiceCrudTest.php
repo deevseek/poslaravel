@@ -76,6 +76,54 @@ class ServiceCrudTest extends TestCase
         $this->assertSame(550000.0, (float) CashAccount::where('name', 'Kas Toko')->value('balance'));
     }
 
+    public function test_settled_service_is_not_shown_as_outstanding_when_legacy_ledger_is_stale(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create(['name' => 'Settled Customer', 'phone' => '081200000001']);
+        $transaction = Transaction::create([
+            'invoice_number' => 'SRV-SETTLED-STALE',
+            'customer_id' => $customer->id,
+            'subtotal' => 950000,
+            'total' => 950000,
+            'payment_method' => 'debt',
+            'paid_amount' => 950000,
+            'change_amount' => 0,
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'transaction_id' => $transaction->id,
+            'device' => 'Laptop',
+            'complaint' => 'Stale finance ledger',
+            'status' => Service::STATUS_DIAMBIL,
+            'deposit' => 400000,
+            'service_fee' => 950000,
+        ]);
+        Finance::create([
+            'reference_type' => 'service',
+            'reference_id' => $service->id,
+            'type' => 'income',
+            'category' => 'Hutang',
+            'nominal' => 550000,
+            'note' => 'Piutang Service - SRV-SETTLED-STALE',
+            'recorded_at' => now()->toDateString(),
+            'impact_cash' => false,
+            'source' => 'service',
+            'debt_direction' => 'in',
+        ]);
+
+        $this->get(route('finances.index'))
+            ->assertOk()
+            ->assertViewHas('outstandingDebtCustomer', 0.0);
+
+        $this->get(route('finances.debt-report', [
+            'period' => 'year',
+            'year' => now()->format('Y'),
+        ]))
+            ->assertOk()
+            ->assertDontSee('SRV-SETTLED-STALE');
+    }
+
     public function test_service_fee_is_recorded_without_creating_a_product(): void
     {
         $this->withoutMiddleware();
