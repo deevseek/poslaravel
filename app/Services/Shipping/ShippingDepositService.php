@@ -5,8 +5,8 @@ namespace App\Services\Shipping;
 use App\Models\ShippingDepositOrder;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\MidtransRequestFactory;
 use App\Tenancy\Models\Tenant;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class ShippingDepositService
@@ -20,9 +20,11 @@ class ShippingDepositService
     }
     public function createMidtransSnap(ShippingDepositOrder $order): ShippingDepositOrder
     {
-        $midtransOrderId = $order->midtrans_order_id ?: 'SHIPDEP-'.$order->id.'-'.Str::upper(Str::random(6));
+        $midtransOrderId = $this->stableMidtransOrderId($order);
         $payload = ['transaction_details'=>['order_id'=>$midtransOrderId,'gross_amount'=>(int)round((float)$order->amount)],'item_details'=>[['id'=>'shipping-deposit','price'=>(int)round((float)$order->amount),'quantity'=>1,'name'=>'Deposit Ongkir J&T']],'customer_details'=>['first_name'=>$order->tenant?->name ?: 'Tenant'],'expiry'=>['unit'=>'hour','duration'=>24]];
-        $response = Http::withBasicAuth($this->serverKey(), '')->acceptJson()->post($this->snapBaseUrl().'/snap/v1/transactions', $payload)->throw()->json();
+        $response = MidtransRequestFactory::make($this->snapBaseUrl(), $this->serverKey(), 'create_shipping_deposit', $midtransOrderId)
+            ->withHeader('Idempotency-Key', MidtransRequestFactory::idempotencyKey($midtransOrderId))
+            ->post('/snap/v1/transactions', $payload)->throw()->json();
         $order->update(['midtrans_order_id'=>$midtransOrderId,'snap_token'=>$response['token'] ?? null,'snap_redirect_url'=>$response['redirect_url'] ?? null]);
         return $order->refresh();
     }
@@ -45,9 +47,8 @@ class ShippingDepositService
             return $order;
         }
 
-        $payload = Http::withBasicAuth($this->serverKey(), '')
-            ->acceptJson()
-            ->get($this->apiBaseUrl().'/v2/'.rawurlencode((string) $order->midtrans_order_id).'/status')
+        $payload = MidtransRequestFactory::make($this->apiBaseUrl(), $this->serverKey(), 'fetch_shipping_deposit_status', (string) $order->midtrans_order_id)
+            ->get('/v2/'.rawurlencode((string) $order->midtrans_order_id).'/status')
             ->throw()
             ->json();
 
@@ -85,6 +86,13 @@ class ShippingDepositService
         if (! filter_var(config('services.midtrans.validate_signature', true), FILTER_VALIDATE_BOOLEAN)) return;
         $expected = hash('sha512', ($payload['order_id'] ?? '').($payload['status_code'] ?? '').($payload['gross_amount'] ?? '').$this->serverKey());
         if (! hash_equals($expected, (string)($payload['signature_key'] ?? ''))) throw new \RuntimeException('Signature Midtrans tidak valid.');
+    }
+    private function stableMidtransOrderId(ShippingDepositOrder $order): string
+    {
+        if (filled($order->midtrans_order_id)) return (string) $order->midtrans_order_id;
+        $candidate = 'SHIPDEP-'.$order->id.'-'.Str::upper(Str::random(6));
+        ShippingDepositOrder::query()->whereKey($order->getKey())->whereNull('midtrans_order_id')->update(['midtrans_order_id'=>$candidate]);
+        return (string) $order->refresh()->midtrans_order_id;
     }
     private function serverKey(): string { return (string)(Setting::where('key', Setting::MIDTRANS_SERVER_KEY)->value('value') ?: config('services.midtrans.server_key')); }
     private function snapBaseUrl(): string { return filter_var(config('services.midtrans.is_production'), FILTER_VALIDATE_BOOLEAN) ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com'; }

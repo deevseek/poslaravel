@@ -8,11 +8,87 @@ use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\MidtransPaymentService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MidtransPaymentServiceTest extends TestCase
 {
+    public function test_snap_retries_connections_while_preserving_operation_identity(): void
+    {
+        $service = $this->sandboxService();
+        Http::fake([
+            '*' => Http::sequence()
+                ->pushFailedConnection('first connection failed')
+                ->pushFailedConnection('second connection failed')
+                ->push(['token' => 'recovered-token'], 200),
+        ]);
+        $registration = $this->registration();
+
+        $transaction = $service->createTransaction($registration);
+
+        $this->assertSame('recovered-token', $transaction['token']);
+        $this->assertCount(3, Http::recorded());
+        $orderIds = [];
+        $idempotencyKeys = [];
+        foreach (Http::recorded() as [$request]) {
+            $orderIds[] = data_get($request->data(), 'transaction_details.order_id');
+            $idempotencyKeys[] = $request->header('Idempotency-Key')[0] ?? null;
+        }
+        $this->assertCount(1, array_unique($orderIds));
+        $this->assertCount(1, array_unique($idempotencyKeys));
+        $this->assertLessThanOrEqual(46, strlen($idempotencyKeys[0]));
+
+        Http::fake(['*' => Http::response(['token' => 'same-operation'], 200)]);
+        $secondCall = $service->createTransaction($registration);
+        $this->assertSame($transaction['order_id'], $secondCall['order_id']);
+    }
+
+    public function test_snap_throws_after_five_connection_attempts(): void
+    {
+        $service = $this->sandboxService();
+        $sequence = Http::sequence();
+        foreach (range(1, 5) as $attempt) {
+            $sequence->pushFailedConnection("connection {$attempt} failed");
+        }
+        Http::fake(['*' => $sequence]);
+
+        try {
+            $service->createTransaction($this->registration());
+            $this->fail('A ConnectionException should be thrown.');
+        } catch (ConnectionException) {
+            $this->assertCount(5, Http::recorded());
+        }
+    }
+
+    /** @dataProvider nonRetryableResponseStatuses */
+    public function test_snap_does_not_retry_http_responses(int $status): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'rejected'], $status)]);
+
+        try {
+            $this->sandboxService()->createTransaction($this->registration());
+            $this->fail('A RequestException should be thrown.');
+        } catch (RequestException) {
+            $this->assertCount(1, Http::recorded());
+        }
+    }
+
+    public static function nonRetryableResponseStatuses(): array
+    {
+        return [[401], [400], [422]];
+    }
+
+    public function test_get_status_has_no_idempotency_header(): void
+    {
+        Http::fake(['*' => Http::response(['transaction_status' => 'pending'])]);
+        $this->sandboxService()->fetchTransactionStatus('ORDER-123');
+
+        Http::assertSent(fn (Request $request) => ! $request->hasHeader('Idempotency-Key'));
+    }
+
     public function test_create_transaction_uses_snap_app_base_url_on_production(): void
     {
         $service = new class extends MidtransPaymentService
@@ -232,5 +308,32 @@ class MidtransPaymentServiceTest extends TestCase
                 && data_get($request->data(), 'expiry.duration') === TenantSubscriptionPayment::RENEWAL_LINK_LIFETIME_HOURS
                 && filled(data_get($request->data(), 'expiry.start_time'));
         });
+    }
+
+    private function sandboxService(): MidtransPaymentService
+    {
+        return new class extends MidtransPaymentService
+        {
+            protected function setting(string $key, mixed $default = null): mixed
+            {
+                return match ($key) {
+                    Setting::MIDTRANS_IS_PRODUCTION => false,
+                    Setting::MIDTRANS_SERVER_KEY => 'test-secret-server-key',
+                    default => $default,
+                };
+            }
+        };
+    }
+
+    private function registration(): TenantRegistration
+    {
+        return new TenantRegistration([
+            'id' => 123,
+            'name' => 'Tenant Demo',
+            'email' => 'demo@example.test',
+            'phone' => '0800000000',
+            'plan_id' => 1,
+            'payment_amount' => 150000,
+        ]);
     }
 }

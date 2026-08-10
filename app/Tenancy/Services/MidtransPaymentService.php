@@ -3,14 +3,12 @@
 namespace App\Tenancy\Services;
 
 use App\Models\Setting;
+use App\Services\MidtransRequestFactory;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantRegistration;
 use App\Tenancy\Models\TenantSubscriptionPayment;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class MidtransPaymentService
@@ -24,7 +22,7 @@ class MidtransPaymentService
 
     public function createTransaction(TenantRegistration $registration): array
     {
-        $orderId = $registration->midtrans_order_id ?: $this->generateOrderId($registration);
+        $orderId = $this->stableRegistrationOrderId($registration);
         $displayName = $this->resolveDisplayName($registration);
 
         $payload = [
@@ -51,7 +49,8 @@ class MidtransPaymentService
             ];
         }
 
-        $response = $this->snapRequest()
+        $response = $this->snapRequest('create_registration_transaction', $orderId)
+            ->withHeader('Idempotency-Key', MidtransRequestFactory::idempotencyKey($orderId))
             ->post('/snap/v1/transactions', $payload)
             ->throw()
             ->json();
@@ -108,7 +107,8 @@ class MidtransPaymentService
             ];
         }
 
-        $response = $this->snapRequest()
+        $response = $this->snapRequest('create_subscription_renewal', $orderId)
+            ->withHeader('Idempotency-Key', MidtransRequestFactory::idempotencyKey($orderId))
             ->post('/snap/v1/transactions', $payload)
             ->throw()
             ->json();
@@ -130,7 +130,7 @@ class MidtransPaymentService
 
     public function fetchTransactionStatus(string $orderId): array
     {
-        return $this->apiRequest()
+        return $this->apiRequest('fetch_transaction_status', $orderId)
             ->get("/v2/{$orderId}/status")
             ->throw()
             ->json();
@@ -169,43 +169,54 @@ class MidtransPaymentService
         return 'TENANT-'.$registration->id.'-'.strtoupper(Str::random(8));
     }
 
-    protected function snapRequest(): PendingRequest
+    protected function stableRegistrationOrderId(TenantRegistration $registration): string
+    {
+        if (filled($registration->midtrans_order_id)) {
+            return (string) $registration->midtrans_order_id;
+        }
+
+        $candidate = $this->generateOrderId($registration);
+        if (! $registration->exists) {
+            $registration->midtrans_order_id = $candidate;
+
+            return $candidate;
+        }
+
+        $registration->newQuery()
+            ->whereKey($registration->getKey())
+            ->whereNull('midtrans_order_id')
+            ->update(['midtrans_order_id' => $candidate]);
+        $registration->refresh();
+
+        return (string) $registration->midtrans_order_id;
+    }
+
+    protected function snapRequest(string $operation, ?string $orderId = null): PendingRequest
     {
         $baseUrl = filter_var($this->setting(Setting::MIDTRANS_IS_PRODUCTION, config('services.midtrans.is_production')), FILTER_VALIDATE_BOOL)
             ? 'https://app.midtrans.com'
             : 'https://app.sandbox.midtrans.com';
 
-        return $this->requestWithBaseUrl($baseUrl);
+        return $this->requestWithBaseUrl($baseUrl, $operation, $orderId);
     }
 
-    protected function apiRequest(): PendingRequest
+    protected function apiRequest(string $operation, ?string $orderId = null): PendingRequest
     {
         $baseUrl = filter_var($this->setting(Setting::MIDTRANS_IS_PRODUCTION, config('services.midtrans.is_production')), FILTER_VALIDATE_BOOL)
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com';
 
-        return $this->requestWithBaseUrl($baseUrl);
+        return $this->requestWithBaseUrl($baseUrl, $operation, $orderId);
     }
 
-    protected function requestWithBaseUrl(string $baseUrl): PendingRequest
+    protected function requestWithBaseUrl(string $baseUrl, string $operation, ?string $orderId = null): PendingRequest
     {
-        return Http::baseUrl($baseUrl)
-            ->acceptJson()
-            ->connectTimeout(10)
-            ->timeout(30)
-            ->retry(2, 1000, function ($exception) use ($baseUrl) {
-                if (! $exception instanceof ConnectionException) {
-                    return false;
-                }
-
-                Log::warning('Retrying Midtrans request after connection failure.', [
-                    'base_url' => $baseUrl,
-                    'error' => $exception->getMessage(),
-                ]);
-
-                return true;
-            })
-            ->withBasicAuth($this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')), '');
+        return MidtransRequestFactory::make(
+            $baseUrl,
+            (string) $this->setting(Setting::MIDTRANS_SERVER_KEY, config('services.midtrans.server_key')),
+            $operation,
+            $orderId,
+        );
     }
 
     protected function setting(string $key, mixed $default = null): mixed

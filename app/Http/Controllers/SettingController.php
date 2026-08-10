@@ -8,6 +8,7 @@ use App\Tenancy\Models\TenantSubscriptionPayment;
 use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -211,11 +212,10 @@ class SettingController extends Controller
         $pendingPayment = TenantSubscriptionPayment::query()
             ->where('tenant_id', $tenant->id)
             ->where('status', 'pending')
-            ->whereNotNull('redirect_url')
             ->latest()
             ->first();
 
-        if ($pendingPayment) {
+        if ($pendingPayment && filled($pendingPayment->redirect_url)) {
             $currentStatus = Str::lower((string) $pendingPayment->transaction_status);
 
             if (! $this->isClosedMidtransStatus($currentStatus)) {
@@ -266,17 +266,24 @@ class SettingController extends Controller
             return back()->withErrors(['subscription' => 'Pembayaran Midtrans belum tersedia.']);
         }
 
-        $amount = (int) round((float) $plan->discounted_price);
-        $orderId = $this->generateRenewalOrderId($tenant->id);
+        if ($pendingPayment && blank($pendingPayment->redirect_url)) {
+            $payment = $pendingPayment;
+            $orderId = $payment->order_id;
+            $amount = (int) round((float) $payment->amount);
+            $plan = $payment->plan;
+        } else {
+            $amount = (int) round((float) $plan->discounted_price);
+            $orderId = $this->generateRenewalOrderId($tenant->id);
 
-        $payment = TenantSubscriptionPayment::create([
-            'tenant_id' => $tenant->id,
-            'subscription_id' => $subscription?->id,
-            'plan_id' => $plan->id,
-            'order_id' => $orderId,
-            'amount' => $amount,
-            'status' => 'pending',
-        ]);
+            $payment = TenantSubscriptionPayment::create([
+                'tenant_id' => $tenant->id,
+                'subscription_id' => $subscription?->id,
+                'plan_id' => $plan->id,
+                'order_id' => $orderId,
+                'amount' => $amount,
+                'status' => 'pending',
+            ]);
+        }
 
         try {
             $transaction = $midtrans->createSubscriptionRenewalTransaction(
@@ -300,15 +307,25 @@ class SettingController extends Controller
                 'order_id' => $orderId,
                 'error' => $e->getMessage(),
             ]);
-            $payment->delete();
-
             return back()->withErrors([
                 'subscription' => 'Tidak dapat terhubung ke Midtrans. Silakan coba lagi beberapa saat, lalu pastikan server hosting mengizinkan koneksi keluar HTTPS ke app.midtrans.com:443.',
             ]);
+        } catch (RequestException $e) {
+            $status = $e->response?->status();
+
+            if (in_array($status, [400, 401, 403, 404, 409, 422], true)) {
+                $payment->update([
+                    'status' => 'failed',
+                    'transaction_status' => 'invalid_request',
+                    'checked_at' => now(),
+                ]);
+            }
+
+            report($e);
+
+            return back()->withErrors(['subscription' => 'Gagal membuat transaksi Midtrans untuk perpanjangan.']);
         } catch (\Throwable $e) {
             report($e);
-            $payment->delete();
-
             return back()->withErrors(['subscription' => 'Gagal membuat transaksi Midtrans untuk perpanjangan.']);
         }
 
