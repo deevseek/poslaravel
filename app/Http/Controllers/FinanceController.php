@@ -59,6 +59,8 @@ class FinanceController extends Controller
         $entriesQuery = Finance::query()
             ->where('category', 'Hutang')
             ->whereBetween('recorded_at', [$start, $end]);
+        $openDebtBalances = collect();
+        $openDebtRows = collect();
 
         if ($settledOnly) {
             $entriesQuery->where(function ($builder) {
@@ -66,14 +68,18 @@ class FinanceController extends Controller
                     ->orWhere('nominal', '<', 0);
             });
         } else {
-            $openDebtKeys = Finance::query()
+            $openDebtRows = Finance::query()
                 ->where('category', 'Hutang')
-                ->whereBetween('recorded_at', [$start, $end])
+                // Saldo harus dihitung sepanjang umur transaksi. Pelunasan dapat
+                // terjadi di periode berbeda dari tanggal piutang dibuat.
                 ->groupBy('reference_type', 'reference_id', 'debt_direction')
                 ->havingRaw('SUM(nominal) > 0')
-                ->selectRaw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, '')) as debt_key")
-                ->pluck('debt_key')
-                ->all();
+                ->selectRaw("CONCAT(COALESCE(reference_type, ''), '#', COALESCE(reference_id, ''), '#', COALESCE(debt_direction, '')) as debt_key, debt_direction, SUM(nominal) as balance");
+
+            $this->excludeSettledServiceDebts($openDebtRows);
+            $openDebtRows = $openDebtRows->get();
+            $openDebtBalances = $openDebtRows->pluck('balance', 'debt_key');
+            $openDebtKeys = $openDebtBalances->keys()->all();
 
             if (count($openDebtKeys) === 0) {
                 $entriesQuery->whereRaw('1 = 0');
@@ -89,7 +95,7 @@ class FinanceController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $entries->getCollection()->transform(function (Finance $entry) {
+        $entries->getCollection()->transform(function (Finance $entry) use ($settledOnly, $openDebtBalances) {
             $referenceType = strtolower(trim((string) $entry->reference_type));
             $name = '-';
             $phone = null;
@@ -160,6 +166,10 @@ class FinanceController extends Controller
             $entry->party_phone = $phone;
             $entry->debt_subject = $debtSubject;
             $entry->reference_number = $referenceNumber;
+            if (! $settledOnly) {
+                $debtKey = ($entry->reference_type ?? '').'#'.($entry->reference_id ?? '').'#'.($entry->debt_direction ?? '');
+                $entry->nominal = (float) ($openDebtBalances[$debtKey] ?? $entry->nominal);
+            }
             $entry->display_recorded_at = $entry->recorded_at
                 && $entry->recorded_at->format('H:i:s') === '00:00:00'
                 ? $actualRecordedAt
@@ -176,13 +186,13 @@ class FinanceController extends Controller
             })
             ->values());
 
-        $customerDebt = (float) (clone $entriesQuery)
-            ->where('debt_direction', 'in')
-            ->sum('nominal');
+        $customerDebt = $settledOnly
+            ? (float) (clone $entriesQuery)->where('debt_direction', 'in')->sum('nominal')
+            : (float) $openDebtRows->where('debt_direction', 'in')->sum('balance');
 
-        $supplierDebt = (float) (clone $entriesQuery)
-            ->where('debt_direction', 'out')
-            ->sum('nominal');
+        $supplierDebt = $settledOnly
+            ? (float) (clone $entriesQuery)->where('debt_direction', 'out')->sum('nominal')
+            : (float) $openDebtRows->where('debt_direction', 'out')->sum('balance');
 
         return view('finances.debt-report', compact('entries', 'month', 'customerDebt', 'supplierDebt', 'selectedModule', 'moduleMap', 'filters', 'settledOnly'));
     }
@@ -289,6 +299,34 @@ class FinanceController extends Controller
         }
 
         return $moduleMap;
+    }
+
+    private function excludeSettledServiceDebts($query): void
+    {
+        $query->whereNotExists(function ($settledService) {
+            $settledService->selectRaw('1')
+                ->from('services')
+                ->join('transactions', 'transactions.id', '=', 'services.transaction_id')
+                ->whereColumn('services.id', 'finances.reference_id')
+                ->whereIn(DB::raw("LOWER(COALESCE(finances.reference_type, ''))"), ['service', 'app\\models\\service'])
+                ->whereRaw('(transactions.total - transactions.paid_amount) < 0.01');
+        });
+    }
+
+    private function outstandingDebtBalance(string $direction): float
+    {
+        $balances = Finance::query()
+            ->where('category', 'Hutang')
+            ->where('debt_direction', $direction)
+            ->groupBy('reference_type', 'reference_id', 'debt_direction')
+            ->selectRaw('SUM(nominal) as balance');
+
+        $this->excludeSettledServiceDebts($balances);
+
+        return (float) DB::query()
+            ->fromSub($balances, 'debt_balances')
+            ->where('balance', '>', 0)
+            ->sum('balance');
     }
 
     private function resolveDebtReportPeriod(Request $request): array
@@ -582,12 +620,8 @@ class FinanceController extends Controller
 
         $inventoryAssetValue = $productInventoryValue;
 
-        $outstandingDebtCustomer = (float) Finance::where('category', 'Hutang')
-            ->where('debt_direction', 'in')
-            ->sum('nominal');
-        $outstandingDebtSupplier = (float) Finance::where('category', 'Hutang')
-            ->where('debt_direction', 'out')
-            ->sum('nominal');
+        $outstandingDebtCustomer = $this->outstandingDebtBalance('in');
+        $outstandingDebtSupplier = $this->outstandingDebtBalance('out');
         $outstandingTaxPayable = (float) Finance::where('category', 'PPN Keluaran')
             ->sum('nominal');
 
