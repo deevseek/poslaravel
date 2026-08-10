@@ -26,6 +26,10 @@ class TenantRegistrationMidtransSyncCommand extends Command
         $registrations = TenantRegistration::query()
             ->where('status', 'pending')
             ->whereNotNull('midtrans_order_id')
+            ->where(function ($query) {
+                $query->whereNotNull('midtrans_snap_token')
+                    ->orWhereNotNull('midtrans_redirect_url');
+            })
             ->orderBy('created_at')
             ->limit($limit)
             ->get();

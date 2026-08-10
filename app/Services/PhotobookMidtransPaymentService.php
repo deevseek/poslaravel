@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\PhotobookOrder;
 use App\Models\PhotobookSetting;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class PhotobookMidtransPaymentService
@@ -22,6 +21,10 @@ class PhotobookMidtransPaymentService
 
         if (! Str::startsWith($midtransOrderId, 'PB-')) {
             $midtransOrderId = $order->order_number;
+        }
+
+        if ($order->midtrans_order_id !== $midtransOrderId) {
+            $order->forceFill(['midtrans_order_id' => $midtransOrderId])->save();
         }
 
         $grossAmount = (int) round((float) $order->total_price);
@@ -51,9 +54,8 @@ class PhotobookMidtransPaymentService
         ];
 
         $baseUrl = $isProduction ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
-        $response = Http::baseUrl($baseUrl)
-            ->acceptJson()
-            ->withBasicAuth($serverKey, '')
+        $response = MidtransRequestFactory::make($baseUrl, $serverKey, 'create_photobook_transaction', $midtransOrderId)
+            ->withHeader('Idempotency-Key', MidtransRequestFactory::idempotencyKey($midtransOrderId))
             ->post('/snap/v1/transactions', $payload);
 
         if (! $response->successful()) {
