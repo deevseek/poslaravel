@@ -194,11 +194,30 @@
                 </div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700" for="serial_numbers_text">Serial Number (opsional)</label>
-                <textarea id="serial_numbers_text" name="serial_numbers_text" rows="4" placeholder="Satu serial number per baris"
-                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('serial_numbers_text') }}</textarea>
-                <p class="mt-1 text-xs text-gray-500">Setiap SKU dapat memiliki banyak serial number. Pisahkan dengan baris baru atau koma.</p>
+            <div data-serial-section>
+                <label class="block text-sm font-medium text-gray-700">Serial Number (opsional)</label>
+                @php
+                    $serialNumbersText = old('serial_numbers_text', '');
+                    $serialNumbers = preg_split('/[\r\n,]+/', (string) $serialNumbersText, -1, PREG_SPLIT_NO_EMPTY) ?: [''];
+                @endphp
+                <div class="mt-2 space-y-2" data-serial-list>
+                    @foreach ($serialNumbers as $serialIndex => $serialNumber)
+                        <div class="flex items-center gap-2" data-serial-row>
+                            <input type="text" value="{{ trim($serialNumber) }}" maxlength="255"
+                                aria-label="Serial number {{ $serialIndex + 1 }}" placeholder="Masukkan serial number"
+                                class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                data-serial-input>
+                            <button type="button" aria-label="Tambah serial number"
+                                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-600 text-xl font-semibold text-blue-600 hover:bg-blue-50"
+                                data-add-serial>+</button>
+                            <button type="button" aria-label="Hapus serial number"
+                                class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 text-xl text-red-600 hover:bg-red-50"
+                                data-remove-serial>&times;</button>
+                        </div>
+                    @endforeach
+                </div>
+                <textarea id="serial_numbers_text" name="serial_numbers_text" class="hidden" data-serial-value>{{ $serialNumbersText }}</textarea>
+                <p class="mt-1 text-xs text-gray-500">Klik tanda + untuk memasukkan serial number lain.</p>
                 @error('serial_numbers_text')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -233,6 +252,54 @@
             const manualRadio = document.querySelector('input[name="pricing_mode"][value="manual"]');
             const notice = document.getElementById('auto_pricing_notice');
             let manualSyncLock = false;
+
+            const serialSection = document.querySelector('[data-serial-section]');
+            const syncSerialNumbers = () => {
+                if (!serialSection) {
+                    return;
+                }
+
+                const valueField = serialSection.querySelector('[data-serial-value]');
+                const serialRows = [...serialSection.querySelectorAll('[data-serial-row]')];
+                valueField.value = serialRows
+                    .map((serialRow) => serialRow.querySelector('[data-serial-input]')?.value.trim() ?? '')
+                    .filter(Boolean)
+                    .join('\n');
+
+                serialRows.forEach((serialRow, index) => {
+                    serialRow.querySelector('[data-serial-input]')?.setAttribute('aria-label', `Serial number ${index + 1}`);
+                    const removeButton = serialRow.querySelector('[data-remove-serial]');
+                    removeButton?.classList.toggle('hidden', serialRows.length === 1);
+                    removeButton?.classList.toggle('inline-flex', serialRows.length > 1);
+                });
+            };
+
+            serialSection?.addEventListener('click', (event) => {
+                const addButton = event.target.closest('[data-add-serial]');
+                if (addButton) {
+                    const newSerialRow = addButton.closest('[data-serial-row]').cloneNode(true);
+                    const input = newSerialRow.querySelector('[data-serial-input]');
+                    input.value = '';
+                    serialSection.querySelector('[data-serial-list]').appendChild(newSerialRow);
+                    syncSerialNumbers();
+                    input.focus();
+                    return;
+                }
+
+                const removeButton = event.target.closest('[data-remove-serial]');
+                if (removeButton && serialSection.querySelectorAll('[data-serial-row]').length > 1) {
+                    removeButton.closest('[data-serial-row]').remove();
+                    syncSerialNumbers();
+                }
+            });
+
+            serialSection?.addEventListener('input', (event) => {
+                if (event.target.matches('[data-serial-input]')) {
+                    syncSerialNumbers();
+                }
+            });
+
+            syncSerialNumbers();
 
             const toggleFields = (mode) => {
                 if (mode === 'percentage') {
