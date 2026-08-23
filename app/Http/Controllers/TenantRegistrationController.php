@@ -141,7 +141,15 @@ class TenantRegistrationController extends Controller
 
         $registration = $result;
 
-        Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
+        try {
+            Mail::to($registration->email)->send(new TenantRegistrationReceived($registration));
+        } catch (\Throwable $e) {
+            logger()->error('Gagal mengirim email konfirmasi pendaftaran tenant.', [
+                'registration_id' => $registration->id,
+                'email' => $registration->email,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         if ($registration->payment_amount <= 0) {
             if (! $this->activateVoucherRegistration($registration, $activationService)) {
