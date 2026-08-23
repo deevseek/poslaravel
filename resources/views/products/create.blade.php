@@ -195,6 +195,16 @@
             </div>
 
             <div>
+                <label class="block text-sm font-medium text-gray-700" for="serial_numbers_text">Serial Number (opsional)</label>
+                <textarea id="serial_numbers_text" name="serial_numbers_text" rows="4" placeholder="Satu serial number per baris"
+                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('serial_numbers_text') }}</textarea>
+                <p class="mt-1 text-xs text-gray-500">Setiap SKU dapat memiliki banyak serial number. Pisahkan dengan baris baru atau koma.</p>
+                @error('serial_numbers_text')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
                 <label class="block text-sm font-medium text-gray-700" for="description">Deskripsi</label>
                 <textarea id="description" name="description" rows="3"
                     class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('description') }}</textarea>

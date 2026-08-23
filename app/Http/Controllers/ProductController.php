@@ -6,6 +6,7 @@ use App\Http\Controllers\Traits\CsvXlsxImportTrait;
 use App\Models\Category;
 use App\Models\Finance;
 use App\Models\Product;
+use App\Models\ProductSerialNumber;
 use App\Models\StockMovement;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -101,14 +103,24 @@ class ProductController extends Controller
             'stock' => ['required', 'integer', 'min:0'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
+            'serial_numbers_text' => ['nullable', 'string'],
         ]);
+
+        $serialNumbers = $this->validateSerialNumbers($request);
+        unset($validated['serial_numbers_text']);
 
         $validated = $this->applyPricingRules($validated);
 
         $category = Category::findOrFail($validated['category_id']);
         $validated['sku'] = Product::generateSku($category);
 
-        Product::create($validated);
+        DB::transaction(function () use ($validated, $serialNumbers): void {
+            $product = Product::create($validated);
+            $product->serialNumbers()->createMany(array_map(
+                fn (string $serialNumber): array => ['serial_number' => $serialNumber],
+                $serialNumbers
+            ));
+        });
 
         return redirect()
             ->route('products.index')
@@ -117,6 +129,7 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
+        $product->load('serialNumbers');
         $categories = Category::orderBy('name')->get();
         $page = session('products_page', 1);
         return view('products.edit', compact('product', 'categories', 'page'));
@@ -126,6 +139,7 @@ class ProductController extends Controller
     {
         $product->load([
             'category',
+            'serialNumbers.purchaseItem.purchase',
             'stockMovements' => function ($query) {
                 $query->latest()->take(5);
             },
@@ -211,7 +225,11 @@ class ProductController extends Controller
             'stock' => ['required', 'integer', 'min:0'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
+            'serial_numbers_text' => ['nullable', 'string'],
         ]);
+
+        $serialNumbers = $this->validateSerialNumbers($request, $product);
+        unset($validated['serial_numbers_text']);
 
         // Extract page from validated data
         $page = (int) ($validated['page'] ?? session('products_page', 1));
@@ -223,7 +241,13 @@ class ProductController extends Controller
             $validated['sku'] = $product->sku ?: Product::generateSku($product->category);
         }
 
-        $product->update($validated);
+        DB::transaction(function () use ($product, $validated, $serialNumbers): void {
+            $product->update($validated);
+            $product->serialNumbers()->whereNotIn('serial_number', $serialNumbers)->delete();
+            foreach ($serialNumbers as $serialNumber) {
+                $product->serialNumbers()->firstOrCreate(['serial_number' => $serialNumber]);
+            }
+        });
 
         return redirect()
             ->route('products.index', ['page' => $page])
@@ -576,6 +600,40 @@ class ProductController extends Controller
                 'note' => "Import CSV: {$product->name} ({$sign}{$quantity} unit)",
             ]);
         });
+    }
+
+    /** @return array<int, string> */
+    private function validateSerialNumbers(Request $request, ?Product $product = null): array
+    {
+        $serialNumbers = collect(preg_split('/[\r\n,]+/', (string) $request->input('serial_numbers_text')))
+            ->map(fn (string $serialNumber): string => trim($serialNumber))
+            ->filter()
+            ->values();
+
+        if ($serialNumbers->duplicates()->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'serial_numbers_text' => 'Setiap serial number harus unik dan tidak boleh diinput berulang.',
+            ]);
+        }
+
+        if ($serialNumbers->contains(fn (string $serialNumber): bool => mb_strlen($serialNumber) > 255)) {
+            throw ValidationException::withMessages([
+                'serial_numbers_text' => 'Serial number maksimal 255 karakter.',
+            ]);
+        }
+
+        $usedSerialNumber = ProductSerialNumber::query()
+            ->whereIn('serial_number', $serialNumbers)
+            ->when($product, fn ($query) => $query->where('product_id', '!=', $product->id))
+            ->value('serial_number');
+
+        if ($usedSerialNumber) {
+            throw ValidationException::withMessages([
+                'serial_numbers_text' => "Serial number {$usedSerialNumber} sudah digunakan produk lain.",
+            ]);
+        }
+
+        return $serialNumbers->all();
     }
 
 }

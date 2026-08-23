@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\ProductSerialNumber;
 use App\Models\Finance;
 use App\Models\CashSession;
 use App\Models\Setting;
@@ -19,7 +20,7 @@ class PurchaseController extends Controller
     // GET /api/v1/purchases
     public function index(Request $request): JsonResponse
     {
-        $query = Purchase::with(['supplier', 'items.product'])->latest();
+        $query = Purchase::with(['supplier', 'items.product', 'items.serialNumbers'])->latest();
 
         if ($request->filled('search')) {
             $search = (string) $request->input('search');
@@ -55,7 +56,7 @@ class PurchaseController extends Controller
     // GET /api/v1/purchases/{id}
     public function show(Purchase $purchase): JsonResponse
     {
-        $purchase->load(['supplier', 'items.product']);
+        $purchase->load(['supplier', 'items.product', 'items.serialNumbers']);
 
         return response()->json(['data' => $purchase]);
     }
@@ -73,7 +74,17 @@ class PurchaseController extends Controller
             'items.*.product_id' => ['required', 'exists:products,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
+            'items.*.serial_numbers' => ['nullable', 'array'],
+            'items.*.serial_numbers.*' => ['required', 'string', 'max:255', 'distinct', 'unique:product_serial_numbers,serial_number'],
         ]);
+
+        foreach ($validated['items'] as $index => $item) {
+            if (count($item['serial_numbers'] ?? []) > (int) $item['quantity']) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "items.{$index}.serial_numbers" => 'Jumlah serial number tidak boleh melebihi jumlah barang.',
+                ]);
+            }
+        }
 
         $purchase = DB::transaction(function () use ($validated) {
             $items = collect($validated['items'])->map(function ($item) {
@@ -105,6 +116,14 @@ class PurchaseController extends Controller
                     'subtotal' => $item['subtotal'],
                     'applied_to_stock' => false,
                 ]);
+
+                foreach ($item['serial_numbers'] ?? [] as $serialNumber) {
+                    ProductSerialNumber::create([
+                        'product_id' => $purchaseItem->product_id,
+                        'purchase_item_id' => $purchaseItem->id,
+                        'serial_number' => trim($serialNumber),
+                    ]);
+                }
 
                 if ($purchaseItem->applied_to_stock) {
                     return;
@@ -165,7 +184,7 @@ class PurchaseController extends Controller
             return $purchase;
         });
 
-        $purchase->load(['supplier', 'items.product']);
+        $purchase->load(['supplier', 'items.product', 'items.serialNumbers']);
 
         return response()->json(['data' => $purchase], 201);
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\ProductSerialNumber;
 use App\Models\Finance;
 use App\Models\CashSession;
 use App\Models\Setting;
@@ -14,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PurchaseController extends Controller
@@ -96,7 +98,10 @@ class PurchaseController extends Controller
             ])],
             'items.*.wholesale_price' => ['nullable', 'numeric', 'min:0'],
             'items.*.wholesale_margin_percentage' => ['nullable', 'numeric', 'min:0'],
+            'items.*.serial_numbers_text' => ['nullable', 'string'],
         ]);
+
+        $this->validatePurchaseSerialNumbers($validated['items']);
 
         DB::transaction(function () use ($validated) {
             $items = collect($validated['items'])->map(function ($item) {
@@ -128,6 +133,14 @@ class PurchaseController extends Controller
                     'subtotal' => $item['subtotal'],
                     'applied_to_stock' => false,
                 ]);
+
+                foreach ($this->parseSerialNumbers($item['serial_numbers_text'] ?? null) as $serialNumber) {
+                    ProductSerialNumber::create([
+                        'product_id' => $purchaseItem->product_id,
+                        'purchase_item_id' => $purchaseItem->id,
+                        'serial_number' => $serialNumber,
+                    ]);
+                }
 
                 if ($purchaseItem->applied_to_stock) {
                     return;
@@ -194,6 +207,57 @@ class PurchaseController extends Controller
         });
 
         return redirect()->route('purchases.index')->with('success', 'Pembelian berhasil dicatat dan stok telah diperbarui.');
+    }
+
+    /** @return array<int, string> */
+    private function parseSerialNumbers(?string $value): array
+    {
+        return collect(preg_split('/[\r\n,]+/', (string) $value))
+            ->map(fn (string $serialNumber): string => trim($serialNumber))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function validatePurchaseSerialNumbers(array $items): void
+    {
+        $allSerialNumbers = collect();
+
+        foreach ($items as $index => $item) {
+            $serialNumbers = collect($this->parseSerialNumbers($item['serial_numbers_text'] ?? null));
+
+            if ($serialNumbers->duplicates()->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.serial_numbers_text" => 'Setiap serial number harus unik dan tidak boleh diinput berulang.',
+                ]);
+            }
+
+            if ($serialNumbers->count() > (int) $item['quantity']) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.serial_numbers_text" => 'Jumlah serial number tidak boleh melebihi jumlah barang.',
+                ]);
+            }
+
+            if ($serialNumbers->contains(fn (string $serialNumber): bool => mb_strlen($serialNumber) > 255)) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.serial_numbers_text" => 'Serial number maksimal 255 karakter.',
+                ]);
+            }
+
+            $allSerialNumbers = $allSerialNumbers->concat($serialNumbers);
+        }
+
+        if ($duplicate = $allSerialNumbers->duplicates()->first()) {
+            throw ValidationException::withMessages([
+                'items' => "Serial number {$duplicate} diinput lebih dari satu kali.",
+            ]);
+        }
+
+        if ($used = ProductSerialNumber::whereIn('serial_number', $allSerialNumbers)->value('serial_number')) {
+            throw ValidationException::withMessages([
+                'items' => "Serial number {$used} sudah terdaftar.",
+            ]);
+        }
     }
 
     private function syncProductPricingFromPurchaseItem(Product $product, array $item): void

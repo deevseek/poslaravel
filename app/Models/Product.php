@@ -61,6 +61,11 @@ class Product extends Model
         return $this->hasMany(TransactionItem::class);
     }
 
+    public function serialNumbers()
+    {
+        return $this->hasMany(ProductSerialNumber::class)->orderBy('serial_number');
+    }
+
     public function finances()
     {
         return $this->hasMany(Finance::class, 'reference_id')
