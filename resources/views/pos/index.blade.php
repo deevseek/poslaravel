@@ -58,7 +58,7 @@
                                 @if ($selectedProductCategoryId)
                                     <input type="hidden" name="category_id" value="{{ $selectedProductCategoryId }}" />
                                 @endif
-                                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk..." class="app-input pl-10 pr-10" id="product-search-input" autocomplete="off" />
+                                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari produk, SKU, atau serial number..." class="app-input pl-10 pr-10" id="product-search-input" autocomplete="off" />
                                 <button type="submit" class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-600 hover:text-blue-700"><i class="fas fa-arrow-right"></i></button>
                             </div>
                         </form>

@@ -73,7 +73,7 @@
             type="text"
             name="search"
             value="{{ request('search') }}"
-            placeholder="Cari nama atau SKU produk..."
+            placeholder="Cari nama, SKU, atau serial number..."
             class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:max-w-xs"
         />
         <select name="stock_scope" class="w-full rounded-lg border border-gray-300 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:w-auto">

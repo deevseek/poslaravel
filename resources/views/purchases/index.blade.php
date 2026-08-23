@@ -32,7 +32,7 @@
                 <div class="md:col-span-2">
                     <label class="block text-xs font-semibold text-gray-600">Cari</label>
                     <input type="text" name="search" value="{{ request('search') }}"
-                        placeholder="Invoice, supplier, atau produk"
+                        placeholder="Invoice, supplier, produk, atau serial number"
                         class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
                 </div>
                 <div>

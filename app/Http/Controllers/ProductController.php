@@ -51,7 +51,10 @@ class ProductController extends Controller
                 $like = '%' . mb_strtolower(trim($search)) . '%';
                 $query->where(function ($builder) use ($like): void {
                     $builder->whereRaw('LOWER(name) LIKE ?', [$like])
-                        ->orWhereRaw('LOWER(sku) LIKE ?', [$like]);
+                        ->orWhereRaw('LOWER(sku) LIKE ?', [$like])
+                        ->orWhereHas('serialNumbers', function ($serialQuery) use ($like): void {
+                            $serialQuery->whereRaw('LOWER(serial_number) LIKE ?', [$like]);
+                        });
                 });
             })
             ->when($stockScope === 'out_of_stock', function ($query) {
