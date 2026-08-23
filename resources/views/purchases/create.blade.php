@@ -158,12 +158,31 @@
                                 </div>
                             </div>
                             @include('purchases.partials.pricing-fields', ['index' => $index, 'item' => $item])
-                            <div class="mt-3">
-                                <label class="block text-sm text-gray-700" for="items_{{ $index }}_serial_numbers_text">Serial Number (opsional)</label>
-                                <textarea id="items_{{ $index }}_serial_numbers_text" name="items[{{ $index }}][serial_numbers_text]" rows="3"
-                                    placeholder="Satu serial number per baris"
-                                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ $item['serial_numbers_text'] ?? '' }}</textarea>
-                                <p class="mt-1 text-xs text-gray-500">Jumlah serial number tidak boleh melebihi jumlah barang.</p>
+                            <div class="mt-3" data-serial-section>
+                                <label class="block text-sm text-gray-700">Serial Number (opsional)</label>
+                                @php
+                                    $serialNumbers = preg_split('/[\r\n,]+/', (string) ($item['serial_numbers_text'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [''];
+                                @endphp
+                                <div class="mt-2 space-y-2" data-serial-list>
+                                    @foreach ($serialNumbers as $serialIndex => $serialNumber)
+                                        <div class="flex items-center gap-2" data-serial-row>
+                                            <input type="text" value="{{ trim($serialNumber) }}" maxlength="255"
+                                                aria-label="Serial number {{ $serialIndex + 1 }}"
+                                                placeholder="Masukkan serial number"
+                                                class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                                data-serial-input>
+                                            <button type="button" aria-label="Tambah serial number"
+                                                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-600 text-xl font-semibold text-blue-600 hover:bg-blue-50"
+                                                data-add-serial>+</button>
+                                            <button type="button" aria-label="Hapus serial number"
+                                                class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 text-xl text-red-600 hover:bg-red-50"
+                                                data-remove-serial>&times;</button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                                <textarea id="items_{{ $index }}_serial_numbers_text" name="items[{{ $index }}][serial_numbers_text]"
+                                    class="hidden" data-serial-value>{{ $item['serial_numbers_text'] ?? '' }}</textarea>
+                                <p class="mt-1 text-xs text-gray-500">Klik tanda + untuk memasukkan serial number lain. Jumlahnya tidak boleh melebihi jumlah barang.</p>
                                 @error('items.' . $index . '.serial_numbers_text')
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror
@@ -254,11 +273,23 @@
                 'wholesale_price' => '',
                 'wholesale_margin_percentage' => '',
             ]])
-            <div class="mt-3">
+            <div class="mt-3" data-serial-section>
                 <label class="block text-sm text-gray-700">Serial Number (opsional)</label>
-                <textarea name="items[__INDEX__][serial_numbers_text]" rows="3" placeholder="Satu serial number per baris"
-                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
-                <p class="mt-1 text-xs text-gray-500">Jumlah serial number tidak boleh melebihi jumlah barang.</p>
+                <div class="mt-2 space-y-2" data-serial-list>
+                    <div class="flex items-center gap-2" data-serial-row>
+                        <input type="text" maxlength="255" aria-label="Serial number 1" placeholder="Masukkan serial number"
+                            class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                            data-serial-input>
+                        <button type="button" aria-label="Tambah serial number"
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-600 text-xl font-semibold text-blue-600 hover:bg-blue-50"
+                            data-add-serial>+</button>
+                        <button type="button" aria-label="Hapus serial number"
+                            class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 text-xl text-red-600 hover:bg-red-50"
+                            data-remove-serial>&times;</button>
+                    </div>
+                </div>
+                <textarea name="items[__INDEX__][serial_numbers_text]" class="hidden" data-serial-value></textarea>
+                <p class="mt-1 text-xs text-gray-500">Klik tanda + untuk memasukkan serial number lain. Jumlahnya tidak boleh melebihi jumlah barang.</p>
             </div>
             <div class="flex justify-end mt-2">
                 <button type="button" class="text-sm text-red-600 hover:underline" data-remove-item>Hapus</button>
@@ -317,6 +348,36 @@
                     mode.addEventListener('change', toggle);
                     toggle();
                 });
+            };
+
+            const syncSerialNumbers = (section) => {
+                const valueField = section.querySelector('[data-serial-value]');
+                const serialRows = [...section.querySelectorAll('[data-serial-row]')];
+
+                if (!valueField) {
+                    return;
+                }
+
+                valueField.value = serialRows
+                    .map((serialRow) => serialRow.querySelector('[data-serial-input]')?.value.trim() ?? '')
+                    .filter(Boolean)
+                    .join('\n');
+
+                serialRows.forEach((serialRow, index) => {
+                    const input = serialRow.querySelector('[data-serial-input]');
+                    const removeButton = serialRow.querySelector('[data-remove-serial]');
+                    input?.setAttribute('aria-label', `Serial number ${index + 1}`);
+                    removeButton?.classList.toggle('hidden', serialRows.length === 1);
+                    removeButton?.classList.toggle('inline-flex', serialRows.length > 1);
+                });
+            };
+
+            const setupSerialNumbers = (row) => {
+                const section = row.querySelector('[data-serial-section]');
+
+                if (section) {
+                    syncSerialNumbers(section);
+                }
             };
 
             const setupProductSearch = (row) => {
@@ -524,6 +585,7 @@
 
             itemsContainer.querySelectorAll('[data-item-row]').forEach((row) => {
                 setupProductSearch(row);
+                setupSerialNumbers(row);
             });
 
             addButton?.addEventListener('click', () => {
@@ -533,13 +595,53 @@
                 const rowElement = newRow.firstElementChild;
                 itemsContainer.appendChild(rowElement);
                 setupProductSearch(rowElement);
+                setupSerialNumbers(rowElement);
             });
 
             itemsContainer?.addEventListener('click', (event) => {
+                const addSerialButton = event.target.closest('[data-add-serial]');
+                if (addSerialButton) {
+                    const section = addSerialButton.closest('[data-serial-section]');
+                    const list = section?.querySelector('[data-serial-list]');
+                    const sourceRow = addSerialButton.closest('[data-serial-row]');
+
+                    if (section && list && sourceRow) {
+                        const newSerialRow = sourceRow.cloneNode(true);
+                        const input = newSerialRow.querySelector('[data-serial-input]');
+                        if (input) {
+                            input.value = '';
+                        }
+                        list.appendChild(newSerialRow);
+                        syncSerialNumbers(section);
+                        input?.focus();
+                    }
+                    return;
+                }
+
+                const removeSerialButton = event.target.closest('[data-remove-serial]');
+                if (removeSerialButton) {
+                    const section = removeSerialButton.closest('[data-serial-section]');
+                    const serialRow = removeSerialButton.closest('[data-serial-row]');
+                    if (section && serialRow && section.querySelectorAll('[data-serial-row]').length > 1) {
+                        serialRow.remove();
+                        syncSerialNumbers(section);
+                    }
+                    return;
+                }
+
                 if (event.target.matches('[data-remove-item]')) {
                     const row = event.target.closest('[data-item-row]');
                     if (row && itemsContainer.children.length > 1) {
                         row.remove();
+                    }
+                }
+            });
+
+            itemsContainer.addEventListener('input', (event) => {
+                if (event.target.matches('[data-serial-input]')) {
+                    const section = event.target.closest('[data-serial-section]');
+                    if (section) {
+                        syncSerialNumbers(section);
                     }
                 }
             });
