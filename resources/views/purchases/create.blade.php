@@ -158,6 +158,16 @@
                                 </div>
                             </div>
                             @include('purchases.partials.pricing-fields', ['index' => $index, 'item' => $item])
+                            <div class="mt-3">
+                                <label class="block text-sm text-gray-700" for="items_{{ $index }}_serial_numbers_text">Serial Number (opsional)</label>
+                                <textarea id="items_{{ $index }}_serial_numbers_text" name="items[{{ $index }}][serial_numbers_text]" rows="3"
+                                    placeholder="Satu serial number per baris"
+                                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ $item['serial_numbers_text'] ?? '' }}</textarea>
+                                <p class="mt-1 text-xs text-gray-500">Jumlah serial number tidak boleh melebihi jumlah barang.</p>
+                                @error('items.' . $index . '.serial_numbers_text')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
                             <div class="flex justify-end mt-2">
                                 <button type="button" class="text-sm text-red-600 hover:underline" data-remove-item>Hapus</button>
                             </div>
@@ -244,6 +254,12 @@
                 'wholesale_price' => '',
                 'wholesale_margin_percentage' => '',
             ]])
+            <div class="mt-3">
+                <label class="block text-sm text-gray-700">Serial Number (opsional)</label>
+                <textarea name="items[__INDEX__][serial_numbers_text]" rows="3" placeholder="Satu serial number per baris"
+                    class="mt-2 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"></textarea>
+                <p class="mt-1 text-xs text-gray-500">Jumlah serial number tidak boleh melebihi jumlah barang.</p>
+            </div>
             <div class="flex justify-end mt-2">
                 <button type="button" class="text-sm text-red-600 hover:underline" data-remove-item>Hapus</button>
             </div>
