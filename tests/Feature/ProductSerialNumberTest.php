@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
 use App\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -85,6 +86,54 @@ class ProductSerialNumberTest extends TestCase
         $response->assertRedirect(route('purchases.create'));
         $response->assertSessionHasErrors('items.0.serial_numbers_text');
         $this->assertDatabaseCount('purchases', 0);
+    }
+
+    public function test_serial_number_can_be_used_to_search_products_purchases_and_pos(): void
+    {
+        $this->withoutMiddleware();
+        $category = Category::create(['name' => 'Elektronik']);
+        $matchedProduct = Product::create($this->productPayload($category, [
+            'name' => 'Produk Dengan Serial',
+            'sku' => 'SERIAL-MATCH',
+        ]));
+        $otherProduct = Product::create($this->productPayload($category, [
+            'name' => 'Produk Lain',
+            'sku' => 'SERIAL-OTHER',
+        ]));
+        $supplier = Supplier::create(['name' => 'Supplier Pencarian']);
+        $purchase = Purchase::create([
+            'supplier_id' => $supplier->id,
+            'invoice_number' => 'PURCHASE-SERIAL',
+            'purchase_date' => now()->toDateString(),
+            'payment_status' => Purchase::STATUS_DEBT,
+            'total_amount' => 75000,
+        ]);
+        $purchaseItem = PurchaseItem::create([
+            'purchase_id' => $purchase->id,
+            'product_id' => $matchedProduct->id,
+            'quantity' => 1,
+            'price' => 75000,
+            'subtotal' => 75000,
+        ]);
+
+        $matchedProduct->serialNumbers()->create([
+            'purchase_item_id' => $purchaseItem->id,
+            'serial_number' => 'DEVICE-SN-98765',
+        ]);
+
+        $this->get(route('products.index', ['search' => 'sn-987']))
+            ->assertOk()
+            ->assertSee($matchedProduct->name)
+            ->assertDontSee($otherProduct->name);
+
+        $this->get(route('purchases.index', ['search' => 'SN-987']))
+            ->assertOk()
+            ->assertSee($purchase->invoice_number);
+
+        $this->get(route('pos.index', ['search' => 'SN-987']))
+            ->assertOk()
+            ->assertSee($matchedProduct->name)
+            ->assertDontSee($otherProduct->name);
     }
 
     private function productPayload(Category $category, array $overrides = []): array

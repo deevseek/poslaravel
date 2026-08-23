@@ -35,6 +35,9 @@ class PurchaseController extends Controller
                     })
                     ->orWhereHas('items.product', function ($productQuery) use ($search) {
                         $productQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('items.serialNumbers', function ($serialQuery) use ($search) {
+                        $serialQuery->where('serial_number', 'like', "%{$search}%");
                     });
             });
         }
