@@ -94,23 +94,20 @@
                             </div>
                         </div>
                         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                            <div class="hidden grid-cols-[minmax(0,2.2fr)_0.85fr_1fr_0.7fr_0.85fr] items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 md:grid">
+                            <div class="hidden grid-cols-[minmax(0,2.2fr)_0.75fr_0.9fr_0.55fr_1fr_0.75fr] items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 md:grid">
                                 <div>Produk</div>
                                 <div>Stok</div>
                                 <div>Harga</div>
                                 <div class="text-center">Qty</div>
+                                <div>Serial Number</div>
                                 <div class="text-right">Aksi</div>
                             </div>
                             <div class="divide-y divide-slate-100 dark:divide-slate-800">
                                 @forelse ($products as $product)
-                                    <form method="POST" action="{{ route('pos.cart.add') }}" class="product-list-row grid gap-3 bg-white px-4 py-3 text-slate-900 transition hover:bg-slate-50 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800/80 md:grid-cols-[minmax(0,2.2fr)_0.85fr_1fr_0.7fr_0.85fr] md:items-center md:gap-4" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
+                                    <form method="POST" action="{{ route('pos.cart.add') }}" class="product-list-row grid gap-3 bg-white px-4 py-3 text-slate-900 transition hover:bg-slate-50 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800/80 md:grid-cols-[minmax(0,2.2fr)_0.75fr_0.9fr_0.55fr_1fr_0.75fr] md:items-center md:gap-4" data-product-id="{{ $product->id }}" data-regular-price="{{ $product->price }}" data-wholesale-price="{{ $product->wholesale_price ?? $product->price }}" data-retail-price="{{ $product->retail_price ?? $product->price }}">
                                         @csrf
                                         <input type="hidden" name="product_id" value="{{ $product->id }}" />
                                         <input type="hidden" name="customer_id" class="pos-customer-id-input" value="{{ old('customer_id', $selectedCustomerId) }}" />
-
-                                        @if ($product->serialNumbers->isNotEmpty())
-                                            <input type="hidden" name="quantity" value="1" />
-                                        @endif
 
                                         <div class="flex min-w-0 items-center gap-3">
                                             <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-blue-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-blue-300 dark:ring-slate-700">
@@ -135,14 +132,23 @@
                                         <div class="flex items-center justify-between gap-2 md:block">
                                             <label class="text-xs font-bold uppercase tracking-wide text-slate-500 md:sr-only" for="quantity-{{ $product->id }}">Qty</label>
                                             @if ($product->serialNumbers->isNotEmpty())
-                                                <select name="serial_number" aria-label="Serial number {{ $product->name }}" class="app-input h-10 w-full text-sm md:w-36" required>
+                                                <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" max="1" readonly class="app-input h-10 w-24 border-slate-300 bg-slate-100 text-center text-sm font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-700 dark:text-white md:w-16" />
+                                            @else
+                                                <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input h-10 w-24 border-slate-300 bg-white text-center text-sm font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white md:w-20" />
+                                            @endif
+                                        </div>
+
+                                        <div class="flex items-center justify-between gap-2 md:block">
+                                            <label class="text-xs font-bold uppercase tracking-wide text-slate-500 md:sr-only" for="serial-number-{{ $product->id }}">Serial Number</label>
+                                            @if ($product->serialNumbers->isNotEmpty())
+                                                <select id="serial-number-{{ $product->id }}" name="serial_number" aria-label="Serial number {{ $product->name }}" class="app-input h-10 w-full text-sm" required>
                                                     <option value="">Pilih SN</option>
                                                     @foreach ($product->serialNumbers as $serialNumber)
                                                         <option value="{{ $serialNumber->serial_number }}" @selected(request('search') === $serialNumber->serial_number)>{{ $serialNumber->serial_number }}</option>
                                                     @endforeach
                                                 </select>
                                             @else
-                                                <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input h-10 w-24 border-slate-300 bg-white text-center text-sm font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white md:w-20" />
+                                                <span class="text-sm font-semibold text-slate-400">—</span>
                                             @endif
                                         </div>
 

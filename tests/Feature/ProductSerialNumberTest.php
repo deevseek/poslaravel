@@ -136,6 +136,21 @@ class ProductSerialNumberTest extends TestCase
             ->assertDontSee($otherProduct->name);
     }
 
+    public function test_pos_displays_quantity_and_serial_number_in_separate_fields(): void
+    {
+        $this->withoutMiddleware();
+        $category = Category::create(['name' => 'Elektronik']);
+        $product = Product::create($this->productPayload($category));
+        $product->serialNumbers()->create(['serial_number' => 'DEVICE-SN-123']);
+
+        $response = $this->get(route('pos.index'));
+
+        $response->assertOk();
+        $response->assertSee('Serial Number');
+        $response->assertSee('id="quantity-'.$product->id.'" name="quantity" value="1" min="1" max="1" readonly', false);
+        $response->assertSee('id="serial-number-'.$product->id.'" name="serial_number"', false);
+    }
+
     public function test_pos_sale_removes_only_the_sold_serial_number_from_inventory(): void
     {
         $this->withoutMiddleware();
