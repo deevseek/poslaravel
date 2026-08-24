@@ -108,6 +108,10 @@
                                         <input type="hidden" name="product_id" value="{{ $product->id }}" />
                                         <input type="hidden" name="customer_id" class="pos-customer-id-input" value="{{ old('customer_id', $selectedCustomerId) }}" />
 
+                                        @if ($product->serialNumbers->isNotEmpty())
+                                            <input type="hidden" name="quantity" value="1" />
+                                        @endif
+
                                         <div class="flex min-w-0 items-center gap-3">
                                             <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-blue-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-blue-300 dark:ring-slate-700">
                                                 <i class="fas fa-box-open text-lg"></i>
@@ -130,7 +134,16 @@
 
                                         <div class="flex items-center justify-between gap-2 md:block">
                                             <label class="text-xs font-bold uppercase tracking-wide text-slate-500 md:sr-only" for="quantity-{{ $product->id }}">Qty</label>
-                                            <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input h-10 w-24 border-slate-300 bg-white text-center text-sm font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white md:w-20" />
+                                            @if ($product->serialNumbers->isNotEmpty())
+                                                <select name="serial_number" aria-label="Serial number {{ $product->name }}" class="app-input h-10 w-full text-sm md:w-36" required>
+                                                    <option value="">Pilih SN</option>
+                                                    @foreach ($product->serialNumbers as $serialNumber)
+                                                        <option value="{{ $serialNumber->serial_number }}" @selected(request('search') === $serialNumber->serial_number)>{{ $serialNumber->serial_number }}</option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                <input type="number" id="quantity-{{ $product->id }}" name="quantity" value="1" min="1" class="app-input h-10 w-24 border-slate-300 bg-white text-center text-sm font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white md:w-20" />
+                                            @endif
                                         </div>
 
                                         <div class="flex justify-end">
@@ -262,6 +275,9 @@
                                             <div class="min-w-0">
                                                 <p class="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">{{ $item['product']->name }}</p>
                                                 <p class="text-xs font-medium text-slate-600">Rp {{ number_format($item['price'], 0, ',', '.') }} x {{ $item['quantity'] }}</p>
+                                                @if (! empty($item['serial_numbers']))
+                                                    <p class="mt-1 text-xs font-bold text-emerald-700">SN: {{ implode(', ', $item['serial_numbers']) }}</p>
+                                                @endif
                                                 <p class="text-sm font-extrabold text-blue-600">Rp {{ number_format($item['subtotal'], 0, ',', '.') }}</p>
                                             </div>
                                         </div>

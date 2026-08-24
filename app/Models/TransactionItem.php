@@ -21,6 +21,7 @@ class TransactionItem extends Model
         'hpp',
         'subtotal_hpp',
         'total',
+        'serial_numbers',
     ];
 
     protected $casts = [
@@ -30,6 +31,7 @@ class TransactionItem extends Model
         'subtotal_hpp' => 'decimal:2',
         'total' => 'decimal:2',
         'product_warranty_days' => 'integer',
+        'serial_numbers' => 'array',
     ];
 
     protected static function booted(): void
@@ -87,4 +89,3 @@ class TransactionItem extends Model
         ];
     }
 }
-
