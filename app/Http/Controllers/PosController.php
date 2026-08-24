@@ -10,6 +10,7 @@ use App\Models\Finance;
 use App\Models\JntAreaMapping;
 use App\Models\Shipment;
 use App\Models\Product;
+use App\Models\ProductSerialNumber;
 use App\Models\Service;
 use App\Models\StockMovement;
 use App\Models\Setting;
@@ -63,6 +64,7 @@ class PosController extends Controller
         }
 
         $products = Product::query()
+            ->with('serialNumbers')
             ->when($request->filled('category_id'), function ($query) use ($request) {
                 $query->where('category_id', $request->integer('category_id'));
             })
@@ -246,12 +248,13 @@ class PosController extends Controller
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
             'quantity' => 'required|integer|min:1',
+            'serial_number' => ['nullable', 'string', 'max:255'],
             'customer_id' => 'nullable|exists:customers,id',
         ]);
 
         $customerId = $this->persistSelectedCustomerId($validated['customer_id'] ?? null);
 
-        $product = Product::findOrFail($validated['product_id']);
+        $product = Product::with('serialNumbers')->findOrFail($validated['product_id']);
         $priceTier = $this->resolvePriceTierForCustomer(Customer::find($customerId));
         $resolvedPrice = $this->resolveProductPriceByTier($product, $priceTier);
 
@@ -261,6 +264,22 @@ class PosController extends Controller
             ? (int) ($existingItem['quantity'] ?? 0)
             : (int) $existingItem;
         $newQuantity = $currentQuantity + $validated['quantity'];
+
+        $selectedSerialNumbers = collect(is_array($existingItem) ? ($existingItem['serial_numbers'] ?? []) : []);
+        if ($product->serialNumbers->isNotEmpty()) {
+            $serialNumber = trim((string) ($validated['serial_number'] ?? ''));
+            $availableSerial = $product->serialNumbers->firstWhere('serial_number', $serialNumber);
+
+            if (! $availableSerial) {
+                return back()->withErrors(['serial_number' => 'Pilih serial number yang tersedia untuk produk ini.']);
+            }
+
+            if ($validated['quantity'] !== 1 || $selectedSerialNumbers->contains($serialNumber)) {
+                return back()->withErrors(['serial_number' => 'Setiap serial number hanya dapat ditambahkan satu kali.']);
+            }
+
+            $selectedSerialNumbers->push($serialNumber);
+        }
 
         if ($newQuantity > $product->stock) {
             return back()->withErrors([
@@ -274,6 +293,7 @@ class PosController extends Controller
             'quantity' => $newQuantity,
             'price' => $isManualPrice ? (float) ($existingItem['price'] ?? $resolvedPrice) : $resolvedPrice,
             'manual_price' => $isManualPrice,
+            'serial_numbers' => $selectedSerialNumbers->values()->all(),
         ];
         session(['cart' => $cart]);
 
@@ -321,6 +341,13 @@ class PosController extends Controller
                 $query->whereIn('sku', $lookupCodes);
             })
             ->first();
+
+        $scannedSerialNumber = null;
+        $serial = ProductSerialNumber::query()->whereIn('serial_number', $lookupCodes)->first();
+        if ($serial) {
+            $product = $serial->product;
+            $scannedSerialNumber = $serial->serial_number;
+        }
 
         if (! $product) {
             $product = Product::query()
@@ -372,6 +399,19 @@ class PosController extends Controller
             ? (int) ($existingItem['quantity'] ?? 0)
             : (int) $existingItem;
         $newQuantity = $currentQuantity + 1;
+        $selectedSerialNumbers = collect(is_array($existingItem) ? ($existingItem['serial_numbers'] ?? []) : []);
+
+        if ($product->serialNumbers()->exists()) {
+            if (! $scannedSerialNumber) {
+                return back()->withErrors(['scan' => 'Scan serial number unit, bukan SKU produk.']);
+            }
+
+            if ($selectedSerialNumbers->contains($scannedSerialNumber)) {
+                return back()->withErrors(['scan' => 'Serial number sudah ada di keranjang.']);
+            }
+
+            $selectedSerialNumbers->push($scannedSerialNumber);
+        }
 
         if ($newQuantity > $product->stock) {
             return back()->withErrors([
@@ -385,6 +425,7 @@ class PosController extends Controller
             'quantity' => $newQuantity,
             'price' => $isManualPrice ? (float) ($existingItem['price'] ?? $resolvedPrice) : $resolvedPrice,
             'manual_price' => $isManualPrice,
+            'serial_numbers' => $selectedSerialNumbers->values()->all(),
         ];
         session(['cart' => $cart]);
 
@@ -397,6 +438,14 @@ class PosController extends Controller
             'quantity' => 'required|integer|min:1',
             'price' => 'required|numeric|min:0',
         ]);
+
+        $existingCartItem = session('cart', [])[$product->id] ?? [];
+        $serialNumbers = is_array($existingCartItem) ? ($existingCartItem['serial_numbers'] ?? []) : [];
+        if ($product->serialNumbers()->exists() && $validated['quantity'] !== count($serialNumbers)) {
+            return back()->withErrors([
+                'quantity' => 'Qty produk berserial harus sama dengan jumlah serial number yang dipilih.',
+            ]);
+        }
 
         if ($validated['quantity'] > $product->stock) {
             return back()->withErrors([
@@ -415,6 +464,7 @@ class PosController extends Controller
             'quantity' => $validated['quantity'],
             'price' => (float) $validated['price'],
             'manual_price' => true,
+            'serial_numbers' => $serialNumbers,
         ];
         session(['cart' => $cart]);
 
@@ -590,6 +640,23 @@ class PosController extends Controller
                     $hpp = $product->cost_price ?? 0;
                     $subtotalHpp = $hpp * $item['quantity'];
 
+                    $serialNumbers = collect($item['serial_numbers'] ?? [])->filter()->values();
+                    if ($product->serialNumbers()->exists()) {
+                        $lockedSerialNumbers = ProductSerialNumber::query()
+                            ->where('product_id', $product->id)
+                            ->whereIn('serial_number', $serialNumbers)
+                            ->lockForUpdate()
+                            ->get();
+
+                        if ($serialNumbers->count() !== $item['quantity'] || $lockedSerialNumbers->count() !== $item['quantity']) {
+                            throw ValidationException::withMessages([
+                                'serial_number' => 'Serial number produk '.$product->name.' tidak lengkap atau sudah terjual.',
+                            ]);
+                        }
+                    } else {
+                        $lockedSerialNumbers = collect();
+                    }
+
                     TransactionItem::create([
                         'transaction_id' => $transaction->id,
                         'product_id' => $product->id,
@@ -600,7 +667,10 @@ class PosController extends Controller
                         'subtotal_hpp' => $subtotalHpp,
                         'total' => $lineTotal,
                         'discount' => 0,
+                        'serial_numbers' => $serialNumbers->all(),
                     ]);
+
+                    ProductSerialNumber::whereKey($lockedSerialNumbers->pluck('id'))->delete();
 
                     $totalHpp += $subtotalHpp;
 
@@ -1103,6 +1173,12 @@ class PosController extends Controller
                 }
 
                 $product->increment('stock', $item->quantity);
+
+                foreach ($item->serial_numbers ?? [] as $serialNumber) {
+                    $product->serialNumbers()->firstOrCreate([
+                        'serial_number' => $serialNumber,
+                    ]);
+                }
             }
 
             StockMovement::where('source', 'pos')
@@ -1338,6 +1414,7 @@ class PosController extends Controller
                     'quantity' => $quantity,
                     'price' => (float) ($cartItem['price'] ?? $product->price),
                     'manual_price' => true,
+                    ...(! empty($cartItem['serial_numbers']) ? ['serial_numbers' => $cartItem['serial_numbers']] : []),
                 ];
 
                 continue;
@@ -1346,6 +1423,7 @@ class PosController extends Controller
             $cart[$productId] = [
                 'quantity' => $quantity,
                 'price' => $this->resolveProductPriceByTier($product, $priceTier),
+                ...(is_array($cartItem) && ! empty($cartItem['serial_numbers']) ? ['serial_numbers' => $cartItem['serial_numbers']] : []),
             ];
         }
 
@@ -1416,6 +1494,7 @@ class PosController extends Controller
                 'quantity' => $quantity,
                 'price' => $price,
                 'subtotal' => $lineTotal,
+                'serial_numbers' => is_array($cartItem) ? ($cartItem['serial_numbers'] ?? []) : [],
             ];
 
             $subtotal += $lineTotal;

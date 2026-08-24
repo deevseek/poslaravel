@@ -136,6 +136,42 @@ class ProductSerialNumberTest extends TestCase
             ->assertDontSee($otherProduct->name);
     }
 
+    public function test_pos_sale_removes_only_the_sold_serial_number_from_inventory(): void
+    {
+        $this->withoutMiddleware();
+        $category = Category::create(['name' => 'Elektronik']);
+        $product = Product::create($this->productPayload($category, ['stock' => 3]));
+        $product->serialNumbers()->createMany([
+            ['serial_number' => 'LPX453A123'],
+            ['serial_number' => 'LPX453B123'],
+            ['serial_number' => 'LPX453C123'],
+        ]);
+
+        $this->post(route('pos.cart.add'), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'serial_number' => 'LPX453A123',
+        ])->assertRedirect();
+
+        $response = $this->post(route('pos.checkout'), [
+            'payment_method' => 'cash',
+            'paid_amount' => 100000,
+            'discount' => 0,
+            'tax_rate' => 0,
+            'delivery_method' => 'pickup',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertSame(2, $product->fresh()->stock);
+        $this->assertDatabaseMissing('product_serial_numbers', ['serial_number' => 'LPX453A123']);
+        $this->assertDatabaseHas('product_serial_numbers', ['serial_number' => 'LPX453B123']);
+        $this->assertDatabaseHas('product_serial_numbers', ['serial_number' => 'LPX453C123']);
+        $this->assertDatabaseHas('transaction_items', [
+            'product_id' => $product->id,
+            'serial_numbers' => json_encode(['LPX453A123']),
+        ]);
+    }
+
     private function productPayload(Category $category, array $overrides = []): array
     {
         return array_merge([
