@@ -151,6 +151,29 @@ class ProductSerialNumberTest extends TestCase
         $response->assertSee('id="serial-number-'.$product->id.'" name="serial_number"', false);
     }
 
+    public function test_pos_accepts_browser_string_quantity_for_a_serialized_product(): void
+    {
+        $this->withoutMiddleware();
+        $category = Category::create(['name' => 'Elektronik']);
+        $product = Product::create($this->productPayload($category));
+        $product->serialNumbers()->create(['serial_number' => 'DEVICE-SN-123']);
+
+        $response = $this->post(route('pos.cart.add'), [
+            'product_id' => (string) $product->id,
+            'quantity' => '1',
+            'serial_number' => 'DEVICE-SN-123',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $this->assertSame([
+            'quantity' => 1,
+            'price' => 100000.0,
+            'manual_price' => false,
+            'serial_numbers' => ['DEVICE-SN-123'],
+        ], session('cart')[$product->id]);
+    }
+
     public function test_pos_sale_removes_only_the_sold_serial_number_from_inventory(): void
     {
         $this->withoutMiddleware();

@@ -274,7 +274,7 @@ class PosController extends Controller
                 return back()->withErrors(['serial_number' => 'Pilih serial number yang tersedia untuk produk ini.']);
             }
 
-            if ($validated['quantity'] !== 1 || $selectedSerialNumbers->contains($serialNumber)) {
+            if ((int) $validated['quantity'] !== 1 || $selectedSerialNumbers->contains($serialNumber)) {
                 return back()->withErrors(['serial_number' => 'Setiap serial number hanya dapat ditambahkan satu kali.']);
             }
 
