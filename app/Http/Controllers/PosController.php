@@ -441,13 +441,15 @@ class PosController extends Controller
 
         $existingCartItem = session('cart', [])[$product->id] ?? [];
         $serialNumbers = is_array($existingCartItem) ? ($existingCartItem['serial_numbers'] ?? []) : [];
-        if ($product->serialNumbers()->exists() && $validated['quantity'] !== count($serialNumbers)) {
+        $quantity = (int) $validated['quantity'];
+
+        if ($product->serialNumbers()->exists() && $quantity !== count($serialNumbers)) {
             return back()->withErrors([
                 'quantity' => 'Qty produk berserial harus sama dengan jumlah serial number yang dipilih.',
             ]);
         }
 
-        if ($validated['quantity'] > $product->stock) {
+        if ($quantity > $product->stock) {
             return back()->withErrors([
                 'quantity' => 'Stok produk tidak mencukupi.',
             ]);
@@ -461,7 +463,7 @@ class PosController extends Controller
         }
 
         $cart[$product->id] = [
-            'quantity' => $validated['quantity'],
+            'quantity' => $quantity,
             'price' => (float) $validated['price'],
             'manual_price' => true,
             'serial_numbers' => $serialNumbers,
