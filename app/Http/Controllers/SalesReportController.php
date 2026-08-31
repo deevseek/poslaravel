@@ -20,10 +20,10 @@ class SalesReportController extends Controller
         $dateTo = $validated['date_to'] ?? now()->toDateString();
 
         $baseQuery = Transaction::query()
-            ->whereNotNull('sales_user_id')
-            ->whereDate('created_at', '>=', $dateFrom)
-            ->whereDate('created_at', '<=', $dateTo)
-            ->when($validated['sales_user_id'] ?? null, fn ($query, $salesId) => $query->where('sales_user_id', $salesId));
+            ->whereNotNull('transactions.sales_user_id')
+            ->whereDate('transactions.created_at', '>=', $dateFrom)
+            ->whereDate('transactions.created_at', '<=', $dateTo)
+            ->when($validated['sales_user_id'] ?? null, fn ($query, $salesId) => $query->where('transactions.sales_user_id', $salesId));
 
         $summary = (clone $baseQuery)
             ->join('users', 'users.id', '=', 'transactions.sales_user_id')
