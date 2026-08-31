@@ -81,6 +81,15 @@
                     @endpermission
                 @endfeature
 
+                @feature('sales_report')
+                    @permission('sales_report.view')
+                        <a href="{{ route('sales-reports.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('sales-reports.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">
+                            <i class="fas fa-chart-column w-5 shrink-0 text-center text-base"></i>
+                            <span>Laporan Penjualan Sales</span>
+                        </a>
+                    @endpermission
+                @endfeature
+
                 @feature('service')
                     @permission('service.access')
                         <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('services.*') ? 'app-sidebar-item-active' : 'app-sidebar-item' }}">

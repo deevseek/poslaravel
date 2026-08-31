@@ -18,6 +18,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['name' => 'Buat Transaksi POS', 'slug' => 'pos.create'],
             ['name' => 'Cetak Struk POS', 'slug' => 'pos.print'],
             ['name' => 'Hapus Transaksi POS', 'slug' => 'pos.delete'],
+            ['name' => 'Lihat Laporan Penjualan Sales', 'slug' => 'sales_report.view'],
             ['name' => 'Akses Service', 'slug' => 'service.access'],
             ['name' => 'Buat Service', 'slug' => 'service.create'],
             ['name' => 'Perbarui Status Service', 'slug' => 'service.update_status'],
@@ -109,6 +110,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'pos.create',
             'pos.print',
             'pos.delete',
+            'sales_report.view',
             'customer.manage',
             'inventory.view',
             'inventory.create',
@@ -180,6 +182,14 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => 'Kasir',
                 'description' => 'Fokus pada transaksi kasir dan pencatatan keuangan',
                 'permissions' => $kasirPermissions,
+            ],
+            'sales' => [
+                'name' => 'Sales',
+                'description' => 'Tenaga penjualan yang dapat dipilih pada transaksi POS',
+                'permissions' => $permissions->only([
+                    'dashboard.view',
+                    'sales_report.view',
+                ])->pluck('id'),
             ],
             'customer-support' => [
                 'name' => 'Customer Support',

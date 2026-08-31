@@ -53,6 +53,7 @@ use App\Http\Controllers\ShippingWalletController;
 use App\Http\Controllers\MidtransShippingDepositWebhookController;
 use App\Http\Controllers\AdminShippingWalletController;
 use App\Http\Controllers\CentralTenantShippingReportController;
+use App\Http\Controllers\SalesReportController;
 
 Route::get('/', [TenantRegistrationController::class, 'landing'])->name('landing');
 
@@ -594,6 +595,10 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::get('pos/products/prices', 'getProductPrices')->name('pos.products.prices')->middleware(['feature:pos', 'can:pos.access']);
         Route::post('pos/cart/recalculate', 'recalculateCart')->name('pos.cart.recalculate')->middleware(['feature:pos', 'can:pos.create']);
     });
+
+    Route::get('sales-reports', [SalesReportController::class, 'index'])
+        ->name('sales-reports.index')
+        ->middleware(['feature:sales_report', 'can:sales_report.view']);
 
 
     Route::middleware(['central.domain', 'feature:tenants', 'can:tenant.manage'])->group(function () {
