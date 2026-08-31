@@ -328,6 +328,16 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <div class="mt-4">
+                                <label for="sales_user_id" class="text-sm font-bold text-slate-700 dark:text-slate-200">Sales <span class="font-normal text-slate-500">(opsional)</span></label>
+                                <select id="sales_user_id" name="sales_user_id" class="app-select mt-1">
+                                    <option value="">Tanpa sales</option>
+                                    @foreach ($salesUsers as $sales)
+                                        <option value="{{ $sales->id }}" @selected(old('sales_user_id') == $sales->id)>{{ $sales->employee?->name ?: $sales->name }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-xs font-medium text-slate-500">Daftar hanya menampilkan user/karyawan yang memiliki role Sales.</p>
+                            </div>
                             <details class="mt-4 rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 p-3 dark:border-slate-700 dark:bg-slate-800">
                                 <summary class="cursor-pointer text-sm font-extrabold text-blue-600 dark:text-blue-300">+ Customer Baru</summary>
                                 <div class="mt-3 space-y-3">

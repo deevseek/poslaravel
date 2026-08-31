@@ -12,6 +12,7 @@ class Transaction extends Model
     protected $fillable = [
         'invoice_number',
         'customer_id',
+        'sales_user_id',
         'subtotal',
         'discount',
         'tax_rate',
@@ -45,6 +46,11 @@ class Transaction extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function salesUser()
+    {
+        return $this->belongsTo(User::class, 'sales_user_id');
     }
 
     public function shipment()

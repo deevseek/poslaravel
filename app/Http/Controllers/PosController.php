@@ -16,6 +16,7 @@ use App\Models\StockMovement;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\User;
 use App\Models\Warranty;
 use App\Jobs\CreateJntShipmentJob;
 use App\Tenancy\Support\TenantManager;
@@ -134,6 +135,7 @@ class PosController extends Controller
                 ->paginate(10)
                 ->withQueryString(),
             'paymentMethods' => $this->paymentMethods(),
+            'salesUsers' => User::query()->whereHas('roles', fn ($query) => $query->where('slug', 'sales'))->with('employee')->orderBy('name')->get(),
         ]);
     }
 
@@ -491,6 +493,11 @@ class PosController extends Controller
             ]);
         }
 
+        $salesUserIds = User::query()
+            ->whereHas('roles', fn ($query) => $query->where('slug', 'sales'))
+            ->pluck('id')
+            ->all();
+
         $validated = $request->validate([
             'discount' => 'nullable|numeric|min:0',
             'discount_percentage' => 'nullable|numeric|min:0|max:100',
@@ -498,6 +505,7 @@ class PosController extends Controller
             'payment_method' => 'required|in:cash,transfer,e-wallet,debt',
             'paid_amount' => 'required|numeric|min:0',
             'customer_id' => ['nullable', 'exists:customers,id'],
+            'sales_user_id' => ['nullable', 'integer', Rule::in($salesUserIds)],
             'new_customer_name' => ['nullable', 'string', 'max:255'],
             'new_customer_email' => 'nullable|email|max:255',
             'new_customer_phone' => 'nullable|string|max:50',
@@ -616,6 +624,7 @@ class PosController extends Controller
                 $transaction = Transaction::create([
                     'invoice_number' => $this->generateInvoiceNumber(),
                     'customer_id' => $customerId,
+                    'sales_user_id' => $validated['sales_user_id'] ?? null,
                     'subtotal' => $subtotal,
                     'discount' => $discount,
                     'tax_rate' => $taxRate,
