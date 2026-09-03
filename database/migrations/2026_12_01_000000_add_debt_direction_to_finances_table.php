@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('finances') || Schema::hasColumn('finances', 'debt_direction')) {
+            return;
+        }
+
         Schema::table('finances', function (Blueprint $table) {
             $table->string('debt_direction')->nullable()->after('source');
         });
@@ -15,6 +19,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasTable('finances') || ! Schema::hasColumn('finances', 'debt_direction')) {
+            return;
+        }
+
         Schema::table('finances', function (Blueprint $table) {
             $table->dropColumn('debt_direction');
         });
