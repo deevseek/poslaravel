@@ -161,9 +161,15 @@
                 <div style="border-bottom: 2pt dashed #000; width: 100%; margin-bottom: 5px;"></div>
                 <table style="width: 100%; font-size: 10pt; border-collapse: collapse;">
                     <tr>
-                        <td style="text-align: left;">BAYAR:</td>
+                        <td style="text-align: left;">{{ $transaction->payment_method === 'debt' ? 'DP/UANG MUKA:' : 'BAYAR:' }}</td>
                         <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
                     </tr>
+                    @if($transaction->payment_method === 'debt')
+                        <tr>
+                            <td style="text-align: left;">SISA PIUTANG:</td>
+                            <td class="text-right">Rp {{ number_format(max($transaction->total - $transaction->paid_amount, 0), 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td style="text-align: left;">KEMBALI:</td>
                         <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>

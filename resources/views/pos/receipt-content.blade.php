@@ -342,9 +342,15 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <div style="border-bottom: 2pt dashed #000; width: 100%; margin-bottom: 5px;"></div>
                     <table style="width: 100%; font-size: 10pt;">
                         <tr>
-                            <td style="text-align: left;">BAYAR:</td>
+                            <td style="text-align: left;">{{ $transaction->payment_method === 'debt' ? 'DP/UANG MUKA:' : 'BAYAR:' }}</td>
                             <td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td>
                         </tr>
+                        @if($transaction->payment_method === 'debt')
+                            <tr>
+                                <td style="text-align: left;">SISA PIUTANG:</td>
+                                <td class="text-right">Rp {{ number_format(max($transaction->total - $transaction->paid_amount, 0), 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
                         <tr>
                             <td style="text-align: left;">KEMBALI:</td>
                             <td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td>
@@ -418,7 +424,10 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 <tr><td>ONGKIR</td><td class="text-right">Rp {{ number_format($transaction->shipping_cost, 0, ',', '.') }}</td></tr>
             @endif
             <tr><td>TOTAL</td><td class="text-right">Rp {{ number_format($transaction->total, 0, ',', '.') }}</td></tr>
-            <tr><td>BAYAR</td><td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
+            <tr><td>{{ $transaction->payment_method === 'debt' ? 'DP/UANG MUKA' : 'BAYAR' }}</td><td class="text-right">Rp {{ number_format($transaction->paid_amount, 0, ',', '.') }}</td></tr>
+            @if($transaction->payment_method === 'debt')
+                <tr><td>SISA PIUTANG</td><td class="text-right">Rp {{ number_format(max($transaction->total - $transaction->paid_amount, 0), 0, ',', '.') }}</td></tr>
+            @endif
             <tr><td>KEMBALI</td><td class="text-right">Rp {{ number_format($transaction->change_amount, 0, ',', '.') }}</td></tr>
         </table>
 
@@ -500,4 +509,3 @@ function switchFormat(format) {
 switchFormat('standard');
 </script>
 @endif
-
