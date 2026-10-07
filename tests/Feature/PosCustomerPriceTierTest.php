@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\CashAccount;
 use App\Models\Customer;
+use App\Models\Finance;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -11,6 +13,72 @@ use Tests\TestCase;
 class PosCustomerPriceTierTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_debt_checkout_keeps_down_payment_and_records_cash_and_remaining_receivable(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Laptop']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Laptop DP',
+            'sku' => 'POS-DP-001',
+            'price' => 3500000,
+            'cost_price' => 2800000,
+            'stock' => 1,
+        ]);
+
+        $response = $this
+            ->withSession([
+                'cart' => [
+                    $product->id => [
+                        'quantity' => 1,
+                        'price' => 3500000,
+                    ],
+                ],
+            ])
+            ->post(route('pos.checkout'), [
+                'payment_method' => 'debt',
+                'paid_amount' => 1500000,
+                'discount' => 0,
+                'tax_rate' => 0,
+                'delivery_method' => 'pickup',
+            ]);
+
+        $response->assertRedirect();
+
+        $this->assertDatabaseHas('transactions', [
+            'payment_method' => 'debt',
+            'total' => 3500000,
+            'paid_amount' => 1500000,
+        ]);
+        $this->assertDatabaseHas('finances', [
+            'category' => 'Penjualan',
+            'nominal' => 1500000,
+            'impact_cash' => true,
+            'source' => 'pos',
+        ]);
+        $this->assertDatabaseHas('finances', [
+            'category' => 'Hutang',
+            'nominal' => 2000000,
+            'impact_cash' => false,
+            'debt_direction' => 'in',
+            'source' => 'pos',
+        ]);
+        $this->assertSame(1500000.0, (float) CashAccount::where('name', 'Kas Toko')->value('balance'));
+
+        $transaction = \App\Models\Transaction::firstOrFail();
+        $this->get(route('pos.receipt', $transaction))
+            ->assertOk()
+            ->assertSee('DP/UANG MUKA')
+            ->assertSee('SISA PIUTANG')
+            ->assertSee('1.500.000')
+            ->assertSee('2.000.000');
+
+        $financeNotes = Finance::where('source', 'pos')->pluck('note')->implode(' ');
+        $this->assertStringContainsString('DP: Rp 1.500.000', $financeNotes);
+        $this->assertStringContainsString('Sisa piutang: Rp 2.000.000', $financeNotes);
+    }
 
     public function test_recalculate_cart_updates_existing_items_to_selected_customer_price_tier(): void
     {

@@ -109,8 +109,10 @@ class TransactionController extends BaseApiResourceController
                 ]);
             }
 
-            if ($validated['payment_method'] === 'debt') {
-                $paidAmount = 0;
+            if ($validated['payment_method'] === 'debt' && $paidAmount > $total) {
+                throw ValidationException::withMessages([
+                    'paid_amount' => 'DP tidak boleh melebihi total transaksi.',
+                ]);
             }
 
             $transaction = Transaction::create([
@@ -383,12 +385,37 @@ class TransactionController extends BaseApiResourceController
             );
             $cashAccount->increment('balance', $total);
         } else {
+            $paidAmount = min((float) $transaction->paid_amount, $total);
+            $remainingDebt = round(max($total - $paidAmount, 0), 2);
+
+            if ($paidAmount > 0) {
+                Finance::create([
+                    'cash_session_id' => $session?->id,
+                    'type' => 'income',
+                    'category' => 'Penjualan',
+                    'nominal' => $paidAmount,
+                    'note' => 'DP POS - '.$transaction->invoice_number.' (DP: Rp '.number_format($paidAmount, 0, ',', '.').', Sisa piutang: Rp '.number_format($remainingDebt, 0, ',', '.').')',
+                    'recorded_at' => $recordedAt,
+                    'impact_cash' => true,
+                    'source' => 'pos',
+                    'reference_id' => $transaction->id,
+                    'reference_type' => 'pos',
+                    'created_by' => auth()->id(),
+                ]);
+
+                $cashAccount = CashAccount::query()->firstOrCreate(
+                    ['name' => 'Kas Toko'],
+                    ['balance' => 0]
+                );
+                $cashAccount->increment('balance', $paidAmount);
+            }
+
             Finance::create([
                 'cash_session_id' => $session?->id,
                 'type' => 'income',
                 'category' => 'Hutang',
-                'nominal' => $total,
-                'note' => 'Piutang POS - '.$transaction->invoice_number,
+                'nominal' => $remainingDebt,
+                'note' => 'Piutang POS - '.$transaction->invoice_number.' (Total: Rp '.number_format($total, 0, ',', '.').', DP: Rp '.number_format($paidAmount, 0, ',', '.').', Sisa piutang: Rp '.number_format($remainingDebt, 0, ',', '.').')',
                 'recorded_at' => $recordedAt,
                 'impact_cash' => false,
                 'source' => 'pos',
