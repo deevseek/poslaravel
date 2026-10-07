@@ -68,6 +68,7 @@ class DocumentTemplate
   <div style="text-align:right;">Ongkir: Rp {{shipping_cost}}</div>
   <div style="text-align:right;font-size:15px;font-weight:700;">TOTAL: Rp {{total}}</div>
   <div style="text-align:right;">Bayar: Rp {{paid_amount}}</div>
+  <div style="text-align:right;">Sisa Piutang: Rp {{remaining_amount}}</div>
   <div style="text-align:right;">Kembali: Rp {{change_amount}}</div>
 
   <div style="margin:8px 0;border-top:1px dashed #111;"></div>
