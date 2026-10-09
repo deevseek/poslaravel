@@ -94,7 +94,12 @@
             @foreach($transaction->items as $item)
                 <tr>
                     <td class="text-center">{{ $item->quantity }}</td>
-                    <td>{{ strtoupper($item->productDisplayName()) }}</td>
+                    <td>
+                        {{ strtoupper($item->productDisplayName()) }}
+                        @if($item->serialNumberDisplay() !== '')
+                            <div style="font-size: 8.5pt; margin-top: 2px;">SN: {{ $item->serialNumberDisplay() }}</div>
+                        @endif
+                    </td>
                     <td class="text-right">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                 </tr>
             @endforeach

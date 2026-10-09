@@ -234,7 +234,12 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                 @foreach($transaction->items as $index => $item)
                     <tr>
                         <td class="text-center">{{ $item->quantity }}</td>
-                        <td>{{ strtoupper($item->productDisplayName()) }}</td>
+                        <td>
+                            {{ strtoupper($item->productDisplayName()) }}
+                            @if($item->serialNumberDisplay() !== '')
+                                <div style="font-size: 8.5pt; margin-top: 2px;">SN: {{ $item->serialNumberDisplay() }}</div>
+                            @endif
+                        </td>
                         <td class="text-right">Rp {{ number_format($item->total, 0, ',', '.') }}</td>
                     </tr>
                 @endforeach
@@ -414,6 +419,9 @@ table.layout-table td { vertical-align: top; padding: 2px 0; word-wrap: break-wo
                     <span style="text-align: right;">Rp {{ number_format($item->total, 0, ',', '.') }}</span>
                 </div>
                 <div style="font-size: 9pt; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">{{ strtoupper($item->productDisplayName()) }}</div>
+                @if($item->serialNumberDisplay() !== '')
+                    <div style="font-size: 8pt; margin-top: 2px; word-wrap: break-word; overflow-wrap: break-word; white-space: normal;">SN: {{ $item->serialNumberDisplay() }}</div>
+                @endif
             </div>
         @endforeach
 

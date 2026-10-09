@@ -934,8 +934,14 @@ class PosController extends Controller
 
         $itemsTable = $transaction->items->map(function ($item) {
             $name = strtoupper($item->productDisplayName());
+            $serialNumber = $item->serialNumberDisplay();
+            $description = e($name);
 
-            return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
+            if ($serialNumber !== '') {
+                $description .= '<br><small>SN: '.e($serialNumber).'</small>';
+            }
+
+            return '<tr><td>'.e((string) $item->quantity).'</td><td>'.$description.'</td><td style="text-align:right;">'.e(number_format((float) $item->total, 0, ',', '.')).'</td></tr>';
         })->implode('');
 
         $customTemplate = $this->resolveCustomTemplate(

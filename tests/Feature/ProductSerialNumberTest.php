@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Supplier;
+use App\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -241,6 +242,21 @@ class ProductSerialNumberTest extends TestCase
             'product_id' => $product->id,
             'serial_numbers' => json_encode(['LPX453A123']),
         ]);
+
+        $transaction = Transaction::with(['items.product', 'customer'])->firstOrFail();
+
+        $this->get(route('pos.receipt', $transaction))
+            ->assertOk()
+            ->assertSee('SN: LPX453A123');
+
+        $invoicePdfHtml = view('pos.invoice-a4-pdf', [
+            'transaction' => $transaction,
+            'store' => [],
+            'receiver' => null,
+            'warrantyTermLines' => [],
+        ])->render();
+
+        $this->assertStringContainsString('SN: LPX453A123', $invoicePdfHtml);
     }
 
     private function productPayload(Category $category, array $overrides = []): array
