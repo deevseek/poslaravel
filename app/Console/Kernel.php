@@ -8,6 +8,7 @@ use App\Console\Commands\TenantMigrateCommand;
 use App\Console\Commands\TenantRegistrationMidtransSyncCommand;
 use App\Console\Commands\TenantSeedCommand;
 use App\Console\Commands\FaceApiCheckCommand;
+use App\Console\Commands\GmailDiagnoseCommand;
 use App\Console\Commands\InstallJntTestingCredentials;
 use App\Console\Commands\JntTestCancelCommand;
 use App\Console\Commands\JntTestOrderCommand;
@@ -38,6 +39,7 @@ class Kernel extends ConsoleKernel
         DebugPhotobookPackageCommand::class,
         DebugPhotobookCleanBackgroundCommand::class,
         FaceApiCheckCommand::class,
+        GmailDiagnoseCommand::class,
         InstallJntTestingCredentials::class,
         JntTestCancelCommand::class,
         JntTestOrderCommand::class,

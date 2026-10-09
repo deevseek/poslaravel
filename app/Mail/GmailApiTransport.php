@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
@@ -20,37 +21,7 @@ class GmailApiTransport extends AbstractTransport
     protected function doSend(SentMessage $message): void
     {
         try {
-            if ($this->clientId === '' || $this->clientSecret === '' || $this->refreshToken === '') {
-                throw new TransportException(
-                    'Konfigurasi Gmail API belum lengkap.'
-                );
-            }
-
-            $tokenResponse = Http::asForm()
-                ->acceptJson()
-                ->connectTimeout(10)
-                ->timeout(20)
-                ->post('https://oauth2.googleapis.com/token', [
-                    'client_id' => $this->clientId,
-                    'client_secret' => $this->clientSecret,
-                    'refresh_token' => $this->refreshToken,
-                    'grant_type' => 'refresh_token',
-                ]);
-
-            if (! $tokenResponse->successful()) {
-                throw new TransportException(
-                    'Gagal mendapatkan Gmail access token. HTTP '
-                    .$tokenResponse->status().' '.$tokenResponse->body()
-                );
-            }
-
-            $accessToken = (string) $tokenResponse->json('access_token');
-
-            if ($accessToken === '') {
-                throw new TransportException(
-                    'Google tidak mengembalikan Gmail access token.'
-                );
-            }
+            $accessToken = $this->getAccessToken();
 
             /*
              * Symfony sudah membentuk email lengkap:
@@ -76,9 +47,18 @@ class GmailApiTransport extends AbstractTransport
                 );
 
             if (! $sendResponse->successful()) {
+                $error = $this->responseError($sendResponse->json('error'));
+                $errorDescription = $this->responseError($sendResponse->json('error_description'));
+
+                Log::error('Gmail API menolak pengiriman email.', [
+                    'http_status' => $sendResponse->status(),
+                    'oauth_error' => $error,
+                    'oauth_error_description' => $errorDescription,
+                ]);
+
                 throw new TransportException(
-                    'Gagal mengirim email melalui Gmail API. HTTP '
-                    .$sendResponse->status().' '.$sendResponse->body()
+                    'Gagal mengirim email melalui Gmail API. HTTP '.$sendResponse->status()
+                    .($error !== '' ? ' ('.$error.')' : '')
                 );
             }
         } catch (TransportException $e) {
@@ -90,6 +70,69 @@ class GmailApiTransport extends AbstractTransport
                 $e
             );
         }
+    }
+
+    private function getAccessToken(): string
+    {
+        if ($this->clientId === '' || $this->clientSecret === '' || $this->refreshToken === '') {
+            throw new TransportException('Konfigurasi Gmail API belum lengkap.');
+        }
+
+        $tokenResponse = Http::asForm()
+            ->acceptJson()
+            ->connectTimeout(10)
+            ->timeout(20)
+            ->post('https://oauth2.googleapis.com/token', [
+                'client_id' => $this->clientId,
+                'client_secret' => $this->clientSecret,
+                'refresh_token' => $this->refreshToken,
+                'grant_type' => 'refresh_token',
+            ]);
+
+        if (! $tokenResponse->successful()) {
+            $error = $this->responseError($tokenResponse->json('error'));
+            $errorDescription = $this->responseError($tokenResponse->json('error_description'));
+
+            Log::error('Gagal mendapatkan Gmail API access token.', [
+                'http_status' => $tokenResponse->status(),
+                'oauth_error' => $error,
+                'oauth_error_description' => $errorDescription,
+            ]);
+
+            if ($error === 'invalid_grant') {
+                throw new TransportException(
+                    'Gmail OAuth refresh token sudah expired atau revoked. '
+                    .'GOOGLE_GMAIL_REFRESH_TOKEN sudah tidak dapat digunakan. '
+                    .'Buat refresh token OAuth Google baru menggunakan OAuth Client ID yang sama, kemudian update konfigurasi server.'
+                );
+            }
+
+            throw new TransportException(
+                'Gagal mendapatkan Gmail access token. HTTP '.$tokenResponse->status()
+                .($error !== '' ? ' ('.$error.')' : '')
+            );
+        }
+
+        $accessToken = (string) $tokenResponse->json('access_token');
+
+        if ($accessToken === '') {
+            throw new TransportException('Google tidak mengembalikan Gmail access token.');
+        }
+
+        return $accessToken;
+    }
+
+    private function responseError(mixed $error): string
+    {
+        if (is_string($error)) {
+            return $error;
+        }
+
+        if (is_array($error) && is_string($error['message'] ?? null)) {
+            return $error['message'];
+        }
+
+        return '';
     }
 
     public function __toString(): string

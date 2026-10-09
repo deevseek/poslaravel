@@ -80,6 +80,14 @@ class TransactionItem extends Model
         return (int) ($this->product_warranty_days ?? $this->product?->warranty_days ?? 0);
     }
 
+    public function serialNumberDisplay(): string
+    {
+        return collect($this->serial_numbers ?? [])
+            ->filter(fn ($serialNumber) => is_scalar($serialNumber) && trim((string) $serialNumber) !== '')
+            ->map(fn ($serialNumber) => trim((string) $serialNumber))
+            ->implode(', ');
+    }
+
     public static function snapshotForProduct(Product $product): array
     {
         return [

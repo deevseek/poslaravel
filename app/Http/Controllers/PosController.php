@@ -612,8 +612,10 @@ class PosController extends Controller
             ]);
         }
 
-        if ($validated['payment_method'] === 'debt') {
-            $paidAmount = 0;
+        if ($validated['payment_method'] === 'debt' && $paidAmount > $total) {
+            return back()->withErrors([
+                'paid_amount' => 'DP tidak boleh melebihi total transaksi.',
+            ])->withInput();
         }
 
         try {
@@ -737,12 +739,36 @@ class PosController extends Controller
                     );
                     $cashAccount->increment('balance', $total);
                 } else {
+                    $remainingDebt = round(max($total - $paidAmount, 0), 2);
+
+                    if ($paidAmount > 0) {
+                        Finance::create([
+                            'cash_session_id' => $session?->id,
+                            'type' => 'income',
+                            'category' => 'Penjualan',
+                            'nominal' => $paidAmount,
+                            'note' => 'DP POS - '.$transaction->invoice_number.' (DP: Rp '.number_format($paidAmount, 0, ',', '.').', Sisa piutang: Rp '.number_format($remainingDebt, 0, ',', '.').')',
+                            'recorded_at' => $transaction->created_at->toDateString(),
+                            'impact_cash' => true,
+                            'source' => 'pos',
+                            'reference_id' => $transaction->id,
+                            'reference_type' => 'pos',
+                            'created_by' => auth()->id(),
+                        ]);
+
+                        $cashAccount = CashAccount::query()->firstOrCreate(
+                            ['name' => 'Kas Toko'],
+                            ['balance' => 0]
+                        );
+                        $cashAccount->increment('balance', $paidAmount);
+                    }
+
                     Finance::create([
                         'cash_session_id' => $session?->id,
                         'type' => 'income',
                         'category' => 'Hutang',
-                        'nominal' => $total,
-                        'note' => 'Piutang POS - '.$transaction->invoice_number,
+                        'nominal' => $remainingDebt,
+                        'note' => 'Piutang POS - '.$transaction->invoice_number.' (Total: Rp '.number_format($total, 0, ',', '.').', DP: Rp '.number_format($paidAmount, 0, ',', '.').', Sisa piutang: Rp '.number_format($remainingDebt, 0, ',', '.').')',
                         'recorded_at' => $transaction->created_at->toDateString(),
                         'impact_cash' => false,
                         'source' => 'pos',
@@ -908,8 +934,14 @@ class PosController extends Controller
 
         $itemsTable = $transaction->items->map(function ($item) {
             $name = strtoupper($item->productDisplayName());
+            $serialNumber = $item->serialNumberDisplay();
+            $description = e($name);
 
-            return '<tr><td>' . e((string) $item->quantity) . '</td><td>' . e($name) . '</td><td style="text-align:right;">' . e(number_format((float) $item->total, 0, ',', '.')) . '</td></tr>';
+            if ($serialNumber !== '') {
+                $description .= '<br><small>SN: '.e($serialNumber).'</small>';
+            }
+
+            return '<tr><td>'.e((string) $item->quantity).'</td><td>'.$description.'</td><td style="text-align:right;">'.e(number_format((float) $item->total, 0, ',', '.')).'</td></tr>';
         })->implode('');
 
         $customTemplate = $this->resolveCustomTemplate(
@@ -946,6 +978,7 @@ class PosController extends Controller
             'shipping_cost' => e(number_format((float) $transaction->shipping_cost, 0, ',', '.')),
             'total' => e(number_format((float) $transaction->total, 0, ',', '.')),
             'paid_amount' => e(number_format((float) $transaction->paid_amount, 0, ',', '.')),
+            'remaining_amount' => e(number_format(max((float) $transaction->total - (float) $transaction->paid_amount, 0), 0, ',', '.')),
             'change_amount' => e(number_format((float) $transaction->change_amount, 0, ',', '.')),
             'warranty_terms' => Setting::warrantyTermsHtml(Setting::POS_WARRANTY_TERMS),
         ]);
