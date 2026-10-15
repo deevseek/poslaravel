@@ -168,6 +168,35 @@ class ApiTransactionCrudTest extends TestCase
         $this->assertSame(0.0, (float) CashAccount::where('name', 'Kas Toko')->value('balance'));
     }
 
+    public function test_api_transactions_store_records_debt_down_payment_separately(): void
+    {
+        $this->withoutMiddleware();
+
+        $response = $this->postJson('/api/v1/transactions', [
+            'payment_method' => 'debt',
+            'paid_amount' => 1500000,
+            'subtotal' => 3500000,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.paid_amount', '1500000.00');
+
+        $this->assertDatabaseHas('finances', [
+            'category' => 'Penjualan',
+            'nominal' => 1500000,
+            'impact_cash' => true,
+            'source' => 'pos',
+        ]);
+        $this->assertDatabaseHas('finances', [
+            'category' => 'Hutang',
+            'nominal' => 2000000,
+            'impact_cash' => false,
+            'debt_direction' => 'in',
+            'source' => 'pos',
+        ]);
+        $this->assertSame(1500000.0, (float) CashAccount::where('name', 'Kas Toko')->value('balance'));
+    }
+
     public function test_api_transactions_destroy_removes_pos_finance_postings(): void
     {
         $this->withoutMiddleware();
