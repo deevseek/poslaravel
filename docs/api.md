@@ -4170,10 +4170,80 @@ Authorization: Bearer <token>
       "Garansi produk mengikuti ketentuan dari pabrikan/distributor (jika ada).",
       "Dengan diterimanya invoice ini, pelanggan dianggap telah memeriksa barang dan menyetujui kondisi serta ketentuan yang berlaku."
     ],
-    "payment_method_label": "CASH"
+    "payment_method_label": "CASH",
+    "receipt": {
+      "template": "pos_receipt",
+      "version": 1,
+      "store": {
+        "name": "Nama Toko",
+        "address": "Alamat toko",
+        "phone": "08123456789",
+        "bank_account_number": "BCA 1234567890 a.n. Nama Toko",
+        "bank_account_numbers": [
+          "BCA 1234567890 a.n. Nama Toko"
+        ],
+        "npwp_number": "12.345.678.9-012.345",
+        "hours": "Senin-Sabtu 08:00-17:00",
+        "logo_url": "https://domain.test/storage/store-logos/logo.png"
+      },
+      "header": {
+        "invoice_number": "INV-20261101-0001",
+        "issued_at": "2026-11-01T09:30:00.000000Z",
+        "issued_at_formatted": "01/11/2026 09:30",
+        "customer_name": "Budi",
+        "payment_method": "cash",
+        "payment_method_label": "CASH"
+      },
+      "items": [
+        {
+          "id": 501,
+          "name": "Mouse Wireless",
+          "sku": "SKU-001",
+          "quantity": 2,
+          "unit_price": 125000.00,
+          "discount": 0.00,
+          "subtotal": 250000.00,
+          "serial_numbers": []
+        }
+      ],
+      "warranty_items": [
+        {
+          "name": "Monitor",
+          "days": 24,
+          "start": "01/11/2026",
+          "end": "31/10/2027"
+        }
+      ],
+      "totals": {
+        "subtotal": 250000.00,
+        "discount": 10000.00,
+        "tax": 0.00,
+        "tax_rate": 0.00,
+        "total": 240000.00,
+        "paid": 250000.00,
+        "change": 10000.00,
+        "remaining": 0.00
+      },
+      "warranty_terms": [
+        "Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar, kecuali terdapat kesepakatan sebelumnya.",
+        "Garansi produk mengikuti ketentuan dari pabrikan/distributor (jika ada)."
+      ],
+      "footer": {
+        "thank_you": "Terima kasih atas kepercayaan Anda.",
+        "signature_customer": "PELANGGAN",
+        "signature_admin": "Kasir",
+        "store_name": "Nama Toko"
+      },
+      "paper_sizes": [
+        "58",
+        "80"
+      ]
+    }
   }
 }
 ```
+
+Field `data.receipt` adalah template stabil yang dipakai Flutter. Field lama (`transaction`, `store`, `warranty_term_lines`, `payment_method_label`) tetap tersedia agar aplikasi lama tidak terputus.
 
 #### 5) Update Transaction
 

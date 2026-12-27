@@ -10,6 +10,7 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Support\ReceiptTemplate;
 use App\Support\SequentialDocumentNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -176,12 +177,21 @@ class TransactionController extends BaseApiResourceController
         $transaction = $this->findModel($request);
         $transaction->load(['customer', 'items.product']);
 
+        $store = $this->storeProfile();
+        $warrantyTermLines = Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS);
+
         return response()->json([
             'data' => [
                 'transaction' => $transaction,
-                'store' => $this->storeProfile(),
-                'warranty_term_lines' => Setting::warrantyTermLines(Setting::POS_WARRANTY_TERMS),
+                'store' => $store,
+                'warranty_term_lines' => $warrantyTermLines,
                 'payment_method_label' => strtoupper(str_replace('-', ' ', (string) $transaction->payment_method)),
+                'receipt' => ReceiptTemplate::build(
+                    $transaction,
+                    $store,
+                    $warrantyTermLines,
+                    $request->user(),
+                ),
             ],
         ]);
     }
