@@ -100,6 +100,38 @@ Script Penting
 
 Profesional Servis dibuat untuk mempercepat operasional toko servis/retail dengan workflow yang terintegrasi dari penjualan hingga laporan.
 
+## API Absensi & Karyawan
+
+Endpoint terbaru untuk modul absensi:
+
+| Method & Path | Fungsi |
+| --- | --- |
+| `GET /api/v1/employee/me` | Mengambil karyawan yang terhubung dengan akun login yang aktif. |
+| `GET /api/v1/attendances/rekap?period_type=harian\|mingguan\|bulanan&date=...&week=...&month=...&employee_id=...` | Rekap absensi per hari/minggu/bulan, ringkasan, per employee, dan per hari. |
+| `POST /api/v1/attendances` | Check-in/check-out dengan snapshot wajah dan lokasi (face recognition). |
+
+Contoh rekap bulanan:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://profesionalservis.my.id/api/v1/attendances/rekap?period_type=bulanan&month=2026-12"
+```
+
+Respons rekap memuat `data.summary`, `data.rows` (per employee), dan `data.daily`
+(per tanggal). Parameter `employee_id` bisa dipakai untuk membatasi satu karyawan.
+
+Perbaikan pada endpoint karyawan: method `show`, `update`, dan `destroy` pada
+`EmployeeController` serta `UserController` dikembalikan ke signature
+`Request $request` dan memakai `findModel($request)` seperti base controller.
+Pemahaman signature yang lama menyebabkan fatal error saat route/controller
+ter-reflect, yang tampil sebagai HTTP 500 pada rute karyawan. Aplikasi Android
+menggunakan `/api/v1/employee/me` lebih dulu, dengan fallback ke daftar
+`/api/v1/employees` hanya bila endpoint tersebut tidak ada (404/405).
+
+Uji baru: `tests/Feature/AttendanceNewEndpointsTest.php` (9 tes, 56 assertion)
+mencakup `employee/me`, show/update/delete karyawan, dan rekap harian/bulanan,
+termasuk filter `employee_id` dan fallback bulan invalid.
+
 ## Troubleshooting Upload 413 (Nginx)
 
 Jika upload gagal dengan `413 Request Entity Too Large` (terutama di aaPanel/BT Panel), lihat panduan: `docs/troubleshooting-413-nginx.md`.

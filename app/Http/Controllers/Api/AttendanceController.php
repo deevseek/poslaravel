@@ -66,6 +66,117 @@ class AttendanceController extends BaseApiResourceController
         ]);
     }
 
+    public function rekap(Request $request): JsonResponse
+    {
+        $periodType = (string) $request->query('period_type', 'harian');
+        if (! in_array($periodType, ['harian', 'mingguan', 'bulanan'], true)) {
+            $periodType = 'harian';
+        }
+
+        $selectedDate = $request->filled('date')
+            ? Carbon::parse((string) $request->query('date'))
+            : now();
+        $selectedWeek = (string) $request->query('week', $selectedDate->format('o-\WW'));
+        $selectedMonth = (string) $request->query('month', $selectedDate->format('Y-m'));
+
+        $startDate = $selectedDate->copy()->startOfDay();
+        $endDate = $selectedDate->copy()->endOfDay();
+        $periodLabel = 'Harian ' . $selectedDate->translatedFormat('d M Y');
+
+        if ($periodType === 'mingguan') {
+            if (preg_match('/^(\d{4})-W(\d{2})$/', $selectedWeek, $matches)) {
+                $startDate = Carbon::now()->setISODate((int) $matches[1], (int) $matches[2])->startOfWeek();
+                $endDate = $startDate->copy()->endOfWeek();
+            } else {
+                $startDate = now()->startOfWeek();
+                $endDate = now()->endOfWeek();
+                $selectedWeek = now()->format('o-\WW');
+            }
+            $periodLabel = 'Mingguan ' . $startDate->translatedFormat('d M Y') . ' - ' . $endDate->translatedFormat('d M Y');
+        }
+
+        if ($periodType === 'bulanan') {
+            try {
+                $monthDate = Carbon::createFromFormat('Y-m', $selectedMonth);
+            } catch (\Throwable) {
+                $monthDate = now();
+                $selectedMonth = $monthDate->format('Y-m');
+            }
+
+            $startDate = $monthDate->copy()->startOfMonth();
+            $endDate = $monthDate->copy()->endOfMonth();
+            $periodLabel = 'Bulanan ' . $monthDate->translatedFormat('F Y');
+        }
+
+        $selectedEmployeeId = $request->filled('employee_id') ? (int) $request->query('employee_id') : null;
+
+        $query = Attendance::with('employee.user')
+            ->whereBetween('attendance_date', [$startDate->toDateString(), $endDate->toDateString()]);
+
+        if ($selectedEmployeeId !== null) {
+            $query->where('employee_id', $selectedEmployeeId);
+        }
+
+        $attendances = $query->orderBy('attendance_date')->orderBy('employee_id')->get();
+
+        $rows = $attendances->groupBy('employee_id')->map(function ($items, $employeeId) {
+            $first = $items->first();
+            $employee = $first?->employee;
+            $lateMinutes = (int) $items->sum('late_minutes');
+            $checkIns = $items->whereNotNull('check_in_time')->count();
+            $checkOuts = $items->whereNotNull('check_out_time')->count();
+
+            $status = $lateMinutes > 0
+                ? 'Terlambat'
+                : ($checkOuts < $checkIns ? 'Belum Pulang' : 'Hadir');
+
+            return [
+                'employee_id' => (int) $employeeId,
+                'employee_name' => $employee?->name ?? '-',
+                'position' => $employee?->position ?? '-',
+                'email' => $employee?->user?->email,
+                'records' => $items->count(),
+                'check_ins' => $checkIns,
+                'check_outs' => $checkOuts,
+                'late_minutes' => $lateMinutes,
+                'status' => $status,
+            ];
+        })->values();
+
+        $daily = $attendances->groupBy(fn (Attendance $item) => $item->attendance_date->toDateString())
+            ->map(function ($items, $date) {
+                return [
+                    'date' => $date,
+                    'records' => $items->count(),
+                    'late' => $items->filter(fn (Attendance $item) => (int) $item->late_minutes > 0)->count(),
+                    'check_outs' => $items->whereNotNull('check_out_time')->count(),
+                ];
+            })->values();
+
+        return response()->json([
+            'data' => [
+                'period_type' => $periodType,
+                'period_label' => $periodLabel,
+                'start_date' => $startDate->toDateString(),
+                'end_date' => $endDate->toDateString(),
+                'summary' => [
+                    'total_records' => $attendances->count(),
+                    'total_employees' => $rows->count(),
+                    'check_ins' => $attendances->whereNotNull('check_in_time')->count(),
+                    'check_outs' => $attendances->whereNotNull('check_out_time')->count(),
+                    'late_records' => $attendances->filter(fn (Attendance $item) => (int) $item->late_minutes > 0)->count(),
+                    'total_late_minutes' => (int) $attendances->sum('late_minutes'),
+                ],
+                'rows' => $rows,
+                'daily' => $daily,
+            ],
+            'meta' => [
+                'total_rows' => $rows->count(),
+                'total_daily' => $daily->count(),
+            ],
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $faceRecognitionEnabled = Setting::faceRecognitionEnabled();

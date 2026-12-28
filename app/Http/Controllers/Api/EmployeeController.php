@@ -61,6 +61,24 @@ class EmployeeController extends BaseApiResourceController
         ]);
     }
 
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json(['message' => 'Unauthorized.'], 401);
+        }
+
+        $employee = Employee::with('user')->where('user_id', $user->id)->first();
+
+        if (! $employee) {
+            return response()->json([
+                'message' => 'Akun login belum terhubung dengan data karyawan.',
+            ], 404);
+        }
+
+        return response()->json(['data' => $employee]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $karyawanUserIds = $this->getKaryawanUsers()->pluck('id')->all();
@@ -97,15 +115,16 @@ class EmployeeController extends BaseApiResourceController
         ], 201);
     }
 
-    public function show(Employee $employee): JsonResponse
+    public function show(Request $request): JsonResponse
     {
-        return response()->json([
-            'data' => $employee->load('user', 'payrolls'),
-        ]);
+        $employee = $this->findModel($request)->load('user', 'payrolls');
+
+        return response()->json(['data' => $employee]);
     }
 
-    public function update(Request $request, Employee $employee): JsonResponse
+    public function update(Request $request): JsonResponse
     {
+        $employee = $this->findModel($request);
         $karyawanUserIds = $this->getKaryawanUsers($employee)->pluck('id')->all();
 
         $validated = $request->validate([
@@ -156,8 +175,10 @@ class EmployeeController extends BaseApiResourceController
         ]);
     }
 
-    public function destroy(Employee $employee): JsonResponse
+    public function destroy(Request $request): JsonResponse
     {
+        $employee = $this->findModel($request);
+
         if ($employee->face_recognition_scan_path) {
             Storage::disk('public')->delete($employee->face_recognition_scan_path);
         }

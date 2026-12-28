@@ -83,6 +83,8 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.dashboard.summary');
 
         Route::name('api.')->group(function (): void {
+            Route::get('attendances/rekap', [AttendanceController::class, 'rekap']);
+            Route::get('employee/me', [EmployeeController::class, 'me']);
             Route::apiResource('attendances', AttendanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('cash-sessions', CashSessionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

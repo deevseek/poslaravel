@@ -47,8 +47,9 @@ class UserController extends BaseApiResourceController
         ]);
     }
 
-    public function show(User $user): JsonResponse
+    public function show(Request $request): JsonResponse
     {
+        $user = $this->findModel($request);
         $user->load('roles');
 
         return response()->json([
@@ -80,8 +81,10 @@ class UserController extends BaseApiResourceController
         ], 201);
     }
 
-    public function update(Request $request, User $user): JsonResponse
+    public function update(Request $request): JsonResponse
     {
+        $user = $this->findModel($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -110,8 +113,10 @@ class UserController extends BaseApiResourceController
         ]);
     }
 
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request): JsonResponse
     {
+        $user = $this->findModel($request);
+
         $user->roles()->detach();
         $user->delete();
 
