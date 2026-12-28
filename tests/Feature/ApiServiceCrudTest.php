@@ -510,4 +510,93 @@ class ApiServiceCrudTest extends TestCase
         ]);
     }
 
+    public function test_api_service_receipt_and_invoice_use_same_58_80_template(): void
+    {
+        $this->withoutMiddleware();
+
+        $customer = Customer::create([
+            'name' => 'Customer Template 58 80',
+            'phone' => '0877777777',
+        ]);
+        $category = Category::create(['name' => 'Sparepart Template']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Cooling Fan Template',
+            'sku' => 'FAN-TPL-001',
+            'price' => 56000,
+            'stock' => 10,
+        ]);
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'device' => 'iPhone 13',
+            'complaint' => 'Layarnya rusak',
+            'status' => Service::STATUS_MENUNGGU,
+            'service_fee' => 75000,
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'warranty_days' => 30,
+        ]);
+
+        $this->postJson('/api/v1/services/' . $service->id . '/items', [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertCreated();
+
+        $this->patchJson('/api/v1/services/' . $service->id . '/status', [
+            'status' => Service::STATUS_DIAMBIL,
+        ])->assertOk();
+
+        $receipt = $this->getJson('/api/v1/services/' . $service->id . '/receipt')
+            ->assertOk();
+
+        $receipt->assertJsonPath('data.template.template', 'service_receipt');
+        $receipt->assertJsonPath('data.template.paper_sizes.0', '58');
+        $receipt->assertJsonPath('data.template.paper_sizes.1', '80');
+        $receipt->assertJsonPath('data.template.header.deposit', 0);
+        $receipt->assertJsonPath('data.template.items.0.name', 'Cooling Fan Template');
+        $receipt->assertJsonPath('data.template.items.0.unit_price', 56000);
+        $receipt->assertJsonPath('data.template.items.1.name', 'Jasa Service');
+        $receipt->assertJsonPath('data.template.items.1.unit_price', 75000);
+        $receipt->assertJsonPath('data.template.totals.total', 131000);
+        $receipt->assertJsonStructure([
+            'data' => [
+                'template' => [
+                    'store',
+                    'header',
+                    'items',
+                    'warranty_items',
+                    'totals',
+                    'warranty_terms',
+                    'footer',
+                    'paper_sizes',
+                ],
+            ],
+        ]);
+
+        $invoice = $this->getJson('/api/v1/services/' . $service->id . '/invoice')
+            ->assertOk();
+
+        $invoice->assertJsonPath('data.template.template', 'service_invoice');
+        $invoice->assertJsonPath('data.template.paper_sizes.0', '58');
+        $invoice->assertJsonPath('data.template.paper_sizes.1', '80');
+        $invoice->assertJsonPath('data.template.items.1.name', 'Jasa Service');
+        $invoice->assertJsonPath('data.template.items.1.unit_price', 75000);
+        $invoice->assertJsonPath('data.template.totals.total', 131000);
+        $invoice->assertJsonPath('data.template.warranty_items.0.days', 30);
+        $invoice->assertJsonStructure([
+            'data' => [
+                'template' => [
+                    'store',
+                    'header',
+                    'items',
+                    'warranty_items',
+                    'totals',
+                    'warranty_terms',
+                    'footer',
+                    'paper_sizes',
+                ],
+            ],
+        ]);
+    }
+
 }

@@ -23,6 +23,7 @@ use App\Models\Warranty;
 use App\Models\WarrantyClaim;
 use App\Services\ServiceWhatsAppNotification;
 use App\Services\WhatsAppService;
+use App\Support\ServiceReceiptTemplate;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -110,11 +111,12 @@ class ServiceController extends BaseApiResourceController
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'customer_id' => ['nullable', 'exists:customers,id', 'required_without:customer_name'],
-            'customer_name' => ['nullable', 'string', 'max:255', 'required_without:customer_id'],
+            'customer_id' => ['nullable', 'exists:customers,id'],
+            'customer_name' => ['nullable', 'string', 'max:255'],
             'customer_phone' => ['nullable', 'string', 'max:50'],
             'customer_email' => ['nullable', 'email', 'max:255'],
             'customer_address' => ['nullable', 'string'],
+            'guest' => ['nullable', 'boolean'],
             'device' => ['required', 'string', 'max:255'],
             'model' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
@@ -130,18 +132,45 @@ class ServiceController extends BaseApiResourceController
         ]);
 
         $customerId = $validated['customer_id'] ?? null;
+        $isGuest = ($validated['guest'] ?? false) === true;
 
-        if (! $customerId) {
+        if ($isGuest) {
             $customer = Customer::firstOrCreate(
+                ['name' => 'Tamu'],
                 [
-                    'name' => $validated['customer_name'],
-                    'phone' => $validated['customer_phone'] ?? null,
+                    'phone' => null,
+                    'category' => 'pelanggan biasa',
                 ],
-                [
-                    'email' => $validated['customer_email'] ?? null,
-                    'address' => $validated['customer_address'] ?? null,
-                ]
             );
+            $customerId = $customer->id;
+        } elseif ($customerId) {
+            $customer = Customer::findOrFail($customerId);
+        } else {
+            $name = trim((string) ($validated['customer_name'] ?? ''));
+
+            if ($name === '') {
+                $customer = Customer::firstOrCreate(
+                    ['name' => 'Tamu'],
+                    [
+                        'phone' => null,
+                        'category' => 'pelanggan biasa',
+                    ],
+                );
+                $customerId = $customer->id;
+            } else {
+                $customer = Customer::firstOrCreate(
+                    [
+                        'name' => $name,
+                        'phone' => $validated['customer_phone'] ?? null,
+                    ],
+                    [
+                        'email' => $validated['customer_email'] ?? null,
+                        'address' => $validated['customer_address'] ?? null,
+                        'category' => 'pelanggan biasa',
+                    ],
+                );
+                $customerId = $customer->id;
+            }
         }
 
         $serviceFee = (float) ($validated['service_fee'] ?? 0);
@@ -153,7 +182,7 @@ class ServiceController extends BaseApiResourceController
         }
 
         $service = Service::create([
-            'customer_id' => $customerId ?? $customer->id,
+            'customer_id' => $customerId,
             'device' => $validated['device'],
             'model' => $validated['model'] ?? null,
             'serial_number' => $validated['serial_number'] ?? null,
@@ -260,15 +289,25 @@ class ServiceController extends BaseApiResourceController
     public function receipt(Request $request): JsonResponse
     {
         $service = $this->findModel($request);
-        $service->load(['customer', 'photos']);
+        $service->load(['customer', 'items.product', 'photos']);
+
+        $store = $this->storeProfile();
+        $terms = Setting::warrantyTermLines(Setting::SERVICE_RECEIPT_TERMS);
+        $template = ServiceReceiptTemplate::buildReceipt(
+            $service,
+            $store,
+            $terms,
+            $request->user(),
+        );
 
         return response()->json([
             'data' => [
                 'service' => $service,
-                'store' => $this->storeProfile(),
+                'store' => $store,
                 'tracking' => $this->trackingPayload($service),
                 'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
-                'receipt_terms' => Setting::warrantyTermLines(Setting::SERVICE_RECEIPT_TERMS),
+                'receipt_terms' => $terms,
+                'template' => $template,
             ],
         ]);
     }
@@ -283,13 +322,24 @@ class ServiceController extends BaseApiResourceController
             ], 422);
         }
 
-        $service->load(['customer', 'transaction.items.product']);
+        $service->load(['customer', 'items.product', 'transaction.items.product', 'photos']);
+
+        $store = $this->storeProfile();
+        $terms = Setting::warrantyTermLines(Setting::SERVICE_WARRANTY_TERMS);
+        $template = ServiceReceiptTemplate::buildInvoice(
+            $service,
+            $store,
+            $terms,
+            $request->user(),
+        );
 
         return response()->json([
             'data' => [
                 'service' => $service,
                 'transaction' => $service->transaction,
-                'store' => $this->storeProfile(),
+                'store' => $store,
+                'warranty_terms' => $terms,
+                'template' => $template,
             ],
         ]);
     }

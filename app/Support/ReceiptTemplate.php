@@ -14,6 +14,26 @@ final class ReceiptTemplate
 
     public const VERSION = 1;
 
+    public const PAPER_SIZES = ['58', '80'];
+
+    /**
+     * @param  array<string, mixed>  $store
+     * @return array<string, mixed>
+     */
+    public static function buildStore(array $store): array
+    {
+        return [
+            'name' => (string) ($store['name'] ?? ''),
+            'address' => (string) ($store['address'] ?? ''),
+            'phone' => (string) ($store['phone'] ?? ''),
+            'bank_account_number' => (string) ($store['bank_account_number'] ?? ''),
+            'bank_account_numbers' => self::stringList($store['bank_account_numbers'] ?? []),
+            'npwp_number' => (string) ($store['npwp_number'] ?? ''),
+            'hours' => (string) ($store['hours'] ?? ''),
+            'logo_url' => $store['logo_url'] ?? $store['logo'] ?? null,
+        ];
+    }
+
     /**
      * @param  array<string, mixed>  $store
      * @param  list<string>  $warrantyTermLines
@@ -55,16 +75,7 @@ final class ReceiptTemplate
         return [
             'template' => self::NAME,
             'version' => self::VERSION,
-            'store' => [
-                'name' => (string) ($store['name'] ?? ''),
-                'address' => (string) ($store['address'] ?? ''),
-                'phone' => (string) ($store['phone'] ?? ''),
-                'bank_account_number' => (string) ($store['bank_account_number'] ?? ''),
-                'bank_account_numbers' => self::stringList($store['bank_account_numbers'] ?? []),
-                'npwp_number' => (string) ($store['npwp_number'] ?? ''),
-                'hours' => (string) ($store['hours'] ?? ''),
-                'logo_url' => $store['logo_url'] ?? $store['logo'] ?? null,
-            ],
+            'store' => self::buildStore($store),
             'header' => [
                 'invoice_number' => (string) $transaction->invoice_number,
                 'issued_at' => $issuedAt->toIso8601String(),
@@ -94,7 +105,7 @@ final class ReceiptTemplate
                 'signature_admin' => is_string($user?->name ?? null) ? $user->name : 'ADMIN',
                 'store_name' => (string) ($store['name'] ?? ''),
             ],
-            'paper_sizes' => ['58', '80'],
+            'paper_sizes' => self::PAPER_SIZES,
         ];
     }
 
