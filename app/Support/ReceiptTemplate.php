@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Transaction;
+use Illuminate\Support\Str;
 
 /**
  * Membangun struk POS dari data transaksi, toko, dan syarat garansi.
@@ -16,12 +17,33 @@ final class ReceiptTemplate
 
     public const PAPER_SIZES = ['58', '80'];
 
+    /** Lebar karakter ESC/POS untuk setiap ukuran kertas thermal. */
+    public const PAPER_PROFILES = [
+        '58' => ['chars' => 32, 'label' => '58 mm'],
+        '80' => ['chars' => 48, 'label' => '80 mm'],
+    ];
+
+    /**
+     * @return array<string, array{chars: int, label: string}>
+     */
+    public static function paperProfiles(): array
+    {
+        return self::PAPER_PROFILES;
+    }
+
     /**
      * @param  array<string, mixed>  $store
      * @return array<string, mixed>
      */
     public static function buildStore(array $store): array
     {
+        $logo = $store['logo_url'] ?? $store['logo'] ?? null;
+        if (is_string($logo) && $logo !== '') {
+            $logo = Str::startsWith($logo, ['http', 'https']) ? $logo : asset($logo);
+        } else {
+            $logo = null;
+        }
+
         return [
             'name' => (string) ($store['name'] ?? ''),
             'address' => (string) ($store['address'] ?? ''),
@@ -30,7 +52,7 @@ final class ReceiptTemplate
             'bank_account_numbers' => self::stringList($store['bank_account_numbers'] ?? []),
             'npwp_number' => (string) ($store['npwp_number'] ?? ''),
             'hours' => (string) ($store['hours'] ?? ''),
-            'logo_url' => $store['logo_url'] ?? $store['logo'] ?? null,
+            'logo_url' => $logo,
         ];
     }
 
@@ -106,6 +128,9 @@ final class ReceiptTemplate
                 'store_name' => (string) ($store['name'] ?? ''),
             ],
             'paper_sizes' => self::PAPER_SIZES,
+            'paper_profiles' => self::paperProfiles(),
+            'timezone' => config('app.timezone'),
+            'terms_numbered' => true,
         ];
     }
 

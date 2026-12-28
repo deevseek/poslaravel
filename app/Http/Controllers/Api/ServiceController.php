@@ -30,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ServiceController extends BaseApiResourceController
@@ -299,12 +300,13 @@ class ServiceController extends BaseApiResourceController
             $terms,
             $request->user(),
         );
+        $template['tracking'] = $this->trackingPayload($service);
 
         return response()->json([
             'data' => [
                 'service' => $service,
                 'store' => $store,
-                'tracking' => $this->trackingPayload($service),
+                'tracking' => $template['tracking'],
                 'photos' => $service->photos->map(fn (ServicePhoto $photo) => $this->servicePhotoPayload($photo))->values(),
                 'receipt_terms' => $terms,
                 'template' => $template,
@@ -821,6 +823,8 @@ class ServiceController extends BaseApiResourceController
 
     protected function storeProfile(): array
     {
+        $logo = Setting::getValue(Setting::STORE_LOGO_PATH);
+
         return [
             'name' => Setting::getValue(Setting::STORE_NAME, config('app.name')),
             'address' => Setting::getValue(Setting::STORE_ADDRESS),
@@ -829,7 +833,10 @@ class ServiceController extends BaseApiResourceController
             'bank_account_numbers' => Setting::getBankAccountNumbers(),
             'npwp_number' => Setting::getValue(Setting::STORE_NPWP_NUMBER),
             'hours' => Setting::getValue(Setting::STORE_HOURS),
-            'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
+            'logo' => $logo,
+            'logo_url' => is_string($logo) && $logo !== ''
+                ? (Str::startsWith($logo, ['http', 'https']) ? $logo : asset($logo))
+                : null,
         ];
     }
 

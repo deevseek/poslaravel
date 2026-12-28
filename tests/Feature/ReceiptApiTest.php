@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -53,6 +54,8 @@ class ReceiptApiTest extends TestCase
             'serial_numbers' => ['SN001', 'SN002'],
         ]);
 
+        Setting::setValue(Setting::STORE_LOGO_PATH, 'logo.png');
+
         $response = $this->getJson("/api/v1/transactions/{$transaction->id}/receipt");
 
         $response->assertOk()
@@ -63,7 +66,20 @@ class ReceiptApiTest extends TestCase
             ->assertJsonPath('data.receipt.items.0.name', 'Laptop Test')
             ->assertJsonPath('data.receipt.items.0.serial_numbers.0', 'SN001')
             ->assertJsonPath('data.receipt.warranty_items.0.days', 7)
-            ->assertJsonPath('data.receipt.footer.signature_admin', 'ADMIN');
+            ->assertJsonPath('data.receipt.footer.signature_admin', 'ADMIN')
+            ->assertJsonPath('data.receipt.timezone', config('app.timezone'))
+            ->assertJsonPath('data.receipt.paper_profiles.58.chars', 32)
+            ->assertJsonPath('data.receipt.paper_profiles.80.chars', 48)
+            ->assertJsonPath('data.receipt.terms_numbered', true);
+
+        $issuedAt = $response->json('data.receipt.header.issued_at_formatted');
+        $this->assertIsString($issuedAt);
+        $this->assertMatchesRegularExpression('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/', $issuedAt);
+
+        $logoUrl = $response->json('data.receipt.store.logo_url');
+        $this->assertIsString($logoUrl);
+        $this->assertStringStartsWith('http', $logoUrl);
+        $this->assertStringContainsString('logo.png', $logoUrl);
 
         $this->assertSame(200000.0, (float) $response->json('data.receipt.totals.total'));
         $this->assertSame(200000.0, (float) $response->json('data.receipt.totals.paid'));

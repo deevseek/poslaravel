@@ -43,6 +43,8 @@ final class ServiceReceiptTemplate
             'paid' => 0.0,
             'change' => 0.0,
             'remaining' => (float) $service->grandTotal(),
+            'deposit' => (float) $service->deposit,
+            'payable' => max((float) $service->grandTotal() - (float) $service->deposit, 0),
         ];
 
         return [
@@ -77,6 +79,10 @@ final class ServiceReceiptTemplate
                 'store_name' => (string) ($store['name'] ?? ''),
             ],
             'paper_sizes' => ReceiptTemplate::PAPER_SIZES,
+            'paper_profiles' => ReceiptTemplate::paperProfiles(),
+            'timezone' => config('app.timezone'),
+            'terms_numbered' => false,
+            'tracking' => [],
         ];
     }
 
@@ -108,20 +114,22 @@ final class ServiceReceiptTemplate
             $items[] = self::serviceFeeItem((float) $service->service_fee);
         }
 
-        $subtotal = (float) $service->subtotalBeforeTax();
+        $subtotal = (float) $transaction->subtotal;
         $discount = (float) $transaction->discount;
-        $total = max($subtotal - $discount, 0);
+        $total = (float) $transaction->total;
         $paid = (float) $transaction->paid_amount;
 
         $totals = [
             'subtotal' => $subtotal,
             'discount' => $discount,
-            'tax' => (float) $service->tax_amount,
-            'tax_rate' => (float) $service->tax_rate,
+            'tax' => (float) $transaction->tax_amount,
+            'tax_rate' => (float) $transaction->tax_rate,
             'total' => $total,
             'paid' => $paid,
             'change' => (float) $transaction->change_amount,
             'remaining' => max($total - $paid, 0),
+            'deposit' => (float) $service->deposit,
+            'payable' => max($total - (float) $service->deposit, 0),
         ];
 
         return [
@@ -161,6 +169,10 @@ final class ServiceReceiptTemplate
                 'store_name' => (string) ($store['name'] ?? ''),
             ],
             'paper_sizes' => ReceiptTemplate::PAPER_SIZES,
+            'paper_profiles' => ReceiptTemplate::paperProfiles(),
+            'timezone' => config('app.timezone'),
+            'terms_numbered' => true,
+            'tracking' => [],
         ];
     }
 
