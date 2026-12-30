@@ -27,8 +27,12 @@ return [
 
     'timeout' => $faceApiTimeout,
 
-    // optional, tidak mengganggu FastAPI
-    'confidence_threshold' => (float) env('FACE_CONFIDENCE_THRESHOLD', 0.8),
+    // Threshold cosine ArcFace. Python service memakai nilai yang sama
+    // (dikirim per request sebagai `threshold`), jadi satu sumber kebenaran.
+    'confidence_threshold' => (float) env('FACE_CONFIDENCE_THRESHOLD', 0.45),
+
+    // Margin 1:N untuk menolak match ambigu antar karyawan.
+    'match_margin' => (float) env('FACE_MATCH_MARGIN', 0.10),
 
     // waktu cooldown (detik) sebelum mencoba ulang saat koneksi gagal
     'cooldown_seconds' => (int) env('FACE_API_COOLDOWN_SECONDS', 30),

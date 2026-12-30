@@ -223,11 +223,15 @@ class AttendanceController extends BaseApiResourceController
                     ]);
                 }
 
-                $identification = $this->faceRecognition->identifyFace(
-                    $validated['face_recognition_snapshot']
+                $verification = $this->faceRecognition->verifyFace(
+                    $validated['face_recognition_snapshot'],
+                    (string) $authEmployeeId,
+                    $this->faceTenantId(),
+                    $this->faceThreshold(),
+                    $this->faceMargin(),
                 );
 
-                $facesDetected = $identification['faces_detected'] ?? null;
+                $facesDetected = $verification['faces_detected'] ?? null;
 
                 if ($facesDetected === 0) {
                     throw ValidationException::withMessages([
@@ -241,27 +245,27 @@ class AttendanceController extends BaseApiResourceController
                     ]);
                 }
 
-                if (! empty($identification['error'])) {
+                if (! empty($verification['error'])) {
                     throw ValidationException::withMessages([
-                        'face_recognition_snapshot' => $this->mapFaceRecognitionError($identification['error']),
+                        'face_recognition_snapshot' => $this->mapFaceRecognitionError($verification['error']),
                     ]);
                 }
 
-                if (empty($identification['matched']) || empty($identification['user_id'])) {
+                if (empty($verification['matched']) || empty($verification['user_id'])) {
                     throw ValidationException::withMessages([
                         'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
                     ]);
                 }
 
-                $confidenceThreshold = max(0.75, (float) config('attendance.confidence_threshold', 0.8));
-                $confidenceScore = $identification['confidence'] ?? null;
+                $confidenceThreshold = $this->faceThreshold();
+                $confidenceScore = $verification['confidence'] ?? null;
                 if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
                     throw ValidationException::withMessages([
                         'face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched'),
                     ]);
                 }
 
-                if ((string) $identification['user_id'] !== (string) $authEmployeeId) {
+                if ((string) $verification['user_id'] !== (string) $authEmployeeId) {
                     throw ValidationException::withMessages([
                         'face_recognition_snapshot' => self::FACE_MISMATCH_MESSAGE,
                     ]);
@@ -488,10 +492,31 @@ class AttendanceController extends BaseApiResourceController
             'fake_face_detected' => 'Verifikasi gagal: kamera mendeteksi foto/layar, bukan wajah manusia langsung. Hadapkan wajah asli ke kamera lalu coba lagi.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'face_not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
+            'rate_limited' => 'Terlalu banyak percobaan wajah. Tunggu beberapa detik lalu coba lagi.',
+            'not_enrolled' => 'Wajah belum terdaftar untuk akun ini. Daftarkan wajah di profil karyawan terlebih dahulu.',
+            'ambiguous_match' => 'Hasil pencarian wajah ambigu. Pastikan hanya Anda di frame lalu coba lagi.',
+            'missing_employee_id' => 'Data karyawan tidak valid untuk verifikasi wajah.',
             'model_not_trained' => 'Model face recognition belum siap. Daftarkan wajah karyawan terlebih dahulu.',
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
+    }
+
+    private function faceTenantId(): ?string
+    {
+        $tenant = app(\App\Tenancy\Support\TenantManager::class)->current();
+
+        return $tenant !== null ? (string) $tenant->id : null;
+    }
+
+    private function faceThreshold(): float
+    {
+        return (float) config('attendance.confidence_threshold', 0.45);
+    }
+
+    private function faceMargin(): float
+    {
+        return (float) config('attendance.match_margin', 0.10);
     }
 
     private function storeNow(): Carbon

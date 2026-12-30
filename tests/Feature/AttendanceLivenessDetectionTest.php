@@ -24,7 +24,7 @@ class AttendanceLivenessDetectionTest extends TestCase
 
         $this->mock(FaceRecognitionService::class, function (MockInterface $mock): void {
             $mock->shouldReceive('health')->once()->andReturn(true);
-            $mock->shouldReceive('identifyFace')->once()->andReturn([
+            $mock->shouldReceive('verifyFace')->once()->andReturn([
                 'matched' => false,
                 'user_id' => null,
                 'faces_detected' => 1,
@@ -49,7 +49,7 @@ class AttendanceLivenessDetectionTest extends TestCase
 
         $this->mock(FaceRecognitionService::class, function (MockInterface $mock): void {
             $mock->shouldReceive('health')->once()->andReturn(true);
-            $mock->shouldReceive('identifyFace')->once()->andReturn([
+            $mock->shouldReceive('verifyFace')->once()->andReturn([
                 'matched' => false,
                 'user_id' => null,
                 'faces_detected' => 1,
@@ -61,6 +61,104 @@ class AttendanceLivenessDetectionTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('errors.face_recognition_snapshot.0', self::LIVENESS_ERROR_MESSAGE);
+
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_web_attendance_accepts_owner_with_confidence_above_new_threshold(): void
+    {
+        $this->withoutMiddleware();
+
+        [$user, $employee] = $this->prepareEmployeeWithFaceRecognition();
+
+        $this->mock(FaceRecognitionService::class, function (MockInterface $mock) use ($employee): void {
+            $mock->shouldReceive('health')->once()->andReturn(true);
+            $mock->shouldReceive('verifyFace')->once()->andReturn([
+                'matched' => true,
+                'user_id' => $employee->id,
+                'faces_detected' => 1,
+                'confidence' => 0.60,
+                'threshold' => 0.45,
+            ]);
+        });
+
+        $response = $this->actingAs($user)->post(route('attendances.store'), $this->attendancePayload($employee->id));
+
+        $response->assertRedirect(route('attendances.index'));
+        $this->assertDatabaseCount('attendances', 1);
+    }
+
+    public function test_web_attendance_rejects_owner_with_confidence_below_threshold(): void
+    {
+        $this->withoutMiddleware();
+
+        [$user, $employee] = $this->prepareEmployeeWithFaceRecognition();
+
+        $this->mock(FaceRecognitionService::class, function (MockInterface $mock) use ($employee): void {
+            $mock->shouldReceive('health')->once()->andReturn(true);
+            $mock->shouldReceive('verifyFace')->once()->andReturn([
+                'matched' => true,
+                'user_id' => $employee->id,
+                'faces_detected' => 1,
+                'confidence' => 0.40,
+                'threshold' => 0.45,
+            ]);
+        });
+
+        $response = $this->actingAs($user)->post(route('attendances.store'), $this->attendancePayload($employee->id));
+
+        $response->assertSessionHasErrors([
+            'face_recognition_snapshot' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
+        ]);
+
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_api_attendance_accepts_owner_with_confidence_above_new_threshold(): void
+    {
+        $this->withoutMiddleware();
+
+        [$user, $employee] = $this->prepareEmployeeWithFaceRecognition();
+
+        $this->mock(FaceRecognitionService::class, function (MockInterface $mock) use ($employee): void {
+            $mock->shouldReceive('health')->once()->andReturn(true);
+            $mock->shouldReceive('verifyFace')->once()->andReturn([
+                'matched' => true,
+                'user_id' => $employee->id,
+                'faces_detected' => 1,
+                'confidence' => 0.60,
+                'threshold' => 0.45,
+            ]);
+        });
+
+        $response = $this->actingAs($user)->postJson(route('api.attendances.store'), $this->attendancePayload($employee->id));
+
+        $response->assertStatus(201);
+        $this->assertDatabaseCount('attendances', 1);
+    }
+
+    public function test_api_attendance_rejects_other_employee_face(): void
+    {
+        $this->withoutMiddleware();
+
+        [$user, $employee] = $this->prepareEmployeeWithFaceRecognition();
+
+        $this->mock(FaceRecognitionService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('health')->once()->andReturn(true);
+            $mock->shouldReceive('verifyFace')->once()->andReturn([
+                'matched' => false,
+                'user_id' => null,
+                'faces_detected' => 1,
+                'confidence' => 0.03,
+                'threshold' => 0.45,
+                'error' => 'not_matched',
+            ]);
+        });
+
+        $response = $this->actingAs($user)->postJson(route('api.attendances.store'), $this->attendancePayload($employee->id));
+
+        $response->assertStatus(422)
+            ->assertJsonPath('errors.face_recognition_snapshot.0', 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.');
 
         $this->assertDatabaseCount('attendances', 0);
     }

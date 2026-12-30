@@ -230,11 +230,20 @@ class FaceRecognitionService
     /* =====================================================
      | VERIFY FACE (BASE64) — ABSENSI
      ===================================================== */
-    public function verifyFace(string $base64Image, ?string $employeeId = null): array
+    public function verifyFace(
+        string $base64Image,
+        ?string $employeeId = null,
+        ?string $tenantId = null,
+        ?float $threshold = null,
+        ?float $margin = null,
+    ): array
     {
         $payload = array_filter([
             'employee_id' => $employeeId !== null ? (string) $employeeId : null,
             'user_id' => $employeeId !== null ? (string) $employeeId : null,
+            'tenant_id' => $tenantId !== null ? (string) $tenantId : null,
+            'threshold' => $threshold,
+            'margin' => $margin,
         ], static fn ($value) => $value !== null);
 
         $useBase64 = $this->isBase64Endpoint($this->verifyPath);
@@ -289,25 +298,35 @@ class FaceRecognitionService
     /* =====================================================
      | IDENTIFY FACE (OPTIONAL, BASE64)
      ===================================================== */
-    public function identifyFace(string $base64Image): array
+    public function identifyFace(
+        string $base64Image,
+        ?string $tenantId = null,
+        ?float $threshold = null,
+        ?float $margin = null,
+    ): array
     {
+        $payload = [
+            'tenant_id' => $tenantId !== null ? (string) $tenantId : null,
+            'threshold' => $threshold,
+            'margin' => $margin,
+        ];
         $useBase64 = $this->isBase64Endpoint($this->identifyPath);
         $fallbackPath = $useBase64 ? $this->stripBase64Suffix($this->identifyPath) : $this->identifyPath;
         $fallbackPath = $fallbackPath !== $this->identifyPath ? $fallbackPath : null;
 
         try {
             $response = $useBase64
-                ? $this->postBase64Json($this->identifyPath, $base64Image, [], true)
-                : $this->postMultipart($this->identifyPath, $base64Image, [], true);
+                ? $this->postBase64Json($this->identifyPath, $base64Image, $payload, true)
+                : $this->postMultipart($this->identifyPath, $base64Image, $payload, true);
         } catch (FaceApiBadResponseException $exception) {
             if (
                 $useBase64
                 && $fallbackPath !== null
                 && $this->isMethodNotAllowedException($exception)
             ) {
-                $response = $this->postMultipart($fallbackPath, $base64Image, [], true);
+                $response = $this->postMultipart($fallbackPath, $base64Image, $payload, true);
             } elseif (! $useBase64 && $this->looksLikeBase64Image($base64Image)) {
-                $response = $this->postBase64Json($this->identifyPath, $base64Image, [], true);
+                $response = $this->postBase64Json($this->identifyPath, $base64Image, $payload, true);
             } else {
                 throw $exception;
             }
@@ -321,7 +340,7 @@ class FaceRecognitionService
             && $this->shouldRetryWithMultipart($normalized)
         ) {
             $normalized = $this->normalizePayload(
-                $this->postMultipart($fallbackPath, $base64Image, [], true),
+                $this->postMultipart($fallbackPath, $base64Image, $payload, true),
                 'identify'
             );
         }
@@ -332,7 +351,7 @@ class FaceRecognitionService
             && $this->shouldRetryWithBase64($normalized)
         ) {
             $normalized = $this->normalizePayload(
-                $this->postBase64Json($this->identifyPath, $base64Image, [], true),
+                $this->postBase64Json($this->identifyPath, $base64Image, $payload, true),
                 'identify'
             );
         }

@@ -23,8 +23,6 @@ class AttendanceController extends Controller
     private const OUT_OF_RADIUS_MESSAGE = 'Anda berada di luar radius absensi (maksimal 20 meter).';
     private const FACE_MISMATCH_MESSAGE = 'Wajah tidak sesuai dengan akun login';
     private const MAX_EARLY_CHECKIN_MINUTES = 30;
-    private const FACE_VERIFICATION_SESSION_KEY = 'attendance.face_verified';
-    private const FACE_VERIFICATION_TTL_SECONDS = 120;
 
     public function __construct(
         private readonly FaceRecognitionService $faceRecognition,
@@ -294,60 +292,54 @@ class AttendanceController extends Controller
                     ->withInput();
             }
 
-            $verifiedByRecentIdentify = false;
-
             if ($faceRecognitionEnabled) {
-                $verifiedByRecentIdentify = $this->consumeRecentFaceVerification(
-                    $request,
-                    $targetEmployeeId,
-                    $targetEmployeeId,
-                );
-            }
-
-            if ($faceRecognitionEnabled && ! $verifiedByRecentIdentify) {
-                $identification = $this->faceRecognition->identifyFace(
-                    $validated['face_recognition_snapshot']
+                $verification = $this->faceRecognition->verifyFace(
+                    $validated['face_recognition_snapshot'],
+                    (string) $targetEmployeeId,
+                    $this->faceTenantId(),
+                    $this->faceThreshold(),
+                    $this->faceMargin(),
                 );
 
-            $facesDetected = $identification['faces_detected'] ?? null;
+                $facesDetected = $verification['faces_detected'] ?? null;
 
-            if ($facesDetected === 0) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected')])
-                    ->withInput();
-            }
+                if ($facesDetected === 0) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('no_face_detected')])
+                        ->withInput();
+                }
 
-            if ($facesDetected !== null && $facesDetected > 1) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
-                    ->withInput();
-            }
+                if ($facesDetected !== null && $facesDetected > 1) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('multiple_faces_detected')])
+                        ->withInput();
+                }
 
-            if (! empty($identification['error'])) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError($identification['error'])])
-                    ->withInput();
-            }
+                if (! empty($verification['error'])) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError($verification['error'])])
+                        ->withInput();
+                }
 
-            if (empty($identification['matched']) || empty($identification['user_id'])) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched')])
-                    ->withInput();
-            }
+                if (empty($verification['matched']) || empty($verification['user_id'])) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched')])
+                        ->withInput();
+                }
 
-            $confidenceThreshold = max(0.75, (float) config('attendance.confidence_threshold', 0.8));
-            $confidenceScore = $identification['confidence'] ?? null;
-            if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
-                return back()
-                    ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched')])
-                    ->withInput();
-            }
+                $confidenceThreshold = $this->faceThreshold();
+                $confidenceScore = $verification['confidence'] ?? null;
+                if ($confidenceScore === null || $confidenceScore < $confidenceThreshold) {
+                    return back()
+                        ->withErrors(['face_recognition_snapshot' => $this->mapFaceRecognitionError('not_matched')])
+                        ->withInput();
+                }
 
-            if ((string) $identification['user_id'] !== (string) $targetEmployeeId) {
-                return redirect()
-                    ->route('attendances.index')
-                    ->with('error', self::FACE_MISMATCH_MESSAGE);
-            }
+                if ((string) $verification['user_id'] !== (string) $targetEmployeeId) {
+                    return redirect()
+                        ->route('attendances.index')
+                        ->with('error', self::FACE_MISMATCH_MESSAGE);
+                }
             }
         } catch (FaceApiUnavailableException $exception) {
             Log::warning('Face API unavailable during attendance verify.', [
@@ -624,7 +616,12 @@ class AttendanceController extends Controller
         ]);
 
         try {
-            $identification = $this->faceRecognition->identifyFace($validated['face_recognition_snapshot']);
+            $identification = $this->faceRecognition->identifyFace(
+                $validated['face_recognition_snapshot'],
+                $this->faceTenantId(),
+                $this->faceThreshold(),
+                $this->faceMargin(),
+            );
 
             $facesDetected = $identification['faces_detected'] ?? null;
 
@@ -673,12 +670,6 @@ class AttendanceController extends Controller
                     'message' => 'Data karyawan tidak ditemukan.',
                 ], 422);
             }
-
-            $request->session()->put(self::FACE_VERIFICATION_SESSION_KEY, [
-                'employee_id' => (int) $employee->id,
-                'verified_at' => now()->timestamp,
-                'confidence' => $identification['confidence'] ?? null,
-            ]);
 
             $alreadyAttended = false;
             $hasCheckedOut = false;
@@ -752,10 +743,31 @@ class AttendanceController extends Controller
             'fake_face_detected' => 'Verifikasi gagal: kamera mendeteksi foto/layar, bukan wajah manusia langsung. Hadapkan wajah asli ke kamera lalu coba lagi.',
             'not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
             'face_not_matched' => 'Wajah terdeteksi tetapi tidak cocok dengan data terdaftar.',
+            'rate_limited' => 'Terlalu banyak percobaan wajah. Tunggu beberapa detik lalu coba lagi.',
+            'not_enrolled' => 'Wajah belum terdaftar untuk akun ini. Daftarkan wajah di profil karyawan terlebih dahulu.',
+            'ambiguous_match' => 'Hasil pencarian wajah ambigu. Pastikan hanya Anda di frame lalu coba lagi.',
+            'missing_employee_id' => 'Data karyawan tidak valid untuk verifikasi wajah.',
             'model_not_trained' => 'Model face recognition belum siap. Daftarkan wajah karyawan terlebih dahulu.',
             'unavailable' => 'Layanan face recognition tidak tersedia. Silakan coba beberapa saat lagi.',
             default => $fallback ?? 'Terjadi kesalahan saat memverifikasi wajah. Silakan ulangi.',
         };
+    }
+
+    private function faceTenantId(): ?string
+    {
+        $tenant = app(\App\Tenancy\Support\TenantManager::class)->current();
+
+        return $tenant !== null ? (string) $tenant->id : null;
+    }
+
+    private function faceThreshold(): float
+    {
+        return (float) config('attendance.confidence_threshold', 0.45);
+    }
+
+    private function faceMargin(): float
+    {
+        return (float) config('attendance.match_margin', 0.10);
     }
 
     private function storeNow(): Carbon
@@ -868,24 +880,5 @@ class AttendanceController extends Controller
         ));
 
         return $angle * $earthRadius;
-    }
-
-    private function consumeRecentFaceVerification(Request $request, int $authEmployeeId, int $selectedEmployeeId): bool
-    {
-        $verified = $request->session()->pull(self::FACE_VERIFICATION_SESSION_KEY);
-
-        if (! is_array($verified)) {
-            return false;
-        }
-
-        $verifiedEmployeeId = (int) ($verified['employee_id'] ?? 0);
-        $verifiedAt = (int) ($verified['verified_at'] ?? 0);
-        $ageSeconds = now()->timestamp - $verifiedAt;
-
-        if ($verifiedEmployeeId <= 0 || $verifiedAt <= 0 || $ageSeconds > self::FACE_VERIFICATION_TTL_SECONDS) {
-            return false;
-        }
-
-        return $verifiedEmployeeId === $authEmployeeId && $verifiedEmployeeId === $selectedEmployeeId;
     }
 }

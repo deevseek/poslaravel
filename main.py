@@ -30,7 +30,8 @@ DET_SIZE = (640, 640)
 MATCH_MODE = os.getenv("FACE_MATCH_MODE", "avg")  # avg | knn
 KNN_K = int(os.getenv("FACE_KNN_K", "3"))
 
-SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.30"))  # lebih longgar agar matching wajah borderline tetap lolos
+SIM_THRESHOLD = float(os.getenv("FACE_SIM_THRESHOLD", "0.45"))
+MATCH_MARGIN = float(os.getenv("FACE_MATCH_MARGIN", "0.10"))
 MAX_FACES = 1
 
 LIVENESS_MIN_FACE_SIZE = int(os.getenv("FACE_LIVENESS_MIN_FACE_SIZE", "110"))
@@ -46,8 +47,8 @@ LIVENESS_FAIL_SCORE = int(os.getenv("FACE_LIVENESS_FAIL_SCORE", "3"))
 CACHE_MAX_EMB = 30
 CACHE_REFRESH_SEC = 10
 
-RATE_LIMIT_WINDOW = 2.0   # seconds
-RATE_LIMIT_MAX = 1        # req / window
+RATE_LIMIT_WINDOW = float(os.getenv("FACE_RATE_LIMIT_WINDOW", "60"))   # seconds
+RATE_LIMIT_MAX = int(os.getenv("FACE_RATE_LIMIT_MAX", "30"))        # req / window
 
 os.makedirs(FACE_EMBED_DIR, exist_ok=True)
 
@@ -142,8 +143,21 @@ def cosine_sim(a: np.ndarray, b: np.ndarray) -> float:
     b = b / np.linalg.norm(b)
     return max(0.0, min(float(np.dot(a, b)), 1.0))
 
-def emp_dir(emp_id: int) -> str:
-    d = os.path.join(FACE_EMBED_DIR, str(emp_id))
+def _tenant_scope(tenant_id) -> str:
+    if tenant_id is None or str(tenant_id).strip() == "":
+        return "legacy"
+    return "tenant_" + re.sub(r"[^A-Za-z0-9_.-]", "_", str(tenant_id))
+
+
+def _tenant_root(tenant_id) -> str:
+    scope = _tenant_scope(tenant_id)
+    if scope == "legacy":
+        return FACE_EMBED_DIR
+    return os.path.join(FACE_EMBED_DIR, "tenants", scope)
+
+
+def emp_dir(tenant_id, emp_id: int) -> str:
+    d = os.path.join(_tenant_root(tenant_id), str(emp_id))
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -215,33 +229,46 @@ def evaluate_liveness(img: np.ndarray, face) -> Tuple[bool, Optional[str]]:
 # ==========================================================
 # CACHE
 # ==========================================================
-EMBED_CACHE: Dict[int, List[np.ndarray]] = {}
+# Cache is scoped per tenant. Tenant IDs come from Laravel and are sanitized
+# into a directory name so a request can never escape the embedding root.
+EMBED_CACHE: Dict[str, Dict[int, List[np.ndarray]]] = {}
 CACHE_LOCK = threading.Lock()
-LAST_REFRESH = 0.0
+LAST_REFRESH: Dict[str, float] = {}
 
-def refresh_cache(force=False):
-    global LAST_REFRESH
+
+def get_embeddings(tenant_id, force=False):
+    scope = _tenant_scope(tenant_id)
     now = time.time()
-    if not force and now - LAST_REFRESH < CACHE_REFRESH_SEC:
-        return
 
     with CACHE_LOCK:
-        EMBED_CACHE.clear()
-        for emp_id in os.listdir(FACE_EMBED_DIR):
+        cached = EMBED_CACHE.get(scope)
+        if not force and cached is not None and now - LAST_REFRESH.get(scope, 0.0) < CACHE_REFRESH_SEC:
+            return cached
+
+    root = _tenant_root(tenant_id)
+    embs: Dict[int, List[np.ndarray]] = {}
+
+    if os.path.isdir(root):
+        for emp_id in os.listdir(root):
             if not emp_id.isdigit():
                 continue
-            path = os.path.join(FACE_EMBED_DIR, emp_id)
-            embs = []
-            for f in sorted(os.listdir(path), reverse=True):
-                if f.endswith(".npy"):
-                    embs.append(np.load(os.path.join(path, f)))
-                if len(embs) >= CACHE_MAX_EMB:
-                    break
-            if embs:
-                EMBED_CACHE[int(emp_id)] = embs
-        LAST_REFRESH = now
+            path = os.path.join(root, emp_id)
+            if not os.path.isdir(path):
+                continue
+            files = [f for f in sorted(os.listdir(path), reverse=True) if f.endswith(".npy")]
+            if not files:
+                continue
+            embs[int(emp_id)] = [np.load(os.path.join(path, f)) for f in files[:CACHE_MAX_EMB]]
 
-refresh_cache(force=True)
+    with CACHE_LOCK:
+        EMBED_CACHE[scope] = embs
+        LAST_REFRESH[scope] = time.time()
+
+    return embs
+
+
+def refresh_cache(tenant_id=None, force=False):
+    return get_embeddings(tenant_id, force=force)
 
 # ==========================================================
 # RATE LIMIT
@@ -266,9 +293,17 @@ def rate_limit(request: Request):
 class FacePayload(BaseModel):
     face_recognition_snapshot: Optional[str] = None
     image: Optional[str] = None
+    tenant_id: Optional[int] = None
+    threshold: Optional[float] = None
+    margin: Optional[float] = None
 
 class RegisterPayload(FacePayload):
     user_id: int   # employee.id
+    employee_id: Optional[int] = None
+
+class VerifyPayload(FacePayload):
+    employee_id: Optional[int] = None
+    user_id: Optional[int] = None
 
 # ==========================================================
 # ENDPOINTS
@@ -281,7 +316,10 @@ def health():
         "gpu": CURRENT_CTX_ID == 0,
         "ctx_id": CURRENT_CTX_ID,
         "match_mode": MATCH_MODE,
-        "cached_users": len(EMBED_CACHE),
+        "threshold": SIM_THRESHOLD,
+        "match_margin": MATCH_MARGIN,
+        "cached_users": sum(len(v) for v in EMBED_CACHE.values()),
+        "cached_scopes": len(EMBED_CACHE),
         "liveness": {
             "min_face_size": LIVENESS_MIN_FACE_SIZE,
             "min_face_area_ratio": LIVENESS_MIN_FACE_AREA_RATIO,
@@ -326,21 +364,58 @@ def register_face(payload: RegisterPayload, request: Request):
         return {"registered": False, "faces_detected": 1, "error": liveness_error}
 
     emb = faces[0].embedding
-    np.save(os.path.join(emp_dir(payload.user_id), f"emb_{int(time.time())}.npy"), emb)
+    employee_id = int(payload.user_id or payload.employee_id)
+    np.save(os.path.join(emp_dir(payload.tenant_id, employee_id), f"emb_{int(time.time())}.npy"), emb)
 
-    refresh_cache(force=True)
+    refresh_cache(payload.tenant_id, force=True)
 
     return {
         "registered": True,
-        "faces_detected": 1
+        "faces_detected": 1,
+        "tenant_id": payload.tenant_id,
+        "employee_id": employee_id,
     }
 
 
-@app.post("/identify-face")
-@app.post("/identify-face-base64")
-def identify_face(payload: FacePayload, request: Request):
+def _employee_score(probe, embs, mode, knn_k):
+    scores = [cosine_sim(probe, e) for e in embs]
+    if mode == "knn":
+        k = min(len(scores), knn_k)
+        return sum(sorted(scores, reverse=True)[:k]) / k
+    return sum(scores) / len(scores)
+
+
+def _best_match(probe, embs_by_emp, mode, knn_k):
+    best_id = None
+    best_score = 0.0
+    second_score = 0.0
+
+    for emp_id, embs in embs_by_emp.items():
+        score = _employee_score(probe, embs, mode, knn_k)
+        if score > best_score:
+            second_score = best_score
+            best_score = score
+            best_id = emp_id
+        elif score > second_score:
+            second_score = score
+
+    return best_id, best_score, second_score
+
+
+def _rate_limited():
+    return {
+        "matched": False,
+        "registered": False,
+        "error": "rate_limited",
+        "retry_after_seconds": int(RATE_LIMIT_WINDOW),
+    }
+
+
+@app.post("/verify-face-base64")
+@app.post("/verify-face")
+def verify_face(payload: VerifyPayload, request: Request):
     if rate_limit(request):
-        return {"matched": False, "error": "unavailable"}
+        return _rate_limited()
 
     if not INSIGHTFACE_READY:
         return {"matched": False, "error": "unavailable"}
@@ -364,30 +439,107 @@ def identify_face(payload: FacePayload, request: Request):
     if not is_live:
         return {"matched": False, "faces_detected": 1, "error": liveness_error}
 
+    employee_id = payload.employee_id or payload.user_id
+    if employee_id is None:
+        return {"matched": False, "error": "missing_employee_id", "faces_detected": 1}
+
+    employee_id = int(employee_id)
+    threshold = payload.threshold if payload.threshold is not None else SIM_THRESHOLD
+
+    # 1:1 verification: only the authenticated employee's embeddings are
+    # compared, so another employee's face cannot match this account.
+    embs = get_embeddings(payload.tenant_id).get(employee_id)
+    if not embs:
+        return {
+            "matched": False,
+            "error": "not_enrolled",
+            "faces_detected": 1,
+            "employee_id": employee_id,
+            "threshold": threshold,
+        }
+
     probe = faces[0].embedding
+    score = _employee_score(probe, embs, MATCH_MODE, KNN_K)
 
-    best_id = None
-    best_score = 0.0
+    if score < threshold:
+        return {
+            "matched": False,
+            "error": "not_matched",
+            "faces_detected": 1,
+            "employee_id": employee_id,
+            "confidence": score,
+            "threshold": threshold,
+            "embeddings": len(embs),
+        }
 
-    refresh_cache()
+    return {
+        "matched": True,
+        "faces_detected": 1,
+        "user_id": employee_id,
+        "employee_id": employee_id,
+        "confidence": score,
+        "threshold": threshold,
+        "embeddings": len(embs),
+    }
 
-    for emp_id, embs in EMBED_CACHE.items():
-        scores = [cosine_sim(probe, e) for e in embs]
-        score = (
-            sum(sorted(scores, reverse=True)[:KNN_K]) / min(len(scores), KNN_K)
-            if MATCH_MODE == "knn"
-            else sum(scores) / len(scores)
-        )
-        if score > best_score:
-            best_score = score
-            best_id = emp_id
 
-    if best_id is None or best_score < SIM_THRESHOLD:
+@app.post("/identify-face")
+@app.post("/identify-face-base64")
+def identify_face(payload: FacePayload, request: Request):
+    if rate_limit(request):
+        return _rate_limited()
+
+    if not INSIGHTFACE_READY:
+        return {"matched": False, "error": "unavailable"}
+
+    data = payload.face_recognition_snapshot or payload.image
+    try:
+        img = decode_image(data)
+    except Exception:
+        return {"matched": False, "error": "invalid_image"}
+
+    try:
+        faces = detect_faces(img)
+    except Exception:
+        return {"matched": False, "error": "unavailable"}
+    if len(faces) == 0:
+        return {"matched": False, "faces_detected": 0, "error": "no_face_detected"}
+    if len(faces) > MAX_FACES:
+        return {"matched": False, "faces_detected": len(faces), "error": "multiple_faces_detected"}
+
+    is_live, liveness_error = evaluate_liveness(img, faces[0])
+    if not is_live:
+        return {"matched": False, "faces_detected": 1, "error": liveness_error}
+
+    threshold = payload.threshold if payload.threshold is not None else SIM_THRESHOLD
+    margin = payload.margin if payload.margin is not None else MATCH_MARGIN
+
+    probe = faces[0].embedding
+    best_id, best_score, second_score = _best_match(
+        probe, get_embeddings(payload.tenant_id), MATCH_MODE, KNN_K
+    )
+
+    if best_id is None or best_score < threshold:
         return {
             "matched": False,
             "faces_detected": 1,
             "confidence": best_score,
+            "second_best": second_score,
+            "margin": best_score - second_score,
+            "threshold": threshold,
             "error": "not_matched",
+        }
+
+    if best_score - second_score < margin:
+        return {
+            "matched": False,
+            "faces_detected": 1,
+            "confidence": best_score,
+            "second_best": second_score,
+            "margin": best_score - second_score,
+            "threshold": threshold,
+            "candidate_user_id": best_id,
+            "error": "ambiguous_match",
         }
 
     return {
@@ -395,4 +547,7 @@ def identify_face(payload: FacePayload, request: Request):
         "faces_detected": 1,
         "user_id": best_id,
         "confidence": best_score,
+        "second_best": second_score,
+        "margin": best_score - second_score,
+        "threshold": threshold,
     }
