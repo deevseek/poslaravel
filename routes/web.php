@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CustomerController;
@@ -338,7 +339,7 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         ->name('attendances.print.report');
     Route::resource('attendances', AttendanceController::class)
         ->only(['index', 'create', 'store', 'show'])
-        ->middleware(['feature:hrd', 'can:attendance.manage']);
+        ->middleware(['feature:hrd', 'can:attendance.manage', SubstituteBindings::class]);
     Route::post('attendances/{attendance}/late-remark', [AttendanceController::class, 'submitLateRemark'])
         ->middleware(['feature:hrd', 'can:attendance.manage'])
         ->name('attendances.late-remark.submit');

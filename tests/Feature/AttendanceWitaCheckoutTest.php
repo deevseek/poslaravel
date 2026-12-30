@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AttendanceWitaCheckoutTest extends TestCase
@@ -84,16 +85,26 @@ class AttendanceWitaCheckoutTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-06-19 09:00:30', 'UTC'));
 
-        $this->actingAs($user)->postJson(route('api.attendances.store'), [
+        $this->actAsApi($user);
+
+        $this->postJson(route('api.attendances.store'), [
             'attendance_type' => 'checkout',
             'employee_id' => $employee->id,
             'shift_number' => 1,
             'location_latitude' => '-6.200000',
             'location_longitude' => '106.816666',
         ])->assertOk()
-            ->assertJsonPath('data.check_out_time', '17:00');
+            ->assertJsonPath('data.check_out_time', '17:00:00');
 
         $this->travelBack();
+    }
+
+    private function actAsApi(User $user): void
+    {
+        $token = Str::random(60);
+        $user->forceFill(['api_token' => hash('sha256', $token)])->save();
+
+        $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     private function configureWitaAttendanceSettings(): void

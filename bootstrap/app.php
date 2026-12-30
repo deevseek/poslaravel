@@ -20,6 +20,12 @@ use App\Http\Middleware\PhotobookCustomerAuth;
 use App\Tenancy\Middleware\EnsureSubscriptionActive;
 use App\Tenancy\Middleware\InitializeTenant;
 use App\Tenancy\Middleware\RestrictExpiredSubscriptionAccess;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -48,6 +54,16 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(prepend: [
             InitializeTenant::class,
+        ]);
+
+        $middleware->group('web', [
+            InitializeTenant::class,
+            EncryptCookies::class,
+            AddQueuedCookiesToResponse::class,
+            StartSession::class,
+            ShareErrorsFromSession::class,
+            ValidateCsrfToken::class,
+            SubstituteBindings::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [

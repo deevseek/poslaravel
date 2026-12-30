@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Employee;
 use App\Models\Setting;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -32,6 +33,8 @@ class AttendanceMaxLateCheckinTest extends TestCase
         Setting::setValue(Setting::HRD_SHIFT_1_END, '17:00');
         Setting::setValue(Setting::HRD_MAX_LATE_CHECKIN_HOURS, '2');
 
+        $this->travelTo(now()->setTime(10, 1, 0));
+
         $response = $this->actingAs($user)->post(route('attendances.store'), [
             'attendance_type' => 'checkin',
             'employee_id' => $employee->id,
@@ -48,6 +51,7 @@ class AttendanceMaxLateCheckinTest extends TestCase
         ]);
 
         $this->assertDatabaseCount('attendances', 0);
+        $this->travelBack();
     }
 
     public function test_checkin_is_allowed_up_to_configured_late_limit(): void
@@ -70,6 +74,8 @@ class AttendanceMaxLateCheckinTest extends TestCase
         Setting::setValue(Setting::HRD_SHIFT_1_END, '17:00');
         Setting::setValue(Setting::HRD_MAX_LATE_CHECKIN_HOURS, '2');
 
+        $this->travelTo(now()->setTime(10, 0, 0));
+
         $response = $this->actingAs($user)->post(route('attendances.store'), [
             'attendance_type' => 'checkin',
             'employee_id' => $employee->id,
@@ -89,5 +95,6 @@ class AttendanceMaxLateCheckinTest extends TestCase
             'status' => 'Terlambat',
             'late_minutes' => 120,
         ]);
+        $this->travelBack();
     }
 }

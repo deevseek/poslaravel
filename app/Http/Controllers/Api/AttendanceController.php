@@ -301,6 +301,16 @@ class AttendanceController extends BaseApiResourceController
             ]);
         }
 
+        if ($validated['attendance_type'] === 'checkin') {
+            $businessToday = $this->storeNow()->toDateString();
+
+            if ($validated['attendance_date'] !== $businessToday) {
+                throw ValidationException::withMessages([
+                    'attendance_date' => 'Tanggal absensi harus tanggal bisnis hari ini.',
+                ]);
+            }
+        }
+
         $attendanceDate = $validated['attendance_type'] === 'checkout'
             ? $this->storeNow()->toDateString()
             : $validated['attendance_date'];
@@ -363,7 +373,7 @@ class AttendanceController extends BaseApiResourceController
             ]);
         }
 
-        $checkIn = $this->parseTimeValue((string) $validated['check_in_time']);
+        $checkIn = $this->storeNow()->startOfMinute();
 
         if ($checkIn->lessThan($workStartTime->copy()->subMinutes(self::MAX_EARLY_CHECKIN_MINUTES))) {
             throw ValidationException::withMessages([
@@ -384,7 +394,7 @@ class AttendanceController extends BaseApiResourceController
         $attendance = Attendance::create([
             'employee_id' => $employee->id,
             'attendance_date' => $validated['attendance_date'],
-            'check_in_time' => $validated['check_in_time'],
+            'check_in_time' => $checkIn->format('H:i'),
             'check_out_time' => null,
             'method' => 'face_recognition',
             'status' => $status,
@@ -535,15 +545,17 @@ class AttendanceController extends BaseApiResourceController
 
     private function parseTimeValue(string $value): Carbon
     {
+        $timezone = $this->storeTimezone();
+
         foreach (['H:i:s', 'H:i'] as $format) {
             try {
-                return Carbon::createFromFormat($format, $value);
+                return Carbon::createFromFormat($format, $value, $timezone);
             } catch (\Throwable) {
                 continue;
             }
         }
 
-        return Carbon::parse($value);
+        return Carbon::parse($value, $timezone);
     }
 
     private function resolveStatus(Carbon $checkIn, ?Carbon $checkOut, Carbon $workStartTime, Carbon $workEndTime): string

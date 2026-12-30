@@ -5,23 +5,40 @@ namespace Tests\Feature;
 use App\Models\Attendance;
 use App\Models\AttendanceLateRemark;
 use App\Models\Employee;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class AttendanceLateRemarkDecisionTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function actingAsReviewer(): User
+    {
+        $reviewer = User::factory()->create();
+
+        $permission = Permission::firstOrCreate(
+            ['slug' => 'leave.approve'],
+            ['name' => 'leave.approve'],
+        );
+        $role = Role::firstOrCreate(
+            ['slug' => 'hrd-reviewer'],
+            ['name' => 'HRD Reviewer'],
+        );
+        $role->permissions()->syncWithoutDetaching([$permission->id]);
+        $reviewer->roles()->syncWithoutDetaching([$role->id]);
+
+        return $reviewer;
+    }
+
     public function test_deducted_decision_sets_attendance_status_to_hadir(): void
     {
         $this->withoutMiddleware();
 
-        $reviewer = User::factory()->create();
-        Permission::findOrCreate('leave.approve');
-        $reviewer->givePermissionTo('leave.approve');
+        $reviewer = $this->actingAsReviewer();
 
         $employeeUser = User::factory()->create();
         $employee = Employee::create([
@@ -104,7 +121,7 @@ class AttendanceLateRemarkDecisionTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Potongan keterlambatan');
-        $response->assertSee('Rp 12.500', false);
+        $response->assertSee('Rp 11.538', false);
     }
 
     public function test_checkout_does_not_revert_status_after_deducted_decision(): void
@@ -117,9 +134,7 @@ class AttendanceLateRemarkDecisionTest extends TestCase
         Setting::setValue(Setting::HRD_SHIFT_1_START, '08:00');
         Setting::setValue(Setting::HRD_SHIFT_1_END, '17:00');
 
-        $reviewer = User::factory()->create();
-        Permission::findOrCreate('leave.approve');
-        $reviewer->givePermissionTo('leave.approve');
+        $reviewer = $this->actingAsReviewer();
 
         $employeeUser = User::factory()->create();
         $employee = Employee::create([

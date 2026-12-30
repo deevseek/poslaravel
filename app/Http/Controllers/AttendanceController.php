@@ -376,6 +376,13 @@ class AttendanceController extends Controller
                 ->withInput();
         }
 
+        if ($validated['attendance_type'] === 'checkin'
+            && $validated['attendance_date'] !== $this->storeNow()->toDateString()) {
+            return back()
+                ->withErrors(['attendance_date' => 'Tanggal absensi harus tanggal bisnis hari ini.'])
+                ->withInput();
+        }
+
         $attendanceDate = $validated['attendance_type'] === 'checkout'
             ? $this->storeNow()->toDateString()
             : $validated['attendance_date'];
@@ -445,7 +452,7 @@ class AttendanceController extends Controller
                 ->withInput();
         }
 
-        $checkIn = $this->parseTimeValue((string) $validated['check_in_time']);
+        $checkIn = $this->storeNow()->startOfMinute();
 
         if ($checkIn->lessThan($workStartTime->copy()->subMinutes(self::MAX_EARLY_CHECKIN_MINUTES))) {
             return back()
@@ -470,7 +477,7 @@ class AttendanceController extends Controller
         Attendance::create([
             'employee_id' => $employee->id,
             'attendance_date' => $validated['attendance_date'],
-            'check_in_time' => $validated['check_in_time'],
+            'check_in_time' => $checkIn->format('H:i'),
             'check_out_time' => null,
             'method' => Setting::faceRecognitionEnabled() ? 'face_recognition' : 'photo',
             'status' => $status,
@@ -487,14 +494,27 @@ class AttendanceController extends Controller
 
     public function show(Attendance $attendance): View
     {
+        $attendance = $this->resolveAttendance($attendance);
         $attendance->load(['employee.user', 'lateRemark.reviewer']);
         $lateDeductionAmount = $this->calculateAttendanceLateDeduction($attendance);
 
         return view('attendances.show', compact('attendance', 'lateDeductionAmount'));
     }
 
+    private function resolveAttendance(Attendance $attendance): Attendance
+    {
+        $routeAttendance = request()->route('attendance');
+
+        if ($routeAttendance instanceof Attendance && $routeAttendance->exists) {
+            return $routeAttendance;
+        }
+
+        return Attendance::findOrFail(is_scalar($routeAttendance) ? $routeAttendance : $attendance->getKey());
+    }
+
     public function submitLateRemark(Request $request, Attendance $attendance): RedirectResponse
     {
+        $attendance = $this->resolveAttendance($attendance);
         abort_unless((int) $attendance->employee_id === (int) ($request->user()?->employee?->id ?? 0), 403);
 
         if ((int) ($attendance->late_minutes ?? 0) <= 0) {
@@ -521,6 +541,7 @@ class AttendanceController extends Controller
 
     public function decideLateRemark(Request $request, Attendance $attendance): RedirectResponse
     {
+        $attendance = $this->resolveAttendance($attendance);
         abort_unless($request->user()->can('leave.approve'), 403);
 
         $remark = $attendance->lateRemark;
@@ -786,15 +807,17 @@ class AttendanceController extends Controller
 
     private function parseTimeValue(string $value): Carbon
     {
+        $timezone = $this->storeTimezone();
+
         foreach (['H:i:s', 'H:i'] as $format) {
             try {
-                return Carbon::createFromFormat($format, $value);
+                return Carbon::createFromFormat($format, $value, $timezone);
             } catch (\Throwable) {
                 continue;
             }
         }
 
-        return Carbon::parse($value);
+        return Carbon::parse($value, $timezone);
     }
 
     private function resolveStatus(Carbon $checkIn, ?Carbon $checkOut, Carbon $workStartTime, Carbon $workEndTime): string

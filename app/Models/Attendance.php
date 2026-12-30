@@ -28,6 +28,17 @@ class Attendance extends Model
         'shift_number' => 'integer',
     ];
 
+    public function toArray(): array
+    {
+        $attributes = parent::toArray();
+
+        if (array_key_exists('attendance_date', $attributes)) {
+            $attributes['attendance_date'] = $this->attendance_date?->format('Y-m-d');
+        }
+
+        return $attributes;
+    }
+
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

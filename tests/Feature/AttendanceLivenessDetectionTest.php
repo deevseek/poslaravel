@@ -82,6 +82,8 @@ class AttendanceLivenessDetectionTest extends TestCase
             ]);
         });
 
+        $this->travelTo(now()->setTime(8, 0, 0));
+
         $response = $this->actingAs($user)->post(route('attendances.store'), $this->attendancePayload($employee->id));
 
         $response->assertRedirect(route('attendances.index'));
@@ -130,6 +132,8 @@ class AttendanceLivenessDetectionTest extends TestCase
                 'threshold' => 0.45,
             ]);
         });
+
+        $this->travelTo(now()->setTime(8, 0, 0));
 
         $response = $this->actingAs($user)->postJson(route('api.attendances.store'), $this->attendancePayload($employee->id));
 
