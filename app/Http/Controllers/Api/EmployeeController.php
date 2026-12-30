@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\FaceRecognitionService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -163,6 +164,12 @@ class EmployeeController extends BaseApiResourceController
             if ($faceResponse !== null) {
                 return $faceResponse;
             }
+
+            unset(
+                $validated['face_recognition_scan_path'],
+                $validated['face_recognition_signature'],
+                $validated['face_recognition_registered_at'],
+            );
         }
 
         unset($validated['face_recognition_snapshot'], $validated['reset_face_recognition'], $validated['remove_face_recognition_scan']);
@@ -188,6 +195,17 @@ class EmployeeController extends BaseApiResourceController
         return response()->json([
             'message' => 'Data karyawan berhasil dihapus.',
         ]);
+    }
+
+    private function faceTenantId(): string
+    {
+        $tenant = app(TenantManager::class)->current();
+
+        if ($tenant === null) {
+            throw new \RuntimeException('Tenant tidak terdeteksi untuk registrasi wajah.');
+        }
+
+        return (string) $tenant->id;
     }
 
     private function handleFaceRegistration(Employee $employee, string $snapshot, bool $deleteOnFailure = false): ?JsonResponse
@@ -221,7 +239,7 @@ class EmployeeController extends BaseApiResourceController
         }
 
         try {
-            $registration = $this->faceRecognition->registerFace($snapshot, $employee->id);
+            $registration = $this->faceRecognition->registerFace($snapshot, $employee->id, $this->faceTenantId());
             $facesDetected = $registration['faces_detected'] ?? null;
 
             if ($facesDetected === 0) {

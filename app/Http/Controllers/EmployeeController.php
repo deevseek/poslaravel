@@ -8,6 +8,7 @@ use App\Exceptions\FaceApiUnavailableException;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\FaceRecognitionService;
+use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -88,7 +89,8 @@ class EmployeeController extends Controller
             try {
                 $registration = $this->faceRecognition->registerFace(
                     (string) $request->input('face_recognition_snapshot'),
-                    $employee->id
+                    $employee->id,
+                    $this->faceTenantId()
                 );
 
                 $facesDetected = $registration['faces_detected'] ?? null;
@@ -252,7 +254,7 @@ class EmployeeController extends Controller
                 $validated['face_recognition_registered_at'] = null;
             } else {
                 try {
-                    $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id);
+                    $registration = $this->faceRecognition->registerFace($validated['face_recognition_snapshot'], $employee->id, $this->faceTenantId());
 
                     $facesDetected = $registration['faces_detected'] ?? null;
 
@@ -304,6 +306,17 @@ class EmployeeController extends Controller
         return redirect()->route('employees.index')->with('success', 'Data karyawan berhasil dihapus.');
     }
 
+
+    private function faceTenantId(): string
+    {
+        $tenant = app(TenantManager::class)->current();
+
+        if ($tenant === null) {
+            throw new \RuntimeException('Tenant tidak terdeteksi untuk registrasi wajah.');
+        }
+
+        return (string) $tenant->id;
+    }
 
     private function storeFaceSnapshot(string $snapshot): string
     {

@@ -137,11 +137,12 @@ class FaceRecognitionService
     /* =====================================================
      | REGISTER FACE (BASE64)
      ===================================================== */
-    public function registerFace(string $base64Image, int|string $employeeId): array
+    public function registerFace(string $base64Image, int|string $employeeId, int|string $tenantId): array
     {
         $payload = [
             'employee_id' => (string) $employeeId,
             'user_id' => (string) $employeeId,
+            'tenant_id' => (string) $tenantId,
         ];
 
         $useBase64 = $this->isBase64Endpoint($this->registerPath);
