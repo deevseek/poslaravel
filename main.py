@@ -21,7 +21,24 @@ from pydantic import BaseModel
 # ==========================================================
 # CONFIG (ENV)
 # ==========================================================
-FACE_EMBED_DIR = "./storage/face_embeddings"
+# Embedding root: FACE_EMBED_DIR wins. Absolute paths are used as-is; relative
+# paths are resolved against this file's directory so tenant/employee isolation
+# does not depend on the process WorkingDirectory. When unset, keep the legacy
+# "./storage/face_embeddings" default (relative to CWD) for old deployments.
+_FACE_EMBED_DIR_ENV = os.getenv("FACE_EMBED_DIR")
+if _FACE_EMBED_DIR_ENV:
+    _embed_dir = os.path.expanduser(_FACE_EMBED_DIR_ENV)
+    if not os.path.isabs(_embed_dir):
+        _embed_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), _embed_dir)
+    FACE_EMBED_DIR = os.path.abspath(_embed_dir)
+else:
+    FACE_EMBED_DIR = "./storage/face_embeddings"
+    print(
+        "[face] FACE_EMBED_DIR not set; using legacy default relative to CWD. "
+        "Set FACE_EMBED_DIR to an absolute path to isolate tenants and avoid "
+        "WorkingDirectory dependence.",
+        flush=True,
+    )
 
 FACE_MODEL_NAME = "buffalo_l"   # ArcFace backbone
 INSIGHTFACE_CTX_ID = int(os.getenv("FACE_INSIGHT_CTX_ID", "0"))  # 0 = GPU, -1 = CPU
@@ -318,6 +335,7 @@ def health():
         "match_mode": MATCH_MODE,
         "threshold": SIM_THRESHOLD,
         "match_margin": MATCH_MARGIN,
+        "embed_dir": FACE_EMBED_DIR,
         "cached_users": sum(len(v) for v in EMBED_CACHE.values()),
         "cached_scopes": len(EMBED_CACHE),
         "liveness": {
