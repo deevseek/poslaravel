@@ -5,19 +5,26 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSerialNumber;
 use App\Models\StockMovement;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
     public function index(Request $request)
     {
+        Gate::authorize('inventory.view', Product::class);
+
         $refundScope = $request->input('refund_scope');
         $stockScope = $request->input('stock_scope');
         $query = Product::with('category')
+            ->with('serialNumbers')
             ->withCount(['stockMovements as warranty_refund_service_count' => function ($query) {
                 $query->where('type', StockMovement::TYPE_IN)
                     ->where('note', 'like', 'Refund sparepart garansi%')
@@ -76,8 +83,11 @@ class ProductController extends Controller
 
     public function show(Product $product)
     {
+        Gate::authorize('inventory.view', Product::class);
+
         $product->load([
             'category',
+            'serialNumbers',
             'stockMovements' => function ($query) {
                 $query->latest()->take(5);
             },
@@ -112,6 +122,8 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
+        Gate::authorize('inventory.create', Product::class);
+
         $validated = $request->validate([
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:255'],
@@ -128,12 +140,27 @@ class ProductController extends Controller
             'stock' => ['required', 'integer', 'min:0'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
+            'serial_numbers_text' => ['nullable', 'string'],
+            'wholesale_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'wholesale_price' => ['nullable', 'numeric', 'min:0'],
+            'wholesale_margin_percentage' => ['required_if:wholesale_pricing_mode,'.Product::PRICING_MODE_PERCENTAGE, 'nullable', 'numeric', 'min:0'],
+            'retail_pricing_mode' => ['required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'retail_price' => ['nullable', 'numeric', 'min:0'],
+            'retail_margin_percentage' => ['required_if:retail_pricing_mode,'.Product::PRICING_MODE_PERCENTAGE, 'nullable', 'numeric', 'min:0'],
         ]);
 
         $category = Category::findOrFail($validated['category_id']);
         $validated['sku'] = Product::generateSku($category);
 
         $validated = $this->applyPricingRules($validated);
+
+        $this->validateSerialNumbers((string) ($validated['serial_numbers_text'] ?? ''));
 
         $attempts = 0;
 
@@ -152,11 +179,17 @@ class ProductController extends Controller
             }
         }
 
+        $this->syncSerialNumbers($product, (string) ($validated['serial_numbers_text'] ?? ''));
+
+        $product->load('serialNumbers');
+
         return response()->json(['data' => $product], 201);
     }
 
     public function update(Request $request, Product $product)
     {
+        Gate::authorize('inventory.update', Product::class);
+
         $validated = $request->validate([
             'category_id' => ['sometimes', 'exists:categories,id'],
             'name' => ['sometimes', 'string', 'max:255'],
@@ -201,7 +234,28 @@ class ProductController extends Controller
             'stock' => ['sometimes', 'integer', 'min:0'],
             'warranty_days' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'description' => ['sometimes', 'nullable', 'string'],
+            'serial_numbers_text' => ['sometimes', 'nullable', 'string'],
+            'wholesale_pricing_mode' => ['sometimes', 'required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'wholesale_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'wholesale_margin_percentage' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'retail_pricing_mode' => ['sometimes', 'required', Rule::in([
+                Product::PRICING_MODE_MANUAL,
+                Product::PRICING_MODE_PERCENTAGE,
+            ])],
+            'retail_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'retail_margin_percentage' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ]);
+
+        $serialNumbersText = array_key_exists('serial_numbers_text', $validated)
+            ? (string) $validated['serial_numbers_text']
+            : null;
+
+        if ($serialNumbersText !== null) {
+            $this->validateSerialNumbers($serialNumbersText, $product->id);
+        }
 
         $payload = $this->applyPricingRulesForUpdate($product, $validated);
 
@@ -211,11 +265,19 @@ class ProductController extends Controller
 
         $product->update($payload);
 
-        return response()->json(['data' => $product->fresh('category')]);
+        if ($serialNumbersText !== null) {
+            $this->syncSerialNumbers($product, $serialNumbersText);
+        }
+
+        $product->load('serialNumbers');
+
+        return response()->json(['data' => $product->fresh(['category', 'serialNumbers'])]);
     }
 
     public function destroy(Product $product)
     {
+        Gate::authorize('inventory.delete', Product::class);
+
         $product->delete();
 
         return response()->json(['message' => 'Deleted.']);
@@ -239,9 +301,32 @@ class ProductController extends Controller
             );
         }
 
+        $validated = $this->applyTierPricingRules($validated, 'wholesale');
+        $validated = $this->applyTierPricingRules($validated, 'retail');
+
         return $validated;
     }
 
+    private function applyTierPricingRules(array $data, string $prefix): array
+    {
+        $modeKey = "{$prefix}_pricing_mode";
+        $priceKey = "{$prefix}_price";
+        $marginKey = "{$prefix}_margin_percentage";
+        $mode = $data[$modeKey] ?? Product::PRICING_MODE_MANUAL;
+
+        $data[$modeKey] = $mode;
+
+        if ($mode === Product::PRICING_MODE_PERCENTAGE) {
+            $data[$priceKey] = Product::calculateSellingPrice(
+                (float) ($data['cost_price'] ?? 0),
+                (float) ($data[$marginKey] ?? 0)
+            );
+        } else {
+            $data[$marginKey] = null;
+        }
+
+        return $data;
+    }
 
     private function applyPricingRulesForUpdate(Product $product, array $validated): array
     {
@@ -250,7 +335,9 @@ class ProductController extends Controller
         $margin = $validated['margin_percentage'] ?? $product->margin_percentage;
 
         if ($pricingMode === Product::PRICING_MODE_MANUAL) {
-            $validated['margin_percentage'] = null;
+            if (array_key_exists('margin_percentage', $validated)) {
+                $validated['margin_percentage'] = null;
+            }
         } elseif ($margin !== null) {
             $validated['price'] = Product::calculateSellingPrice(
                 (float) $costPrice,
@@ -258,7 +345,91 @@ class ProductController extends Controller
             );
         }
 
+        $validated = $this->applyTierPricingRulesForUpdate($product, $validated, 'wholesale');
+        $validated = $this->applyTierPricingRulesForUpdate($product, $validated, 'retail');
+
         return $validated;
+    }
+
+    private function applyTierPricingRulesForUpdate(Product $product, array $validated, string $prefix): array
+    {
+        $modeKey = "{$prefix}_pricing_mode";
+        $priceKey = "{$prefix}_price";
+        $marginKey = "{$prefix}_margin_percentage";
+        $mode = $validated[$modeKey] ?? $product->{$modeKey} ?? Product::PRICING_MODE_MANUAL;
+        $margin = $validated[$marginKey] ?? $product->{$marginKey};
+
+        if ($mode === Product::PRICING_MODE_PERCENTAGE) {
+            $validated[$modeKey] = $mode;
+            if ($margin !== null) {
+                $validated[$marginKey] = $margin;
+            }
+            $validated[$priceKey] = Product::calculateSellingPrice(
+                (float) ($validated['cost_price'] ?? $product->cost_price ?? 0),
+                (float) $margin
+            );
+        } else {
+            if (array_key_exists($modeKey, $validated)) {
+                $validated[$modeKey] = $mode;
+            }
+            if (array_key_exists($marginKey, $validated)) {
+                $validated[$marginKey] = null;
+            }
+        }
+
+        return $validated;
+    }
+
+    private function syncSerialNumbers(Product $product, string $serialNumbersText): void
+    {
+        $serialNumbers = $this->validateSerialNumbers($serialNumbersText, $product->id);
+
+        $existing = $product->serialNumbers()->get();
+        $keep = $serialNumbers->intersect($existing->pluck('serial_number'))->all();
+
+        $product->serialNumbers()->whereNotIn('serial_number', $keep)->delete();
+
+        foreach ($serialNumbers as $serialNumber) {
+            if (! $existing->contains('serial_number', $serialNumber)) {
+                ProductSerialNumber::create([
+                    'product_id' => $product->id,
+                    'serial_number' => $serialNumber,
+                ]);
+            }
+        }
+    }
+
+    private function validateSerialNumbers(string $serialNumbersText, ?int $excludeProductId = null): Collection
+    {
+        $serialNumbers = collect(preg_split('/[\r\n,]+/', $serialNumbersText))
+            ->map(fn (string $serialNumber): string => trim($serialNumber))
+            ->filter()
+            ->values();
+
+        if ($serialNumbers->duplicates()->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'serial_numbers_text' => 'Setiap serial number harus unik dan tidak boleh diinput berulang.',
+            ]);
+        }
+
+        if ($serialNumbers->contains(fn (string $serialNumber): bool => mb_strlen($serialNumber) > 255)) {
+            throw ValidationException::withMessages([
+                'serial_numbers_text' => 'Serial number maksimal 255 karakter.',
+            ]);
+        }
+
+        $usedSerialNumber = ProductSerialNumber::query()
+            ->whereIn('serial_number', $serialNumbers)
+            ->when($excludeProductId !== null, fn ($query) => $query->where('product_id', '!=', $excludeProductId))
+            ->value('serial_number');
+
+        if ($usedSerialNumber) {
+            throw ValidationException::withMessages([
+                'serial_numbers_text' => "Serial number {$usedSerialNumber} sudah digunakan produk lain.",
+            ]);
+        }
+
+        return $serialNumbers;
     }
 
 }

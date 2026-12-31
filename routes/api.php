@@ -90,7 +90,11 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('customers', CustomerController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('employees', EmployeeController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('finances', FinanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::get('finances/export/csv', [FinanceController::class, 'exportCsv']);
+    Route::get('finances/export/xlsx', [FinanceController::class, 'exportXlsx']);
+    Route::get('finances/export/pdf', [FinanceController::class, 'exportPdf']);
+
+    Route::apiResource('finances', FinanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('hrd-dashboards', HrdDashboardController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('hrd-settings', HrdSettingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('leave-requests', LeaveRequestController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

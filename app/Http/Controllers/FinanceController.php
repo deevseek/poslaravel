@@ -916,17 +916,21 @@ class FinanceController extends Controller
                     });
             });
 
-        if ($incomeCategory) {
-            $query->where(function ($query) use ($incomeCategory) {
-                $query->where('type', '!=', 'income')
-                    ->orWhere('category', $incomeCategory);
-            });
-        }
+        if ($incomeCategory || $expenseCategory) {
+            $query->where(function ($query) use ($incomeCategory, $expenseCategory) {
+                if ($incomeCategory) {
+                    $query->where(function ($inner) use ($incomeCategory): void {
+                        $inner->where('type', 'income')
+                            ->where('category', $incomeCategory);
+                    });
+                }
 
-        if ($expenseCategory) {
-            $query->where(function ($query) use ($expenseCategory) {
-                $query->where('type', '!=', 'expense')
-                    ->orWhere('category', $expenseCategory);
+                if ($expenseCategory) {
+                    $query->orWhere(function ($inner) use ($expenseCategory): void {
+                        $inner->where('type', 'expense')
+                            ->where('category', $expenseCategory);
+                    });
+                }
             });
         }
 

@@ -11,6 +11,9 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use App\Http\Controllers\FinanceController as WebFinanceController;
+use App\Services\FinancialReportService;
 
 class FinanceController extends BaseApiResourceController
 {
@@ -22,8 +25,11 @@ class FinanceController extends BaseApiResourceController
 
     public function index(Request $request): JsonResponse
     {
+        Gate::authorize('finance.view', Finance::class);
+
         $month = $request->input('month', now()->format('Y-m'));
         $date = $request->input('date');
+        $year = $request->input('year');
         $filterDate = null;
 
         if ($date) {
@@ -38,7 +44,18 @@ class FinanceController extends BaseApiResourceController
             }
         }
 
-        if (! $date) {
+        if (! $date && $year) {
+            try {
+                $start = Carbon::createFromFormat('!Y', $year)->startOfYear();
+                $year = $start->format('Y');
+            } catch (\Exception $e) {
+                $start = now()->startOfYear();
+                $year = $start->format('Y');
+            }
+
+            $end = (clone $start)->endOfYear();
+            $month = $start->format('Y-m');
+        } elseif (! $date) {
             try {
                 $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
             } catch (\Exception $e) {
@@ -72,6 +89,31 @@ class FinanceController extends BaseApiResourceController
 
         if ($request->filled('type')) {
             $query->where('type', $request->string('type'));
+        }
+
+        if ($request->filled('income_category') || $request->filled('expense_category')) {
+            $incomeCategory = $request->filled('income_category')
+                ? (string) $request->input('income_category')
+                : null;
+            $expenseCategory = $request->filled('expense_category')
+                ? (string) $request->input('expense_category')
+                : null;
+
+            $query->where(function ($builder) use ($incomeCategory, $expenseCategory): void {
+                if ($incomeCategory) {
+                    $builder->where(function ($inner) use ($incomeCategory): void {
+                        $inner->where('type', 'income')
+                            ->where('category', $incomeCategory);
+                    });
+                }
+
+                if ($expenseCategory) {
+                    $builder->orWhere(function ($inner) use ($expenseCategory): void {
+                        $inner->where('type', 'expense')
+                            ->where('category', $expenseCategory);
+                    });
+                }
+            });
         }
 
         $perPage = $request->integer('per_page', 15);
@@ -160,6 +202,19 @@ class FinanceController extends BaseApiResourceController
             ->where('cost_price', '>', 0)
             ->sum(DB::raw('stock * cost_price'));
 
+        $incomeCategories = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'income')
+            ->distinct()
+            ->pluck('category')
+            ->filter()
+            ->values();
+        $expenseCategories = Finance::whereBetween('recorded_at', [$start, $end])
+            ->where('type', 'expense')
+            ->distinct()
+            ->pluck('category')
+            ->filter()
+            ->values();
+
         return response()->json([
             'data' => $paginator->items(),
             'meta' => [
@@ -176,6 +231,8 @@ class FinanceController extends BaseApiResourceController
                 'prev' => $paginator->previousPageUrl(),
                 'next' => $paginator->nextPageUrl(),
             ],
+            'income_categories' => $incomeCategories,
+            'expense_categories' => $expenseCategories,
             'summary' => [
                 'pos_income' => $omsetPos,
                 'service_income' => $omsetService,
@@ -207,6 +264,7 @@ class FinanceController extends BaseApiResourceController
             ],
             'period' => [
                 'month' => $month,
+                'year' => $year,
                 'filter_date' => $filterDate,
             ],
         ]);
@@ -231,6 +289,11 @@ class FinanceController extends BaseApiResourceController
             'recorded_at' => ['required', 'date'],
             'source' => ['nullable', 'string', 'max:50'],
         ]);
+
+        Gate::authorize(
+            $validated['type'] === 'income' ? 'finance.create_income' : 'finance.create_expense',
+            Finance::class,
+        );
 
         $session = CashSession::active()->latest('opened_at')->first();
         $impactCash = $validated['type'] === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true);
@@ -267,6 +330,49 @@ class FinanceController extends BaseApiResourceController
             'message' => 'Transaksi keuangan berhasil dicatat.',
             'data' => $finance,
         ], 201);
+    }
+
+    public function exportCsv(Request $request)
+    {
+        $this->authorizeExport();
+        $this->validateExportRequest($request);
+
+        return app(WebFinanceController::class)->export($request);
+    }
+
+    public function exportXlsx(Request $request)
+    {
+        $this->authorizeExport();
+        $this->validateExportRequest($request);
+
+        return app(WebFinanceController::class)->exportXlsx($request);
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $this->authorizeExport();
+        $this->validateExportRequest($request);
+
+        return app(WebFinanceController::class)->exportPdf(
+            $request,
+            app(FinancialReportService::class),
+        );
+    }
+
+    private function authorizeExport(): void
+    {
+        Gate::authorize('finance.report', Finance::class);
+    }
+
+    private function validateExportRequest(Request $request): void
+    {
+        $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'year' => ['nullable', 'digits:4'],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'income_category' => ['nullable', 'string', 'max:100'],
+            'expense_category' => ['nullable', 'string', 'max:100'],
+        ]);
     }
 
     protected function rules(): array
