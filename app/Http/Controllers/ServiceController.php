@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\DashboardRealtimeEvent;
 use App\Events\ServiceStatusUpdated;
+use App\Http\Controllers\Concerns\EnsuresServiceDetailsEditable;
 use App\Models\Category;
 use App\Models\CashAccount;
 use App\Models\CashSession;
@@ -48,6 +49,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ServiceController extends Controller
 {
+    use EnsuresServiceDetailsEditable;
+
     private const WARRANTY_REFUND_NOTE_PREFIX = 'Refund sparepart garansi';
     private const SERVICE_RETURN_NOTE_PREFIX = 'Pengembalian sparepart dari service';
     private const PRICE_TIER_REGULAR = 'regular';
@@ -590,10 +593,16 @@ class ServiceController extends Controller
 
     public function update(Request $request, Service $service): RedirectResponse
     {
+        if ($this->serviceDetailConflicts($request, $service) !== []) {
+            return back()
+                ->withErrors(['detail' => $this->serviceDetailLockedMessage($service)])
+                ->withInput();
+        }
+
         $validated = $request->validate([
-            'diagnosis' => ['nullable', 'string'],
-            'notes' => ['nullable', 'string'],
-            'service_fee' => ['required', 'numeric', 'min:0'],
+            'diagnosis' => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'service_fee' => ['required', 'numeric', 'min:0', 'max:99999999999.99'],
             'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['nullable', 'integer', 'min:0'],
             'technician_name' => ['nullable', 'string', 'max:255'],

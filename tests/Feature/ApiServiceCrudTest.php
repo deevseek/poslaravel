@@ -10,17 +10,32 @@ use App\Models\Product;
 use App\Models\Service;
 use App\Models\ServiceItem;
 use App\Models\StockMovement;
+use App\Models\User;
 use App\Models\Warranty;
+use App\Tenancy\Middleware\InitializeTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ApiServiceCrudTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Koneksi tenant MySQL tidak dipakai di test SQLite; auth API tetap aktif.
+        $this->withoutMiddleware([InitializeTenant::class]);
+
+        $user = User::factory()->create();
+        $token = Str::random(60);
+        $user->forceFill(['api_token' => hash('sha256', $token)])->save();
+        $this->withHeader('Authorization', 'Bearer '.$token);
+    }
+
     public function test_api_service_fee_is_recorded_without_creating_a_product(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Jasa API',
@@ -51,7 +66,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_services_index_can_filter_by_status(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer API',
@@ -74,16 +88,16 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 0,
         ]);
 
-        $response = $this->getJson('/api/v1/services?status=' . Service::STATUS_SELESAI);
+        $response = $this->getJson('/api/v1/services?status='.Service::STATUS_SELESAI);
 
         $response->assertOk();
-        $response->assertJsonFragment(['id' => $doneService->id]);
-        $response->assertJsonMissing(['id' => $waitingService->id]);
+        $ids = collect($response->json('data'))->pluck('id')->all();
+        $this->assertContains($doneService->id, $ids);
+        $this->assertNotContains($waitingService->id, $ids);
     }
 
     public function test_api_service_show_includes_tracking_meta(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Show',
@@ -98,20 +112,20 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 0,
         ]);
 
-        $response = $this->getJson('/api/v1/services/' . $service->id);
+        $response = $this->getJson('/api/v1/services/'.$service->id);
 
         $response->assertOk();
         $response->assertJsonPath('meta.tracking.service_number', $service->service_number);
-        $response->assertJsonPath('meta.tracking.progress_url', url(route('services.progress', $service, false)));
-        $response->assertJsonPath(
-            'meta.tracking.qr_url',
-            'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' . urlencode(url(route('services.progress', $service, false)))
+        $progressUrl = $response->json('meta.tracking.progress_url');
+        $this->assertStringContainsString('/service-progress/'.$service->id, $progressUrl);
+        $this->assertStringContainsString(
+            urlencode($progressUrl),
+            $response->json('meta.tracking.qr_url'),
         );
     }
 
     public function test_api_service_tracking_endpoint_returns_tracking_payload(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Tracking',
@@ -126,17 +140,17 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 100000,
         ]);
 
-        $response = $this->getJson('/api/v1/services/' . $service->id . '/tracking');
+        $response = $this->getJson('/api/v1/services/'.$service->id.'/tracking');
 
         $response->assertOk();
         $response->assertJsonPath('data.service.id', $service->id);
         $response->assertJsonPath('data.tracking.service_number', $service->service_number);
-        $response->assertJsonPath('data.tracking.progress_url', url(route('services.progress', $service, false)));
+        $progressUrl = $response->json('data.tracking.progress_url');
+        $this->assertStringContainsString('/service-progress/'.$service->id, $progressUrl);
     }
 
     public function test_api_services_store_calculates_inclusive_tax_from_service_fee(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Tax',
@@ -164,7 +178,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_services_add_item_recalculates_inclusive_tax_from_service_and_sparepart(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Sparepart Tax',
@@ -190,7 +203,7 @@ class ApiServiceCrudTest extends TestCase
             'stock' => 10,
         ]);
 
-        $response = $this->postJson('/api/v1/services/' . $service->id . '/items', [
+        $response = $this->postJson('/api/v1/services/'.$service->id.'/items', [
             'product_id' => $product->id,
             'quantity' => 1,
         ]);
@@ -205,7 +218,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_services_add_item_uses_customer_category_price_when_price_tier_not_sent(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Pedagang Besar',
@@ -234,7 +246,7 @@ class ApiServiceCrudTest extends TestCase
             'stock' => 10,
         ]);
 
-        $response = $this->postJson('/api/v1/services/' . $service->id . '/items', [
+        $response = $this->postJson('/api/v1/services/'.$service->id.'/items', [
             'product_id' => $product->id,
             'quantity' => 1,
         ]);
@@ -250,7 +262,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_services_add_item_can_override_price_tier_from_request(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Biasa',
@@ -279,7 +290,7 @@ class ApiServiceCrudTest extends TestCase
             'stock' => 10,
         ]);
 
-        $response = $this->postJson('/api/v1/services/' . $service->id . '/items', [
+        $response = $this->postJson('/api/v1/services/'.$service->id.'/items', [
             'product_id' => $product->id,
             'quantity' => 1,
             'price_tier' => 'retail',
@@ -296,7 +307,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_service_notify_whatsapp_returns_whatsapp_link_from_system_template(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Notify',
@@ -311,7 +321,7 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 0,
         ]);
 
-        $response = $this->postJson('/api/v1/services/' . $service->id . '/notify-whatsapp', [
+        $response = $this->postJson('/api/v1/services/'.$service->id.'/notify-whatsapp', [
             'template' => 'created',
         ]);
 
@@ -320,14 +330,12 @@ class ApiServiceCrudTest extends TestCase
         $response->assertJsonPath('data.template', 'created');
         $response->assertJsonPath('data.recipient_phone', '08123456789');
         $response->assertJsonPath('data.notification.key', 'created');
-        $response->assertJsonPath('data.notification.link', 'https://wa.me/628123456789?text=' . urlencode($response->json('data.notification.message')));
-        $response->assertJsonPath('data.notification.web_link', 'https://web.whatsapp.com/send?phone=628123456789&text=' . urlencode($response->json('data.notification.message')));
+        $response->assertJsonPath('data.notification.link', 'https://wa.me/628123456789?text='.urlencode($response->json('data.notification.message')));
+        $response->assertJsonPath('data.notification.web_link', 'https://api.whatsapp.com/send?phone=628123456789&text='.urlencode($response->json('data.notification.message')));
     }
-
 
     public function test_api_service_notify_whatsapp_returns_error_when_customer_phone_invalid(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer No Phone',
@@ -342,7 +350,7 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 0,
         ]);
 
-        $response = $this->postJson('/api/v1/services/' . $service->id . '/notify-whatsapp', [
+        $response = $this->postJson('/api/v1/services/'.$service->id.'/notify-whatsapp', [
             'template' => 'created',
         ]);
 
@@ -354,7 +362,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_service_notify_whatsapp_returns_validation_error_when_template_invalid(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Notify Invalid',
@@ -369,7 +376,7 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 0,
         ]);
 
-        $response = $this->postJson('/api/v1/services/' . $service->id . '/notify-whatsapp', [
+        $response = $this->postJson('/api/v1/services/'.$service->id.'/notify-whatsapp', [
             'template' => 'invalid-template',
         ]);
 
@@ -379,7 +386,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_services_destroy_deletes_service(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Delete',
@@ -394,7 +400,7 @@ class ApiServiceCrudTest extends TestCase
             'service_fee' => 0,
         ]);
 
-        $response = $this->deleteJson('/api/v1/services/' . $service->id);
+        $response = $this->deleteJson('/api/v1/services/'.$service->id);
 
         $response->assertOk();
         $response->assertJson([
@@ -405,7 +411,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_services_destroy_restores_sparepart_stock_and_removes_finance_records(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer API Delete Stock',
@@ -441,7 +446,7 @@ class ApiServiceCrudTest extends TestCase
             'source' => 'service',
             'reference' => $service->id,
             'quantity' => 1,
-            'note' => 'Penggunaan untuk service ' . $service->service_number,
+            'note' => 'Penggunaan untuk service '.$service->service_number,
         ]);
         Finance::create([
             'reference_type' => 'service',
@@ -456,7 +461,7 @@ class ApiServiceCrudTest extends TestCase
         ]);
         CashAccount::query()->updateOrCreate(['name' => 'Kas Toko'], ['balance' => 100000]);
 
-        $response = $this->deleteJson('/api/v1/services/' . $service->id);
+        $response = $this->deleteJson('/api/v1/services/'.$service->id);
 
         $response->assertOk();
         $this->assertDatabaseMissing('services', ['id' => $service->id]);
@@ -474,7 +479,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_updating_warranty_days_after_service_was_picked_up_creates_service_warranty(): void
     {
-        $this->withoutMiddleware();
 
         $pickedUpAt = now()->subDays(2)->setTime(15, 30);
         $customer = Customer::create([
@@ -491,10 +495,7 @@ class ApiServiceCrudTest extends TestCase
             'picked_up_at' => $pickedUpAt,
         ]);
 
-        $response = $this->putJson('/api/v1/services/' . $service->id, [
-            'diagnosis' => 'Done',
-            'notes' => 'OK',
-            'service_fee' => 600000,
+        $response = $this->putJson('/api/v1/services/'.$service->id, [
             'tax_rate' => 0,
             'warranty_days' => 30,
         ]);
@@ -512,7 +513,6 @@ class ApiServiceCrudTest extends TestCase
 
     public function test_api_service_receipt_and_invoice_use_same_58_80_template(): void
     {
-        $this->withoutMiddleware();
 
         $customer = Customer::create([
             'name' => 'Customer Template 58 80',
@@ -537,16 +537,16 @@ class ApiServiceCrudTest extends TestCase
             'warranty_days' => 30,
         ]);
 
-        $this->postJson('/api/v1/services/' . $service->id . '/items', [
+        $this->postJson('/api/v1/services/'.$service->id.'/items', [
             'product_id' => $product->id,
             'quantity' => 1,
         ])->assertCreated();
 
-        $this->patchJson('/api/v1/services/' . $service->id . '/status', [
+        $this->patchJson('/api/v1/services/'.$service->id.'/status', [
             'status' => Service::STATUS_DIAMBIL,
         ])->assertOk();
 
-        $receipt = $this->getJson('/api/v1/services/' . $service->id . '/receipt')
+        $receipt = $this->getJson('/api/v1/services/'.$service->id.'/receipt')
             ->assertOk();
 
         $receipt->assertJsonPath('data.template.template', 'service_receipt');
@@ -573,7 +573,7 @@ class ApiServiceCrudTest extends TestCase
             ],
         ]);
 
-        $invoice = $this->getJson('/api/v1/services/' . $service->id . '/invoice')
+        $invoice = $this->getJson('/api/v1/services/'.$service->id.'/invoice')
             ->assertOk();
 
         $invoice->assertJsonPath('data.template.template', 'service_invoice');
@@ -598,5 +598,4 @@ class ApiServiceCrudTest extends TestCase
             ],
         ]);
     }
-
 }

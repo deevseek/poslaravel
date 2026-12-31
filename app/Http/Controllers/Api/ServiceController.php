@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Events\DashboardRealtimeEvent;
 use App\Events\ServiceStatusUpdated;
+use App\Http\Controllers\Concerns\EnsuresServiceDetailsEditable;
 use App\Models\CashAccount;
 use App\Models\CashSession;
 use App\Models\Category;
@@ -35,6 +36,8 @@ use Illuminate\Validation\ValidationException;
 
 class ServiceController extends BaseApiResourceController
 {
+    use EnsuresServiceDetailsEditable;
+
     private const WARRANTY_REFUND_NOTE_PREFIX = 'Refund sparepart garansi';
     private const PRICE_TIER_REGULAR = 'regular';
     private const PRICE_TIER_WHOLESALE = 'wholesale';
@@ -349,10 +352,18 @@ class ServiceController extends BaseApiResourceController
     public function update(Request $request): JsonResponse
     {
         $service = $this->findModel($request);
+
+        if ($this->serviceDetailConflicts($request, $service) !== []) {
+            return response()->json([
+                'message' => $this->serviceDetailLockedMessage($service),
+                'errors' => ['detail' => $this->serviceDetailLockedMessage($service)],
+            ], 422);
+        }
+
         $validated = $request->validate([
-            'diagnosis' => ['sometimes', 'nullable', 'string'],
-            'notes' => ['sometimes', 'nullable', 'string'],
-            'service_fee' => ['sometimes', 'numeric', 'min:0'],
+            'diagnosis' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'service_fee' => ['sometimes', 'numeric', 'min:0', 'max:99999999999.99'],
             'tax_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'warranty_days' => ['sometimes', 'integer', 'min:0'],
             'items' => ['sometimes', 'array'],

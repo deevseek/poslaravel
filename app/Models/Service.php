@@ -25,6 +25,12 @@ class Service extends Model
         self::STATUS_DIKERJAKAN,
     ];
 
+    public const DETAIL_LOCKED_STATUSES = [
+        self::STATUS_SELESAI,
+        self::STATUS_DIAMBIL,
+        self::STATUS_BATAL,
+    ];
+
     public const STATUSES = [
         self::STATUS_MENUNGGU,
         self::STATUS_DIKERJAKAN,
@@ -104,6 +110,11 @@ class Service extends Model
     public function canManagePhotos(): bool
     {
         return in_array($this->status, self::PHOTO_EDITABLE_STATUSES, true);
+    }
+
+    public function isDetailLocked(): bool
+    {
+        return in_array($this->status, self::DETAIL_LOCKED_STATUSES, true);
     }
 
     public function totalItems(): float
