@@ -432,7 +432,7 @@ class TransactionController extends BaseApiResourceController
                 'nominal' => $total,
                 'note' => 'Pembayaran POS - '.$transaction->invoice_number,
                 'recorded_at' => $recordedAt,
-                'impact_cash' => true,
+                'impact_cash' => $transaction->payment_method === 'cash',
                 'source' => 'pos',
                 'reference_id' => $transaction->id,
                 'reference_type' => 'pos',

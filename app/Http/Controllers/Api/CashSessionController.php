@@ -50,7 +50,7 @@ class CashSessionController extends BaseApiResourceController
         }
 
         return response()->json([
-            'data' => $session->fresh(),
+            'data' => $this->sessionPayload($session->fresh()),
         ], 201);
     }
 
@@ -63,18 +63,7 @@ class CashSessionController extends BaseApiResourceController
             ->paginate($perPage);
 
         $data = array_map(
-            fn (CashSession $session): array => array_merge($session->toArray(), [
-                'opened_by' => [
-                    'id' => $session->opened_by_id,
-                    'name' => $session->openedBy?->name,
-                ],
-                'closed_by' => $session->closed_by_id === null
-                    ? null
-                    : [
-                        'id' => $session->closed_by_id,
-                        'name' => $session->closedBy?->name,
-                    ],
-            ]),
+            fn (CashSession $session): array => $this->sessionPayload($session),
             $sessions->items(),
         );
 
@@ -165,7 +154,16 @@ class CashSessionController extends BaseApiResourceController
         $session->save();
 
         return response()->json([
-            'data' => $session->fresh(),
+            'data' => $this->sessionPayload($session->fresh()),
+        ]);
+    }
+
+    public function show(Request $request): JsonResponse
+    {
+        $session = $this->findModel($request);
+
+        return response()->json([
+            'data' => $this->sessionPayload($session->fresh()),
         ]);
     }
 
@@ -203,16 +201,52 @@ class CashSessionController extends BaseApiResourceController
 
     protected function calculateClosingBalance(CashSession $session): float
     {
-        $income = $session->finances()
+        return $this->cashTotals($session)['expected_cash'];
+    }
+
+    /** @return array{cash_sales: float, cash_expenses: float, expected_cash: float} */
+    protected function cashTotals(CashSession $session): array
+    {
+        $cashSales = (float) $session->finances()
             ->withoutProductAssets()
             ->where('type', 'income')
+            ->where('impact_cash', true)
             ->sum('nominal');
 
-        $expense = $session->finances()
+        $cashExpenses = (float) $session->finances()
             ->where('type', 'expense')
             ->where('impact_cash', true)
             ->sum('nominal');
 
-        return (float) $session->opening_balance + (float) $income - (float) $expense;
+        return [
+            'cash_sales' => $cashSales,
+            'cash_expenses' => $cashExpenses,
+            'expected_cash' => (float) $session->opening_balance + $cashSales - $cashExpenses,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected function sessionPayload(CashSession $session): array
+    {
+        $totals = $this->cashTotals($session);
+        $expected = $session->active || $session->expected_cash === null
+            ? $totals['expected_cash']
+            : $session->expected_cash;
+
+        return array_merge($session->toArray(), [
+            'opened_by' => [
+                'id' => $session->opened_by_id,
+                'name' => $session->openedBy?->name,
+            ],
+            'closed_by' => $session->closed_by_id === null
+                ? null
+                : [
+                    'id' => $session->closed_by_id,
+                    'name' => $session->closedBy?->name,
+                ],
+            'cash_sales' => $totals['cash_sales'],
+            'cash_expenses' => $totals['cash_expenses'],
+            'expected_cash' => $expected,
+        ]);
     }
 }
