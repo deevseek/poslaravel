@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashSession;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Role;
@@ -18,6 +19,8 @@ class SalesCategoryReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        CashSession::create(['opening_balance' => 0]);
 
         Setting::updateOrCreate(['key' => 'transaction_prefix'], ['value' => 'INV-']);
 

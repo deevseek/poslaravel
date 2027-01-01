@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashSession;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -20,6 +21,8 @@ class TransactionItemDiscountTest extends TestCase
         parent::setUp();
 
         $this->withoutMiddleware([InitializeTenant::class]);
+
+        CashSession::create(['opening_balance' => 0]);
 
         \App\Models\Setting::updateOrCreate(
             ['key' => 'transaction_prefix'],
