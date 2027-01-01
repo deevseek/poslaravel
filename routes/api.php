@@ -111,7 +111,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('finances/export/pdf', [FinanceController::class, 'exportPdf']);
 
     Route::apiResource('finances', FinanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
-            Route::apiResource('hrd-dashboards', HrdDashboardController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+    Route::get('finances/{finance}/photo', [FinanceController::class, 'photo']);
+    Route::apiResource('hrd-dashboards', HrdDashboardController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('hrd-settings', HrdSettingController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('leave-requests', LeaveRequestController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('payrolls', PayrollController::class)->only(['index', 'store', 'show', 'update', 'destroy']);

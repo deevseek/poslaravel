@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\FinanceController as WebFinanceController;
 use App\Services\FinancialReportService;
 
@@ -286,6 +287,7 @@ class FinanceController extends BaseApiResourceController
             ],
             'nominal' => ['required', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'max:2048'],
             'recorded_at' => ['required', 'date'],
             'source' => ['nullable', 'string', 'max:50'],
         ]);
@@ -305,7 +307,7 @@ class FinanceController extends BaseApiResourceController
 
         $impactCash = $validated['type'] === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true);
 
-        $finance = DB::transaction(function () use ($session, $validated, $impactCash): Finance {
+        $finance = DB::transaction(function () use ($request, $session, $validated, $impactCash): Finance {
             $finance = Finance::create([
                 'cash_session_id' => $session?->id,
                 'type' => $validated['type'],
@@ -330,12 +332,18 @@ class FinanceController extends BaseApiResourceController
                 }
             }
 
+            if ($request->hasFile('photo')) {
+                $finance->forceFill([
+                    'photo_path' => $request->file('photo')->store('finance-photos', 'local'),
+                ])->save();
+            }
+
             return $finance;
         });
 
         return response()->json([
             'message' => 'Transaksi keuangan berhasil dicatat.',
-            'data' => $finance,
+            'data' => $finance->fresh(),
         ], 201);
     }
 
@@ -345,11 +353,32 @@ class FinanceController extends BaseApiResourceController
         Gate::authorize('finance.update', $finance);
 
         $validated = $request->validate($this->rules());
-        unset($validated['impact_cash'], $validated['cash_session_id']);
+        unset($validated['impact_cash'], $validated['cash_session_id'], $validated['photo']);
 
         $finance->fill($validated)->save();
 
+        if ($request->hasFile('photo')) {
+            if ($finance->photo_path) {
+                Storage::disk('local')->delete($finance->photo_path);
+            }
+
+            $finance->forceFill([
+                'photo_path' => $request->file('photo')->store('finance-photos', 'local'),
+            ])->save();
+        }
+
         return response()->json(['data' => $finance->fresh()]);
+    }
+
+    public function photo(Request $request, Finance $finance)
+    {
+        Gate::authorize('finance.view', $finance);
+
+        if (! $finance->photo_path) {
+            return response()->json(['message' => 'Foto tidak tersedia.'], 404);
+        }
+
+        return Storage::disk('local')->response($finance->photo_path);
     }
 
     public function destroy(Request $request): JsonResponse
@@ -411,6 +440,7 @@ class FinanceController extends BaseApiResourceController
             'category' => ['sometimes', 'string', 'max:100'],
             'nominal' => ['sometimes', 'numeric', 'min:0'],
             'note' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'max:2048'],
             'recorded_at' => ['sometimes', 'date'],
             'impact_cash' => ['sometimes', 'boolean'],
             'source' => ['nullable', 'string', 'max:50'],

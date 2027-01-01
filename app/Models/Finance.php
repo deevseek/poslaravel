@@ -33,6 +33,7 @@ class Finance extends Model
         'category',
         'nominal',
         'note',
+        'photo_path',
         'recorded_at',
         'impact_cash',
         'reference_id',

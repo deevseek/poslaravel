@@ -91,6 +91,7 @@ class CashSessionController extends BaseApiResourceController
 
     public function expenses(Request $request, CashSession $session): JsonResponse
     {
+        $session = CashSession::findOrFail($request->route('cashSession'));
         Gate::authorize('finance.view', Finance::class);
 
         $perPage = $request->integer('per_page', 50);

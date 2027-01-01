@@ -10,7 +10,9 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CashSessionHardeningTest extends TestCase
@@ -123,6 +125,60 @@ class CashSessionHardeningTest extends TestCase
 
         $this->deleteJson('/api/v1/finances/'.$finance['id'])
             ->assertForbidden();
+    }
+
+    public function test_expense_photo_is_stored_privately_and_served_only_to_authenticated_user(): void
+    {
+        $this->admin();
+        $this->openSession(0);
+        Storage::fake('local');
+
+        $upload = $this->post('/api/v1/finances', [
+            'type' => 'expense',
+            'category' => 'Beli Bahan',
+            'nominal' => 10000,
+            'recorded_at' => now()->toDateString(),
+            'photo' => UploadedFile::fake()->image('bukti.jpg', 800, 600),
+        ])->assertCreated();
+
+        $finance = $upload->json('data');
+        $this->assertNotNull($finance['photo_path']);
+        $this->assertTrue(Storage::disk('local')->exists($finance['photo_path']));
+
+        $this->get('/api/v1/finances/'.$finance['id'].'/photo')->assertOk();
+
+        $this->post('/api/v1/finances', [
+            'type' => 'expense',
+            'category' => 'Beli Bahan',
+            'nominal' => 10000,
+            'recorded_at' => now()->toDateString(),
+            'photo' => UploadedFile::fake()->create('bukti.txt', 10, 'text/plain'),
+        ])->assertStatus(302)->assertSessionHasErrors('photo');
+    }
+
+    public function test_closed_session_expenses_remain_listed_per_session(): void
+    {
+        $this->admin();
+        $session = $this->openSession(0);
+
+        $this->postJson('/api/v1/finances', [
+            'type' => 'expense',
+            'category' => 'Beli Bahan',
+            'nominal' => 10000,
+            'recorded_at' => now()->toDateString(),
+        ])->assertCreated();
+        $this->assertDatabaseHas('finances', ['cash_session_id' => $session['id'], 'type' => 'expense']);
+
+        $this->putJson('/api/v1/cash-sessions/'.$session['id'], [
+            'closed_at' => now()->toDateString().' 10:00:00',
+            'counted_cash' => 10000,
+        ])->assertOk();
+
+        $this->getJson('/api/v1/cash-sessions/'.$session['id'].'/expenses')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.category', 'Beli Bahan')
+            ->assertJsonPath('data.0.nominal', '10000.00');
     }
 
     public function test_product_category_exists_for_expense_mapping(): void
