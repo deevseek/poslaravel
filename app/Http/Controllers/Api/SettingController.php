@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\SubscriptionFeatureService;
+use App\Support\SubscriptionStatus;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class SettingController extends Controller
             'logo' => Setting::getValue(Setting::STORE_LOGO_PATH),
             'theme_color' => Setting::getValue('theme_color', '#2563EB'),
             'modules' => $subscriptionFeatureService->currentFeatures() ?? [],
+            'subscription' => $tenant ? SubscriptionStatus::array($tenant) : null,
         ]);
     }
 

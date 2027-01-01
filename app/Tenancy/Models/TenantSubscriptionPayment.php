@@ -26,6 +26,9 @@ class TenantSubscriptionPayment extends Model
         'paid_at',
         'checked_at',
         'payment_payload',
+        'qr_string',
+        'qr_expires_at',
+        'idempotency_key',
     ];
 
     protected $casts = [
@@ -33,6 +36,7 @@ class TenantSubscriptionPayment extends Model
         'paid_at' => 'datetime',
         'checked_at' => 'datetime',
         'payment_payload' => 'array',
+        'qr_expires_at' => 'datetime',
     ];
 
     public function getConnectionName()

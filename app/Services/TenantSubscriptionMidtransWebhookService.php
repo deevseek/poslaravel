@@ -79,6 +79,15 @@ class TenantSubscriptionMidtransWebhookService
         }
 
         $isClosed = in_array($transactionStatus, ['expire', 'expired', 'cancel', 'deny', 'failure'], true);
+        $alreadyPaid = $payment->status === 'paid' && $payment->paid_at !== null;
+
+        if ($alreadyPaid) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pembayaran sudah diterapkan; masa aktif tidak diubah.',
+            ]);
+        }
+
         $payment->update([
             'transaction_status' => $payload['transaction_status'] ?? null,
             'payment_type' => $payload['payment_type'] ?? null,

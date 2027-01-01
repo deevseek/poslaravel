@@ -84,11 +84,12 @@ Route::prefix('v1')->group(function (): void {
         Route::get('dashboard/summary', [DashboardController::class, 'summary'])
             ->name('api.dashboard.summary');
 
-        Route::name('api.')->group(function (): void {
+        Route::name('api.')->middleware('subscription.active')->group(function (): void {
             Route::get('attendances/rekap', [AttendanceController::class, 'rekap']);
             Route::get('employee/me', [EmployeeController::class, 'me']);
             Route::apiResource('attendances', AttendanceController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('cash-sessions', CashSessionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+            Route::get('cash-sessions/{cashSession}/expenses', [CashSessionController::class, 'expenses']);
             Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('customers', CustomerController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('employees', EmployeeController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
@@ -96,9 +97,16 @@ Route::prefix('v1')->group(function (): void {
         Route::get('reports/sales-per-category', [SalesCategoryReportController::class, 'index']);
         Route::get('reports/sales-per-category/{format}', [SalesCategoryReportController::class, 'export'])
             ->whereIn('format', ['csv', 'xlsx', 'pdf']);
-        Route::get('subscription', [SubscriptionApiController::class, 'index']);
-        Route::post('subscription/renew', [SubscriptionApiController::class, 'renew']);
-        Route::get('subscription/payments', [SubscriptionApiController::class, 'payments']);
+        Route::get('subscription', [SubscriptionApiController::class, 'index'])
+            ->withoutMiddleware('subscription.active');
+        Route::post('subscription/renew', [SubscriptionApiController::class, 'renew'])
+            ->withoutMiddleware('subscription.active');
+        Route::post('subscription/renew/qris', [SubscriptionApiController::class, 'renewQris'])
+            ->withoutMiddleware('subscription.active');
+        Route::get('subscription/qris/{order}', [SubscriptionApiController::class, 'qrisStatus'])
+            ->withoutMiddleware('subscription.active');
+        Route::get('subscription/payments', [SubscriptionApiController::class, 'payments'])
+            ->withoutMiddleware('subscription.active');
     Route::get('finances/export/xlsx', [FinanceController::class, 'exportXlsx']);
     Route::get('finances/export/pdf', [FinanceController::class, 'exportPdf']);
 

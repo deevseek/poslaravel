@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\CashSession;
+use App\Models\Finance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,62 @@ class CashSessionController extends BaseApiResourceController
         return response()->json([
             'data' => $session->fresh(),
         ], 201);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $perPage = $request->integer('per_page', 20);
+        $sessions = CashSession::query()
+            ->with(['openedBy:id,name', 'closedBy:id,name'])
+            ->latest('opened_at')
+            ->paginate($perPage);
+
+        $data = array_map(
+            fn (CashSession $session): array => array_merge($session->toArray(), [
+                'opened_by' => [
+                    'id' => $session->opened_by_id,
+                    'name' => $session->openedBy?->name,
+                ],
+                'closed_by' => $session->closed_by_id === null
+                    ? null
+                    : [
+                        'id' => $session->closed_by_id,
+                        'name' => $session->closedBy?->name,
+                    ],
+            ]),
+            $sessions->items(),
+        );
+
+        return response()->json([
+            'data' => $data,
+            'meta' => [
+                'current_page' => $sessions->currentPage(),
+                'last_page' => $sessions->lastPage(),
+                'per_page' => $sessions->perPage(),
+                'total' => $sessions->total(),
+            ],
+        ]);
+    }
+
+    public function expenses(Request $request, CashSession $session): JsonResponse
+    {
+        Gate::authorize('finance.view', Finance::class);
+
+        $perPage = $request->integer('per_page', 50);
+        $finances = $session->finances()
+            ->where('type', 'expense')
+            ->latest('recorded_at')
+            ->paginate($perPage);
+
+        return response()->json([
+            'data' => $finances->items(),
+            'meta' => [
+                'current_page' => $finances->currentPage(),
+                'last_page' => $finances->lastPage(),
+                'per_page' => $finances->perPage(),
+                'total' => $finances->total(),
+            ],
+        ]);
     }
 
     public function update(Request $request): JsonResponse

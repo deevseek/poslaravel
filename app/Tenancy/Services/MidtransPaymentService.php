@@ -128,6 +128,57 @@ class MidtransPaymentService
         ];
     }
 
+    public function createQrisRenewalTransaction(
+        Tenant $tenant,
+        SubscriptionPlan $plan,
+        int $grossAmount,
+        string $orderId,
+        ?string $customerEmail = null,
+        ?string $customerPhone = null,
+    ): array {
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => $grossAmount,
+            ],
+            'payment_type' => 'qris',
+            'customer_details' => [
+                'first_name' => trim(Str::limit($tenant->name ?: 'Tenant', 50, '')),
+                'email' => $customerEmail,
+                'phone' => $customerPhone,
+            ],
+        ];
+
+        $response = $this->apiRequest('create_qris_renewal', $orderId)
+            ->withHeaders([
+                'Idempotency-Key' => MidtransRequestFactory::idempotencyKey($orderId),
+                'Content-Type' => 'application/json',
+            ])
+            ->post('/v1/transactions', $payload)
+            ->throw()
+            ->json();
+
+        $qrString = (string) ($response['qr_string'] ?? '');
+        $expiresAt = $response['expired_at']
+            ?? $response['qr_expires_at']
+            ?? now()->addHours(24);
+
+        if ($qrString === '') {
+            throw new \RuntimeException('Gateway tidak mengembalikan qr_string.');
+        }
+
+        return [
+            'order_id' => $orderId,
+            'qr_string' => $qrString,
+            'qr_expires_at' => $expiresAt,
+            'qr_status' => $response['qr_status'] ?? null,
+            'payment_type' => $response['payment_type'] ?? 'qris',
+            'transaction_status' => $response['transaction_status'] ?? 'pending',
+            'transaction_id' => $response['transaction_id'] ?? null,
+            'payload' => $response,
+        ];
+    }
+
     public function fetchTransactionStatus(string $orderId): array
     {
         return $this->apiRequest('fetch_transaction_status', $orderId)

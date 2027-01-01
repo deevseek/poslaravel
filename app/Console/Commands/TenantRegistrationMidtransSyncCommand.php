@@ -24,7 +24,7 @@ class TenantRegistrationMidtransSyncCommand extends Command
         $limit = max(1, (int) $this->option('limit'));
 
         $registrations = TenantRegistration::query()
-            ->where('status', 'pending')
+            ->whereIn('status', ['pending', 'pending_payment'])
             ->whereNotNull('midtrans_order_id')
             ->where(function ($query) {
                 $query->whereNotNull('midtrans_snap_token')

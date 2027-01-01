@@ -4,6 +4,7 @@ namespace App\Tenancy\Middleware;
 
 use App\Tenancy\Support\TenantManager;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EnsureSubscriptionActive
@@ -21,7 +22,10 @@ class EnsureSubscriptionActive
         }
 
         if (! $this->tenantManager->isSubscriptionActive()) {
-            abort(402, 'Subscription expired. Please renew to continue.');
+            return response()->json([
+                'message' => 'Langganan toko telah kedaluwarsa. Perpanjang untuk melanjutkan akses.',
+                'code' => 'subscription_expired',
+            ], 402);
         }
 
         return $next($request);

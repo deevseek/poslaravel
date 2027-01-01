@@ -100,10 +100,13 @@ class AuthController extends Controller
 
         $tenantAuthLogService->record('login', $user, $request, 'api');
 
+        $tenant = app(TenantManager::class)->current() ?? app(TenantManager::class)->resolve($request);
+
         return response()->json([
             'token' => $token,
             'token_type' => 'Bearer',
             'user' => $user,
+            'subscription' => $tenant ? SubscriptionStatus::array($tenant) : null,
         ]);
     }
 
