@@ -13,7 +13,13 @@ class SubscriptionStatus
         $subscription = $tenant->latestSubscription()->first();
         $plan = $subscription?->plan ?? $tenant->plan;
         $end = $subscription?->end_date;
-        $expired = $end === null || Carbon::now()->gt($end);
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $endDate = $end?->copy()->startOfDay()->tz($timezone);
+        $today = now($timezone)->startOfDay();
+        $expired = $endDate === null || $today->gt($endDate);
+        $daysRemaining = $endDate === null
+            ? null
+            : ($today->gt($endDate) ? 0 : (int) $endDate->diffInDays($today));
         $status = $subscription?->status
             ?? ($tenant->status === 'active' && ! $expired ? 'active' : 'inactive');
 
@@ -29,7 +35,8 @@ class SubscriptionStatus
             ] : null,
             'start_date' => $subscription?->start_date?->toDateString(),
             'end_date' => $end?->toDateString(),
-            'days_remaining' => $end ? max(0, (int) $end->startOfDay()->diffInDays(Carbon::now()->startOfDay())) : null,
+            'days_remaining' => $daysRemaining,
+            'auto_renew' => (bool) ($subscription?->auto_renew ?? false),
             'can_renew' => $plan !== null,
         ];
     }

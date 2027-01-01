@@ -142,6 +142,9 @@ class MidtransPaymentService
                 'gross_amount' => $grossAmount,
             ],
             'payment_type' => 'qris',
+            'qris' => [
+                'acquirer' => 'gopay',
+            ],
             'customer_details' => [
                 'first_name' => trim(Str::limit($tenant->name ?: 'Tenant', 50, '')),
                 'email' => $customerEmail,
@@ -154,22 +157,29 @@ class MidtransPaymentService
                 'Idempotency-Key' => MidtransRequestFactory::idempotencyKey($orderId),
                 'Content-Type' => 'application/json',
             ])
-            ->post('/v1/transactions', $payload)
+            ->post('/v2/charge', $payload)
             ->throw()
             ->json();
 
-        $qrString = (string) ($response['qr_string'] ?? '');
+        $qrString = trim((string) ($response['qr_string'] ?? ''));
+        $qrImageUrl = $this->extractQrImageUrl($response);
         $expiresAt = $response['expired_at']
             ?? $response['qr_expires_at']
             ?? now()->addHours(24);
 
-        if ($qrString === '') {
-            throw new \RuntimeException('Gateway tidak mengembalikan qr_string.');
+        $hasTransaction = ! blank($response['transaction_id'] ?? null)
+            || ! blank($response['id'] ?? null)
+            || ! blank($response['transaction_status'] ?? null)
+            || ! blank($response['status_code'] ?? null);
+
+        if ($qrString === '' && $qrImageUrl === '' && ! $hasTransaction) {
+            throw new \RuntimeException('Gateway tidak mengembalikan data transaksi QRIS.');
         }
 
         return [
             'order_id' => $orderId,
             'qr_string' => $qrString,
+            'qr_image_url' => $qrImageUrl,
             'qr_expires_at' => $expiresAt,
             'qr_status' => $response['qr_status'] ?? null,
             'payment_type' => $response['payment_type'] ?? 'qris',
@@ -177,6 +187,34 @@ class MidtransPaymentService
             'transaction_id' => $response['transaction_id'] ?? null,
             'payload' => $response,
         ];
+    }
+
+    protected function extractQrImageUrl(array $response): string
+    {
+        $direct = trim((string) (
+            $response['qr_image_url']
+            ?? $response['qr_url']
+            ?? $response['image_url']
+            ?? ''
+        ));
+        if ($direct !== '') return $direct;
+
+        $actions = $response['actions'] ?? [];
+        if (! is_array($actions)) return '';
+
+        $fallback = '';
+        foreach ($actions as $action) {
+            if (! is_array($action)) continue;
+            $url = trim((string) ($action['url'] ?? ''));
+            if ($url === '') continue;
+            $name = strtolower((string) ($action['name'] ?? ''));
+            if (str_contains($name, 'generate-qr-code-v2')) {
+                return $url;
+            }
+            $fallback ??= $url;
+        }
+
+        return $fallback;
     }
 
     public function fetchTransactionStatus(string $orderId): array

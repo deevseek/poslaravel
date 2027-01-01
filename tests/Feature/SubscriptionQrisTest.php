@@ -76,7 +76,7 @@ class SubscriptionQrisTest extends TestCase
         [$tenant, $plan] = $this->tenantWithPlan();
 
         Http::fake([
-            'https://api.sandbox.midtrans.com/v1/transactions' => Http::response([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'qr_string' => 'data:image/png;base64,abc',
                 'qr_status' => 'pending',
                 'payment_type' => 'qris',
@@ -123,12 +123,71 @@ class SubscriptionQrisTest extends TestCase
         $this->assertTrue($subscription->end_date->isFuture());
     }
 
+    public function test_qris_without_qr_string_uses_action_image_url_and_remains_pending(): void
+    {
+        [$tenant] = $this->tenantWithPlan();
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
+                'id' => 'TRX-QRIS-ACTIONS',
+                'status_code' => '201',
+                'transaction_status' => 'pending',
+                'payment_type' => 'qris',
+                'actions' => [
+                    [
+                        'name' => 'generate-qr-code',
+                        'url' => 'https://cdn.example.com/qr-v1.png',
+                    ],
+                    [
+                        'name' => 'generate-qr-code-v2',
+                        'url' => 'https://cdn.example.com/qr-v2.png',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->postJson('/api/v1/subscription/renew/qris')
+            ->assertCreated()
+            ->assertJsonPath('data.qr_string', '')
+            ->assertJsonPath('data.qr_image_url', 'https://cdn.example.com/qr-v2.png')
+            ->assertJsonPath('data.status', 'pending');
+
+        $order = $response->json('data.order_id');
+
+        $this->assertDatabaseHas('tenant_subscription_payments', [
+            'order_id' => $order,
+            'qr_image_url' => 'https://cdn.example.com/qr-v2.png',
+        ]);
+
+        $this->getJson('/api/v1/subscription/qris/'.$order)
+            ->assertOk()
+            ->assertJsonPath('data.qr_string', '')
+            ->assertJsonPath('data.qr_image_url', 'https://cdn.example.com/qr-v2.png');
+    }
+
+    public function test_days_remaining_is_zero_on_last_day_and_expired_only_after_end_date(): void
+    {
+        [$tenant] = $this->tenantWithPlan();
+
+        $tenant->subscriptions()->latest()->update(['end_date' => now()->startOfDay()]);
+        $this->getJson('/api/v1/subscription')
+            ->assertOk()
+            ->assertJsonPath('data.days_remaining', 0)
+            ->assertJsonPath('data.is_expired', false);
+
+        $tenant->subscriptions()->latest()->update(['end_date' => now()->subDay()->startOfDay()]);
+        $this->getJson('/api/v1/subscription')
+            ->assertOk()
+            ->assertJsonPath('data.days_remaining', 0)
+            ->assertJsonPath('data.is_expired', true);
+    }
+
     public function test_duplicate_settlement_does_not_extend_twice(): void
     {
         [$tenant] = $this->tenantWithPlan();
 
         Http::fake([
-            'https://api.sandbox.midtrans.com/v1/transactions' => Http::response([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'qr_string' => 'data:image/png;base64,abc',
                 'transaction_status' => 'pending',
             ], 200),
@@ -188,7 +247,7 @@ class SubscriptionQrisTest extends TestCase
         [$tenant] = $this->tenantWithPlan();
 
         Http::fake([
-            'https://api.sandbox.midtrans.com/v1/transactions' => Http::response([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'error_code' => '5001',
                 'error_message' => 'QRIS Core API belum aktif',
             ], 400),
@@ -209,7 +268,7 @@ class SubscriptionQrisTest extends TestCase
         [$tenant, $plan] = $this->tenantWithPlan(expired: true);
 
         Http::fake([
-            'https://api.sandbox.midtrans.com/v1/transactions' => Http::response([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'qr_string' => 'data:image/png;base64,abc',
                 'transaction_status' => 'pending',
             ], 200),
@@ -251,7 +310,7 @@ class SubscriptionQrisTest extends TestCase
         ]);
 
         Http::fake([
-            'https://api.sandbox.midtrans.com/v1/transactions' => Http::response([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'qr_string' => 'data:image/png;base64,plan',
                 'transaction_status' => 'pending',
             ], 200),

@@ -27,6 +27,7 @@ class TenantSubscriptionPayment extends Model
         'checked_at',
         'payment_payload',
         'qr_string',
+        'qr_image_url',
         'qr_expires_at',
         'idempotency_key',
     ];

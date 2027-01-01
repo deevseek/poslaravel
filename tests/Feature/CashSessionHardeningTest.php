@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\CashSessionActiveState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -179,6 +180,38 @@ class CashSessionHardeningTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.category', 'Beli Bahan')
             ->assertJsonPath('data.0.nominal', '10000.00');
+    }
+
+    public function test_active_normalization_allows_many_closed_and_one_open(): void
+    {
+        foreach (range(1, 5) as $index) {
+            CashSession::create([
+                'opening_balance' => 0,
+                'opened_at' => now()->subDays(10)->addHours($index),
+                'closed_at' => now()->subDays(9)->addHours($index),
+                'active' => null,
+            ]);
+        }
+
+        CashSession::create([
+            'opening_balance' => 0,
+            'opened_at' => now()->subDays(8),
+            'closed_at' => null,
+            'active' => null,
+        ]);
+        CashSession::create([
+            'opening_balance' => 0,
+            'opened_at' => now()->subDays(7)->addMinutes(1),
+            'closed_at' => null,
+            'active' => null,
+        ]);
+
+        CashSessionActiveState::normalize();
+
+        $this->assertSame(1, CashSession::where('active', true)->count());
+        $this->assertSame(0, CashSession::where('active', false)->count());
+        $this->assertSame(5, CashSession::whereNotNull('closed_at')->whereNull('active')->count());
+        $this->assertSame(1, CashSession::whereNull('closed_at')->where('active', true)->count());
     }
 
     public function test_product_category_exists_for_expense_mapping(): void

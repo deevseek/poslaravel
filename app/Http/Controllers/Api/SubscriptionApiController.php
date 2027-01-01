@@ -7,6 +7,7 @@ use App\Tenancy\Services\MidtransPaymentService;
 use App\Tenancy\Models\Subscription;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Models\TenantSubscriptionPayment;
+use App\Support\SubscriptionStatus;
 use App\Tenancy\Models\SubscriptionPlan;
 use App\Services\TenantSubscriptionMidtransWebhookService;
 use App\Tenancy\Support\TenantManager;
@@ -30,29 +31,20 @@ class SubscriptionApiController extends Controller
             return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
         }
 
-        $subscription = $tenant->latestSubscription()->first();
-        $plan = $subscription?->plan ?? $tenant->plan;
-        $end = $subscription?->end_date;
-        $daysRemaining = $end ? max(0, (int) $end->startOfDay()->diffInDays(now()->startOfDay())) : null;
+        $status = SubscriptionStatus::array($tenant);
 
         return response()->json([
             'data' => [
                 'tenant_id' => $tenant->id,
                 'tenant_name' => $tenant->name,
-                'status' => $subscription?->status ?? ($tenant->status === 'active' ? 'active' : 'inactive'),
-                'plan' => $plan ? [
-                    'id' => $plan->id,
-                    'name' => $plan->name,
-                    'billing_cycle' => $plan->billing_cycle,
-                    'price' => (float) $plan->price,
-                    'discounted_price' => (float) $plan->discounted_price,
-                ] : null,
-                'start_date' => $subscription?->start_date?->toDateString(),
-                'end_date' => $end?->toDateString(),
-                'days_remaining' => $daysRemaining,
-                'is_expired' => $end === null ? true : now()->gt($end),
-                'auto_renew' => (bool) ($subscription?->auto_renew ?? false),
-                'can_renew' => $plan !== null,
+                'status' => $status['status'],
+                'plan' => $status['plan'],
+                'start_date' => $status['start_date'],
+                'end_date' => $status['end_date'],
+                'days_remaining' => $status['days_remaining'],
+                'is_expired' => $status['is_expired'],
+                'auto_renew' => $status['auto_renew'],
+                'can_renew' => $status['can_renew'],
                 'renewal_link_lifetime_hours' => TenantSubscriptionPayment::RENEWAL_LINK_LIFETIME_HOURS,
                 'plans' => $this->plans(),
             ],
@@ -169,6 +161,7 @@ class SubscriptionApiController extends Controller
 
         $payment->update([
             'qr_string' => $transaction['qr_string'],
+            'qr_image_url' => $transaction['qr_image_url'] ?? null,
             'qr_expires_at' => $transaction['qr_expires_at'],
             'transaction_status' => $transaction['transaction_status'] ?? 'pending',
             'transaction_id' => $transaction['transaction_id'] ?? null,
@@ -323,6 +316,7 @@ class SubscriptionApiController extends Controller
             'snap_token' => $payment->snap_token,
             'redirect_url' => $payment->redirect_url,
             'qr_string' => $payment->qr_string,
+            'qr_image_url' => $payment->qr_image_url,
             'qr_expires_at' => $payment->qr_expires_at?->toIso8601String(),
             'idempotency_key' => $payment->idempotency_key,
             'paid_at' => $payment->paid_at?->toIso8601String(),

@@ -26,7 +26,7 @@ class CashSessionController extends BaseApiResourceController
         }
 
         $session = DB::transaction(function () use ($validated): CashSession {
-            CashSession::query()->update(['active' => false]);
+            CashSession::query()->update(['active' => null]);
 
             return CashSession::create([
                 'opening_balance' => $validated['opening_balance'],
@@ -34,7 +34,7 @@ class CashSessionController extends BaseApiResourceController
                 'opened_at' => $validated['opened_at'] ?? now(),
                 'opened_by_id' => auth()->id(),
                 'closed_at' => $validated['closed_at'] ?? null,
-                'active' => empty($validated['closed_at']),
+                'active' => empty($validated['closed_at']) ? 1 : null,
                 'closing_balance' => $validated['closing_balance'] ?? null,
                 'counted_cash' => $validated['counted_cash'] ?? null,
                 'expected_cash' => null,
@@ -153,7 +153,7 @@ class CashSessionController extends BaseApiResourceController
                 2,
             );
             $session->closing_balance = $session->counted_cash;
-            $session->active = false;
+            $session->active = null;
         } else {
             $session->closed_by_id = null;
             $session->expected_cash = null;
