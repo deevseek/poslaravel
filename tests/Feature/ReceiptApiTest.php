@@ -89,6 +89,85 @@ class ReceiptApiTest extends TestCase
             ->assertJsonPath('data.receipt.items.1.subtotal', 3750000);
     }
 
+    public function test_receipt_items_include_discount_percent_and_item_discount(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Test Receipt Percent']);
+        $sofa = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Sofa Kulit 3 Seater',
+            'sku' => 'TEST-RECEIPT-004',
+            'price' => 5625000,
+            'cost_price' => 4200000,
+            'stock' => 4,
+            'warranty_days' => 0,
+        ]);
+        $tv = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Samsung 55" Smart TV',
+            'sku' => 'TEST-RECEIPT-005',
+            'price' => 3750000,
+            'cost_price' => 2900000,
+            'stock' => 3,
+            'warranty_days' => 0,
+        ]);
+
+        $transaction = Transaction::create([
+            'invoice_number' => 'INV-RECEIPT-003',
+            'subtotal' => 15000000,
+            'discount' => 0,
+            'item_discount' => 1125000,
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'total' => 13875000,
+            'payment_method' => 'cash',
+            'paid_amount' => 13875000,
+            'change_amount' => 0,
+        ]);
+
+        $transaction->items()->create([
+            'product_id' => $sofa->id,
+            'product_name' => 'Sofa Kulit 3 Seater',
+            'product_sku' => 'TEST-RECEIPT-004',
+            'product_warranty_days' => 0,
+            'quantity' => 2,
+            'price' => 5625000,
+            'discount' => 1125000,
+            'discount_percent' => 10,
+            'hpp' => 4200000,
+            'subtotal_hpp' => 8400000,
+            'total' => 10125000,
+        ]);
+        $transaction->items()->create([
+            'product_id' => $tv->id,
+            'product_name' => 'Samsung 55" Smart TV',
+            'product_sku' => 'TEST-RECEIPT-005',
+            'product_warranty_days' => 0,
+            'quantity' => 1,
+            'price' => 3750000,
+            'discount' => 0,
+            'discount_percent' => 0,
+            'hpp' => 2900000,
+            'subtotal_hpp' => 2900000,
+            'total' => 3750000,
+        ]);
+
+        $response = $this->getJson("/api/v1/transactions/{$transaction->id}/receipt");
+
+        $response->assertOk()
+            ->assertJsonPath('data.receipt.items.0.discount', 1125000)
+            ->assertJsonPath('data.receipt.items.0.discount_percent', 10)
+            ->assertJsonPath('data.receipt.items.0.subtotal', 10125000)
+            ->assertJsonPath('data.receipt.items.1.discount', 0)
+            ->assertJsonPath('data.receipt.items.1.discount_percent', 0)
+            ->assertJsonPath('data.receipt.items.1.subtotal', 3750000)
+            ->assertJsonPath('data.receipt.totals.subtotal', 15000000)
+            ->assertJsonPath('data.receipt.totals.item_discount', 1125000)
+            ->assertJsonPath('data.receipt.totals.discount', 0)
+            ->assertJsonPath('data.receipt.totals.total', 13875000);
+    }
+
     public function test_receipt_api_returns_template_with_items_totals_and_warranty(): void
     {
         $this->withoutMiddleware();

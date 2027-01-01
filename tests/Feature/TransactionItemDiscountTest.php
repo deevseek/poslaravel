@@ -22,7 +22,7 @@ class TransactionItemDiscountTest extends TestCase
 
         $this->withoutMiddleware([InitializeTenant::class]);
 
-        CashSession::create(['opening_balance' => 0]);
+        CashSession::create(['opening_balance' => 0, 'active' => true]);
 
         \App\Models\Setting::updateOrCreate(
             ['key' => 'transaction_prefix'],
