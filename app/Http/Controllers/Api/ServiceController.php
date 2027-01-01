@@ -1130,6 +1130,12 @@ class ServiceController extends BaseApiResourceController
                 return;
             }
 
+            if (! CashSession::active()->exists()) {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Buka kas dahulu sebelum mencatat pembayaran service.',
+                ]);
+            }
+
             $items = $service->items()->with('product')->get();
             $subtotal = $service->subtotalBeforeTax();
             $taxAmount = $this->calculateInclusiveTaxAmount($subtotal, (float) $service->tax_rate);

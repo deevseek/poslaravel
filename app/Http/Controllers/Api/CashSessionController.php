@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\CashSession;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CashSessionController extends BaseApiResourceController
 {
@@ -22,18 +24,23 @@ class CashSessionController extends BaseApiResourceController
             ], 422);
         }
 
-        $session = CashSession::create([
-            'opening_balance' => $validated['opening_balance'],
-            'note' => $validated['note'] ?? null,
-            'opened_at' => $validated['opened_at'] ?? now(),
-            'opened_by_id' => auth()->id(),
-            'closed_at' => $validated['closed_at'] ?? null,
-            'closing_balance' => $validated['closing_balance'] ?? null,
-            'counted_cash' => $validated['counted_cash'] ?? null,
-            'expected_cash' => null,
-            'discrepancy' => null,
-            'closing_note' => $validated['closing_note'] ?? null,
-        ]);
+        $session = DB::transaction(function () use ($validated): CashSession {
+            CashSession::query()->update(['active' => false]);
+
+            return CashSession::create([
+                'opening_balance' => $validated['opening_balance'],
+                'note' => $validated['note'] ?? null,
+                'opened_at' => $validated['opened_at'] ?? now(),
+                'opened_by_id' => auth()->id(),
+                'closed_at' => $validated['closed_at'] ?? null,
+                'active' => empty($validated['closed_at']),
+                'closing_balance' => $validated['closing_balance'] ?? null,
+                'counted_cash' => $validated['counted_cash'] ?? null,
+                'expected_cash' => null,
+                'discrepancy' => null,
+                'closing_note' => $validated['closing_note'] ?? null,
+            ]);
+        });
 
         if (! empty($session->closed_at) && empty($session->closing_balance)) {
             $session->update([
@@ -65,6 +72,18 @@ class CashSessionController extends BaseApiResourceController
             ], 422);
         }
 
+        unset(
+            $validated['opening_balance'],
+            $validated['closing_balance'],
+            $validated['active'],
+        );
+
+        if ($session->closed_at !== null && empty($validated['closed_at'])) {
+            return response()->json([
+                'message' => 'Session kas yang sudah ditutup tidak bisa dibuka kembali.',
+            ], 422);
+        }
+
         $session->fill($validated);
 
         if ($isClosing) {
@@ -76,6 +95,7 @@ class CashSessionController extends BaseApiResourceController
                 2,
             );
             $session->closing_balance = $session->counted_cash;
+            $session->active = false;
         } else {
             $session->closed_by_id = null;
             $session->expected_cash = null;
@@ -89,6 +109,22 @@ class CashSessionController extends BaseApiResourceController
         return response()->json([
             'data' => $session->fresh(),
         ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $session = $this->findModel($request);
+        Gate::authorize('cash_session.delete', $session);
+
+        if ($session->active) {
+            return response()->json([
+                'message' => 'Kas yang masih terbuka tidak bisa dihapus.',
+            ], 422);
+        }
+
+        $session->delete();
+
+        return response()->json(['message' => 'Sesi kas berhasil dihapus.']);
     }
 
     protected function rules(): array

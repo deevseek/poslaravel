@@ -296,6 +296,13 @@ class FinanceController extends BaseApiResourceController
         );
 
         $session = CashSession::active()->latest('opened_at')->first();
+
+        if ($validated['type'] === 'expense' && ! $session) {
+            return response()->json([
+                'message' => 'Buka kas dahulu sebelum mencatat pengeluaran tunai.',
+            ], 422);
+        }
+
         $impactCash = $validated['type'] === 'income' || ! in_array($validated['category'], self::HPP_CATEGORIES, true);
 
         $finance = DB::transaction(function () use ($session, $validated, $impactCash): Finance {
@@ -330,6 +337,28 @@ class FinanceController extends BaseApiResourceController
             'message' => 'Transaksi keuangan berhasil dicatat.',
             'data' => $finance,
         ], 201);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $finance = $this->findModel($request);
+        Gate::authorize('finance.update', $finance);
+
+        $validated = $request->validate($this->rules());
+        unset($validated['impact_cash'], $validated['cash_session_id']);
+
+        $finance->fill($validated)->save();
+
+        return response()->json(['data' => $finance->fresh()]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $finance = $this->findModel($request);
+        Gate::authorize('finance.delete', $finance);
+        $finance->delete();
+
+        return response()->json(['message' => 'Transaksi keuangan berhasil dihapus.']);
     }
 
     public function exportCsv(Request $request)

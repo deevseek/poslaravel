@@ -22,6 +22,7 @@ class CashSession extends Model
         'expected_cash',
         'discrepancy',
         'closing_note',
+        'active',
     ];
 
     protected $casts = [
@@ -30,6 +31,7 @@ class CashSession extends Model
         'counted_cash' => 'decimal:2',
         'expected_cash' => 'decimal:2',
         'discrepancy' => 'decimal:2',
+        'active' => 'boolean',
         'opened_at' => 'datetime',
         'closed_at' => 'datetime',
     ];
@@ -41,6 +43,6 @@ class CashSession extends Model
 
     public function scopeActive($query)
     {
-        return $query->whereNull('closed_at');
+        return $query->where('active', true);
     }
 }
