@@ -13,6 +13,82 @@ class ReceiptApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_receipt_totals_separate_item_discount_and_transaction_discount(): void
+    {
+        $this->withoutMiddleware();
+
+        $category = Category::create(['name' => 'Test']);
+        $kulkas = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Kulkas Samsung 2 Pintu',
+            'sku' => 'TEST-RECEIPT-002',
+            'price' => 1800000,
+            'cost_price' => 1400000,
+            'stock' => 5,
+            'warranty_days' => 0,
+        ]);
+        $tv = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Samsung 55" Smart TV',
+            'sku' => 'TEST-RECEIPT-003',
+            'price' => 3750000,
+            'cost_price' => 2900000,
+            'stock' => 3,
+            'warranty_days' => 0,
+        ]);
+
+        $transaction = Transaction::create([
+            'invoice_number' => 'INV-RECEIPT-002',
+            'subtotal' => 5550000,
+            'discount' => 100000,
+            'item_discount' => 180000,
+            'tax_rate' => 0,
+            'tax_amount' => 0,
+            'total' => 5270000,
+            'payment_method' => 'cash',
+            'paid_amount' => 5270000,
+            'change_amount' => 0,
+        ]);
+
+        $transaction->items()->create([
+            'product_id' => $kulkas->id,
+            'product_name' => 'Kulkas Samsung 2 Pintu',
+            'product_sku' => 'TEST-RECEIPT-002',
+            'product_warranty_days' => 0,
+            'quantity' => 1,
+            'price' => 1800000,
+            'discount' => 180000,
+            'hpp' => 1400000,
+            'subtotal_hpp' => 1400000,
+            'total' => 1620000,
+        ]);
+        $transaction->items()->create([
+            'product_id' => $tv->id,
+            'product_name' => 'Samsung 55" Smart TV',
+            'product_sku' => 'TEST-RECEIPT-003',
+            'product_warranty_days' => 0,
+            'quantity' => 1,
+            'price' => 3750000,
+            'discount' => 0,
+            'hpp' => 2900000,
+            'subtotal_hpp' => 2900000,
+            'total' => 3750000,
+        ]);
+
+        $response = $this->getJson("/api/v1/transactions/{$transaction->id}/receipt");
+
+        $response->assertOk()
+            ->assertJsonPath('data.receipt.totals.subtotal', 5550000)
+            ->assertJsonPath('data.receipt.totals.item_discount', 180000)
+            ->assertJsonPath('data.receipt.totals.discount', 100000)
+            ->assertJsonPath('data.receipt.totals.total_discount', 280000)
+            ->assertJsonPath('data.receipt.totals.total', 5270000)
+            ->assertJsonPath('data.receipt.items.0.discount', 180000)
+            ->assertJsonPath('data.receipt.items.0.subtotal', 1620000)
+            ->assertJsonPath('data.receipt.items.1.discount', 0)
+            ->assertJsonPath('data.receipt.items.1.subtotal', 3750000);
+    }
+
     public function test_receipt_api_returns_template_with_items_totals_and_warranty(): void
     {
         $this->withoutMiddleware();
