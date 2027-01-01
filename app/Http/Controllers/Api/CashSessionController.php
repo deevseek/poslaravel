@@ -26,8 +26,13 @@ class CashSessionController extends BaseApiResourceController
             'opening_balance' => $validated['opening_balance'],
             'note' => $validated['note'] ?? null,
             'opened_at' => $validated['opened_at'] ?? now(),
+            'opened_by_id' => auth()->id(),
             'closed_at' => $validated['closed_at'] ?? null,
             'closing_balance' => $validated['closing_balance'] ?? null,
+            'counted_cash' => $validated['counted_cash'] ?? null,
+            'expected_cash' => null,
+            'discrepancy' => null,
+            'closing_note' => $validated['closing_note'] ?? null,
         ]);
 
         if (! empty($session->closed_at) && empty($session->closing_balance)) {
@@ -44,12 +49,39 @@ class CashSessionController extends BaseApiResourceController
     public function update(Request $request): JsonResponse
     {
         $session = $this->findModel($request);
+        $isClosing = $request->filled('closed_at');
+
+        if ($isClosing && ! $request->filled('counted_cash')) {
+            return response()->json([
+                'message' => 'Uang diterima di meja wajib diisi saat menutup kas.',
+            ], 422);
+        }
+
         $validated = $request->validate($this->rules());
+
+        if ($isClosing && empty($validated['counted_cash'])) {
+            return response()->json([
+                'message' => 'Uang diterima di meja wajib diisi saat menutup kas.',
+            ], 422);
+        }
 
         $session->fill($validated);
 
-        if (array_key_exists('closed_at', $validated) && ! empty($validated['closed_at']) && empty($validated['closing_balance'])) {
-            $session->closing_balance = $this->calculateClosingBalance($session);
+        if ($isClosing) {
+            $session->closed_by_id = auth()->id();
+            $session->expected_cash = $this->calculateClosingBalance($session);
+            $session->counted_cash = (float) $validated['counted_cash'];
+            $session->discrepancy = round(
+                $session->counted_cash - (float) $session->expected_cash,
+                2,
+            );
+            $session->closing_balance = $session->counted_cash;
+        } else {
+            $session->closed_by_id = null;
+            $session->expected_cash = null;
+            $session->counted_cash = null;
+            $session->discrepancy = null;
+            $session->closing_note = $validated['closing_note'] ?? $session->closing_note;
         }
 
         $session->save();
@@ -62,6 +94,7 @@ class CashSessionController extends BaseApiResourceController
     protected function rules(): array
     {
         $isCreate = request()->isMethod('post');
+        $isClosing = request()->has('closed_at') && ! empty(request('closed_at'));
 
         return [
             'opening_balance' => [$isCreate ? 'required' : 'sometimes', 'numeric', 'min:0'],
@@ -69,6 +102,8 @@ class CashSessionController extends BaseApiResourceController
             'note' => ['nullable', 'string', 'max:500'],
             'opened_at' => ['nullable', 'date'],
             'closed_at' => ['nullable', 'date', 'after_or_equal:opened_at'],
+            'counted_cash' => [$isClosing ? 'required' : 'nullable', 'numeric', 'min:0'],
+            'closing_note' => ['nullable', 'string', 'max:500'],
         ];
     }
 

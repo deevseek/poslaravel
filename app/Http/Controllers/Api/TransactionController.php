@@ -151,6 +151,18 @@ class TransactionController extends BaseApiResourceController
                 ]);
             }
 
+            if ($validated['payment_method'] === 'debt' && $paidAmount > 0 && ! CashSession::active()->exists()) {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Buka kas dahulu sebelum mencatat pembayaran tunai/DP.',
+                ]);
+            }
+
+            if ($validated['payment_method'] !== 'debt' && ! CashSession::active()->exists()) {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Buka kas dahulu sebelum transaksi tunai.',
+                ]);
+            }
+
             $transaction = Transaction::create([
                 'invoice_number' => $validated['invoice_number'] ?? $this->generateInvoiceNumber(),
                 'customer_id' => $validated['customer_id'] ?? null,

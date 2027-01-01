@@ -16,11 +16,20 @@ class CashSession extends Model
         'note',
         'opened_at',
         'closed_at',
+        'opened_by_id',
+        'closed_by_id',
+        'counted_cash',
+        'expected_cash',
+        'discrepancy',
+        'closing_note',
     ];
 
     protected $casts = [
         'opening_balance' => 'decimal:2',
         'closing_balance' => 'decimal:2',
+        'counted_cash' => 'decimal:2',
+        'expected_cash' => 'decimal:2',
+        'discrepancy' => 'decimal:2',
         'opened_at' => 'datetime',
         'closed_at' => 'datetime',
     ];
