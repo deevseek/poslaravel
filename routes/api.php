@@ -101,6 +101,10 @@ Route::prefix('v1')->group(function (): void {
             ->withoutMiddleware('subscription.active');
         Route::post('subscription/renew', [SubscriptionApiController::class, 'renew'])
             ->withoutMiddleware('subscription.active');
+        Route::post('subscription/renew/snap', [SubscriptionApiController::class, 'renewSnap'])
+            ->withoutMiddleware('subscription.active');
+        Route::get('subscription/snap/{order}', [SubscriptionApiController::class, 'snapStatus'])
+            ->withoutMiddleware('subscription.active');
         Route::post('subscription/renew/qris', [SubscriptionApiController::class, 'renewQris'])
             ->withoutMiddleware('subscription.active');
         Route::get('subscription/qris/{order}', [SubscriptionApiController::class, 'qrisStatus'])

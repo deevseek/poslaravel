@@ -263,6 +263,59 @@ class SubscriptionQrisTest extends TestCase
         ]);
     }
 
+    public function test_qris_core_402_marks_payment_failed_and_returns_gateway_message(): void
+    {
+        [$tenant] = $this->tenantWithPlan();
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
+                'status_code' => '402',
+                'status_message' => 'Payment channel is not activated.',
+                'id' => '1234567890',
+            ], 402),
+        ]);
+
+        $this->postJson('/api/v1/subscription/renew/qris')
+            ->assertStatus(502)
+            ->assertJsonPath('gateway.code', 'QRIS_CREATE_FAILED')
+            ->assertJsonPath('gateway.message', fn ($value) => str_contains((string) $value, 'Payment channel is not activated.'));
+
+        $payment = TenantSubscriptionPayment::where('tenant_id', $tenant->id)->latest('id')->firstOrFail();
+        $this->assertSame('failed', $payment->status);
+        $this->assertSame('', (string) $payment->qr_string);
+        $this->assertNull($payment->qr_image_url);
+    }
+
+    public function test_snap_renewal_uses_snap_flow_and_returns_token(): void
+    {
+        [$tenant, $plan] = $this->tenantWithPlan();
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'status_code' => '201',
+                'token' => 'snap-token-1',
+                'redirect_url' => 'https://snap.midtrans.com/12345',
+                'transaction_status' => 'pending',
+            ], 201),
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
+                'status_code' => '201',
+                'token' => 'snap-token-1',
+                'redirect_url' => 'https://snap.midtrans.com/12345',
+                'transaction_status' => 'pending',
+            ], 201),
+        ]);
+
+        $response = $this->postJson('/api/v1/subscription/renew/snap', ['plan_id' => $plan->id])
+            ->assertCreated()
+            ->assertJsonPath('data.snap_token', 'snap-token-1')
+            ->assertJsonPath('data.redirect_url', 'https://snap.midtrans.com/12345')
+            ->assertJsonPath('data.payment_type', 'snap');
+
+        $payment = TenantSubscriptionPayment::where('order_id', $response->json('data.order_id'))->firstOrFail();
+        $this->assertSame('pending', $payment->status);
+        $this->assertSame('snap', $payment->payment_type);
+    }
+
     public function test_expired_renewal_starts_from_now_and_extends_one_cycle(): void
     {
         [$tenant, $plan] = $this->tenantWithPlan(expired: true);

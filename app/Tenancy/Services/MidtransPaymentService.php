@@ -157,12 +157,41 @@ class MidtransPaymentService
                 'Idempotency-Key' => MidtransRequestFactory::idempotencyKey($orderId),
                 'Content-Type' => 'application/json',
             ])
-            ->post('/v2/charge', $payload)
-            ->throw()
-            ->json();
+            ->post('/v2/charge');
 
-        $qrString = trim((string) ($response['qr_string'] ?? ''));
-        $qrImageUrl = $this->extractQrImageUrl($response);
+        $httpStatus = $response->status();
+        $body = $response->json() ?? [];
+        $statusCode = (string) ($body['status_code'] ?? '');
+        $gatewayMessage = $body['status_message']
+            ?? $body['message']
+            ?? null;
+
+        if ($httpStatus >= 400) {
+            throw new \RuntimeException(sprintf(
+                'HTTP %d: %s',
+                $httpStatus,
+                $gatewayMessage ?? 'Gateway menolak transaksi QRIS.',
+            ));
+        }
+
+        if ($statusCode !== '' && $statusCode !== '201') {
+            throw new \RuntimeException(sprintf(
+                'QRIS tidak diterbitkan: status_code %s. %s',
+                $statusCode,
+                $gatewayMessage ?? 'Pastikan kanal QRIS Core API aktif pada akun merchant.',
+            ));
+        }
+
+        if ($statusCode === '' && ! in_array($httpStatus, [200, 201], true)) {
+            throw new \RuntimeException(sprintf(
+                'QRIS tidak diterbitkan: HTTP %d. %s',
+                $httpStatus,
+                $gatewayMessage ?? 'Respons QRIS tidak valid.',
+            ));
+        }
+
+        $qrString = trim((string) ($body['qr_string'] ?? ''));
+        $qrImageUrl = $this->extractQrImageUrl($body);
         $expiresAt = $response['expired_at']
             ?? $response['qr_expires_at']
             ?? now()->addHours(24);
@@ -172,8 +201,10 @@ class MidtransPaymentService
             || ! blank($response['transaction_status'] ?? null)
             || ! blank($response['status_code'] ?? null);
 
-        if ($qrString === '' && $qrImageUrl === '' && ! $hasTransaction) {
-            throw new \RuntimeException('Gateway tidak mengembalikan data transaksi QRIS.');
+        if ($qrString === '' && $qrImageUrl === '') {
+            throw new \RuntimeException(
+                'Gateway mengembalikan transaksi tanpa qr_string atau qr_image_url.',
+            );
         }
 
         return [
