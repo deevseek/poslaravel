@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Tenancy\Services\MidtransPaymentService;
+use App\Tenancy\Models\Subscription;
+use App\Tenancy\Models\Tenant;
+use App\Tenancy\Models\TenantSubscriptionPayment;
+use App\Tenancy\Support\TenantManager;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class SubscriptionApiController extends Controller
+{
+    public function __construct(private MidtransPaymentService $midtrans)
+    {
+    }
+
+    public function index(): JsonResponse
+    {
+        $tenant = app(TenantManager::class)->current();
+        if (! $tenant) {
+            return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        $subscription = $tenant->latestSubscription()->first();
+        $plan = $subscription?->plan ?? $tenant->plan;
+        $end = $subscription?->end_date;
+        $daysRemaining = $end ? max(0, (int) $end->startOfDay()->diffInDays(now()->startOfDay())) : null;
+
+        return response()->json([
+            'data' => [
+                'tenant_id' => $tenant->id,
+                'tenant_name' => $tenant->name,
+                'status' => $subscription?->status ?? ($tenant->status === 'active' ? 'active' : 'inactive'),
+                'plan' => $plan ? [
+                    'id' => $plan->id,
+                    'name' => $plan->name,
+                    'billing_cycle' => $plan->billing_cycle,
+                    'price' => (float) $plan->price,
+                    'discounted_price' => (float) $plan->discounted_price,
+                ] : null,
+                'start_date' => $subscription?->start_date?->toDateString(),
+                'end_date' => $end?->toDateString(),
+                'days_remaining' => $daysRemaining,
+                'auto_renew' => (bool) ($subscription?->auto_renew ?? false),
+                'can_renew' => $plan !== null,
+                'renewal_link_lifetime_hours' => TenantSubscriptionPayment::RENEWAL_LINK_LIFETIME_HOURS,
+            ],
+        ]);
+    }
+
+    public function renew(Request $request): JsonResponse
+    {
+        $tenant = app(TenantManager::class)->current();
+        if (! $tenant) {
+            return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        if (! $this->midtrans->isEnabled()) {
+            return response()->json([
+                'message' => 'Pembayaran Midtrans belum tersedia.',
+            ], 422);
+        }
+
+        $subscription = $tenant->latestSubscription()->first();
+        $plan = $subscription?->plan ?? $tenant->plan;
+        if (! $plan) {
+            return response()->json(['message' => 'Paket langganan tidak ditemukan.'], 422);
+        }
+
+        $pending = TenantSubscriptionPayment::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('status', 'pending')
+            ->latest('id')
+            ->first();
+
+        if ($pending && $pending->hasReusableRedirectUrl()) {
+            return response()->json([
+                'data' => $this->paymentPayload($pending),
+                'message' => 'Transaksi perpanjangan masih bersifat pending.',
+            ]);
+        }
+
+        $amount = (int) round((float) $plan->discounted_price);
+        $orderId = $this->generateOrderId($tenant->id);
+
+        $payment = TenantSubscriptionPayment::create([
+            'tenant_id' => $tenant->id,
+            'subscription_id' => $subscription?->id,
+            'plan_id' => $plan->id,
+            'order_id' => $orderId,
+            'amount' => $amount,
+            'status' => 'pending',
+        ]);
+
+        try {
+            $transaction = $this->midtrans->createSubscriptionRenewalTransaction(
+                tenant: $tenant,
+                plan: $plan,
+                grossAmount: $amount,
+                orderId: $orderId,
+                customerEmail: auth()->user()?->email,
+                customerPhone: null,
+            );
+        } catch (\Throwable $e) {
+            $payment->update([
+                'status' => 'failed',
+                'transaction_status' => 'error',
+                'checked_at' => now(),
+                'payment_payload' => ['error' => $e->getMessage()],
+            ]);
+
+            return response()->json([
+                'message' => 'Gagal membuat transaksi pembayaran. Silakan coba lagi.',
+            ], 502);
+        }
+
+        $payment->update([
+            'snap_token' => $transaction['token'] ?? null,
+            'redirect_url' => $transaction['redirect_url'] ?? null,
+            'payment_payload' => $transaction['payload'] ?? null,
+            'transaction_status' => 'pending',
+        ]);
+
+        return response()->json([
+            'data' => $this->paymentPayload($payment->fresh()),
+            'message' => 'Transaksi perpanjangan berhasil dibuat.',
+        ], 201);
+    }
+
+    public function payments(): JsonResponse
+    {
+        $tenant = app(TenantManager::class)->current();
+        if (! $tenant) {
+            return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        $payments = TenantSubscriptionPayment::query()
+            ->with('plan')
+            ->where('tenant_id', $tenant->id)
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (TenantSubscriptionPayment $payment) => $this->paymentPayload($payment));
+
+        return response()->json(['data' => $payments]);
+    }
+
+    private function paymentPayload(TenantSubscriptionPayment $payment): array
+    {
+        return [
+            'id' => $payment->id,
+            'order_id' => $payment->order_id,
+            'amount' => (float) $payment->amount,
+            'status' => $payment->status,
+            'transaction_status' => $payment->transaction_status,
+            'payment_type' => $payment->payment_type,
+            'snap_token' => $payment->snap_token,
+            'redirect_url' => $payment->redirect_url,
+            'paid_at' => $payment->paid_at?->toIso8601String(),
+            'created_at' => $payment->created_at?->toIso8601String(),
+        ];
+    }
+
+    private function generateOrderId(int $tenantId): string
+    {
+        do {
+            $orderId = 'SUB-RENEW-'.$tenantId.'-'.strtoupper(Str::random(10));
+        } while (TenantSubscriptionPayment::where('order_id', $orderId)->exists());
+
+        return $orderId;
+    }
+}

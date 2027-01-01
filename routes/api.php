@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ServiceItemController;
 use App\Http\Controllers\Api\ServiceLogController;
 use App\Http\Controllers\Api\SalesCategoryReportController;
+use App\Http\Controllers\Api\SubscriptionApiController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\SupplierController;
@@ -95,6 +96,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('reports/sales-per-category', [SalesCategoryReportController::class, 'index']);
         Route::get('reports/sales-per-category/{format}', [SalesCategoryReportController::class, 'export'])
             ->whereIn('format', ['csv', 'xlsx', 'pdf']);
+        Route::get('subscription', [SubscriptionApiController::class, 'index']);
+        Route::post('subscription/renew', [SubscriptionApiController::class, 'renew']);
+        Route::get('subscription/payments', [SubscriptionApiController::class, 'payments']);
     Route::get('finances/export/xlsx', [FinanceController::class, 'exportXlsx']);
     Route::get('finances/export/pdf', [FinanceController::class, 'exportPdf']);
 
