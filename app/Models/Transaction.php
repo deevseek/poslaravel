@@ -15,6 +15,8 @@ class Transaction extends Model
         'sales_user_id',
         'subtotal',
         'discount',
+        'item_discount',
+        'discount_percent',
         'tax_rate',
         'tax_amount',
         'shipping_cost',
@@ -30,6 +32,8 @@ class Transaction extends Model
     protected $casts = [
         'subtotal' => 'decimal:2',
         'discount' => 'decimal:2',
+        'item_discount' => 'decimal:2',
+        'discount_percent' => 'decimal:2',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'shipping_cost' => 'decimal:2',
@@ -51,6 +55,11 @@ class Transaction extends Model
     public function salesUser()
     {
         return $this->belongsTo(User::class, 'sales_user_id');
+    }
+
+    public function totalDiscount(): float
+    {
+        return (float) ($this->item_discount ?? 0) + (float) ($this->discount ?? 0);
     }
 
     public function shipment()

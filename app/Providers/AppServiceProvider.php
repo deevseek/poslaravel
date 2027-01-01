@@ -25,6 +25,7 @@ use App\Support\SubscriptionFeatureService;
 use App\Tenancy\Support\TenantManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -43,11 +44,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $storeTimezone = Setting::getValue(Setting::STORE_TIMEZONE, config('app.timezone'));
+        if (Schema::hasTable('settings')) {
+            $storeTimezone = Setting::getValue(Setting::STORE_TIMEZONE, config('app.timezone'));
 
-        if (is_string($storeTimezone) && in_array($storeTimezone, ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'], true)) {
-            config(['app.timezone' => $storeTimezone]);
-            date_default_timezone_set($storeTimezone);
+            if (is_string($storeTimezone) && in_array($storeTimezone, ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'], true)) {
+                config(['app.timezone' => $storeTimezone]);
+                date_default_timezone_set($storeTimezone);
+            }
         }
 
         if (request()->isSecure() || request()->header('x-forwarded-proto') === 'https') {

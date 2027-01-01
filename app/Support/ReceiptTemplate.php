@@ -75,6 +75,8 @@ final class ReceiptTemplate
             'quantity' => (int) $item->quantity,
             'unit_price' => (float) $item->price,
             'discount' => (float) $item->discount,
+            'discount_percent' => (float) ($item->discount_percent ?? 0),
+            'gross_subtotal' => (float) $item->price * (int) $item->quantity,
             'subtotal' => (float) $item->total,
             'serial_numbers' => self::serialNumbers($item->serial_numbers ?? []),
         ])->values()->all();
@@ -113,6 +115,8 @@ final class ReceiptTemplate
             'totals' => [
                 'subtotal' => (float) ($transaction->subtotal ?? 0),
                 'discount' => (float) ($transaction->discount ?? 0),
+                'item_discount' => (float) ($transaction->item_discount ?? 0),
+                'total_discount' => (float) ($transaction->totalDiscount() ?? 0),
                 'tax' => (float) ($transaction->tax_amount ?? 0),
                 'tax_rate' => (float) ($transaction->tax_rate ?? 0),
                 'total' => $total,

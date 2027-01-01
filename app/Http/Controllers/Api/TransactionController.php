@@ -77,6 +77,7 @@ class TransactionController extends BaseApiResourceController
             'payment_method' => ['required', 'in:cash,transfer,e-wallet,debt'],
             'paid_amount' => ['required', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'tax_amount' => ['nullable', 'numeric', 'min:0'],
             'subtotal' => ['required_without:items', 'numeric', 'min:0'],
@@ -87,6 +88,7 @@ class TransactionController extends BaseApiResourceController
             'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
             'items.*.price' => ['required_with:items', 'numeric', 'min:0'],
             'items.*.discount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.hpp' => ['nullable', 'numeric', 'min:0'],
             'items.*.subtotal_hpp' => ['nullable', 'numeric', 'min:0'],
             'items.*.total' => ['nullable', 'numeric', 'min:0'],
@@ -95,13 +97,46 @@ class TransactionController extends BaseApiResourceController
         $transaction = DB::transaction(function () use ($validated): Transaction {
             $itemsPayload = $validated['items'] ?? [];
             $discount = (float) ($validated['discount'] ?? 0);
+            $discountPercent = min(100.0, (float) ($validated['discount_percent'] ?? 0));
 
-            $subtotal = (float) ($validated['subtotal'] ?? collect($itemsPayload)
-                ->sum(fn (array $item): float => (float) $item['price'] * (int) $item['quantity']));
+            $subtotal = $itemsPayload !== []
+                ? (float) collect($itemsPayload)
+                    ->sum(fn (array $item): float => (float) $item['price'] * (int) $item['quantity'])
+                : (float) ($validated['subtotal'] ?? 0);
+
+            $itemDiscountTotal = 0.0;
+
+            foreach ($itemsPayload as $item) {
+                $price = (float) $item['price'];
+                $quantity = (int) $item['quantity'];
+                $gross = $price * $quantity;
+                $nominal = min($gross, (float) ($item['discount'] ?? 0));
+                $percent = min(100.0, (float) ($item['discount_percent'] ?? 0));
+                $percentAmount = $gross * $percent / 100;
+                $itemDiscount = min($gross, $nominal + $percentAmount);
+                $lineTotal = max($gross - $itemDiscount, 0.0);
+
+                $itemDiscountTotal += $itemDiscount;
+                $lines[] = [
+                    'item' => $item,
+                    'gross' => round($gross, 2),
+                    'discount' => round($itemDiscount, 2),
+                    'total' => round($lineTotal, 2),
+                ];
+            }
+
+            $base = max($subtotal - $itemDiscountTotal, 0.0);
+            $transactionDiscount = min(
+                $base,
+                $discount + $base * $discountPercent / 100,
+            );
+            $net = max($base - $transactionDiscount, 0.0);
 
             $taxRate = (float) ($validated['tax_rate'] ?? 0);
-            $total = (float) ($validated['total'] ?? max($subtotal - $discount, 0));
-            $taxAmount = (float) ($validated['tax_amount'] ?? ($taxRate > 0 ? round($total - (($total * 100) / (100 + $taxRate)), 2) : 0));
+            $taxAmount = $taxRate > 0
+                ? round($net * $taxRate / 100, 2)
+                : (float) ($validated['tax_amount'] ?? 0);
+            $total = $net + $taxAmount;
             $paidAmount = (float) $validated['paid_amount'];
 
             if ($validated['payment_method'] !== 'debt' && $paidAmount < $total) {
@@ -120,7 +155,9 @@ class TransactionController extends BaseApiResourceController
                 'invoice_number' => $validated['invoice_number'] ?? $this->generateInvoiceNumber(),
                 'customer_id' => $validated['customer_id'] ?? null,
                 'subtotal' => $subtotal,
-                'discount' => $discount,
+                'discount' => $transactionDiscount,
+                'item_discount' => round($itemDiscountTotal, 2),
+                'discount_percent' => $discountPercent,
                 'tax_rate' => $taxRate,
                 'tax_amount' => $taxAmount,
                 'total' => $total,
@@ -130,10 +167,10 @@ class TransactionController extends BaseApiResourceController
             ]);
 
             if ($itemsPayload !== []) {
-                foreach ($itemsPayload as $item) {
+                foreach ($lines as $line) {
+                    $item = $line['item'];
                     $product = Product::query()->findOrFail($item['product_id']);
                     $quantity = (int) $item['quantity'];
-                    $lineTotal = (float) ($item['total'] ?? ((float) $item['price'] * $quantity));
                     $hpp = (float) ($product->cost_price ?? 0);
                     $subtotalHpp = $hpp * $quantity;
 
@@ -142,10 +179,11 @@ class TransactionController extends BaseApiResourceController
                         ...TransactionItem::snapshotForProduct($product),
                         'quantity' => $quantity,
                         'price' => $item['price'],
-                        'discount' => $item['discount'] ?? 0,
+                        'discount' => $line['discount'],
+                        'discount_percent' => min(100.0, (float) ($item['discount_percent'] ?? 0)),
                         'hpp' => $hpp,
                         'subtotal_hpp' => $subtotalHpp,
-                        'total' => $lineTotal,
+                        'total' => $line['total'],
                     ]);
                 }
             }

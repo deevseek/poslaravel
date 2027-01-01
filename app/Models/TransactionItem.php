@@ -18,6 +18,7 @@ class TransactionItem extends Model
         'quantity',
         'price',
         'discount',
+        'discount_percent',
         'hpp',
         'subtotal_hpp',
         'total',
@@ -27,6 +28,7 @@ class TransactionItem extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'discount' => 'decimal:2',
+        'discount_percent' => 'decimal:2',
         'hpp' => 'decimal:2',
         'subtotal_hpp' => 'decimal:2',
         'total' => 'decimal:2',
