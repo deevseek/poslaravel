@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Api\SalesCategoryReportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\SupplierController;
@@ -599,6 +600,11 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
 
     Route::get('sales-reports', [SalesReportController::class, 'index'])
         ->name('sales-reports.index')
+        ->middleware(['feature:sales_report', 'can:sales_report.view']);
+
+    Route::get('sales-reports/penjualan-per-kategori/{format}', [SalesCategoryReportController::class, 'export'])
+        ->whereIn('format', ['csv', 'xlsx', 'pdf'])
+        ->name('sales-reports.sales-per-category.export')
         ->middleware(['feature:sales_report', 'can:sales_report.view']);
 
 

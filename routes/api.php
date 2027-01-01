@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ServiceItemController;
 use App\Http\Controllers\Api\ServiceLogController;
+use App\Http\Controllers\Api\SalesCategoryReportController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\SupplierController;
@@ -91,6 +92,9 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('customers', CustomerController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::apiResource('employees', EmployeeController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
             Route::get('finances/export/csv', [FinanceController::class, 'exportCsv']);
+        Route::get('reports/sales-per-category', [SalesCategoryReportController::class, 'index']);
+        Route::get('reports/sales-per-category/{format}', [SalesCategoryReportController::class, 'export'])
+            ->whereIn('format', ['csv', 'xlsx', 'pdf']);
     Route::get('finances/export/xlsx', [FinanceController::class, 'exportXlsx']);
     Route::get('finances/export/pdf', [FinanceController::class, 'exportPdf']);
 
