@@ -19,6 +19,7 @@ use App\Models\Setting;
 use App\Services\ServiceWhatsAppNotification;
 use App\Services\WhatsAppService;
 use App\Support\DocumentTemplate;
+use App\Support\Realtime;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
@@ -485,7 +486,7 @@ class ServiceController extends Controller
 
         $service->addLog('Service dibuat');
 
-        broadcast(new DashboardRealtimeEvent('service.created', [
+        Realtime::send(new DashboardRealtimeEvent('service.created', [
             'service_id' => $service->id,
             'service_number' => $service->service_number,
             'status' => $service->status,
@@ -904,10 +905,10 @@ class ServiceController extends Controller
         if ($statusChanged) {
             $service->refresh();
 
-            broadcast(new ServiceStatusUpdated($service, $request->user()?->name));
+            Realtime::send(new ServiceStatusUpdated($service, $request->user()?->name));
 
             if (in_array($service->status, [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
-                broadcast(new DashboardRealtimeEvent('service.completed', [
+                Realtime::send(new DashboardRealtimeEvent('service.completed', [
                     'service_id' => $service->id,
                     'service_number' => $service->service_number,
                     'status' => $service->status,

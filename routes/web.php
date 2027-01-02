@@ -672,6 +672,8 @@ Route::middleware(['auth', 'subscription.restrict'])->group(function () {
         Route::resource('manage/app-updates', AppUpdateController::class)->names('app-updates');
         Route::get('landing-growth', [LandingGrowthController::class, 'index'])
             ->name('landing-growth.index');
+        Route::get('landing-growth/metrics', [LandingGrowthController::class, 'metrics'])
+            ->name('landing-growth.metrics');
         Route::post('landing-growth/seo', [LandingGrowthController::class, 'updateSeo'])
             ->name('landing-growth.seo.update');
         Route::post('landing-growth/seo/optimize', [LandingGrowthController::class, 'optimize'])

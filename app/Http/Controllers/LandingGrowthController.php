@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Tenancy\Models\LandingPageSeoSetting;
 use App\Tenancy\Models\LandingPageVisit;
 use App\Tenancy\Services\LandingGrowthService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,6 +24,13 @@ class LandingGrowthController extends Controller
             ->appends(['days' => $days]);
 
         return view('tenants.growth.index', compact('metrics', 'seoSetting', 'recentVisits', 'days'));
+    }
+
+    public function metrics(Request $request, LandingGrowthService $growthService): JsonResponse
+    {
+        $days = max(7, min(90, $request->integer('days', 30)));
+
+        return response()->json($growthService->metricsPayload($days));
     }
 
     public function updateSeo(Request $request): RedirectResponse

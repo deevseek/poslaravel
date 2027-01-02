@@ -3,6 +3,7 @@
 namespace App\Tenancy\Services;
 
 use App\Events\TenantAuthStatusUpdated;
+use App\Support\Realtime;
 use App\Models\User;
 use App\Tenancy\Models\Tenant;
 use App\Tenancy\Support\TenantManager;
@@ -81,7 +82,7 @@ class TenantAuthLogService
             'broadcasted_at' => now()->toIso8601String(),
         ];
 
-        broadcast(new TenantAuthStatusUpdated($tenant, $logPayload, $tenantOnline));
+        Realtime::send(new TenantAuthStatusUpdated($tenant, $logPayload, $tenantOnline));
 
         return $eventPayload;
     }

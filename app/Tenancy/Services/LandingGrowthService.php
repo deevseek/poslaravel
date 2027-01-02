@@ -3,6 +3,7 @@
 namespace App\Tenancy\Services;
 
 use App\Events\LandingGrowthUpdated;
+use App\Support\Realtime;
 use App\Tenancy\Models\LandingPageSeoSetting;
 use App\Tenancy\Models\LandingPageVisit;
 use App\Tenancy\Models\SubscriptionPlan;
@@ -41,7 +42,7 @@ class LandingGrowthService
             'subscription_plan_id' => $request->integer('paket_id') ?: null,
         ]);
 
-        LandingGrowthUpdated::dispatch('visit.created', $visit);
+        Realtime::send(new LandingGrowthUpdated('visit.created', $visit));
 
         return $visit;
     }
@@ -78,7 +79,7 @@ class LandingGrowthService
             ->first();
 
         if ($visit) {
-            LandingGrowthUpdated::dispatch('visit.converted', $visit);
+            Realtime::send(new LandingGrowthUpdated('visit.converted', $visit));
         }
     }
 
@@ -369,9 +370,25 @@ class LandingGrowthService
             'type' => $type,
             'visit' => $this->serializeVisit($visit),
             'metrics_by_days' => collect([7, 14, 30, 60, 90])
-                ->mapWithKeys(fn (int $days) => [$days => $this->serializeMetrics($this->dashboardMetrics($days))])
+                ->mapWithKeys(fn (int $days) => [$days => $this->serializeMetricsSummary($this->dashboardMetrics($days))])
                 ->all(),
             'broadcasted_at' => now()->toIso8601String(),
+        ];
+    }
+
+    public function metricsPayload(int $days): array
+    {
+        return $this->serializeMetrics($this->dashboardMetrics($days));
+    }
+
+    protected function serializeMetricsSummary(array $metrics): array
+    {
+        return [
+            'days' => $metrics['days'],
+            'total_visits' => $metrics['total_visits'],
+            'unique_visitors' => $metrics['unique_visitors'],
+            'conversions' => $metrics['conversions'],
+            'conversion_rate' => $metrics['conversion_rate'],
         ];
     }
 

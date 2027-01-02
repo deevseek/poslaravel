@@ -3,13 +3,14 @@
 namespace App\Observers;
 
 use App\Events\ModuleUpdated;
+use App\Support\Realtime;
 use Illuminate\Database\Eloquent\Model;
 
 class ModuleObserver
 {
     public function created(Model $model): void
     {
-        broadcast(ModuleUpdated::fromModel($model, 'created'));
+        Realtime::send(ModuleUpdated::fromModel($model, 'created'));
     }
 
     public function updated(Model $model): void
@@ -22,11 +23,11 @@ class ModuleObserver
             return;
         }
 
-        broadcast(ModuleUpdated::fromModel($model, 'updated', $changes));
+        Realtime::send(ModuleUpdated::fromModel($model, 'updated', $changes));
     }
 
     public function deleted(Model $model): void
     {
-        broadcast(ModuleUpdated::fromModel($model, 'deleted'));
+        Realtime::send(ModuleUpdated::fromModel($model, 'deleted'));
     }
 }

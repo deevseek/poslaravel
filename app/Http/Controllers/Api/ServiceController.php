@@ -25,6 +25,7 @@ use App\Models\WarrantyClaim;
 use App\Services\ServiceWhatsAppNotification;
 use App\Services\WhatsAppService;
 use App\Support\ServiceReceiptTemplate;
+use App\Support\Realtime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -508,10 +509,10 @@ class ServiceController extends BaseApiResourceController
         if ($statusChanged) {
             $service->refresh();
 
-            broadcast(new ServiceStatusUpdated($service, $request->user()?->name));
+            Realtime::send(new ServiceStatusUpdated($service, $request->user()?->name));
 
             if (in_array($service->status, [Service::STATUS_SELESAI, Service::STATUS_DIAMBIL], true)) {
-                broadcast(new DashboardRealtimeEvent('service.completed', [
+                Realtime::send(new DashboardRealtimeEvent('service.completed', [
                     'service_id' => $service->id,
                     'service_number' => $service->service_number,
                     'status' => $service->status,
