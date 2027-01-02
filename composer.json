@@ -3,16 +3,19 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",
-        "freearhey/laravel-face-detection": "^1.0",
         "laravel/framework": "^12.0",
+        "laravel/reverb": "^1.15.0",
         "laravel/tinker": "^2.10.1",
         "mpdf/mpdf": "^8.2",
-        "openspout/openspout": "^5.2",
+        "openspout/openspout": "^5.2.1 <5.20",
         "phpoffice/phpspreadsheet": "^3.7"
     },
     "require-dev": {
@@ -85,6 +88,19 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.3.27"
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": [
+                    "PKSA-ksz1-8djv-qfc9",
+                    "PKSA-9jxj-4k5r-h64d",
+                    "PKSA-q68c-y5mx-rvtm",
+                    "PKSA-fzw3-cjhk-3239"
+                ]
+            }
         }
     },
     "minimum-stability": "stable",

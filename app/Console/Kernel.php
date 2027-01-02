@@ -22,7 +22,6 @@ use App\Console\Commands\CreatePhotobookTestPaymentCommand;
 use App\Console\Commands\GeneratePhotobookDesignSchemaCommand;
 use App\Console\Commands\DebugPhotobookIdmlTextsCommand;
 use App\Console\Commands\GeneratePhotobookPagePreviewsCommand;
-use App\Console\Commands\ReverbStartFallbackCommand;
 use App\Console\Commands\ReleaseTenantReferralCommissionsCommand;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -45,7 +44,6 @@ class Kernel extends ConsoleKernel
         JntTestOrderCommand::class,
         JntTestTariffCommand::class,
         JntTestTrackCommand::class,
-        ReverbStartFallbackCommand::class,
         TenantCreateCommand::class,
         TenantDeactivateCommand::class,
         TenantMigrateCommand::class,
